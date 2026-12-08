@@ -27,7 +27,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 0.2 | KingHost capability check | Claude (FTP OK given 2026-12-08) | ✅ |
 | 0.3 | Notion workspace setup 🔒 | Bruno (guide by Claude) | ✅ |
 | 0.4 | Local dev environment | Claude | ✅ |
-| 0.5 | GitHub repo + launcher app | Claude (GitHub OK given 2026-12-08) | 🟨 |
+| 0.5 | GitHub repo + launcher app | Claude (GitHub OK given 2026-12-08) | ✅ |
 | 1.1 | API contract + fixtures | Claude | ⬜ |
 | 1.2 | Notion reader + cache (PHP) | Claude | ⬜ |
 | 1.3 | Access: link + PIN + session | Claude | ⬜ |
@@ -239,9 +239,16 @@ OK Bruno — 2026-12-08
 A git `pre-push` hook reruns the scan, so a push from VS Code or the terminal is blocked too.
 **Needs:** Bruno's OK to create the repo and push.
 **Done when**
-- [ ] The repo exists with the name and visibility chosen in 0.1.
-- [ ] First commit pushed (public repo). A `tools/prepush_check.py` script, run before every push, finds no Notion tokens (`ntn_`, `secret_`), no FTP password and no pilot client names or addresses in tracked files or history.
-**Evidence:**
+- [x] The repo exists with the name and visibility chosen in 0.1.
+- [x] First commit pushed (public repo). A `tools/prepush_check.py` script, run before every push, finds no Notion tokens (`ntn_`, `secret_`), no FTP password and no pilot client names or addresses in tracked files or history.
+**Evidence:** 2026-12-08
+- https://github.com/mendeiner/painel-clientes, **PUBLIC**, branch `main`, first commit `d3a0007`, author `mendeiner <…@users.noreply.github.com>`.
+- `prepush_check.py` tested with planted problems (fake `ntn_` key, the real Teste token, a pilot name): all 3 blocked, exit 1. Clean tree: exit 0.
+- Pre-push hook ran on the real push: "27 arquivos + histórico de commits · ✓ Limpo".
+- GitHub file list (27 files) checked: no secrets.json, pilots.json, tools/php, node_modules, dist, _data or .pyc.
+- Launcher smoke test: window opens, `git status` runs, buttons re-enable, everything fits on a scaled display.
+- This evidence update is not pushed yet: it goes with the next "Salvar e enviar".
+
 
 ---
 
