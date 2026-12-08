@@ -58,7 +58,7 @@ Base URL: `https://brunoedita.com.br/painel/api/` (dev: `http://localhost:5173/p
 | `date` | date | no | `"2026-12-11"` |
 | `items` | (`PostSummary` \| `RecordingSummary`)[] | `[]` | see fixtures |
 
-Item order within a day: all-day items first, then by `start`, then by `title` (pt-BR).
+Item order within a day: all-day items first, then by `start`, then by `title` (plain character order, same in PHP and JS).
 **A recording that crosses midnight appears on every day it covers** (the same object on each day).
 One that ends exactly at 00:00 does not occupy the next day.
 

@@ -105,8 +105,9 @@ export function recordingSummary(r) {
   }
 }
 
-const sortItems = (a, b) =>
-  (b.allDay - a.allDay) || a.start.localeCompare(b.start) || a.title.localeCompare(b.title, 'pt-BR')
+// Plain code-point order (same as PHP strcmp on UTF-8), so PHP and the fixtures agree exactly.
+const cmp = (x, y) => (x < y ? -1 : x > y ? 1 : 0)
+const sortItems = (a, b) => (b.allDay - a.allDay) || cmp(a.start, b.start) || cmp(a.title, b.title)
 
 // Everything visible to one client, as (date, summary) pairs. Posts with no Cliente,
 // or another client's items, are filtered out HERE and nowhere else.

@@ -9,20 +9,21 @@ declare(strict_types=1);
 // Library file: refuse to run when opened directly in a browser.
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_code(404); exit; }
 
+/** The private folder OUTSIDE the web root: secrets.json and runtime data (cache, log). */
+function painel_private_dir(): ?string {
+    foreach ([dirname(__DIR__, 4) . '/painel_private', dirname(__DIR__, 3) . '/private'] as $dir) {
+        if (is_file("$dir/secrets.json")) return $dir;
+    }
+    return null;
+}
+
 function painel_config(): ?array {
     static $cfg = false;
     if ($cfg !== false) return $cfg;
-    $candidates = [
-        dirname(__DIR__, 4) . '/painel_private/secrets.json',
-        dirname(__DIR__, 3) . '/private/secrets.json',
-    ];
-    foreach ($candidates as $path) {
-        if (is_file($path)) {
-            $data = json_decode((string) file_get_contents($path), true);
-            return $cfg = is_array($data) ? $data : null;
-        }
-    }
-    return $cfg = null;
+    $dir = painel_private_dir();
+    if ($dir === null) return $cfg = null;
+    $data = json_decode((string) file_get_contents("$dir/secrets.json"), true);
+    return $cfg = is_array($data) ? $data : null;
 }
 
 function painel_json(int $status, array $body): never {

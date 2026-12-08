@@ -29,7 +29,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 0.4 | Local dev environment | Claude | ✅ |
 | 0.5 | GitHub repo + launcher app | Claude (GitHub OK given 2026-12-08) | ✅ |
 | 1.1 | API contract + fixtures | Claude | ✅ |
-| 1.2 | Notion reader + cache (PHP) | Claude | ⬜ |
+| 1.2 | Notion reader + cache (PHP) | Claude | ✅ |
 | 1.3 | Access: link + PIN + session | Claude | ⬜ |
 | 1.4 | Read endpoints (week / month / item) | Claude | ⬜ |
 | 1.5 | App shell, PIN screen, brand 🔒 | Claude | ⬜ |
@@ -281,15 +281,32 @@ A git `pre-push` hook reruns the scan, so a push from VS Code or the terminal is
 
 ## Step 1.2 — Notion reader + cache (PHP)
 **Tasks**
-- [ ] `api/lib/notion.php`: query a data source with a filter, follow pagination, map properties to the contract, retry once on 429 using `Retry-After`, 10 s timeout.
-- [ ] `api/lib/cache.php`: one JSON file per query key, 60 s TTL, written with `flock` (the likes.php pattern), last good copy served if Notion fails.
-- [ ] `tools/dump_week.php <client>` prints that client's week, for testing.
+- [x] `public/api/lib/notion.php`: query a data source with a filter, follow pagination, map properties to the contract, retry once on 429 using `Retry-After`, 10 s timeout.
+- [x] `public/api/lib/cache.php`: one JSON file per query key, 60 s TTL, written with `flock` (the likes.php pattern), last good copy served if Notion fails.
+- [x] `tools/dump_week.php <client>` prints that client's week, for testing.
 **Done when**
-- [ ] The dump for "Teste" matches the 0.3 test data exactly.
-- [ ] A second call within 60 s is served from cache (no Notion request, logged).
-- [ ] With the network cut, the last good copy is served with `stale: true`.
-- [ ] A Notion property renamed on purpose produces a clear error in the log, not an empty week.
-**Evidence:**
+- [x] The dump for "Teste" matches the 0.3 test data exactly.
+- [x] A second call within 60 s is served from cache (no Notion request, logged).
+- [x] With the network cut, the last good copy is served with `stale: true`.
+- [x] A Notion property renamed on purpose produces a clear error in the log, not an empty week.
+**Evidence:** 2026-12-08 (local PHP 8.2.36, live Notion, Teste data)
+- Files: `public/api/lib/{log,notion,cache,data}.php` + `tools/dump_week.php` (CLI only; answers 404 if ever served).
+  `data.php` is a port of the rules in `scripts/fixtures-data.mjs`. Map to contract, week bounds, midnight crossing and sort order are all done in PHP.
+- **Matches the 0.3 data:** `dump_week.php --compare=<fixture>` (ids, meta and today ignored) → **✓ igual** for Teste weeks 2026-12-07,
+  2026-06-08 (6 months back) and 2027-01-11 (next month), and for Teste B's week (only its own post). Notion's UTC times came out as `-03:00`.
+- **Cache:** first run → 3 Notion requests (clientes, posts, gravações) of about 700 ms each, logged `cache MISS … → gravado`. Second run 11 s later →
+  `cache HIT` ×3 and **no** `notion POST` lines in the log.
+- **Network cut** (`--sim-offline`: Notion address refuses connections) with the cache expired (`--ttl=0`) → `WARN cache STALE …`, `meta.stale=true`,
+  and the week is still identical to the fixture. With no cache at all → `ERROR cache MISS … sem cópia` and exit 1 (the endpoint answers 502).
+- **Rename** (`--sim-rename=X`: the code asks for a name that no longer exists, which is what Notion sees after a rename). Tried Legenda, Cliente
+  (used in the filter) and ICS Token. Each one gives `ERROR … ESQUEMA: o banco <X> não tem mais uma propriedade que o painel usa … Rode
+  tools/notion_schema_check.py` plus Notion's own message naming the property. With no cache → error, not an empty week. With a cache → the last copy is served, stale, with the ERROR logged.
+- **429:** against a local fake Notion that answers 429 + `Retry-After: 2` once → `WARN notion 429: nova tentativa em 2s`, then 200 after 2.1 s.
+- Timeouts: connect 5 s, total 10 s (curl). The log never contains the Notion token, tokens or PINs (grep: 0). Data-source ids are shortened in log lines.
+- **Problem found and fixed:** the first version kept the cache in `public/api/_data`, and `npm run build` copied it into `dist/`. That cache includes
+  the clients' tokens and PINs, so a deploy would have published them. The runtime data now lives next to `secrets.json`, outside the web root
+  (see Decision log). Rebuilt: `dist/` has no `_data`, `.log` or cache file. Nothing had been deployed.
+- `health.php` still OK. `check:contract` ✓ (fixtures regenerated after the sort change). `prepush_check.py` ✓ Limpo.
 
 ## Step 1.3 — Access: link + PIN + session
 **Design:** the link is `/painel/c/<Token>`. A correct PIN sets cookie `painel_s` with client ID + expiry (90 days)
@@ -412,7 +429,7 @@ A git `pre-push` hook reruns the scan, so a push from VS Code or the terminal is
 - [ ] Every write checks that the target item belongs to the session's client **before** writing.
 - [ ] Inputs are validated: text length limits, URLs only from instagram.com, tiktok.com, youtube.com / youtu.be, pinterest.com / pin.it, drive.google.com.
 - [ ] Limit: 30 writes per hour per client.
-- [ ] Every write is appended to `_data/audit.log` (time, client, action, item).
+- [ ] Every write is appended to `data/audit.log` in the private folder (time, client, action, item).
 - [ ] Tests: a write to another client's item → 403; a write without the header → 403; a forbidden URL → 422.
 **Evidence:**
 
@@ -468,7 +485,7 @@ Phases 1 and 2 do **not** depend on it. If it stops, the panel keeps working, an
 - A lock file prevents two runs from overlapping. A `sent` log makes every job idempotent: a reminder is never sent twice,
   even if cron-job.org calls twice or retries.
 - Each run must finish in under 20 s. Long work (e.g. a big Google sync) is split across runs.
-- Every run writes `_data/cron_last.json` (time + result).
+- Every run writes `data/cron_last.json` (private folder) (time + result).
 - cron-job.org's "notify on failure" emails Bruno if the job fails repeatedly.
 
 **If cron-job.org ever goes away:** any other URL-pinger can replace it with the same URL and header (e.g. a scheduled
@@ -546,3 +563,8 @@ Tested: create, edit time, change address, delete.
 | 2026-12-08 | 1.1 | Added error shapes 400, 405 and 500 beyond the planned 401/403/404/429/502. POSTs require `X-Painel: 1` from Phase 1 (login/logout), not only in 2.1. | Malformed input and config errors need a defined answer. A cheap CSRF guard on login. |
 | 2026-12-08 | 1.1 | Fixtures are **generated** from one fake dataset (`scripts/fixtures-data.mjs`) and serve as golden files: step 1.4 compares the PHP output to them. The mock API uses the same code. | One source of truth for the rules (week bounds, midnight crossing, sort order). No hand-edited JSON drifting apart. |
 | 2026-12-08 | 1.1 | ICS times are written in UTC (`…Z`) with no VTIMEZONE block | Simplest valid form. Every calendar app converts to local time. |
+| 2026-12-08 | 1.2 | Runtime data (cache + log) lives in the private folder next to `secrets.json`: `/painel_private/data` on the server, `private/data` locally. Not in `/painel/api/_data`. | Vite copies `public/` into `dist/`, so a cache under `public/` ended up in the build with tokens and PINs (caught before any deploy). Outside the web root it can't be served or deployed. The `.htaccess` 403 rule for `api/_data` stays as a second lock. Affects 1.9 (no `_data` to protect from deploys). |
+| 2026-12-08 | 1.2 | Sort order of titles = plain character order (not pt-BR collation), in both JS and PHP | KingHost/local PHP has no `intl`. Only matters for two items at the same minute. |
+| 2026-12-08 | 1.2 | Cache = 1 file per query: `clientes`, `posts_<client>`, `gravacoes_<client>` (all of a client's items, no date filter). Week, month and item are computed from them in PHP. | 3 Notion requests per client per minute at most. "No history limit" (Q4) for free. Fine for 1–5 clients (R9). |
+| 2026-12-08 | 1.2 | Linked posts of a recording come from Posts.Gravação, not Gravações.Posts | The client's posts are already loaded, and relation lists in query results are capped at 25 |
+| 2026-12-08 | 1.2 | The "renamed property" test is simulated (the code asks for a name Notion no longer has), not done by renaming in the real Notion | Same request and same Notion answer as a real rename, without touching the live databases. A real rename can be tried in 1.10 if Bruno wants. |
