@@ -4,7 +4,7 @@ Uso:  python tools/prepush_check.py            (verifica arquivos + histórico d
       python tools/prepush_check.py --offline  (não consulta o Notion)
 
 Procura, em todos os arquivos que iriam para o GitHub E em todo o histórico de commits:
-  - chaves do Notion (ntn_… / secret_…) e a chave real de private/secrets.json
+  - chaves do Notion (ntn_… / secret_…), a chave real e a chave HMAC de private/secrets.json
   - a senha do FTP (de portfolio-v3/.kinghost-ftp.local.json, se existir)
   - Token e ICS Token de TODOS os clientes cadastrados no Notion
   - nomes dos clientes piloto (private/pilots.json)
@@ -79,6 +79,8 @@ def main():
     exatos = []  # (tipo, valor) procurados literalmente
     if cfg.get("notion_token"):
         exatos.append(("chave do Notion (secrets.json)", cfg["notion_token"]))
+    if cfg.get("hmac_key"):
+        exatos.append(("chave HMAC das sessões (secrets.json)", cfg["hmac_key"]))
     ftp = ler_json(FTP_JSON).get("password")
     if ftp:
         exatos.append(("senha do FTP", ftp))

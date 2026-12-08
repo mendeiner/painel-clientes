@@ -30,7 +30,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 0.5 | GitHub repo + launcher app | Claude (GitHub OK given 2026-12-08) | ✅ |
 | 1.1 | API contract + fixtures | Claude | ✅ |
 | 1.2 | Notion reader + cache (PHP) | Claude | ✅ |
-| 1.3 | Access: link + PIN + session | Claude | ⬜ |
+| 1.3 | Access: link + PIN + session | Claude | ✅ |
 | 1.4 | Read endpoints (week / month / item) | Claude | ⬜ |
 | 1.5 | App shell, PIN screen, brand 🔒 | Claude | ⬜ |
 | 1.6 | Week, month and detail screens 🔒 | Claude | ⬜ |
@@ -314,14 +314,29 @@ A git `pre-push` hook reruns the scan, so a push from VS Code or the terminal is
 `Path=/painel/`. Changing the PIN in Notion logs out every phone. Unticking "Ativo" blocks access immediately
 (within one cache cycle).
 **Done when (test matrix, all must pass)**
-- [ ] Right token + right PIN → session cookie set.
-- [ ] Wrong PIN 5 times → 429 for 15 min for that token, even with the right PIN.
-- [ ] Unknown token → the same response as a wrong PIN (it reveals nothing).
-- [ ] PIN changed in Notion → the old cookie is rejected.
-- [ ] Ativo unticked → rejected.
-- [ ] A cookie from Teste B can never return a Teste item from any endpoint (checked in 1.4 too).
-- [ ] A tampered cookie (one byte changed) → 401.
-**Evidence:**
+- [x] Right token + right PIN → session cookie set.
+- [x] Wrong PIN 5 times → 429 for 15 min for that token, even with the right PIN.
+- [x] Unknown token → the same response as a wrong PIN (it reveals nothing).
+- [x] PIN changed in Notion → the old cookie is rejected.
+- [x] Ativo unticked → rejected.
+- [x] A cookie from Teste B can never return a Teste item from any endpoint (checked in 1.4 too).
+- [x] A tampered cookie (one byte changed) → 401.
+**Evidence:** 2026-12-08. `python tools/test_access.py` → **✓ Todos os testes de acesso passaram (36 checks)**, exit 0. It runs against the local PHP and live Notion,
+and the "Teste" client was restored afterwards (PIN original = sim, Ativo = True).
+- Files: `public/api/session.php`, `public/api/logout.php`, `public/api/lib/session.php` (cookie, PIN check, limit), `public/api/lib/http.php`
+  (error bodies with the same texts as the fixtures, method and origin checks, 500/502 wrapper). New `hmac_key` (64 hex chars) generated straight into
+  `private/secrets.json` and never printed. `secrets.example.json` has an empty `hmac_key`.
+- Right PIN → 200, the Session has exactly the contract fields, cookie `HttpOnly; SameSite=Lax; path=/painel/; Max-Age=7776000` (90 days), plus `Secure`
+  on the real domain (Host brunoedita.com.br). The response holds neither the Token nor the PIN. The decoded cookie has no PIN or Token either.
+- Wrong PIN → 401 `triesLeft` 4. An unknown token → a **byte-identical** response. 5th wrong → 429 `bloqueado`, `Retry-After` ≈ 900 s, and then even the right PIN →
+  429 with no cookie. Teste B (another token) still logs in. After the lock time (simulated by moving `lockedUntil` into the past) the right PIN works again.
+- Tampering: 1 byte changed in the payload → 401 (and the cookie is cleared). 1 byte in the signature → 401. Teste B's cookie with its client id swapped to
+  Teste's → 401. A correctly signed but expired cookie → 401. Teste B's own cookie → session "Teste B", never Teste. (Item isolation is checked in 1.4.)
+- **PIN changed in Notion** (test changed Teste's PIN via the API): old cookie → 401, old PIN refused, new PIN accepted. PIN restored.
+- **Ativo unticked** (via the API): existing cookie → 403 `acesso_suspenso` + cookie cleared. Login → identical to a wrong PIN. Re-ticked → login works.
+- POST without `X-Painel` → 403. Origin `https://evil.example` → 403. Same origin → 200. Malformed PIN → 400. PUT → 405 with `Allow`. Logout → `{"ok":true}` + cookie cleared. GET logout → 405.
+- The log contains no tokens, PINs or HMAC key. `prepush_check.py` now also blocks the HMAC key (tested with a planted copy → BLOQUEADO).
+- "Within one cache cycle": the test clears the cache instead of waiting. The 60 s TTL itself was proven in 1.2.
 
 ## Step 1.4 — Read endpoints (week / month / item)
 **Done when**
@@ -568,3 +583,7 @@ Tested: create, edit time, change address, delete.
 | 2026-12-08 | 1.2 | Cache = 1 file per query: `clientes`, `posts_<client>`, `gravacoes_<client>` (all of a client's items, no date filter). Week, month and item are computed from them in PHP. | 3 Notion requests per client per minute at most. "No history limit" (Q4) for free. Fine for 1–5 clients (R9). |
 | 2026-12-08 | 1.2 | Linked posts of a recording come from Posts.Gravação, not Gravações.Posts | The client's posts are already loaded, and relation lists in query results are capped at 25 |
 | 2026-12-08 | 1.2 | The "renamed property" test is simulated (the code asks for a name Notion no longer has), not done by renaming in the real Notion | Same request and same Notion answer as a real rename, without touching the live databases. A real rename can be tried in 1.10 if Bruno wants. |
+| 2026-12-08 | 1.3 | The session fingerprint covers the PIN **and the Token**. HMAC-keyed, so the cookie can't be used to guess the PIN offline. | Regenerating a leaked link (new Token) also logs out every phone. Note: restoring the OLD PIN/Token revives old cookies. |
+| 2026-12-08 | 1.3 | Session lasts 90 days from login (not sliding). The cookie is not `Secure` only on localhost/127.0.0.1. | Simple and predictable. Local dev runs on plain http. |
+| 2026-12-08 | 1.3 | Brute-force limit per token **string** (stored as an HMAC, never the token). An inactive client's login counts as a wrong PIN. No per-IP limit. | Unknown and real tokens behave identically (R7). Guessing a 32-char token is not feasible, so per-IP adds little. |
+| 2026-12-08 | 1.3 | `tools/test_access.py` edits the fictitious "Teste" client in Notion (PIN, Ativo) during the test and always restores it | Tests the real "PIN changed" / "Ativo unticked" flow end to end. Teste is not real client data. |
