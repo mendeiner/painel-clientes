@@ -222,3 +222,60 @@ function painel_build_week(array $data, string $start): array {
     }
     return ['start' => $start, 'end' => painel_add_days($start, 6), 'today' => painel_today(), 'days' => $days, 'meta' => $data['meta']];
 }
+
+function painel_build_month(array $data, string $ym): array {
+    $map = painel_items_by_day($data);
+    ksort($map);
+    $days = [];
+    foreach ($map as $d => $items) {
+        if (str_starts_with((string) $d, $ym)) $days[] = ['date' => (string) $d, 'items' => $items];
+    }
+    return ['month' => $ym, 'today' => painel_today(), 'days' => $days, 'meta' => $data['meta']];
+}
+
+/**
+ * One item of THIS client, or null (→ 404). $data only ever holds the session client's
+ * posts and recordings, so another client's id or a post with no Cliente cannot be found.
+ */
+function painel_build_item(array $data, string $id): ?array {
+    foreach ($data['posts'] as $p) {
+        if ($p['id'] !== $id || !$p['date']) continue;
+        $rec = null;
+        foreach ($data['recordings'] as $r) {
+            if ($r['id'] === $p['recording'] && $r['start']) $rec = painel_recording_summary($r);
+        }
+        return [
+            'kind' => 'post',
+            'item' => painel_post_summary($p) + [
+                'caption' => $p['caption'], 'hashtags' => $p['hashtags'], 'driveUrl' => $p['driveUrl'],
+                'publishedUrl' => $p['publishedUrl'], 'recording' => $rec,
+            ],
+            'meta' => $data['meta'],
+        ];
+    }
+    foreach ($data['recordings'] as $r) {
+        if ($r['id'] !== $id || !$r['start']) continue;
+        $timed = strlen($r['start']) > 10 && $r['end'] !== null && strlen($r['end']) > 10;
+        $posts = [];
+        foreach ($data['posts'] as $p) {
+            if ($p['recording'] === $r['id'] && $p['date']) $posts[] = painel_post_summary($p);
+        }
+        painel_sort_items($posts);
+        return [
+            'kind' => 'recording',
+            'item' => painel_recording_summary($r) + [
+                'durationMinutes' => $timed ? max(1, (int) round((strtotime($r['end']) - strtotime($r['start'])) / 60)) : null,
+                'checklist' => array_values(array_filter(array_map('trim', explode("\n", $r['checklist'])), fn ($s) => $s !== '')),
+                'posts' => $posts,
+            ],
+            'meta' => $data['meta'],
+        ];
+    }
+    return null;
+}
+
+/** Valid YYYY-MM-DD between 2000 and 2100? */
+function painel_valid_date(string $s): bool {
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $s, $m)) return false;
+    return checkdate((int) $m[2], (int) $m[3], (int) $m[1]) && $m[1] >= 2000 && $m[1] <= 2100;
+}

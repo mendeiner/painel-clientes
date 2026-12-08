@@ -130,7 +130,7 @@ Header `X-Painel: 1`. `200` → `{"ok": true}`, and the cookie is cleared (`Max-
 
 ### `GET week.php?start=YYYY-MM-DD`
 
-`start` must be a Monday. If it is left out, the current week is used (São Paulo time).
+`start` must be a real date on a Monday, years 2000–2100 (otherwise `400`). If it is left out, the current week is used (São Paulo time).
 `200` → ([fixture](../src/fixtures/week/2026-12-07.json)):
 
 | Field | Type | Empty? | Example | Notes |
@@ -145,7 +145,7 @@ Errors: `400`, `401`, `403 acesso_suspenso`, `405`, `500`, `502`.
 
 ### `GET month.php?ym=YYYY-MM`
 
-If `ym` is left out, the current month is used. No limit backward or forward (Decision Q4).
+If `ym` is left out, the current month is used. Years 2000–2100, months 01–12 (otherwise `400`). No other limit backward or forward (Decision Q4).
 `200` → ([fixture](../src/fixtures/month/2026-12.json)):
 
 | Field | Type | Empty? | Example | Notes |

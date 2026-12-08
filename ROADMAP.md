@@ -31,7 +31,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 1.1 | API contract + fixtures | Claude | ✅ |
 | 1.2 | Notion reader + cache (PHP) | Claude | ✅ |
 | 1.3 | Access: link + PIN + session | Claude | ✅ |
-| 1.4 | Read endpoints (week / month / item) | Claude | ⬜ |
+| 1.4 | Read endpoints (week / month / item) | Claude | ✅ |
 | 1.5 | App shell, PIN screen, brand 🔒 | Claude | ⬜ |
 | 1.6 | Week, month and detail screens 🔒 | Claude | ⬜ |
 | 1.7 | Calendar subscription (ICS) | Claude | ⬜ |
@@ -340,13 +340,28 @@ and the "Teste" client was restored afterwards (PIN original = sim, Ativo = True
 
 ## Step 1.4 — Read endpoints (week / month / item)
 **Done when**
-- [ ] The week covers Monday 00:00 to Sunday 23:59 São Paulo time. A post on Sunday at 23:30 is in that week, not the next.
-- [ ] The post with no Cliente never appears in any endpoint, including `item.php` called with its exact ID.
-- [ ] Teste B's post is unreachable with Teste's session, and the other way round.
-- [ ] A post with no time shows as all-day. The recording crossing midnight appears on both days.
-- [ ] Recordings include their linked posts, but only posts linked to the same client.
-- [ ] Every response matches `docs/API.md` (checked by a script against the fixtures' shape).
-**Evidence:**
+- [x] The week covers Monday 00:00 to Sunday 23:59 São Paulo time. A post on Sunday at 23:30 is in that week, not the next.
+- [x] The post with no Cliente never appears in any endpoint, including `item.php` called with its exact ID.
+- [x] Teste B's post is unreachable with Teste's session, and the other way round.
+- [x] A post with no time shows as all-day. The recording crossing midnight appears on both days.
+- [x] Recordings include their linked posts, but only posts linked to the same client.
+- [x] Every response matches `docs/API.md` (checked by a script against the fixtures' shape).
+**Evidence:** 2026-12-08. `python tools/test_endpoints.py` → **✓ Todos os testes dos endpoints passaram (38 checks)**, exit 0, local PHP + live Notion.
+- Files: `public/api/week.php`, `month.php`, `item.php`. `data.php` gained `painel_build_month` / `painel_build_item` (ported from the fixture generator) and date validation.
+  `scripts/check-contract.mjs --dir=<folder>` now checks saved live responses too.
+- **Golden match** (ids, meta and today ignored): weeks 2026-12-07 / 2026-06-08 / 2027-01-11, months 2026-12 / 2026-06 / 2027-01, **all 8 Teste items**, and Teste B's
+  week are identical to `src/fixtures`. With no `start`/`ym`, the current week (Mon–Sun containing today) and month are used.
+- **Sunday 23:30, real:** the test created a temporary Teste post in Notion at 13/12 23:30 (stored by Notion as 14/12 02:30 UTC). It shows in week 07–13, on day 13, as
+  `2026-12-13T23:30:00-03:00`, and not in week 14–20.
+- **No Cliente:** `item.php` with the exact id of "Ideia interna" → 404 for both Teste and Teste B. It is absent from every saved Teste response.
+- **Isolation:** Teste → Teste B's post → 404, and the response is identical to a made-up id. Teste B → **each of the 8** Teste items → 404. Teste B's months have no Teste ids. No Teste response
+  contains "Teste B".
+- **Day rules:** "só o dia" → `allDay: true`, `start: "2026-12-12"`. "virada" 22:00–01:00 is listed on 11 and 12/12. Week recording → 180 min, 3 checklist lines, 2 posts.
+- **Cross-client link, real:** the test linked Teste B's post to Teste's recording in Notion. Teste's recording still lists only its 2 posts, and Teste B's post shows `recording: null`.
+- Errors: non-Monday / impossible date / junk `start`, month 13, junk `ym`, bad or missing `id` → 400 `parametro_invalido`. No cookie → 401 on all three. POST → 405 `Allow: GET`.
+- **Contract:** the 22 saved live responses (session, weeks, months, items, errors) → `check-contract.mjs --dir` → ✓ batem com o contrato.
+- **Notion restored:** temporary post moved to the trash, relation removed. `notion_schema_check.py --dados` → ✓ 0 diferenças (6 / 1 / 1 / 2). Teste B post Gravação = [],
+  week recording = its 2 posts. `test_access.py` (36) ✓, `check:contract` ✓, `dump_week --compare` ✓, build OK, `prepush_check.py` ✓ Limpo.
 
 ## Step 1.5 — App shell, PIN screen, brand 🔒
 **Done when**
@@ -587,3 +602,5 @@ Tested: create, edit time, change address, delete.
 | 2026-12-08 | 1.3 | Session lasts 90 days from login (not sliding). The cookie is not `Secure` only on localhost/127.0.0.1. | Simple and predictable. Local dev runs on plain http. |
 | 2026-12-08 | 1.3 | Brute-force limit per token **string** (stored as an HMAC, never the token). An inactive client's login counts as a wrong PIN. No per-IP limit. | Unknown and real tokens behave identically (R7). Guessing a 32-char token is not feasible, so per-IP adds little. |
 | 2026-12-08 | 1.3 | `tools/test_access.py` edits the fictitious "Teste" client in Notion (PIN, Ativo) during the test and always restores it | Tests the real "PIN changed" / "Ativo unticked" flow end to end. Teste is not real client data. |
+| 2026-12-08 | 1.4 | `test_endpoints.py` tests two edge cases for real in Notion on fictitious data: it creates a Sunday 23:30 Teste post (then moves it to the trash) and links Teste B's post to a Teste recording (then unlinks it) | Proves the UTC→São Paulo conversion and the cross-client filter end to end, not only in code. The trashed test post stays in Notion's trash until Notion empties it. |
+| 2026-12-08 | 1.4 | `start` / `ym` must be real dates in the years 2000–2100, otherwise 400 | Rejects junk early. Q4's "no limit" is about the client's history, which this range covers. |

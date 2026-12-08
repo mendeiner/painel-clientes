@@ -10,7 +10,11 @@ import { fileURLToPath } from 'node:url'
 import { SCHEMAS, validate, checkTimes } from './contract.mjs'
 import { POSTS, RECORDINGS, CLIENTS, addDays, isMonday } from './fixtures-data.mjs'
 
-const DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'fixtures')
+// --dir=<folder>: check saved LIVE responses (same file layout as src/fixtures) instead of the fixtures.
+// Shape, times and forbidden keys/text are checked. The Teste fixture expectations below are skipped.
+const dirArg = process.argv.find((a) => a.startsWith('--dir='))
+const LIVE = Boolean(dirArg)
+const DIR = LIVE ? dirArg.slice(6) : join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'fixtures')
 const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]))
 const files = walk(DIR).map((f) => relative(DIR, f).split(sep).join('/')).sort()
 
@@ -77,6 +81,8 @@ for (const f of files) {
 }
 
 // Specific expectations from the 0.3 test data (the fixtures must mirror it)
+if (!LIVE) checkFixtureExpectations()
+function checkFixtureExpectations() {
 const read = (f) => JSON.parse(readFileSync(join(DIR, f), 'utf8'))
 const titlesOn = (w, date) => w.days.find((d) => d.date === date).items.map((x) => x.title)
 const w = read('week/2026-12-07.json')
@@ -89,6 +95,7 @@ const rec = read('item/0000000000000000000000000000c101.json')
 if (rec.item.posts.length !== 2) fail('item/…c101.json', 'gravação deveria ter 2 posts ligados')
 const wb = read('teste-b/week/2026-12-07.json')
 if (wb.days.flatMap((d) => d.items).map((x) => x.title).join() !== 'Teste B: post') fail('teste-b/week', 'Teste B deveria ver só o próprio post')
+}
 
 function checkIcs(f, raw) {
   if (!raw.startsWith('BEGIN:VCALENDAR\r\n') || !raw.endsWith('END:VCALENDAR\r\n')) fail(f, 'não começa/termina com VCALENDAR + CRLF')
@@ -105,5 +112,6 @@ function checkIcs(f, raw) {
   }
 }
 
-console.log(problems ? `\n${problems} problema(s) em ${files.length} fixtures.` : `✓ ${files.length} fixtures batem com o contrato.`)
+const what = LIVE ? 'respostas reais' : 'fixtures'
+console.log(problems ? `\n${problems} problema(s) em ${files.length} ${what}.` : `✓ ${files.length} ${what} batem com o contrato.`)
 process.exit(problems ? 1 : 0)
