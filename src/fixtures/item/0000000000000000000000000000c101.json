@@ -1,0 +1,48 @@
+{
+  "kind": "recording",
+  "item": {
+    "kind": "recording",
+    "id": "0000000000000000000000000000c101",
+    "title": "Teste: gravação da semana",
+    "start": "2026-12-09T14:00:00-03:00",
+    "end": "2026-12-09T17:00:00-03:00",
+    "allDay": false,
+    "status": "confirmada",
+    "address": "Rua Exemplo, 123 - Centro, Farroupilha - RS",
+    "durationMinutes": 180,
+    "checklist": [
+      "Separar 3 looks da coleção",
+      "Produtos limpos e etiquetas retiradas",
+      "Espaço organizado 30 min antes"
+    ],
+    "posts": [
+      {
+        "kind": "post",
+        "id": "0000000000000000000000000000a101",
+        "title": "Teste: em produção",
+        "start": "2026-12-10T18:00:00-03:00",
+        "allDay": false,
+        "status": "em_producao",
+        "platforms": [
+          "ig_reel"
+        ]
+      },
+      {
+        "kind": "post",
+        "id": "0000000000000000000000000000a102",
+        "title": "Teste: para aprovar",
+        "start": "2026-12-11T12:00:00-03:00",
+        "allDay": false,
+        "status": "para_aprovar",
+        "platforms": [
+          "ig_feed",
+          "tiktok"
+        ]
+      }
+    ]
+  },
+  "meta": {
+    "updatedAt": "2026-12-08T10:00:00-03:00",
+    "stale": false
+  }
+}

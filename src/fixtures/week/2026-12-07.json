@@ -1,0 +1,119 @@
+{
+  "start": "2026-12-07",
+  "end": "2026-12-13",
+  "today": "2026-12-08",
+  "days": [
+    {
+      "date": "2026-12-07",
+      "items": [
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000a103",
+          "title": "Teste: publicado",
+          "start": "2026-12-07T19:30:00-03:00",
+          "allDay": false,
+          "status": "publicado",
+          "platforms": [
+            "ig_story"
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2026-12-08",
+      "items": []
+    },
+    {
+      "date": "2026-12-09",
+      "items": [
+        {
+          "kind": "recording",
+          "id": "0000000000000000000000000000c101",
+          "title": "Teste: gravação da semana",
+          "start": "2026-12-09T14:00:00-03:00",
+          "end": "2026-12-09T17:00:00-03:00",
+          "allDay": false,
+          "status": "confirmada",
+          "address": "Rua Exemplo, 123 - Centro, Farroupilha - RS"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-10",
+      "items": [
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000a101",
+          "title": "Teste: em produção",
+          "start": "2026-12-10T18:00:00-03:00",
+          "allDay": false,
+          "status": "em_producao",
+          "platforms": [
+            "ig_reel"
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2026-12-11",
+      "items": [
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000a102",
+          "title": "Teste: para aprovar",
+          "start": "2026-12-11T12:00:00-03:00",
+          "allDay": false,
+          "status": "para_aprovar",
+          "platforms": [
+            "ig_feed",
+            "tiktok"
+          ]
+        },
+        {
+          "kind": "recording",
+          "id": "0000000000000000000000000000c102",
+          "title": "Teste: virada",
+          "start": "2026-12-11T22:00:00-03:00",
+          "end": "2026-12-12T01:00:00-03:00",
+          "allDay": false,
+          "status": "a_confirmar",
+          "address": "Av. Exemplo, 456 - Vila Velha - ES"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-12",
+      "items": [
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000a104",
+          "title": "Teste: só o dia",
+          "start": "2026-12-12",
+          "allDay": true,
+          "status": "agendado",
+          "platforms": [
+            "tiktok"
+          ]
+        },
+        {
+          "kind": "recording",
+          "id": "0000000000000000000000000000c102",
+          "title": "Teste: virada",
+          "start": "2026-12-11T22:00:00-03:00",
+          "end": "2026-12-12T01:00:00-03:00",
+          "allDay": false,
+          "status": "a_confirmar",
+          "address": "Av. Exemplo, 456 - Vila Velha - ES"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-13",
+      "items": []
+    }
+  ],
+  "meta": {
+    "updatedAt": "2026-12-08T10:00:00-03:00",
+    "stale": false
+  }
+}

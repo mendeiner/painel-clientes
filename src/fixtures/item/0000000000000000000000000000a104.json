@@ -1,0 +1,23 @@
+{
+  "kind": "post",
+  "item": {
+    "kind": "post",
+    "id": "0000000000000000000000000000a104",
+    "title": "Teste: só o dia",
+    "start": "2026-12-12",
+    "allDay": true,
+    "status": "agendado",
+    "platforms": [
+      "tiktok"
+    ],
+    "caption": null,
+    "hashtags": null,
+    "driveUrl": null,
+    "publishedUrl": null,
+    "recording": null
+  },
+  "meta": {
+    "updatedAt": "2026-12-08T10:00:00-03:00",
+    "stale": false
+  }
+}

@@ -1,0 +1,235 @@
+// FAKE copy of the "Teste" / "Teste B" data from step 0.3, plus the rules that turn it
+// into API responses. Used to generate src/fixtures (npm run fixtures) and by the mock
+// API (npm run dev:mock). The PHP in steps 1.2–1.4 must produce the SAME output for the
+// same data: the fixtures are its reference ("golden") files.
+//
+// PUBLIC REPO: only fake ids, fake tokens and the "Teste" names live here.
+
+export const MOCK_TODAY = '2026-12-08' // a Tuesday; the 0.3 test week is 2026-12-07 … 13
+export const MOCK_UPDATED_AT = '2026-12-08T10:00:00-03:00'
+export const MOCK_LINK_TOKEN = 'MockLinkTokenTeste00000000000000' // /painel/c/<this> in dev:mock
+export const MOCK_PIN = '1234'
+export const MOCK_ICS_TOKEN = 'MockIcsTokenTeste000000000000000'
+export const BASE = 'https://brunoedita.com.br/painel'
+
+const id = (suffix) => suffix.padStart(32, '0')
+
+// Notion option label → API code (the API never exposes Notion's labels)
+export const POST_STATUS_CODE = {
+  'Gravação': 'gravacao', 'Em produção': 'em_producao', 'Para aprovar': 'para_aprovar',
+  'Agendado': 'agendado', 'Publicado': 'publicado',
+}
+export const RECORDING_STATUS_CODE = {
+  'Confirmada': 'confirmada', 'A confirmar': 'a_confirmar',
+  'Solicitada pelo cliente': 'solicitada_cliente', 'Pedido de remarcação': 'pedido_remarcacao',
+}
+export const PLATFORM_CODE = { 'IG Reel': 'ig_reel', 'IG Feed': 'ig_feed', 'IG Story': 'ig_story', 'TikTok': 'tiktok' }
+
+// ── the data, shaped like the Notion properties (already mapped to local time) ──
+export const CLIENTS = [
+  { id: id('d101'), name: 'Teste', active: true, logoUrl: null, icsToken: MOCK_ICS_TOKEN },
+  { id: id('d102'), name: 'Teste B', active: true, logoUrl: null, icsToken: 'MockIcsTokenTesteB00000000000000' },
+]
+const T = CLIENTS[0].id
+const TB = CLIENTS[1].id
+
+export const POSTS = [
+  { id: id('a101'), client: T, title: 'Teste: em produção', date: '2026-12-10T18:00:00-03:00', status: 'Em produção',
+    platforms: ['IG Reel'], caption: 'Bastidores da nova coleção. Cada peça começa com uma escolha.',
+    hashtags: '#colecaoverao #bastidores #modaautoral', driveUrl: null, publishedUrl: null, recording: id('c101') },
+  { id: id('a102'), client: T, title: 'Teste: para aprovar', date: '2026-12-11T12:00:00-03:00', status: 'Para aprovar',
+    platforms: ['IG Feed', 'TikTok'], caption: 'Três looks, uma tarde.', hashtags: '#lookdodia #verao2027',
+    driveUrl: 'https://drive.google.com/file/d/EXEMPLO-TESTE/view', publishedUrl: null, recording: id('c101') },
+  { id: id('a103'), client: T, title: 'Teste: publicado', date: '2026-12-07T19:30:00-03:00', status: 'Publicado',
+    platforms: ['IG Story'], caption: null, hashtags: null, driveUrl: null,
+    publishedUrl: 'https://www.instagram.com/p/EXEMPLO-TESTE/', recording: null },
+  { id: id('a104'), client: T, title: 'Teste: só o dia', date: '2026-12-12', status: 'Agendado',
+    platforms: ['TikTok'], caption: null, hashtags: null, driveUrl: null, publishedUrl: null, recording: null },
+  { id: id('a105'), client: T, title: 'Teste: antigo', date: '2026-06-10T18:00:00-03:00', status: 'Publicado',
+    platforms: ['IG Reel'], caption: null, hashtags: null, driveUrl: null, publishedUrl: null, recording: null },
+  { id: id('a106'), client: T, title: 'Teste: mês que vem', date: '2027-01-15T18:00:00-03:00', status: 'Gravação',
+    platforms: ['IG Reel'], caption: null, hashtags: null, driveUrl: null, publishedUrl: null, recording: null },
+  // must NEVER appear anywhere (no Cliente)
+  { id: id('a1ff'), client: null, title: 'Ideia interna', date: '2026-12-10', status: 'Em produção',
+    platforms: ['IG Reel'], caption: 'SEM CLIENTE: nunca pode aparecer no painel.', hashtags: null,
+    driveUrl: null, publishedUrl: null, recording: null },
+  // Teste B: used for isolation tests
+  { id: id('b101'), client: TB, title: 'Teste B: post', date: '2026-12-10T10:00:00-03:00', status: 'Agendado',
+    platforms: ['IG Reel'], caption: null, hashtags: null, driveUrl: null, publishedUrl: null, recording: null },
+]
+
+export const RECORDINGS = [
+  { id: id('c101'), client: T, title: 'Teste: gravação da semana', start: '2026-12-09T14:00:00-03:00',
+    end: '2026-12-09T17:00:00-03:00', status: 'Confirmada', address: 'Rua Exemplo, 123 - Centro, Farroupilha - RS',
+    checklist: 'Separar 3 looks da coleção\nProdutos limpos e etiquetas retiradas\nEspaço organizado 30 min antes',
+    posts: [id('a101'), id('a102')] },
+  { id: id('c102'), client: T, title: 'Teste: virada', start: '2026-12-11T22:00:00-03:00',
+    end: '2026-12-12T01:00:00-03:00', status: 'A confirmar', address: 'Av. Exemplo, 456 - Vila Velha - ES',
+    checklist: '', posts: [] },
+]
+
+// ── date helpers (all dates are São Paulo local, offset -03:00) ─────────────
+const pad = (n) => String(n).padStart(2, '0')
+const ymd = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`
+const parseDay = (s) => new Date(`${s}T00:00:00Z`)
+export const addDays = (s, n) => { const d = parseDay(s); d.setUTCDate(d.getUTCDate() + n); return ymd(d) }
+export const isMonday = (s) => parseDay(s).getUTCDay() === 1
+export const mondayOf = (s) => addDays(s, -((parseDay(s).getUTCDay() + 6) % 7))
+const isAllDay = (s) => s.length === 10
+const minutesBetween = (a, b) => Math.round((new Date(b) - new Date(a)) / 60000)
+
+// Days an item occupies. A recording ending exactly at 00:00 does not occupy the next day.
+function daysOf(start, end) {
+  const first = start.slice(0, 10)
+  if (!end) return [first]
+  let last = end.slice(0, 10)
+  if (!isAllDay(end) && end.slice(11, 19) === '00:00:00' && last > first) last = addDays(last, -1)
+  const out = []
+  for (let d = first; d <= last; d = addDays(d, 1)) out.push(d)
+  return out
+}
+
+// ── mapping to the contract ─────────────────────────────────────────────────
+const nn = (v) => (v == null || String(v).trim() === '' ? null : v)
+
+export function postSummary(p) {
+  return {
+    kind: 'post', id: p.id, title: p.title, start: p.date, allDay: isAllDay(p.date),
+    status: POST_STATUS_CODE[p.status] ?? null, platforms: p.platforms.map((x) => PLATFORM_CODE[x]),
+  }
+}
+export function recordingSummary(r) {
+  return {
+    kind: 'recording', id: r.id, title: r.title, start: r.start, end: r.end ?? null, allDay: isAllDay(r.start),
+    status: RECORDING_STATUS_CODE[r.status] ?? null, address: nn(r.address),
+  }
+}
+
+const sortItems = (a, b) =>
+  (b.allDay - a.allDay) || a.start.localeCompare(b.start) || a.title.localeCompare(b.title, 'pt-BR')
+
+// Everything visible to one client, as (date, summary) pairs. Posts with no Cliente,
+// or another client's items, are filtered out HERE and nowhere else.
+function itemsByDay(clientId) {
+  const map = new Map()
+  const add = (d, s) => { if (!map.has(d)) map.set(d, []); map.get(d).push(s) }
+  for (const p of POSTS) if (p.client === clientId && p.date) add(p.date.slice(0, 10), postSummary(p))
+  for (const r of RECORDINGS) if (r.client === clientId && r.start) for (const d of daysOf(r.start, r.end)) add(d, recordingSummary(r))
+  for (const list of map.values()) list.sort(sortItems)
+  return map
+}
+
+const meta = (stale = false) => ({ updatedAt: MOCK_UPDATED_AT, stale })
+
+export function buildWeek(clientId, start, today = MOCK_TODAY) {
+  const map = itemsByDay(clientId)
+  const days = Array.from({ length: 7 }, (_, i) => { const d = addDays(start, i); return { date: d, items: map.get(d) ?? [] } })
+  return { start, end: addDays(start, 6), today, days, meta: meta() }
+}
+
+export function buildMonth(clientId, ym, today = MOCK_TODAY) {
+  const map = itemsByDay(clientId)
+  const days = [...map.keys()].filter((d) => d.startsWith(ym)).sort().map((d) => ({ date: d, items: map.get(d) }))
+  return { month: ym, today, days, meta: meta() }
+}
+
+// null = 404 (unknown id, no Cliente, or another client's item: all look the same)
+export function buildItem(clientId, itemId) {
+  const p = POSTS.find((x) => x.id === itemId && x.client === clientId && x.date)
+  if (p) {
+    const r = RECORDINGS.find((x) => x.id === p.recording && x.client === clientId)
+    return {
+      kind: 'post',
+      item: {
+        ...postSummary(p), caption: nn(p.caption), hashtags: nn(p.hashtags), driveUrl: nn(p.driveUrl),
+        publishedUrl: nn(p.publishedUrl), recording: r ? recordingSummary(r) : null,
+      },
+      meta: meta(),
+    }
+  }
+  const r = RECORDINGS.find((x) => x.id === itemId && x.client === clientId && x.start)
+  if (r) {
+    return {
+      kind: 'recording',
+      item: {
+        ...recordingSummary(r),
+        durationMinutes: r.end && !isAllDay(r.start) ? minutesBetween(r.start, r.end) : null,
+        checklist: (r.checklist || '').split('\n').map((s) => s.trim()).filter(Boolean),
+        posts: POSTS.filter((p) => r.posts.includes(p.id) && p.client === clientId && p.date)
+          .map(postSummary).sort(sortItems),
+      },
+      meta: meta(),
+    }
+  }
+  return null
+}
+
+export function buildSession(clientId) {
+  const c = CLIENTS.find((x) => x.id === clientId)
+  const q = `brunoedita.com.br/painel/api/ics.php?t=${c.icsToken}`
+  return {
+    client: { name: c.name, logoUrl: c.logoUrl },
+    calendar: { httpsUrl: `https://${q}`, webcalUrl: `webcal://${q}` },
+    expiresAt: '2027-03-08T10:00:00-03:00', // login time + 90 days
+  }
+}
+
+// ── errors (same body shape everywhere) ─────────────────────────────────────
+export const ERRORS = {
+  400: { error: 'parametro_invalido', message: 'Pedido inválido. Confira a data e tente de novo.' },
+  401: { error: 'sem_sessao', message: 'Sua sessão expirou. Abra o seu link e digite o PIN de novo.' },
+  '401-pin': { error: 'pin_invalido', message: 'Link ou PIN incorreto.', triesLeft: 3 },
+  403: { error: 'acesso_suspenso', message: 'Este acesso está desativado. Fale com o Bruno no WhatsApp.' },
+  '403-origem': { error: 'origem_invalida', message: 'Pedido recusado.' },
+  404: { error: 'nao_encontrado', message: 'Não encontramos este item.' },
+  405: { error: 'metodo_invalido', message: 'Método não permitido.' },
+  429: { error: 'bloqueado', message: 'Muitas tentativas. Tente de novo em 15 minutos.', retryAfter: 900 },
+  500: { error: 'erro_interno', message: 'Algo deu errado do nosso lado. Tente de novo em instantes.' },
+  502: { error: 'notion_indisponivel', message: 'Não foi possível carregar os dados agora. Tente de novo em instantes.' },
+}
+
+// ── ICS (recordings only) ───────────────────────────────────────────────────
+const icsEsc = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n')
+const icsUtc = (s) => new Date(s).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+function fold(line) {
+  // RFC 5545: lines longer than 75 octets are folded (CRLF + space)
+  const bytes = Buffer.from(line, 'utf8')
+  if (bytes.length <= 75) return line
+  const parts = []
+  let cur = ''
+  for (const ch of line) {
+    const lim = parts.length ? 74 : 75
+    if (Buffer.byteLength(cur + ch, 'utf8') > lim) { parts.push(cur); cur = '' }
+    cur += ch
+  }
+  parts.push(cur)
+  return parts.join('\r\n ')
+}
+
+export function buildIcs(icsToken) {
+  const c = CLIENTS.find((x) => x.icsToken === icsToken && x.active)
+  if (!c) return null
+  const L = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//brunoedita//painel//PT-BR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'X-WR-CALNAME:brunoedita · gravações', 'X-WR-TIMEZONE:America/Sao_Paulo', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H',
+    'X-PUBLISHED-TTL:PT1H',
+  ]
+  for (const r of RECORDINGS.filter((x) => x.client === c.id && x.start)) {
+    const all = isAllDay(r.start)
+    const checklist = (r.checklist || '').split('\n').map((s) => s.trim()).filter(Boolean)
+    L.push('BEGIN:VEVENT', `UID:${r.id}@brunoedita.com.br`, `DTSTAMP:${icsUtc(MOCK_UPDATED_AT)}`)
+    if (all) {
+      L.push(`DTSTART;VALUE=DATE:${r.start.replace(/-/g, '')}`)
+      L.push(`DTEND;VALUE=DATE:${addDays(r.end || r.start, 1).replace(/-/g, '')}`)
+    } else {
+      L.push(`DTSTART:${icsUtc(r.start)}`)
+      L.push(`DTEND:${icsUtc(r.end || new Date(new Date(r.start).getTime() + 3600e3).toISOString())}`)
+    }
+    L.push(`SUMMARY:${icsEsc(r.title)}`)
+    if (nn(r.address)) L.push(`LOCATION:${icsEsc(r.address)}`)
+    if (checklist.length) L.push(`DESCRIPTION:${icsEsc('Checklist:\n' + checklist.map((x) => '• ' + x).join('\n'))}`)
+    L.push(`STATUS:${r.status === 'Confirmada' ? 'CONFIRMED' : 'TENTATIVE'}`, 'END:VEVENT')
+  }
+  L.push('END:VCALENDAR')
+  return L.map(fold).join('\r\n') + '\r\n'
+}

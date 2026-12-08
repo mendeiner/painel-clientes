@@ -1,0 +1,5 @@
+{
+  "error": "pin_invalido",
+  "message": "Link ou PIN incorreto.",
+  "triesLeft": 3
+}

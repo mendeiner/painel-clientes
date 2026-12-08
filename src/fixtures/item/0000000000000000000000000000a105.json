@@ -1,0 +1,23 @@
+{
+  "kind": "post",
+  "item": {
+    "kind": "post",
+    "id": "0000000000000000000000000000a105",
+    "title": "Teste: antigo",
+    "start": "2026-06-10T18:00:00-03:00",
+    "allDay": false,
+    "status": "publicado",
+    "platforms": [
+      "ig_reel"
+    ],
+    "caption": null,
+    "hashtags": null,
+    "driveUrl": null,
+    "publishedUrl": null,
+    "recording": null
+  },
+  "meta": {
+    "updatedAt": "2026-12-08T10:00:00-03:00",
+    "stale": false
+  }
+}

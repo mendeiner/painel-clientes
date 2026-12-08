@@ -1,0 +1,177 @@
+// The API contract as code: the same shapes as docs/API.md, checked strictly.
+// Strict = an object with a field that is not listed here FAILS. That is how we
+// guarantee no Notion internals (tokens, PINs, raw properties) leak into a response.
+//
+// Used by scripts/check-contract.mjs (fixtures, step 1.1) and later against the
+// real PHP responses (step 1.4).
+
+export const RE = {
+  id: /^[0-9a-f]{32}$/, // Notion page id without dashes (opaque to the client)
+  date: /^\d{4}-\d{2}-\d{2}$/,
+  datetime: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}-03:00$/, // America/Sao_Paulo, no DST since 2019
+  ym: /^\d{4}-\d{2}$/,
+  https: /^https:\/\/\S+$/,
+}
+
+export const POST_STATUS = ['gravacao', 'em_producao', 'para_aprovar', 'agendado', 'publicado']
+export const RECORDING_STATUS = ['confirmada', 'a_confirmar', 'solicitada_cliente', 'pedido_remarcacao']
+export const PLATFORMS = ['ig_reel', 'ig_feed', 'ig_story', 'tiktok']
+export const ERROR_CODES = [
+  'parametro_invalido', 'sem_sessao', 'pin_invalido', 'acesso_suspenso', 'origem_invalida',
+  'nao_encontrado', 'metodo_invalido', 'bloqueado', 'erro_interno', 'notion_indisponivel',
+]
+
+// ── tiny schema language ────────────────────────────────────────────────────
+const str = (o = {}) => ({ type: 'string', ...o })
+const nul = (s) => ({ ...s, nullable: true })
+const bool = { type: 'boolean' }
+const int = (o = {}) => ({ type: 'integer', ...o })
+const arr = (items, o = {}) => ({ type: 'array', items, ...o })
+const obj = (props) => ({ type: 'object', props })
+const lit = (v) => ({ type: 'string', enum: [v] })
+
+const meta = obj({ updatedAt: str({ pattern: RE.datetime }), stale: bool })
+
+const postSummary = obj({
+  kind: lit('post'),
+  id: str({ pattern: RE.id }),
+  title: str({ min: 1 }),
+  start: str({ pattern: /./ }), // date or datetime, see allDay rule in checkTimes()
+  allDay: bool,
+  status: nul(str({ enum: POST_STATUS })),
+  platforms: arr(str({ enum: PLATFORMS })),
+})
+
+const recordingSummary = obj({
+  kind: lit('recording'),
+  id: str({ pattern: RE.id }),
+  title: str({ min: 1 }),
+  start: str({ pattern: /./ }),
+  end: nul(str({ pattern: /./ })),
+  allDay: bool,
+  status: nul(str({ enum: RECORDING_STATUS })),
+  address: nul(str({ min: 1 })),
+})
+
+const anySummary = { oneOf: { post: postSummary, recording: recordingSummary } }
+const day = obj({ date: str({ pattern: RE.date }), items: arr(anySummary) })
+
+export const SCHEMAS = {
+  session: obj({
+    client: obj({ name: str({ min: 1 }), logoUrl: nul(str({ pattern: RE.https })) }),
+    calendar: obj({
+      httpsUrl: str({ pattern: /^https:\/\/brunoedita\.com\.br\/painel\/api\/ics\.php\?t=[A-Za-z0-9]{32}$/ }),
+      webcalUrl: str({ pattern: /^webcal:\/\/brunoedita\.com\.br\/painel\/api\/ics\.php\?t=[A-Za-z0-9]{32}$/ }),
+    }),
+    expiresAt: str({ pattern: RE.datetime }),
+  }),
+  logout: obj({ ok: bool }),
+  week: obj({
+    start: str({ pattern: RE.date }),
+    end: str({ pattern: RE.date }),
+    today: str({ pattern: RE.date }),
+    days: arr(day, { len: 7 }),
+    meta,
+  }),
+  month: obj({
+    month: str({ pattern: RE.ym }),
+    today: str({ pattern: RE.date }),
+    days: arr(day),
+    meta,
+  }),
+  itemPost: obj({
+    kind: lit('post'),
+    item: obj({
+      ...postSummary.props,
+      caption: nul(str({ min: 1 })),
+      hashtags: nul(str({ min: 1 })),
+      driveUrl: nul(str({ pattern: RE.https })),
+      publishedUrl: nul(str({ pattern: RE.https })),
+      recording: nul(obj({ ...recordingSummary.props })),
+    }),
+    meta,
+  }),
+  itemRecording: obj({
+    kind: lit('recording'),
+    item: obj({
+      ...recordingSummary.props,
+      durationMinutes: nul(int({ min: 1 })),
+      checklist: arr(str({ min: 1 })),
+      posts: arr(postSummary),
+    }),
+    meta,
+  }),
+  error: obj({
+    error: str({ enum: ERROR_CODES }),
+    message: str({ min: 1 }),
+    // only on pin_invalido / bloqueado:
+    triesLeft: { ...int({ min: 1, max: 4 }), optional: true },
+    retryAfter: { ...int({ min: 1 }), optional: true },
+  }),
+}
+
+// ── validator ───────────────────────────────────────────────────────────────
+export function validate(value, schema, path = '$', errs = []) {
+  if (value === null) {
+    if (!schema.nullable) errs.push(`${path}: null não permitido`)
+    return errs
+  }
+  if (schema.oneOf) {
+    const s = schema.oneOf[value?.kind]
+    if (!s) errs.push(`${path}: kind desconhecido "${value?.kind}"`)
+    else validate(value, s, path, errs)
+    return errs
+  }
+  switch (schema.type) {
+    case 'string':
+      if (typeof value !== 'string') { errs.push(`${path}: esperado texto`); break }
+      if (schema.enum && !schema.enum.includes(value)) errs.push(`${path}: "${value}" fora de ${schema.enum.join('|')}`)
+      if (schema.pattern && !schema.pattern.test(value)) errs.push(`${path}: "${value}" não bate com ${schema.pattern}`)
+      if (schema.min && value.trim().length < schema.min) errs.push(`${path}: texto vazio (use null)`)
+      break
+    case 'boolean':
+      if (typeof value !== 'boolean') errs.push(`${path}: esperado true/false`)
+      break
+    case 'integer':
+      if (!Number.isInteger(value)) { errs.push(`${path}: esperado inteiro`); break }
+      if (schema.min !== undefined && value < schema.min) errs.push(`${path}: menor que ${schema.min}`)
+      if (schema.max !== undefined && value > schema.max) errs.push(`${path}: maior que ${schema.max}`)
+      break
+    case 'array':
+      if (!Array.isArray(value)) { errs.push(`${path}: esperado lista`); break }
+      if (schema.len !== undefined && value.length !== schema.len) errs.push(`${path}: esperado ${schema.len} itens`)
+      value.forEach((v, i) => validate(v, schema.items, `${path}[${i}]`, errs))
+      break
+    case 'object': {
+      if (typeof value !== 'object' || Array.isArray(value)) { errs.push(`${path}: esperado objeto`); break }
+      for (const k of Object.keys(value)) if (!(k in schema.props)) errs.push(`${path}.${k}: campo NÃO previsto no contrato`)
+      for (const [k, s] of Object.entries(schema.props)) {
+        if (!(k in value)) { if (!s.optional) errs.push(`${path}.${k}: campo obrigatório ausente`); continue }
+        validate(value[k], s, `${path}.${k}`, errs)
+      }
+      break
+    }
+    default:
+      errs.push(`${path}: schema inválido`)
+  }
+  return errs
+}
+
+// Times rule (Done-when of 1.1): allDay → plain dates; otherwise datetimes with -03:00.
+// Walks any response and checks every object that has `allDay`.
+export function checkTimes(value, path = '$', errs = []) {
+  if (Array.isArray(value)) value.forEach((v, i) => checkTimes(v, `${path}[${i}]`, errs))
+  else if (value && typeof value === 'object') {
+    if ('allDay' in value) {
+      const re = value.allDay ? RE.date : RE.datetime
+      for (const k of ['start', 'end']) {
+        if (value[k] != null && !re.test(value[k])) {
+          errs.push(`${path}.${k}: "${value[k]}" deveria ser ${value.allDay ? 'YYYY-MM-DD (allDay)' : 'ISO 8601 com -03:00'}`)
+        }
+      }
+      if (value.end != null && value.end < value.start) errs.push(`${path}: end antes de start`)
+    }
+    for (const [k, v] of Object.entries(value)) checkTimes(v, `${path}.${k}`, errs)
+  }
+  return errs
+}

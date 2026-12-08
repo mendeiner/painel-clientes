@@ -1,0 +1,26 @@
+{
+  "month": "2027-01",
+  "today": "2026-12-08",
+  "days": [
+    {
+      "date": "2027-01-15",
+      "items": [
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000a106",
+          "title": "Teste: mês que vem",
+          "start": "2027-01-15T18:00:00-03:00",
+          "allDay": false,
+          "status": "gravacao",
+          "platforms": [
+            "ig_reel"
+          ]
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "updatedAt": "2026-12-08T10:00:00-03:00",
+    "stale": false
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "error": "bloqueado",
+  "message": "Muitas tentativas. Tente de novo em 15 minutos.",
+  "retryAfter": 900
+}

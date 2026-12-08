@@ -10,7 +10,9 @@
     "api": "node scripts/dev.mjs api",
     "build": "vite build",
     "preview": "vite preview",
-    "check:notion": "python tools/notion_schema_check.py"
+    "check:notion": "python tools/notion_schema_check.py",
+    "fixtures": "node scripts/build-fixtures.mjs",
+    "check:contract": "node scripts/check-contract.mjs"
   },
   "dependencies": {
     "react": "^19.2.6",

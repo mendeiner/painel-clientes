@@ -1,0 +1,23 @@
+{
+  "kind": "post",
+  "item": {
+    "kind": "post",
+    "id": "0000000000000000000000000000a106",
+    "title": "Teste: mês que vem",
+    "start": "2027-01-15T18:00:00-03:00",
+    "allDay": false,
+    "status": "gravacao",
+    "platforms": [
+      "ig_reel"
+    ],
+    "caption": null,
+    "hashtags": null,
+    "driveUrl": null,
+    "publishedUrl": null,
+    "recording": null
+  },
+  "meta": {
+    "updatedAt": "2026-12-08T10:00:00-03:00",
+    "stale": false
+  }
+}

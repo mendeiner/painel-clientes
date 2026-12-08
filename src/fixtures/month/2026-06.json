@@ -1,0 +1,26 @@
+{
+  "month": "2026-06",
+  "today": "2026-12-08",
+  "days": [
+    {
+      "date": "2026-06-10",
+      "items": [
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000a105",
+          "title": "Teste: antigo",
+          "start": "2026-06-10T18:00:00-03:00",
+          "allDay": false,
+          "status": "publicado",
+          "platforms": [
+            "ig_reel"
+          ]
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "updatedAt": "2026-12-08T10:00:00-03:00",
+    "stale": false
+  }
+}

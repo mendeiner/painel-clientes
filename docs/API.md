@@ -1,0 +1,202 @@
+# Painel API — contract (Phase 1, read-only)
+
+The PWA and the PHP API agree on exactly this. The machine-checkable version is
+[`scripts/contract.mjs`](../scripts/contract.mjs). The reference responses are in
+[`src/fixtures/`](../src/fixtures/), generated from fake Teste data by `npm run fixtures`.
+`npm run check:contract` checks them. The PHP (steps 1.2–1.4) must give the **same output**
+for the same data.
+
+Base URL: `https://brunoedita.com.br/painel/api/` (dev: `http://localhost:5173/painel/api/`).
+
+## General rules
+
+| Rule | Detail |
+|---|---|
+| Format | JSON, UTF-8, `Content-Type: application/json; charset=utf-8`. Only `ics.php` returns `text/calendar`. |
+| Caching | Every JSON response has `Cache-Control: no-store`. Offline copies are the service worker's job (step 1.8). |
+| Times | São Paulo local time. A timed value is ISO 8601 with offset: `2026-12-10T18:00:00-03:00` (no milliseconds). The PHP converts Notion's UTC values (Decision log 0.3). |
+| All-day | When `allDay` is `true`, `start` / `end` are plain dates `YYYY-MM-DD`. The app shows "horário a definir" for an all-day **post**. |
+| Weeks | Monday 00:00 to Sunday 23:59:59, São Paulo time. |
+| IDs | `id` = the Notion page ID with no dashes (32 lowercase hex characters). It is opaque to the app, which only passes it back to `item.php`. |
+| Codes, not labels | Statuses and platforms are stable codes (`para_aprovar`, `ig_reel`). The app owns the PT-BR labels, so renaming an option in Notion can't break the app (the schema check catches it first, R5). |
+| Empty values | An empty optional text or URL is `null`, never `""`. A list is `[]`, never `null`. |
+| No internals | Responses never contain: the link Token, the PIN, the Notion token, raw Notion properties, Notion option labels, the client's own WhatsApp, `Ativo`, `Google Event ID`, `Pedido do cliente`, or anything of another client. The contract is **strict**: a field not listed here makes `check:contract` fail. |
+| Visibility | A client sees only items whose **Cliente** is that client. Items with no Cliente, or no **Data**, are not shown anywhere (they are treated as drafts). |
+| Writes (POST) | Need the header `X-Painel: 1` and, on the server, a same-origin `Origin`. Otherwise `403 origem_invalida`. |
+
+## Shared objects
+
+### `PostSummary`
+
+| Field | Type | Empty? | Example | Notes |
+|---|---|---|---|---|
+| `kind` | `"post"` | no | `"post"` | |
+| `id` | string (32 hex) | no | `"0000000000000000000000000000a101"` | |
+| `title` | string | no | `"Teste: em produção"` | Notion "Título" |
+| `start` | datetime or date | no | `"2026-12-10T18:00:00-03:00"` · `"2026-12-12"` | Notion "Data". A date only if `allDay`. |
+| `allDay` | boolean | no | `false` | `true` when the post has a day but no time |
+| `status` | enum or null | yes | `"em_producao"` | `gravacao` · `em_producao` · `para_aprovar` · `agendado` · `publicado`. `null` if not set in Notion. |
+| `platforms` | enum[] | `[]` | `["ig_feed","tiktok"]` | `ig_reel` · `ig_feed` · `ig_story` · `tiktok` |
+
+### `RecordingSummary`
+
+| Field | Type | Empty? | Example | Notes |
+|---|---|---|---|---|
+| `kind` | `"recording"` | no | `"recording"` | |
+| `id` | string (32 hex) | no | `"0000000000000000000000000000c101"` | |
+| `title` | string | no | `"Teste: gravação da semana"` | |
+| `start` | datetime or date | no | `"2026-12-09T14:00:00-03:00"` | |
+| `end` | datetime, date or null | yes | `"2026-12-09T17:00:00-03:00"` | `null` if Notion has no end. Never earlier than `start`. |
+| `allDay` | boolean | no | `false` | |
+| `status` | enum or null | yes | `"confirmada"` | `confirmada` · `a_confirmar` · `solicitada_cliente` · `pedido_remarcacao` |
+| `address` | string or null | yes | `"Rua Exemplo, 123 - Centro, Farroupilha - RS"` | Notion "Endereço" |
+
+### `Day`
+
+| Field | Type | Empty? | Example |
+|---|---|---|---|
+| `date` | date | no | `"2026-12-11"` |
+| `items` | (`PostSummary` \| `RecordingSummary`)[] | `[]` | see fixtures |
+
+Item order within a day: all-day items first, then by `start`, then by `title` (pt-BR).
+**A recording that crosses midnight appears on every day it covers** (the same object on each day).
+One that ends exactly at 00:00 does not occupy the next day.
+
+### `Meta` (on every read response)
+
+| Field | Type | Empty? | Example | Notes |
+|---|---|---|---|---|
+| `updatedAt` | datetime | no | `"2026-12-08T10:00:00-03:00"` | When this data was read from Notion. Used in the offline banner "dados de <hora>". |
+| `stale` | boolean | no | `false` | `true` when Notion failed and the last good copy was served (step 1.2). |
+
+### `Error` (every error, every endpoint except `ics.php`)
+
+| Field | Type | Empty? | Example | Notes |
+|---|---|---|---|---|
+| `error` | enum | no | `"sem_sessao"` | Code for the app's logic (table below) |
+| `message` | string | no | `"Sua sessão expirou. …"` | PT-BR, safe to show as is |
+| `triesLeft` | integer 1–4 | only on `pin_invalido` | `3` | |
+| `retryAfter` | integer (seconds) | only on `bloqueado` | `900` | Also sent as the `Retry-After` header |
+
+| HTTP | `error` | When | App does |
+|---|---|---|---|
+| 400 | `parametro_invalido` | Malformed `start` / `ym` / `id`, `start` not a Monday, bad JSON body | Goes back to the current week |
+| 401 | `sem_sessao` | No cookie, expired, tampered (bad HMAC), or the PIN changed in Notion | PIN screen |
+| 401 | `pin_invalido` | Login: wrong PIN, unknown token or inactive client. **All three are identical** (reveal nothing). | Shows `triesLeft` |
+| 403 | `acesso_suspenso` | Valid cookie, but "Ativo" is now unticked. The cookie is cleared. | Message + WhatsApp button |
+| 403 | `origem_invalida` | POST without `X-Painel: 1` or from another origin | — (bug) |
+| 404 | `nao_encontrado` | `item.php`: unknown id, another client's item, or an item with no Cliente. **All look the same.** | "Não encontramos este item" |
+| 405 | `metodo_invalido` | Wrong HTTP method (`Allow` header lists the right ones) | — (bug) |
+| 429 | `bloqueado` | 5 wrong PINs for that token within 15 min. Even the right PIN gets 429 until it ends. | Lockout message with the time left |
+| 500 | `erro_interno` | Missing config, unexpected PHP error (details only in the server log) | Retry button |
+| 502 | `notion_indisponivel` | Notion failed **and** there is no cached copy | Retry button |
+
+## Endpoints
+
+### `POST session.php` — log in with link token + PIN
+
+Request: headers `Content-Type: application/json`, `X-Painel: 1`. Body:
+
+| Field | Type | Example | Notes |
+|---|---|---|---|
+| `token` | string | `"MockLinkTokenTeste00000000000000"` | From the link `/painel/c/<token>` (32 letters and digits) |
+| `pin` | string, 4 digits | `"1234"` | A string, so `"0420"` keeps its leading zero |
+
+`200` → `Session` (below) and sets the cookie
+`painel_s=<signed>; Path=/painel/; HttpOnly; Secure; SameSite=Lax; Max-Age=7776000` (90 days; design in step 1.3).
+Errors: `400`, `401 pin_invalido`, `403 origem_invalida`, `405`, `429`, `500`, `502`.
+The attempt counter is kept per token **string**, so an unknown token counts down exactly like a real one.
+
+### `GET session.php` — who am I?
+
+Used on app start (and when the installed app opens the client's link) to skip the PIN if the cookie is still good.
+`200` → `Session` · `401 sem_sessao` · `403 acesso_suspenso` · `502`.
+
+`Session` ([fixture](../src/fixtures/session.json)):
+
+| Field | Type | Empty? | Example | Notes |
+|---|---|---|---|---|
+| `client.name` | string | no | `"Teste"` | Notion "Nome" |
+| `client.logoUrl` | https URL or null | yes | `null` | Notion "Logo" |
+| `calendar.httpsUrl` | URL | no | `"https://brunoedita.com.br/painel/api/ics.php?t=MockIcs…"` | For Google Calendar "add by URL" (step 1.7) |
+| `calendar.webcalUrl` | URL | no | `"webcal://brunoedita.com.br/painel/api/ics.php?t=MockIcs…"` | For iPhone |
+| `expiresAt` | datetime | no | `"2027-03-08T10:00:00-03:00"` | When the cookie expires |
+
+The ICS token is the client's own (it is only sent to that client's session). It is not the link token.
+
+### `POST logout.php`
+
+Header `X-Painel: 1`. `200` → `{"ok": true}`, and the cookie is cleared (`Max-Age=0`). Works with or without a session.
+
+### `GET week.php?start=YYYY-MM-DD`
+
+`start` must be a Monday. If it is left out, the current week is used (São Paulo time).
+`200` → ([fixture](../src/fixtures/week/2026-12-07.json)):
+
+| Field | Type | Empty? | Example | Notes |
+|---|---|---|---|---|
+| `start` | date | no | `"2026-12-07"` | Monday |
+| `end` | date | no | `"2026-12-13"` | Sunday |
+| `today` | date | no | `"2026-12-08"` | Server's today, São Paulo. The app highlights it. |
+| `days` | `Day`[7] | no | | Always 7 days, Monday→Sunday, even when empty |
+| `meta` | `Meta` | no | | |
+
+Errors: `400`, `401`, `403 acesso_suspenso`, `405`, `500`, `502`.
+
+### `GET month.php?ym=YYYY-MM`
+
+If `ym` is left out, the current month is used. No limit backward or forward (Decision Q4).
+`200` → ([fixture](../src/fixtures/month/2026-12.json)):
+
+| Field | Type | Empty? | Example | Notes |
+|---|---|---|---|---|
+| `month` | `YYYY-MM` | no | `"2026-12"` | |
+| `today` | date | no | `"2026-12-08"` | |
+| `days` | `Day`[] | `[]` | | **Only days that have items**, in date order. Enough for the dots in the grid and the day list after a tap. |
+| `meta` | `Meta` | no | | |
+
+Errors: as `week.php`.
+
+### `GET item.php?id=<32 hex>`
+
+`200` → one of these two:
+
+**Post** ([fixture](../src/fixtures/item/0000000000000000000000000000a102.json)): `{"kind":"post","item":{…},"meta":{…}}`, where `item` is a `PostSummary` plus:
+
+| Field | Type | Empty? | Example | Notes |
+|---|---|---|---|---|
+| `caption` | string or null | yes | `"Três looks, uma tarde."` | Notion "Legenda" (line breaks kept) |
+| `hashtags` | string or null | yes | `"#lookdodia #verao2027"` | Notion "Hashtags" |
+| `driveUrl` | https URL or null | yes | `"https://drive.google.com/file/d/…/view"` | "Ver vídeo" |
+| `publishedUrl` | https URL or null | yes | `"https://www.instagram.com/p/…/"` | "Ver post" |
+| `recording` | `RecordingSummary` or null | yes | | Only if it belongs to the same client |
+
+**Recording** ([fixture](../src/fixtures/item/0000000000000000000000000000c101.json)): `{"kind":"recording","item":{…},"meta":{…}}`, where `item` is a `RecordingSummary` plus:
+
+| Field | Type | Empty? | Example | Notes |
+|---|---|---|---|---|
+| `durationMinutes` | integer or null | yes | `180` | `null` if there is no end, or it is all-day |
+| `checklist` | string[] | `[]` | `["Separar 3 looks da coleção", …]` | Notion "Checklist", one item per line, blank lines removed |
+| `posts` | `PostSummary`[] | `[]` | | Linked posts **of the same client only**, in day order |
+
+Errors: `400` (malformed id), `401`, `403 acesso_suspenso`, `404 nao_encontrado`, `405`, `500`, `502`.
+
+### `GET ics.php?t=<ICS Token>` — calendar subscription
+
+No cookie: the token is the key (it is sent by calendar apps). **Recordings only** (Decision Q5).
+
+- `200`, `Content-Type: text/calendar; charset=utf-8` ([fixture](../src/fixtures/ics/teste.ics)).
+- `404` with a plain-text body for an unknown token **or an inactive client** (the same response for both).
+- Calendar: `PRODID:-//brunoedita//painel//PT-BR`, `X-WR-CALNAME:brunoedita · gravações`, refresh hint 1 h.
+- One `VEVENT` per recording: `UID:<id>@brunoedita.com.br`, `DTSTART`/`DTEND` in UTC (`…Z`), or `VALUE=DATE` if
+  all-day. With no end: start + 1 h. `SUMMARY` = title, `LOCATION` = address, `DESCRIPTION` = "Checklist:" + one `•` line
+  per item, `STATUS` = `CONFIRMED` for "Confirmada", otherwise `TENTATIVE`.
+- CRLF line endings, lines folded at 75 bytes, `,` `;` `\` and line breaks escaped (RFC 5545).
+
+## Mock mode (`npm run dev:mock`)
+
+Vite answers `/painel/api/*` from [`scripts/fixtures-data.mjs`](../scripts/fixtures-data.mjs), following this document, with no PHP and no Notion.
+
+- Link: `http://localhost:5173/painel/c/MockLinkTokenTeste00000000000000` · PIN `1234`. "Today" is fixed at 2026-12-08.
+- `?_mock=400|401|403|404|429|500|502` forces that error on any endpoint. `?_mock=stale` sets `meta.stale`. `?_mock=slow` waits 2 s (for loading states).
+- 5 wrong PINs lock it until the dev server restarts.

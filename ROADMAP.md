@@ -28,7 +28,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 0.3 | Notion workspace setup 🔒 | Bruno (guide by Claude) | ✅ |
 | 0.4 | Local dev environment | Claude | ✅ |
 | 0.5 | GitHub repo + launcher app | Claude (GitHub OK given 2026-12-08) | ✅ |
-| 1.1 | API contract + fixtures | Claude | ⬜ |
+| 1.1 | API contract + fixtures | Claude | ✅ |
 | 1.2 | Notion reader + cache (PHP) | Claude | ⬜ |
 | 1.3 | Access: link + PIN + session | Claude | ⬜ |
 | 1.4 | Read endpoints (week / month / item) | Claude | ⬜ |
@@ -257,13 +257,27 @@ A git `pre-push` hook reruns the scan, so a push from VS Code or the terminal is
 ## Step 1.1 — API contract + fixtures
 **Goal:** The frontend and the PHP agree on exact JSON before either is built.
 **Tasks**
-- [ ] `docs/API.md`: request and response for `session.php`, `logout.php`, `week.php?start=YYYY-MM-DD`, `month.php?ym=YYYY-MM`, `item.php?id=`, `ics.php?t=`, and every error shape (401, 403, 404, 429, 502).
-- [ ] `src/fixtures/*.json` match the contract and mirror the Teste data from 0.3.
+- [x] `docs/API.md`: request and response for `session.php`, `logout.php`, `week.php?start=YYYY-MM-DD`, `month.php?ym=YYYY-MM`, `item.php?id=`, `ics.php?t=`, and every error shape (401, 403, 404, 429, 502).
+- [x] `src/fixtures/*.json` match the contract and mirror the Teste data from 0.3.
 **Done when**
-- [ ] Every field has a type, says whether it can be empty, and has an example.
-- [ ] Times are ISO 8601 with offset (`-03:00`). Dates without a time are flagged `allDay: true`.
-- [ ] The responses contain **no Notion internals** beyond opaque IDs (no token, no PIN, no other clients).
-**Evidence:**
+- [x] Every field has a type, says whether it can be empty, and has an example.
+- [x] Times are ISO 8601 with offset (`-03:00`). Dates without a time are flagged `allDay: true`.
+- [x] The responses contain **no Notion internals** beyond opaque IDs (no token, no PIN, no other clients).
+**Evidence:** 2026-12-08
+- Teste data read from Notion (read-only, tokens/PINs hidden): 6 Teste posts, 1 Teste B post, 1 with no Cliente, 2 recordings. It matches 0.3.
+  The fixtures mirror it with **fake IDs and fake tokens** (`scripts/fixtures-data.mjs`), so the public repo holds no real identifiers.
+- `docs/API.md`: 7 endpoints (session GET/POST, logout, week, month, item, ics). Every field has a table row with type, "Empty?" and an example.
+  10 error codes (400, 401 ×2, 403 ×2, 404, 405, 429, 500, 502) share one shape. The same contract is code in `scripts/contract.mjs`, in **strict** mode: an unlisted field fails.
+- `npm run fixtures` → 29 fixtures: session, logout, 3 weeks, 3 months (incl. 6 months back and next month), 8 items, Teste B session + week, 10 errors, ICS.
+- `npm run check:contract` → **✓ 29 fixtures batem com o contrato**, exit 0. It checks: shape, allDay ↔ date vs `-03:00` datetime, forbidden keys
+  (token/pin/notion*/google*/…), no Notion labels, no item of the other client, no post without Cliente, week = Mon..Sun ×7, month = only days with items,
+  ICS = CRLF + folding ≤75 bytes + recordings only. Teste data checks: 4 posts in the week, "virada" on 11 and 12/12, "só o dia" allDay and listed first,
+  recording with 2 linked posts, Teste B sees only its own post.
+- Negative test: I planted a `pin` field, a non-ISO date, a Teste B item, the no-Cliente post and a post in the ICS. **All caught**, exit 1. Fixtures restored and the check passes again.
+- `npm run dev:mock` wired (deferred from 0.4): all endpoints exercised with curl. No session → 401. POST without `X-Painel` → 403. Wrong PIN → 401 with triesLeft 4…1, then 429.
+  Right PIN → 200 + cookie. Non-Monday `start` → 400. `ym=2026-13` → 400. Own item → 200. No-Cliente item and Teste B item → 404. `_mock=stale`/`502` work.
+  ICS 200, bad token 404. SPA route 200.
+- `npm run build` OK. Fixtures and mock code are not in `dist/`. `prepush_check.py` (online, client tokens checked) → ✓ Limpo.
 
 ## Step 1.2 — Notion reader + cache (PHP)
 **Tasks**
@@ -526,3 +540,9 @@ Tested: create, edit time, change address, delete.
 | 2026-12-08 | 0.5 | Pilot client names moved out of ROADMAP into `private/pilots.json` (gitignored); the scan blocks them | Repo is public; CLAUDE.md rule |
 | 2026-12-08 | 0.5 | Commits authored as `mendeiner` with GitHub's no-reply email (repo-local config only) | Public repo: don't expose a personal email. Portfolio commits used an old Mac identity. |
 | 2026-12-08 | 0.5 | Launcher is thread-safe (queue) and DPI-aware | Smoke test showed Tk errors from worker threads and a clipped button on scaled displays |
+| 2026-12-08 | 1.1 | The API sends stable **codes** for statuses and platforms (`para_aprovar`, `ig_reel`), not Notion labels. The app owns the PT-BR labels. | Renaming a Notion option can't silently break the app (R5). Labels never leave the server. |
+| 2026-12-08 | 1.1 | Items with no **Data** are hidden everywhere, like items with no Cliente | They can't be placed on a week or month. Treated as drafts. |
+| 2026-12-08 | 1.1 | Login with an inactive client = the same 401 as a wrong PIN. `403 acesso_suspenso` only for an existing session. Unknown item / other client / no Cliente = the same 404. | Reveal nothing about which tokens or items exist (R7) |
+| 2026-12-08 | 1.1 | Added error shapes 400, 405 and 500 beyond the planned 401/403/404/429/502. POSTs require `X-Painel: 1` from Phase 1 (login/logout), not only in 2.1. | Malformed input and config errors need a defined answer. A cheap CSRF guard on login. |
+| 2026-12-08 | 1.1 | Fixtures are **generated** from one fake dataset (`scripts/fixtures-data.mjs`) and serve as golden files: step 1.4 compares the PHP output to them. The mock API uses the same code. | One source of truth for the rules (week bounds, midnight crossing, sort order). No hand-edited JSON drifting apart. |
+| 2026-12-08 | 1.1 | ICS times are written in UTC (`…Z`) with no VTIMEZONE block | Simplest valid form. Every calendar app converts to local time. |
