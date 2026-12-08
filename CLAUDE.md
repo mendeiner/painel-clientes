@@ -9,6 +9,7 @@
 - Always ask Bruno first, every time, before: FTP uploads/deletes on KingHost, creating or pushing to GitHub,
   writing to Notion pages with real client data, or editing `G:\Bruno\CLAUDE\portfolio-v3`.
 - Secrets (Notion token, FTP password, HMAC key) live only in gitignored files. Never in chat, the repo or docs.
-- UI text in PT-BR. Brand: navy #01224D, paper #FFFEFE, signal #FE214D; Anton / Montserrat / Trykker.
+- UI text in PT-BR. Brand: navy #01224D, paper #FFFEFE, signal #FE214D. Font: **Montserrat only** (logo = "bruno / edita" in
+  Montserrat Black, lowercase, round red dot). No Anton or Trykker in the panel (Bruno, 2026-12-08).
 - The GitHub repo is PUBLIC. Never commit real client data (names, addresses, phones, tokens, PINs).
   Fixtures and docs use "Teste" / "Teste B" only. Run `tools/prepush_check.py` before every push.

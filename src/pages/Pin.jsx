@@ -1,0 +1,171 @@
+// /c/:token: the client's private link. Asks the 4-digit PIN, then goes to /semana.
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Navigate, useNavigate, useParams } from 'react-router'
+import { useSession } from '../lib/session'
+import { waLink } from '../lib/whatsapp'
+import Wordmark from '../components/Wordmark'
+import Splash from '../components/Splash'
+
+const LEN = 4
+const lockKey = (t) => `painel_lock_${t.slice(0, 8)}`
+
+function readLock(token) {
+  try { const v = Number(sessionStorage.getItem(lockKey(token))); return v > Date.now() ? v : 0 } catch { return 0 }
+}
+function fmtWait(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000))
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
+export default function Pin() {
+  const { token = '' } = useParams()
+  const { status, login } = useSession()
+  const navigate = useNavigate()
+  const [pin, setPin] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const [shake, setShake] = useState(0)
+  const [lockedUntil, setLockedUntil] = useState(() => readLock(token))
+  const [now, setNow] = useState(Date.now())
+  const submitting = useRef(false)
+
+  const locked = lockedUntil > now
+  useEffect(() => {
+    if (!lockedUntil) return
+    const t = setInterval(() => {
+      setNow(Date.now())
+      if (Date.now() >= lockedUntil) { setLockedUntil(0); setError(null) }
+    }, 1000)
+    return () => clearInterval(t)
+  }, [lockedUntil])
+
+  const submit = useCallback(async (value) => {
+    if (submitting.current) return
+    submitting.current = true
+    setBusy(true)
+    setError(null)
+    try {
+      await login(token, value)
+      navigate('/semana', { replace: true })
+    } catch (e) {
+      setPin('')
+      setShake((n) => n + 1)
+      if (e.code === 'bloqueado') {
+        const until = Date.now() + (e.retryAfter || 900) * 1000
+        try { sessionStorage.setItem(lockKey(token), String(until)) } catch { /* ignore */ }
+        setLockedUntil(until)
+        setNow(Date.now())
+        setError({ kind: 'lock' })
+      } else if (e.code === 'pin_invalido') {
+        setError({ kind: 'pin', text: e.triesLeft === 1 ? 'PIN incorreto. Resta 1 tentativa.' : `PIN incorreto. Restam ${e.triesLeft} tentativas.` })
+      } else {
+        setError({ kind: 'other', text: e.message })
+      }
+    } finally {
+      submitting.current = false
+      setBusy(false)
+    }
+  }, [login, navigate, token])
+
+  const press = useCallback((d) => {
+    if (busy || locked) return
+    setError((er) => (er?.kind === 'lock' ? er : null))
+    setPin((p) => (p.length >= LEN ? p : p + d))
+  }, [busy, locked])
+
+  // 4th digit typed → send it (once).
+  useEffect(() => { if (pin.length === LEN) submit(pin) }, [pin, submit])
+
+  const back = useCallback(() => { if (!busy && !locked) setPin((p) => p.slice(0, -1)) }, [busy, locked])
+
+  // Physical keyboard (computer) works too.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (/^\d$/.test(e.key)) press(e.key)
+      else if (e.key === 'Backspace') back()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [press, back])
+
+  if (status === 'loading') return <Splash />
+  if (status === 'in') return <Navigate to="/semana" replace />
+  if (!/^[A-Za-z0-9]{1,64}$/.test(token)) return <Navigate to="/" replace />
+
+  return (
+    <main className="min-h-dvh bg-navy text-paper flex flex-col items-center px-6 pt-[max(3rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <Wordmark size={40} className="mt-2" />
+
+      <section className="flex-1 flex flex-col items-center justify-center w-full max-w-xs">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-paper/60">Área do cliente</p>
+        <h1 className="font-body font-extrabold text-[30px] leading-tight tracking-tight mt-3">Digite seu PIN</h1>
+
+        <div
+          key={shake}
+          className={`flex gap-5 mt-9 ${shake ? 'animate-shake' : ''}`}
+          role="status"
+          aria-label={`${pin.length} de ${LEN} dígitos`}
+        >
+          {Array.from({ length: LEN }, (_, i) => (
+            <span
+              key={i}
+              className={`h-4 w-4 rounded-full border-2 transition-all duration-150 ${
+                i < pin.length ? 'bg-signal border-signal scale-110' : 'border-paper/50'
+              } ${busy ? 'animate-pulse' : ''}`}
+            />
+          ))}
+        </div>
+
+        <div className="h-14 mt-5 flex items-start justify-center text-center" aria-live="polite">
+          {locked ? (
+            <p className="text-sm leading-snug">
+              <span className="text-signal font-semibold">Muitas tentativas.</span><br />
+              <span className="text-paper/70">Tente de novo em <b className="text-paper tabular-nums">{fmtWait(lockedUntil - now)}</b></span>
+            </p>
+          ) : error ? (
+            <p className="text-sm text-signal font-semibold leading-snug">{error.text}</p>
+          ) : null}
+        </div>
+
+        <div className={`grid grid-cols-3 gap-x-6 gap-y-4 mt-2 ${locked ? 'opacity-30 pointer-events-none' : ''}`}>
+          {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
+            <Key key={d} onClick={() => press(d)} disabled={busy || locked}>{d}</Key>
+          ))}
+          <span />
+          <Key onClick={() => press('0')} disabled={busy || locked}>0</Key>
+          <button
+            type="button"
+            onClick={back}
+            disabled={busy || locked || !pin}
+            aria-label="Apagar"
+            className="h-[72px] w-[72px] rounded-full grid place-items-center text-paper/70 active:bg-paper/10 disabled:opacity-0 transition"
+          >
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7 6-7Z" /><path d="m12 9 6 6m0-6-6 6" />
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <a
+        href={waLink('Oi Bruno, preciso de ajuda para entrar no painel.')}
+        className="text-xs uppercase tracking-[0.18em] text-paper/60 hover:text-paper py-3"
+      >
+        Esqueceu o PIN? <span className="text-paper underline underline-offset-4 decoration-signal">Fale com o Bruno</span>
+      </a>
+    </main>
+  )
+}
+
+function Key({ children, ...props }) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className="h-[72px] w-[72px] rounded-full bg-paper/[0.07] border border-paper/10 font-body text-[28px] font-semibold tabular-nums
+                 active:bg-signal active:border-signal active:scale-95 transition duration-100 select-none disabled:opacity-60"
+    >
+      {children}
+    </button>
+  )
+}

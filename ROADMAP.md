@@ -32,7 +32,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 1.2 | Notion reader + cache (PHP) | Claude | ✅ |
 | 1.3 | Access: link + PIN + session | Claude | ✅ |
 | 1.4 | Read endpoints (week / month / item) | Claude | ✅ |
-| 1.5 | App shell, PIN screen, brand 🔒 | Claude | ⬜ |
+| 1.5 | App shell, PIN screen, brand 🔒 | Claude | ✅ |
 | 1.6 | Week, month and detail screens 🔒 | Claude | ⬜ |
 | 1.7 | Calendar subscription (ICS) | Claude | ⬜ |
 | 1.8 | Installable app (PWA) + offline | Claude | ⬜ |
@@ -365,11 +365,35 @@ and the "Teste" client was restored afterwards (PIN original = sim, Ativo = True
 
 ## Step 1.5 — App shell, PIN screen, brand 🔒
 **Done when**
-- [ ] Routes work: `/c/:token` → PIN → `/semana`; `/mes`; `/post/:id`; `/gravacao/:id`; a 404 page.
-- [ ] The PIN screen has a numeric keypad, shows errors, and shows the lockout message from the 429.
-- [ ] Screenshots at 390×844 (iPhone 13) and 412×915 (Android) are shared with Bruno.
-- [ ] Bruno approves the look.
-**Evidence:**
+- [x] Routes work: `/c/:token` → PIN → `/semana`; `/mes`; `/post/:id`; `/gravacao/:id`; a 404 page.
+- [x] The PIN screen has a numeric keypad, shows errors, and shows the lockout message from the 429.
+- [x] Screenshots at 390×844 (iPhone 13) and 412×915 (Android) are shared with Bruno.
+- [x] Bruno approves the look.
+**Evidence:** 2026-12-08
+- Files: `src/App.jsx` (routes), `src/lib/{api,session,dates,whatsapp}.js(x)`, `src/pages/{Pin,Guards,Placeholders}.jsx`, `src/components/{Shell,Wordmark,Message,Splash}.jsx`.
+  First version: week, month and detail pages were placeholders inside the shell (date range + item counts).
+- **Bruno's review (1st round): "calendar has to look like a calendar."** → `src/pages/Calendar.jsx`. **Mês** = real month grid (Seg–Dom columns, grid lines, days outside the
+  month greyed, today = red circle, tapped day = navy circle, navy dot = post, red dot = gravação, legend). Tapping a day lists its items below; ‹ › change month, with no limit.
+  **Semana** = one calendar row Seg–Dom with the same dots + the week's items grouped by day; ‹ › change week. Item rows (`ItemRow.jsx`): time (or "A definir" / "22:00–…" across midnight),
+  platform, title (2 lines), status chip. Recordings are navy cards with the address. Post / recording **detail** pages stay placeholders (step 1.6).
+- **Bruno's review (2nd round): "Montserrat is the correct font"** + the brand logo image (lowercase "bruno / edita" in heavy Montserrat, round red dot). → All Anton and Trykker
+  text replaced with Montserrat (headings 800 in normal case, small labels 600 uppercase). `Wordmark.jsx` redrawn as the logo: stacked "bruno / edita●" in Montserrat Black on
+  the PIN, message and loading screens, and one line "brunoedita●" in the app header. The red asterisk (AsterMark) was removed. Anton and Trykker are no longer downloaded. 24 screenshots retaken.
+- **Bruno's review (3rd round, calendar content, decided question by question):** day cells show up to 2 **time bars** ("18h", "14h30", "—", "…1h" for a recording continuing
+  from the day before) + "+N". Bar colors: recording solid navy, post light navy, post "Para aprovar" red. Same bars in the week row. List cards get a left edge in the bar's color.
+  All 5 status chips stay; the post status "Gravação" is shown as **"A gravar"** (chip) / "Aguardando gravação" (detail page, 1.6). Past and future look the same.
+  Month: tapping a day opens a **bottom sheet** with its items (closes by tapping outside, "Fechar" or Esc); under the grid: legend + **"Neste mês"** list grouped by day.
+  Week: tapping a day scrolls to it in the list. Empty calendar rows are compact. `npm run screens` → **26 screenshots** (adds "mês lista" and the sheet).
+- OK Bruno — 2026-12-08
+- PIN screen: 3×4 keypad (72 px keys), 4 dots, auto-submit on the 4th digit, shake + "PIN incorreto. Restam N tentativas", lockout "Muitas tentativas. Tente de novo em mm:ss"
+  with a live countdown and the keypad disabled (it survives a reload). The keyboard works on a computer. "Esqueceu o PIN? Fale com o Bruno" opens WhatsApp.
+- Other screens: "/" without a link → "Use o link que você recebeu" + "Pedir meu link" (WhatsApp). 404. "Acesso desativado". "Sem conexão" + retry.
+- `npm run screens` (new, `scripts/screenshots.mjs`, playwright-core driving the installed Chrome, mock API) → **24 screenshots** (12 states × iPhone 390×844 + Android 412×915:
+  sem link, PIN vazio / digitando / errado / bloqueado, semana, semana rolada, mês, mês com dia tocado, mês seguinte, post, 404)
+  in `docs/screens/1.5/` (gitignored), opened for Bruno. The same run checks: expired session on "/" and on "/semana" → back to the client's OWN PIN screen (R1 groundwork).
+- **Against the real local PHP + Notion** (Teste, first version): wrong PIN → "Restam 4 tentativas". Right PIN → `/semana` "Olá, Teste", "4 posts · 2 gravações". A reload keeps the session (cookie via the dev proxy).
+  "Sair" → "Use o link…". `/semana` after that → no access. 6/6 ✓.
+- `npm run build` OK. `npm audit` 0 vulnerabilities (after adding playwright-core as a dev dependency).
 
 ## Step 1.6 — Week, month and detail screens 🔒
 **Done when**
@@ -604,3 +628,9 @@ Tested: create, edit time, change address, delete.
 | 2026-12-08 | 1.3 | `tools/test_access.py` edits the fictitious "Teste" client in Notion (PIN, Ativo) during the test and always restores it | Tests the real "PIN changed" / "Ativo unticked" flow end to end. Teste is not real client data. |
 | 2026-12-08 | 1.4 | `test_endpoints.py` tests two edge cases for real in Notion on fictitious data: it creates a Sunday 23:30 Teste post (then moves it to the trash) and links Teste B's post to a Teste recording (then unlinks it) | Proves the UTC→São Paulo conversion and the cross-client filter end to end, not only in code. The trashed test post stays in Notion's trash until Notion empties it. |
 | 2026-12-08 | 1.4 | `start` / `ym` must be real dates in the years 2000–2100, otherwise 400 | Rejects junk early. Q4's "no limit" is about the client's history, which this range covers. |
+| 2026-12-08 | 1.5 | The client's link token is remembered on the phone (localStorage). An expired session, or opening "/", returns to THEIR PIN screen. "Sair" forgets it. | Clients never have to find the WhatsApp message again. It also helps R1 (the installed app opening without the link). Forgetting it on "Sair" protects shared phones. |
+| 2026-12-08 | 1.5 | Logged-in pages are on paper (#FFFEFE) with a navy header and bottom tabs. The PIN and message screens are full navy. | App-like and readable for content. The brand colors stay dominant. |
+| 2026-12-08 | 1.5 | Added `playwright-core` (dev only, no browser download) + `npm run screens`. Screenshots are gitignored (`docs/screens/`). | Repeatable screenshots for every 🔒 UI step. Kept out of the public repo to avoid churn. |
+| 2026-12-08 | 1.5 | Month grid, week calendar row, day lists and item rows moved forward from 1.6 into 1.5. 1.6 keeps: post and recording details, WhatsApp button, copy caption, empty/loading/error polish. | Bruno: "calendar has to look like a calendar". The look can't be approved without it. |
+| 2026-12-08 | 1.5 | Font = **Montserrat only**. The logo is "bruno / edita" in Montserrat Black, lowercase, with a round signal-red dot (stacked on full screens, one line in the header). Anton, Trykker and the asterisk mark are dropped from the panel. CLAUDE.md brand line updated. | Bruno: "montserrat is the correct font" + sent the logo. Replaces the 0.4 choice of copying the portfolio's Anton/Trykker. |
+| 2026-12-08 | 1.5 | Calendar content (look review): time bars (max 2 + "+N") in month and week cells; red = waits for approval, solid navy = recording, light navy = post; card left edge matches; all 5 status chips; "A gravar" replaces the post status label "Gravação" in the app only (Notion unchanged); no fading of the past; month day → bottom sheet; "Neste mês" list under the grid (Claude's recommendation, Bruno: "do it"); week day → scroll. | Bruno, question by question (/grilling). Red keeps one meaning in bars: "needs your attention". "Gravação" no longer means two things on one screen. |
