@@ -1,0 +1,19 @@
+# brunoedita.com.br/painel/ — overrides the portfolio's root rules (verified in step 0.2)
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /painel/
+
+  # Force HTTPS (KingHost serves plain http without redirecting; finding from 0.2)
+  RewriteCond %{HTTPS} !=on
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # Runtime data and libraries are never public
+  RewriteRule ^api/(_data|lib)(/|$) - [F,L]
+
+  # Single-page app: unknown paths load the panel
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . /painel/index.html [L]
+</IfModule>

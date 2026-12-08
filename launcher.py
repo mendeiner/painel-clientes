@@ -1,0 +1,234 @@
+#!/usr/bin/env python3
+"""
+Painel de Clientes — Launcher
+Click-to-run app for git (save to GitHub), checks, and the local preview.
+Adapted from portfolio-v3/launcher.py. Open it with "Painel Launcher.bat".
+
+Safety: "Enviar ao GitHub" ALWAYS runs tools/prepush_check.py first and refuses to push
+if it finds a secret, a client token or a client name (the repo is PUBLIC).
+Deploy to KingHost buttons arrive in roadmap step 1.9.
+"""
+import os
+import queue
+import subprocess
+import sys
+import threading
+import tkinter as tk
+import webbrowser
+from tkinter import messagebox, scrolledtext
+
+if sys.platform == "win32":  # sharp text and correct sizes on scaled displays
+    try:
+        import ctypes
+        ctypes.windll.shcore.SetProcessDpiAwareness(1)
+    except Exception:  # noqa: BLE001
+        pass
+
+WORK_DIR = os.path.dirname(os.path.abspath(__file__))
+PY = sys.executable.replace("pythonw.exe", "python.exe")
+
+BG, CARD, INPUT = "#01224D", "#0B2F5E", "#123A6E"
+FG, MUTED = "#FFFEFE", "#9FB0C8"
+SIGNAL, GREEN, YELLOW = "#FE214D", "#6FD49A", "#F9E2AF"
+FONT = ("Segoe UI", 11) if sys.platform == "win32" else ("Helvetica Neue", 13)
+MONO = ("Consolas", 10) if sys.platform == "win32" else ("Menlo", 11)
+
+
+class App(tk.Tk):
+    def __init__(self):
+        super().__init__()
+        self.title("Painel de Clientes — Launcher")
+        self.configure(bg=BG, padx=14, pady=14)
+        self.geometry("760x820")
+        self.minsize(700, 700)
+        self._busy = False
+        self._dev = None
+        self._buttons = []
+        self._q = queue.Queue()  # worker threads never touch Tk directly; the UI polls this
+        self._build()
+        self.after(50, self._poll)
+        self.protocol("WM_DELETE_WINDOW", self._on_close)
+        self.after(200, self._status)
+
+    # ── UI ───────────────────────────────────────────────────────────────
+    def _build(self):
+        tk.Label(self, text="brunoedita. painel", font=(FONT[0], 18, "bold"), bg=BG, fg=FG).pack()
+        tk.Label(self, text="Launcher", font=FONT, bg=BG, fg=SIGNAL).pack(pady=(0, 10))
+
+        git = self._card(" 1 · Salvar no GitHub ")
+        self._step(git, "Ver mudanças", "Lista o que mudou desde o último envio")
+        self._step(git, "Salvar e enviar", "Verifica segurança → salva (commit) → envia (push)")
+        row = tk.Frame(git, bg=CARD); row.pack(fill="x", pady=(10, 4))
+        tk.Label(row, text="Descrição:", font=FONT, bg=CARD, fg=FG).pack(side="left")
+        self.msg = tk.Entry(row, font=MONO, bg=INPUT, fg=FG, insertbackground=FG, relief="flat", bd=5)
+        self.msg.pack(side="left", fill="x", expand=True, padx=(8, 0))
+        self.msg.insert(0, "atualiza painel")
+        btns = tk.Frame(git, bg=CARD); btns.pack(fill="x", pady=(8, 0))
+        self._btn(btns, "Ver mudanças", self._git_status, YELLOW).pack(side="left", padx=(0, 6))
+        self._btn(btns, "Só verificar segurança", self._check, YELLOW).pack(side="left", padx=(0, 6))
+        self._btn(btns, "▶  Salvar e enviar", self._save_push, GREEN).pack(side="right")
+
+        chk = self._card(" 2 · Conferências ")
+        b2 = tk.Frame(chk, bg=CARD); b2.pack(fill="x")
+        self._btn(b2, "Conferir Notion", self._notion, YELLOW).pack(side="left", padx=(0, 6))
+        self._btn(b2, "Gerar acesso (cliente novo)", self._acesso, YELLOW).pack(side="left", padx=(0, 6))
+
+        dev = self._card(" 3 · Ver o painel no PC ")
+        b3 = tk.Frame(dev, bg=CARD); b3.pack(fill="x")
+        self.b_dev = self._btn(b3, "▶  Abrir painel local", self._dev_start, GREEN)
+        self.b_dev.pack(side="left", padx=(0, 6))
+        self.b_stop = self._btn(b3, "■  Parar", self._dev_stop, SIGNAL)
+        self.b_stop.pack(side="left")
+        self.b_stop.config(state="disabled")
+
+        dep = self._card(" 4 · Publicar no site (KingHost) ")
+        tk.Label(dep, text="Chega na etapa 1.9 do ROADMAP.", font=FONT, bg=CARD, fg=MUTED).pack(anchor="w")
+
+        out = tk.LabelFrame(self, text=" Saída ", font=FONT, bg=BG, fg=MUTED, bd=0)
+        out.pack(fill="both", expand=True, pady=(8, 0))
+        self.out = scrolledtext.ScrolledText(out, font=MONO, bg="#00152F", fg=FG, relief="flat",
+                                             state="disabled", height=14)
+        self.out.pack(fill="both", expand=True)
+        for tag, color in (("cmd", YELLOW), ("ok", GREEN), ("err", SIGNAL)):
+            self.out.tag_config(tag, foreground=color)
+
+    def _card(self, title):
+        f = tk.LabelFrame(self, text=title, font=FONT, bg=CARD, fg=FG, bd=0, padx=12, pady=10)
+        f.pack(fill="x", pady=(0, 10))
+        return f
+
+    def _step(self, parent, name, desc):
+        r = tk.Frame(parent, bg=CARD); r.pack(fill="x")
+        tk.Label(r, text=f"  {name}", font=(FONT[0], FONT[1], "bold"), bg=CARD, fg=YELLOW,
+                 width=16, anchor="w").pack(side="left")
+        tk.Label(r, text=f"— {desc}", font=FONT, bg=CARD, fg=FG).pack(side="left")
+
+    def _btn(self, parent, text, cmd, color):
+        b = tk.Button(parent, text=text, command=cmd, font=FONT, bg=color, fg="#01224D",
+                      relief="flat", padx=10, pady=5, cursor="hand2", activebackground=color)
+        self._buttons.append(b)
+        return b
+
+    # ── helpers ──────────────────────────────────────────────────────────
+    def _write(self, text, tag=None):
+        self._q.put(("write", text, tag))
+
+    def _poll(self):
+        try:
+            while True:
+                kind, *rest = self._q.get_nowait()
+                if kind == "write":
+                    text, tag = rest
+                    self.out.config(state="normal")
+                    self.out.insert(tk.END, text, tag) if tag else self.out.insert(tk.END, text)
+                    self.out.see(tk.END)
+                    self.out.config(state="disabled")
+                elif kind == "enable":
+                    self._enable()
+        except queue.Empty:
+            pass
+        self.after(50, self._poll)
+
+    def _exec(self, args, label=None):
+        self._write(f"\n$ {label or ' '.join(args)}\n", "cmd")
+        try:
+            p = subprocess.Popen(args, cwd=WORK_DIR, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                 text=True, encoding="utf-8", errors="replace",
+                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            for line in p.stdout:
+                self._write(line)
+            p.wait()
+            self._write("✓ ok\n" if p.returncode == 0 else f"✗ falhou (código {p.returncode})\n",
+                        "ok" if p.returncode == 0 else "err")
+            return p.returncode == 0
+        except Exception as e:  # noqa: BLE001
+            self._write(f"Erro: {e}\n", "err")
+            return False
+
+    def _thread(self, fn):
+        if self._busy:
+            messagebox.showwarning("Aguarde", "Já tem um comando rodando.")
+            return
+        self._busy = True
+        for b in self._buttons:
+            if b not in (self.b_stop,):
+                b.config(state="disabled")
+
+        def wrap():
+            try:
+                fn()
+            finally:
+                self._busy = False
+                self._q.put(("enable",))
+        threading.Thread(target=wrap, daemon=True).start()
+
+    def _enable(self):
+        for b in self._buttons:
+            if b is self.b_stop:
+                continue
+            if b is self.b_dev and self._dev:
+                continue
+            b.config(state="normal")
+
+    # ── actions ──────────────────────────────────────────────────────────
+    def _status(self):
+        self._thread(lambda: self._exec(["git", "status", "--short", "--branch"], "git status"))
+
+    def _git_status(self):
+        self._status()
+
+    def _check(self):
+        self._thread(lambda: self._exec([PY, "tools/prepush_check.py"], "verificação de segurança"))
+
+    def _save_push(self):
+        msg = self.msg.get().strip() or "atualiza painel"
+
+        def do():
+            if not self._exec([PY, "tools/prepush_check.py"], "verificação de segurança"):
+                self._write("\nNada foi salvo nem enviado. Corrija os itens acima.\n", "err")
+                return
+            self._exec(["git", "add", "-A"], "git add -A")
+            staged = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=WORK_DIR).returncode != 0
+            if staged:
+                if not self._exec(["git", "commit", "-m", msg], f'git commit -m "{msg}"'):
+                    return
+            else:
+                self._write("(nenhuma mudança nova para salvar)\n")
+            # pushes go through the pre-push hook too, which reruns the check
+            self._exec(["git", "push"], "git push")
+        self._thread(do)
+
+    def _notion(self):
+        self._thread(lambda: self._exec([PY, "tools/notion_schema_check.py", "--dados"], "conferir Notion"))
+
+    def _acesso(self):
+        self._thread(lambda: self._exec([PY, "tools/gerar_acesso.py"], "gerar acesso"))
+
+    def _dev_start(self):
+        if self._dev:
+            return
+        self._write("\n$ npm run dev  (abre o navegador em alguns segundos)\n", "cmd")
+        self._dev = subprocess.Popen("npm run dev", cwd=WORK_DIR, shell=True,
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        self.b_dev.config(state="disabled")
+        self.b_stop.config(state="normal")
+        self.after(4000, lambda: webbrowser.open("http://localhost:5173/painel/"))
+
+    def _dev_stop(self):
+        if not self._dev:
+            return
+        subprocess.run(f"taskkill /pid {self._dev.pid} /T /F", shell=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self._dev = None
+        self._write("■ painel local parado\n", "ok")
+        self.b_stop.config(state="disabled")
+        self.b_dev.config(state="normal")
+
+    def _on_close(self):
+        self._dev_stop()
+        self.destroy()
+
+
+if __name__ == "__main__":
+    App().mainloop()

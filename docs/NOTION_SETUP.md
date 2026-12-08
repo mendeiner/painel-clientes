@@ -1,0 +1,171 @@
+# Configurar o Notion para o Painel de Clientes
+
+Guia passo a passo (etapa 0.3 do ROADMAP). Tempo estimado: 40–60 min.
+No fim, você roda um script que confere se está tudo certo. Ele diz exatamente o que corrigir.
+
+> **Regra de ouro:** os **nomes** das propriedades e das opções precisam ser **idênticos** aos deste guia,
+> com acentos, maiúsculas e espaços. O painel procura por esses nomes. Se um nome mudar, o item some do painel.
+
+---
+
+## Passo 1: Página-mãe
+
+1. No Notion, na barra lateral, crie uma página nova chamada **Painel de Clientes**.
+   Pode ser em "Particular" (Private).
+2. Os 4 bancos de dados abaixo ficam **dentro** dessa página.
+
+> O link "Bem-vindo ao Notion" é a página de boas-vindas que todo Notion novo traz. Pode apagar ou ignorar.
+
+## Passo 2: Criar os 4 bancos de dados
+
+Dentro de **Painel de Clientes**, digite `/banco de dados` (ou `/database`) e escolha **Banco de dados: página inteira**
+(*Database – Full page*). Repita 4 vezes, com estes nomes exatos:
+
+1. `Clientes`
+2. `Posts`
+3. `Gravações`
+4. `Sugestões`
+
+Todo banco novo já vem com uma coluna de título chamada "Nome" (ou "Name"). Nos passos abaixo você **renomeia** essa coluna.
+Ela é a que tem o ícone "Aa". Apague as colunas de exemplo que o Notion criar (ex.: "Tags").
+
+Para criar uma propriedade: clique no **+** no fim dos cabeçalhos da tabela, escolha o tipo e digite o nome.
+O tipo aparece em português no Notion. O nome em inglês está entre parênteses para ajudar.
+
+### 2.1 Clientes
+
+| Nome da propriedade | Tipo | Observação |
+|---|---|---|
+| `Nome` | Título "Aa" (*Title*) | Já existe. Só confirme o nome. |
+| `Token` | Texto (*Text*) | Gerado pelo script (Passo 6). Nunca invente. |
+| `PIN` | Texto (*Text*) | 4 dígitos, gerado pelo script. É **Texto**, não Número (para manter zeros à esquerda). |
+| `ICS Token` | Texto (*Text*) | Gerado pelo script. |
+| `WhatsApp` | Telefone (*Phone*) | Ex.: +55 54 99999-9999 |
+| `Logo` | URL | Link de uma imagem do logo (pode ficar vazio). |
+| `Ativo` | Caixa de seleção (*Checkbox*) | Desmarcado = o cliente perde o acesso na hora. |
+
+### 2.2 Posts
+
+| Nome da propriedade | Tipo | Opções / observação |
+|---|---|---|
+| `Título` | Título "Aa" (*Title*) | Renomeie a coluna "Nome" para `Título`. |
+| `Cliente` | Relação (*Relation*) → **Clientes** | Pode ativar "Mostrar em Clientes", tanto faz. |
+| `Data` | Data (*Date*) | Com ou sem horário. Sem horário aparece como "horário a definir". |
+| `Plataforma` | Seleção múltipla (*Multi-select*) | `IG Reel`, `IG Feed`, `IG Story`, `TikTok` |
+| `Status` | **Selecionar** (*Select*) | `Gravação`, `Em produção`, `Para aprovar`, `Agendado`, `Publicado` |
+| `Legenda` | Texto (*Text*) | |
+| `Hashtags` | Texto (*Text*) | |
+| `Link Drive` | URL | Prévia do vídeo (veja a regra do Drive no Passo 8). |
+| `Link publicado` | URL | Link do post depois de publicado. |
+| `Gravação` | Relação (*Relation*) → **Gravações** | **Ative "Mostrar em Gravações"** e dê o nome `Posts` à coluna do outro lado. |
+
+> ⚠ **Status:** o Notion tem um tipo chamado "Status" e outro chamado "Selecionar". Use **Selecionar** (*Select*).
+> O tipo "Status" tem grupos fixos e não funciona com este painel.
+
+### 2.3 Gravações
+
+| Nome da propriedade | Tipo | Opções / observação |
+|---|---|---|
+| `Título` | Título "Aa" (*Title*) | Renomeie "Nome" para `Título`. |
+| `Cliente` | Relação (*Relation*) → **Clientes** | |
+| `Data` | Data (*Date*) | Ao preencher, ligue **"Data de término"** e **"Incluir horário"**. Início–fim = duração. |
+| `Endereço` | Texto (*Text*) | Endereço completo (vira link do Google Maps). |
+| `Checklist` | Texto (*Text*) | Um item por linha (Shift+Enter para quebrar linha). |
+| `Posts` | Relação | **Criada automaticamente** pelo "Mostrar em Gravações" do passo 2.2. Confirme o nome `Posts`. |
+| `Status` | **Selecionar** (*Select*) | `Confirmada`, `A confirmar`, `Solicitada pelo cliente`, `Pedido de remarcação` |
+| `Pedido do cliente` | Texto (*Text*) | Fica vazio. O painel preenche na Fase 2. |
+| `Google Event ID` | Texto (*Text*) | Fica vazio. O painel preenche na Fase 3. Não edite. |
+
+### 2.4 Sugestões
+
+Só crie o banco com o nome `Sugestões`. As propriedades entram na etapa 2.0.
+
+## Passo 3: Criar a conexão (a "chave" do painel)
+
+Só o **dono do workspace** consegue criar a conexão (você).
+
+1. Abra **https://app.notion.com/developers/connections**
+   Confira, na barra lateral, se você está no workspace certo: a conexão fica presa a ele.
+2. Na aba **Developer connections**, clique em **New connection**.
+3. Nome: `Painel brunoedita`. Em **Authentication method** escolha **API token** → **Create connection**.
+4. Na aba **Configuration**, deixe ligado **apenas**:
+   - ✅ Read content (ler)
+   - ✅ Update content (atualizar), usado na Fase 2 (aprovações)
+   - ✅ Insert content (inserir), usado na Fase 2 (sugestões)
+   - ⬜ Read user information: **desligado** (o painel não precisa)
+5. Ainda em **Configuration**, copie o **API token**.
+
+> 🔒 **Nunca** cole o token no chat, no WhatsApp ou em qualquer arquivo além do indicado no Passo 5.
+> Se ele vazar, volte em **Configuration** e gere outro (*refresh*). O antigo para de funcionar na hora.
+
+## Passo 4: Dar acesso à conexão
+
+1. Abra a página **Painel de Clientes**.
+2. Clique em **•••** (canto superior direito) → **Conexões** (*Connections*) → **+ Adicionar conexão** → escolha `Painel brunoedita` → confirme.
+3. Isso dá acesso à página e ao que está dentro dela. O Notion não garante isso para bancos de dados filhos.
+   Se o script do Passo 7 disser que falta algum banco, abra o banco e repita o item 2 **nele**.
+
+Dê acesso **só** a essa página, não ao workspace inteiro. Assim, se a chave vazar um dia, ela só alcança o painel.
+
+## Passo 5: Guardar o token no seu PC
+
+1. Na pasta `G:\Bruno\CLAUDE\_PAINEL_CLIENTES\private\`, copie o arquivo `secrets.example.json` e renomeie a cópia para `secrets.json`.
+2. Abra o `secrets.json` no Bloco de Notas e cole o token entre as aspas de `"notion_token"`.
+3. Salve. Essa pasta `private` nunca vai para o GitHub nem para o site.
+
+## Passo 6: Clientes de teste (com códigos gerados)
+
+No terminal, dentro de `G:\Bruno\CLAUDE\_PAINEL_CLIENTES`:
+
+```
+python tools/gerar_acesso.py
+```
+
+Ele mostra um **Token**, um **ICS Token** e um **PIN**. Crie em **Clientes**:
+
+| Nome | Token / ICS Token / PIN | Ativo |
+|---|---|---|
+| `Teste` | rode o script e cole os 3 valores | ✅ |
+| `Teste B` | rode o script **de novo** (valores novos) | ✅ |
+
+Depois crie os dados de teste exatamente assim (todos com `Cliente` = **Teste**, exceto onde indicado):
+
+**Posts**
+
+| Título | Data | Plataforma | Status | Observação |
+|---|---|---|---|---|
+| Teste: em produção | esta semana, com horário | IG Reel | Em produção | preencha Legenda e Hashtags |
+| Teste: para aprovar | esta semana, com horário | IG Feed, TikTok | Para aprovar | preencha Link Drive |
+| Teste: publicado | esta semana, com horário | IG Story | Publicado | preencha Link publicado |
+| Teste: só o dia | esta semana, **sem** horário | TikTok | Agendado | |
+| Teste: antigo | 6 meses atrás | IG Reel | Publicado | |
+| Teste: mês que vem | mês que vem | IG Reel | Gravação | |
+| Ideia interna | qualquer | IG Reel | Em produção | **Sem Cliente.** Nunca pode aparecer no painel. |
+| Teste B: post | esta semana | IG Reel | Agendado | Cliente = **Teste B** |
+
+**Gravações**
+
+| Título | Data (início–fim) | Observação |
+|---|---|---|
+| Teste: gravação da semana | esta semana, ex. 14:00–17:00 | Endereço + Checklist (3 linhas). Em `Posts`, ligue "Teste: em produção" e "Teste: para aprovar". Status Confirmada. |
+| Teste: virada | um dia às 22:00 até o dia seguinte às 01:00 | Status A confirmar. |
+
+## Passo 7: Conferir com o script
+
+```
+python tools/notion_schema_check.py
+```
+
+- Ele lista cada diferença em português ("falta a propriedade X", "opção Y escrita diferente"...).
+- Corrija no Notion e rode de novo até aparecer **`0 diferenças`**.
+- Com `--salvar`, ele grava os IDs dos bancos no `secrets.json` (não precisa copiar nada à mão):
+  `python tools/notion_schema_check.py --salvar`
+
+## Passo 8: Regras para o dia a dia (vale para sempre)
+
+1. **Todo post com `Cliente` preenchido aparece para aquele cliente.** Ideias internas ficam **sem Cliente** até estarem prontas.
+2. **Links do Drive:** compartilhe como **"Qualquer pessoa com o link: Leitor"**. Senão o cliente vê "acesso negado".
+3. **Não renomeie** propriedades nem opções. Se precisar, me avise antes: o script de conferência roda antes de cada publicação e trava se algo mudar.
+4. **Novo cliente:** rode `python tools/gerar_acesso.py`, crie a linha em Clientes com os 3 valores e marque Ativo. Mande o link + PIN pelo WhatsApp.
+5. **Cliente saiu:** desmarque **Ativo**. Não apague (o histórico continua no Notion).
+6. **Trocar o PIN** de um cliente desconecta todos os celulares dele. Ele digita o PIN novo uma vez.

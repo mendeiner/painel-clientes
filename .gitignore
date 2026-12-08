@@ -1,0 +1,16 @@
+# secrets and runtime data: never commit (repo is PUBLIC)
+private/*
+!private/secrets.example.json
+public/api/_data/
+*.local*
+
+# local tools
+tools/php/
+
+node_modules
+dist
+.DS_Store
+._*
+Thumbs.db
+__pycache__/
+*.pyc

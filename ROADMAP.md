@@ -1,0 +1,521 @@
+# Painel de Clientes — Roadmap (step-gated)
+
+Private client area at **brunoedita.com.br/painel/**. Each client sees their week, a month calendar,
+their posts (Instagram + TikTok) and on-site recordings. Later they can approve posts, send suggestions
+and get notifications. Bruno edits everything in **Notion**. KingHost serves the app and a small PHP API.
+
+---
+
+## How this document works (read first)
+
+1. **One step at a time.** A step starts only when every box in the previous step's **Done when** list
+   is checked and its **Evidence** is filled in.
+2. **Sign-off.** Steps marked 🔒 need Bruno to write `OK Bruno — <date>` under Evidence before the next step starts.
+3. **Outward actions need approval each time.** Uploading to KingHost, creating or pushing to GitHub,
+   and writing to Notion pages with real client data are never done without Bruno's explicit OK for that action.
+4. **A failed check stops the line.** If a Done-when check fails, the step stays open. Fix it, or write the
+   problem and the decision in the Decision log (bottom). A change to the plan is a decision, so it gets logged too.
+5. **Keep the Status board current.** Update it at the start and end of every step.
+
+Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blocked`
+
+## Status board
+
+| Step | Title | Owner | Status |
+|---|---|---|---|
+| 0.1 | Lock decisions + answer open questions 🔒 | Bruno | ✅ |
+| 0.2 | KingHost capability check | Claude (FTP OK given 2026-12-08) | ✅ |
+| 0.3 | Notion workspace setup 🔒 | Bruno (guide by Claude) | ✅ |
+| 0.4 | Local dev environment | Claude | ✅ |
+| 0.5 | GitHub repo + launcher app | Claude (GitHub OK given 2026-12-08) | 🟨 |
+| 1.1 | API contract + fixtures | Claude | ⬜ |
+| 1.2 | Notion reader + cache (PHP) | Claude | ⬜ |
+| 1.3 | Access: link + PIN + session | Claude | ⬜ |
+| 1.4 | Read endpoints (week / month / item) | Claude | ⬜ |
+| 1.5 | App shell, PIN screen, brand 🔒 | Claude | ⬜ |
+| 1.6 | Week, month and detail screens 🔒 | Claude | ⬜ |
+| 1.7 | Calendar subscription (ICS) | Claude | ⬜ |
+| 1.8 | Installable app (PWA) + offline | Claude | ⬜ |
+| 1.9 | Deploy tooling + first deploy | Claude (needs FTP OK) | ⬜ |
+| 1.10 | Real-device verification 🔒 | Bruno + Claude | ⬜ |
+| 1.11 | Pilot with the 3 pilot clients 🔒 | Bruno | ⬜ |
+| 1.12 | "Área do cliente" link on portfolio | Claude (needs FTP OK) | ⬜ |
+| 2.0 | Notion schema for client actions 🔒 | Bruno | ⬜ |
+| 2.1 | Safe write path (PHP → Notion) | Claude | ⬜ |
+| 2.2 | Post approvals | Claude | ⬜ |
+| 2.3 | Suggestions | Claude | ⬜ |
+| 2.4 | Recording requests | Claude | ⬜ |
+| 2.5 | Pilot round 2 🔒 | Bruno | ⬜ |
+| 3.0 | Capability check for notifications | Claude (needs FTP OK) | ⬜ |
+| 3.1 | Email alerts to Bruno | Claude | ⬜ |
+| 3.2 | Scheduler | Claude | ⬜ |
+| 3.3 | Web push to clients | Claude | ⬜ |
+| 3.4 | Notification rules | Claude | ⬜ |
+| 3.5 | Recordings → Bruno's Google Calendar | Claude | ⬜ |
+| 4.x | Later: Instagram metrics, store apps | — | ⬜ |
+
+---
+
+## Fixed decisions (from the 35-question scoping, 2026-12-08)
+
+| Topic | Decision |
+|---|---|
+| Format | Installable web app (PWA). Store apps only if clients ask (Phase 4). |
+| Address | `brunoedita.com.br/painel/` |
+| Code | New repo in `G:\Bruno\CLAUDE\_PAINEL_CLIENTES`, deployed by FTP into `/painel/` from Bruno's PC. KingHost blocks GitHub Actions FTP. |
+| Admin | Notion only. No admin screens. Bruno is the only admin. |
+| Data | Notion is the source of truth. PHP caches JSON on KingHost. No MySQL. |
+| Client access | Private link per client + 4-digit PIN, remembered on the phone. **No email login. No client emails stored.** |
+| Platforms | Instagram (Reel / Feed / Story) and TikTok. Bruno publishes. |
+| Post statuses (client-facing) | Gravação → Em produção → Para aprovar → Agendado → Publicado |
+| Post card | Date/time, platform, caption + hashtags, link once published. Drive preview link on the detail page. |
+| Views | "Esta semana" as home, month grid one tap away, calendar subscription link. |
+| Recordings | Notion "Gravações", mostly set by Bruno. Client can request a date or a reschedule (Phase 2). Copied to Bruno's Google Calendar (Phase 3). Shows address, time, duration, prep checklist, linked posts. |
+| Suggestions | Instagram / TikTok / YouTube / Pinterest link or free-text idea → Notion "Sugestões". Bruno can turn one into a post. Client sees status only. No uploads (they paste Drive links). |
+| Conversation | WhatsApp only: a pre-filled wa.me button on each item (`5554996863991`). |
+| Notifications | Bruno: email on every client action. Clients: web push only (installed app) for approval needed, recording reminder, Monday summary. |
+| Look | Same brand as the portfolio: navy `#01224D`, paper `#FFFEFE`, signal `#FE214D`, Anton / Montserrat / Trykker. Cleaner and app-like. |
+| Scheduler (Phase 3) | **cron-job.org** (free) calls a secret panel URL every 15 min. Only Phase 3 needs it: reminders, Monday summary, Google Calendar sync. |
+| Language / time | PT-BR. Timezone America/Sao_Paulo. Weeks start on Monday. |
+| Portfolio change | Only an "Área do cliente" link to `/painel/`, added after the pilot (step 1.12). |
+| First release | Read-only calendar: week + month + recordings (Phase 1). |
+
+## Architecture
+
+```
+Notion  (Bruno edits: Clientes · Posts · Gravações · Sugestões)
+   │  Notion API, integration token kept server-side only
+   ▼
+KingHost /painel/api/*.php   PHP + cURL · JSON file cache (~60 s) · filters every response to ONE client
+   │ JSON                                   │ text/calendar
+   ▼                                        ▼
+PWA /painel/ (React + Vite + Tailwind)     /painel/api/ics.php?t=<ICS token>
+installed via "Adicionar à Tela de Início"  subscribed in Apple / Google Calendar
+```
+
+Reused from `G:\Bruno\CLAUDE\portfolio-v3`: `deploy_ftp.py` (FTPS, hash manifest), `launcher.py` (Tk GUI),
+the `public/api/likes.php` pattern (JSON file + `flock`), brand tokens from `tailwind.config.js`,
+`src/components/AsterMark.jsx`, and the `.htaccess` SPA rewrite.
+
+## Risks we already know about (each one has a step that settles it)
+
+| # | Risk | Why it matters | Settled in |
+|---|---|---|---|
+| R1 | **iPhone keeps a separate login for home-screen apps.** Safari and the installed app may not share cookies. | The client could be asked for the PIN again after installing, or land on a page with no token. | 1.8 (manifest without a fixed `start_url`, so the app opens the client's own link) · checked on a real iPhone in 1.10 |
+| R2 | The root site's `.htaccess` sends unknown paths to the portfolio's `index.html`. | `/painel/semana` would open the portfolio instead of the panel. | 0.2 (test that a `/painel/.htaccess` overrides the root) |
+| R3 | Secrets and cache files sit inside the public web folder. | The Notion token could be downloaded. | 0.2 (is there a folder above the web root?) · 1.9 (403 checks) |
+| R4 | The Notion API changes versions (2025 moved queries from databases to "data sources"). | The API could break silently. | 0.4 (pin the version after checking Notion's docs) · the schema check script runs before every deploy |
+| R5 | Bruno renames a Notion property or option. | Posts silently disappear from the panel. | 0.3 schema check script, rerun before every deploy and on demand |
+| R6 | Posts are shown that shouldn't be (drafts, internal ideas). | A client sees unfinished work or another client's material. | **Decided 0.1: every post linked to a client is visible (no checkbox).** Internal ideas stay unlinked (no Cliente) until ready. Isolation tests in 1.3 and 1.4 |
+| R7 | Guessing the PIN: 4 digits = 10,000 combinations. | Unauthorized access. | The link token is long and random, so the PIN is a second factor. 5 tries per 15 min per link (1.3). |
+| R8 | Drive links are not public ("anyone with the link"). | Client taps "Ver vídeo" and gets "access denied". | Written into the Notion guide (0.3) · checked in the pilot (1.11) |
+| R9 | Notion rate limit (about 3 requests per second). | Slow or failed loads. | 60 s cache + retry on 429 (1.2). Fine for 1–5 clients. |
+| R10 | Push on iPhone works only for installed apps (iOS 16.4+), after the client taps "allow". | A client who never installs the app gets no alerts. Accepted: Bruno uses WhatsApp for them. | 3.3 |
+| R12 | **The repo is public.** | Real client names, addresses, phones or tokens committed by accident would be exposed. | Fixtures use fake data only ("Teste", "Teste B"). Secrets are gitignored. A pre-push check greps for tokens and pilot client names (0.5) |
+| R11 | Deploy scripts upload only and never delete. | Old files pile up, but neither site can wipe the other. Accepted. | 1.9 |
+
+---
+
+# Phase 0 — Foundations (nothing goes live)
+
+## Step 0.1 — Lock decisions + answer open questions 🔒
+**Goal:** No open question reaches the code.
+**Tasks**
+- [x] Bruno reads this roadmap, mainly the Fixed decisions and Risks sections.
+- [x] Bruno answers every question in **Open questions** below. The answers go into the Decision log.
+**Done when**
+- [x] Every open question has an answer in the Decision log (Q9 deferred to 3.1 by agreement).
+- [x] Bruno signs off.
+**Evidence:** All questions answered 2026-12-08 (see Decision log). OK Bruno — 2026-12-08
+
+### Open questions (answer these in 0.1)
+1. ~~Default visibility~~ → **ANSWERED: no visibility control. A post linked to a client is visible to that client.**
+2. ~~Meaning of status "Gravação"~~ → **ANSWERED: "waiting to be recorded".**
+3. ~~Post time~~ → **ANSWERED: sometimes only the day. No time → "horário a definir".**
+4. ~~History~~ → **ANSWERED: everything, no limit back or forward.**
+5. ~~Calendar subscription content~~ → **ANSWERED: recordings only.**
+6. ~~Local PHP~~ → **ANSWERED: yes, required. Portable PHP in `tools/php/`.**
+7. ~~Repo~~ → **ANSWERED: `mendeiner/painel-clientes`, PUBLIC. Never commit real client data (see rules).**
+8. ~~Pilot client~~ → **ANSWERED: 3 pilot clients (names in `private/pilots.json`, kept out of the public repo).**
+9. **Email for Bruno's alerts:** DEFERRED to step 3.1 (agreed).
+
+---
+
+## Step 0.2 — KingHost capability check
+**Goal:** Know exactly what the hosting allows before writing the PHP.
+**Needs:** Bruno's OK to upload and then delete test files on the server via FTP.
+**Tasks**
+- [x] Upload `/painel/_check/check.php` and a test `.htaccess` (temporary).
+- [x] Record the results in the table below.
+- [x] Delete the test files and confirm they return 404.
+**Done when**
+- [x] HTTPS works on `https://brunoedita.com.br/painel/` with a valid certificate (PWA and secure cookies need it).
+- [x] PHP ≥ 8.1, with `curl`, `openssl`, `json`, `mbstring` loaded. (`gmp` noted for Phase 3.)
+- [x] PHP can reach `https://api.notion.com/v1/users/me` (a 401 without a token proves the network path).
+- [x] A rewrite in `/painel/.htaccess` overrides the root `.htaccess`, so `/painel/anything` serves the panel's file and not the portfolio (R2).
+- [x] PHP can create and write a file in a folder under `/painel/` (the cache).
+- [x] Known: whether FTP can reach a folder **above** the web root for secrets (R3). If not, the fallback is `.htaccess` "deny all" + a `.php` secrets file that prints nothing if opened directly.
+- [x] Known: whether `.htaccess` files upload over FTP (a past commit mentions KingHost blocking dotfiles).
+- [x] Scheduler decided: **cron-job.org** (free external service) instead of KingHost cron. Bruno approved 2026-12-08. Details in step 3.2.
+- [x] The test files are deleted (they now return the portfolio page, not their content).
+**Evidence (results table):**
+
+| Check | Result |
+|---|---|
+| HTTPS | ✅ Valid Let's Encrypt cert on brunoedita.com.br and www (expires 2027-02-16, auto-renewed). ⚠ `http://` does NOT redirect to `https://` → the panel's `.htaccess` must force HTTPS (step 1.9). |
+| PHP version / extensions | ✅ PHP 8.2.36. curl, openssl, json, mbstring, gmp, bcmath, sodium all loaded. Default timezone already America/Sao_Paulo. Disabled: exec, shell_exec, system, proc_open, popen, putenv (not needed). |
+| Outbound to Notion | ✅ `api.notion.com/v1/users/me` → 401 (network path OK). |
+| Subdir .htaccess override | ✅ `/painel/semana` and `/painel/c/abc123` served the panel's file (200), not the portfolio. Portfolio `/` and `/work/melissa` unaffected. |
+| Writable folder | ✅ PHP mkdir + write + flock work under `/painel/`. FTP can delete files PHP created (same owner). |
+| Folder above web root | ✅ FTP `/` = `/home/brunoedita/` (not public); web root = `/www`. PHP can read it (open_basedir allows `/home/brunoedita/`). → **Secrets go in `/painel_private/` above the web root** (R3 solved). |
+| Dotfile upload | ✅ `.htaccess` uploads over FTP. A deny-all `.htaccess` gave 403 on the protected file. |
+| Cron available | ➖ Not needed: decided to use cron-job.org (see step 3.2 and Decision log). |
+
+Cleanup: all test files and folders deleted 2026-12-08 and verified. `/www/painel` and the test folder `/painel_check_private` no longer exist. Note: after deletion, missing `/painel/...` paths return the portfolio page (200) because of the root SPA rewrite. That is expected, not a leftover.
+
+---
+
+## Step 0.3 — Notion workspace setup 🔒
+**Goal:** The four Notion databases exist with the exact property names and types the code expects.
+**Claude delivers:** ✅ `docs/NOTION_SETUP.md` (click-by-click guide, PT-BR) · ✅ `tools/notion_schema_check.py` (read-only check; tested
+against fake data: catches wrong types, missing options or accents, one-way relations, duplicates) · ✅ `tools/gerar_acesso.py` (Token / ICS Token / PIN).
+**Bruno does:** creates the **connection** (Notion's new name for an integration) at app.notion.com/developers/connections, with read, update and insert content (no user info),
+creates the 4 databases, connects them to the integration, and fills in a client called **"Teste"**.
+
+**Spec (Phase 1 properties; Phase 2 additions come in 2.0)**
+- **Clientes:** Nome (title) · Token (text, 32 random chars, generated by the script) · PIN (text, 4 digits) · ICS Token (text, 32 random chars) · WhatsApp (phone) · Logo (url) · Ativo (checkbox)
+- **Posts:** Título (title) · Cliente (relation → Clientes) · Data (date, with time) · Plataforma (multi-select: IG Reel, IG Feed, IG Story, TikTok) · Status (select: Gravação, Em produção, Para aprovar, Agendado, Publicado) · Legenda (text) · Hashtags (text) · Link Drive (url) · Link publicado (url) · Gravação (relation → Gravações)
+- **Gravações:** Título (title) · Cliente (relation → Clientes) · Data (date range: start–end) · Endereço (text) · Checklist (text, one item per line) · Posts (relation → Posts, two-way with Posts.Gravação) · Status (select: Confirmada, A confirmar, Solicitada pelo cliente, Pedido de remarcação) · Pedido do cliente (text) · Google Event ID (text)
+- **Sugestões:** created now, empty; its properties come in step 2.0.
+
+**Test data for "Teste"** (used in every later step): 3 posts this week (one per status: Em produção, Para aprovar, Publicado), 1 internal idea with NO Cliente (must never appear), 1 post with only a day (no time) → "horário a definir", 1 post 6 months ago (history has no limit), 1 post next month, 1 recording this week linked to 2 posts, 1 recording crossing midnight. Plus a second client, **"Teste B"**, with 1 post (for isolation tests).
+
+**Progress (2026-12-08):** created by Claude through the Notion MCP (Bruno's approval): page "Painel de Clientes" (private) with Clientes,
+Posts, Gravações (two-way Posts ↔ Gravação confirmed) and Sugestões, plus all the test data (Teste, Teste B, 8 posts, 2 recordings).
+**Still Bruno's (guide Passos 3–5):** create the "Painel brunoedita" connection, connect it to the "Painel de Clientes" page, and paste its key into `private/secrets.json`.
+
+**Done when**
+- [x] `notion_schema_check.py` reports 0 differences.
+- [x] The test data exists exactly as listed above.
+- [x] The Notion token and data source IDs are stored only in `private/secrets.json` (local copy, gitignored; on the server it lives in `/painel_private/` above the web root), not in chat or the repo.
+- [x] Bruno signs off.
+**Evidence:** 2026-12-08: `python tools/notion_schema_check.py --dados --salvar` → **✓ 0 diferenças**, exit 0.
+Test data: Teste 6 posts · Teste B 1 · no-Cliente 1 · Teste recordings 2. Data source IDs saved to `private/secrets.json` and confirmed to be
+the databases built via MCP. The token was never shown in chat (only its length was checked). First attempt failed: the connection had been
+created in a second workspace with the same name ("Espaço de Mendeiner"); fixed by Bruno, verified by the IDs.
+Calendar views added for Bruno (tabs "Calendário" + two calendars on the main page); check still 0 diferenças.
+OK Bruno — 2026-12-08
+
+---
+
+## Step 0.4 — Local dev environment
+**Goal:** The panel and its API run on Bruno's PC.
+**Tasks**
+- [x] `git init`; `.gitignore` covers `node_modules`, `dist`, `private/`, `api/_data/`, `tools/php/`, `*.local*`.
+- [x] Vite + React + Tailwind skeleton, `base: '/painel/'`, brand tokens copied from portfolio-v3.
+- [x] Portable PHP in `tools/php/` (approved in 0.1, Q6). `npm run api` starts `php -S` on port **8797**; `npm run dev` starts PHP + Vite and proxies `/painel/api` to PHP. `npm run dev:mock` (fixtures, no PHP) is wired in step 1.1, when the fixtures exist.
+- [x] Notion API version checked and pinned: **2026-12-01** (done early in 0.3, see Decision log). `lib/notion.php` reads it from `secrets.json`.
+- [x] `api/health.php` returns `{"ok":true}`.
+**Done when**
+- [x] `npm run dev` shows a branded placeholder at `http://localhost:5173/painel/`.
+- [x] `/painel/api/health.php` answers through the dev proxy.
+- [x] `git check-ignore private/secrets.json` confirms the file is ignored.
+- [x] `npm run build` succeeds.
+**Evidence:** 2026-12-08
+- PHP 8.2.36 NTS x64 (same version as KingHost) downloaded from windows.php.net, **SHA-256 verified**; curl CA bundle from curl.se, SHA-256 verified. Extensions curl/openssl/mbstring/sodium/gmp load; timezone America/Sao_Paulo. Local PHP → api.notion.com → 401 (HTTPS OK).
+- `npm run build` → ✓ built (dist has `index.html`, `.htaccess`, `api/health.php`, `api/lib/`), asset paths start with `/painel/`.
+- `npm run dev` → `http://localhost:5173/painel/` 200; `/painel/api/health.php` via proxy → `{"ok":true,"php":"8.2.36","config":true}` (config found, token never printed).
+- Screenshot at 390×844 (iPhone 13): navy background, AsterMark, Anton title, Trykker italic, "API: OK · PHP 8.2.36".
+- `api/lib/config.php` opened directly → 404 (guard in the file; `.htaccess` blocks it on the server too).
+- Stop test: killing only PHP also stopped Vite; no processes left.
+- `git check-ignore`: private/secrets.json, tools/php/, node_modules, dist, api/_data all ignored; `private/secrets.example.json` tracked. Nothing committed yet (first commit happens in 0.5 with Bruno's OK).
+- `npm audit` → 0 vulnerabilities (after the switch to React Router 7).
+
+---
+
+## Step 0.5 — GitHub repo + launcher app
+**Launcher (added at Bruno's request):** `Painel Launcher.bat` (double-click) opens `launcher.py`: Ver mudanças · Só verificar segurança ·
+**Salvar e enviar** (scan → commit → push; refuses if the scan fails) · Conferir Notion · Gerar acesso · Abrir/Parar painel local. Deploy buttons come in 1.9.
+A git `pre-push` hook reruns the scan, so a push from VS Code or the terminal is blocked too.
+**Needs:** Bruno's OK to create the repo and push.
+**Done when**
+- [ ] The repo exists with the name and visibility chosen in 0.1.
+- [ ] First commit pushed (public repo). A `tools/prepush_check.py` script, run before every push, finds no Notion tokens (`ntn_`, `secret_`), no FTP password and no pilot client names or addresses in tracked files or history.
+**Evidence:**
+
+---
+
+# Phase 1 — MVP: read-only calendar
+
+## Step 1.1 — API contract + fixtures
+**Goal:** The frontend and the PHP agree on exact JSON before either is built.
+**Tasks**
+- [ ] `docs/API.md`: request and response for `session.php`, `logout.php`, `week.php?start=YYYY-MM-DD`, `month.php?ym=YYYY-MM`, `item.php?id=`, `ics.php?t=`, and every error shape (401, 403, 404, 429, 502).
+- [ ] `src/fixtures/*.json` match the contract and mirror the Teste data from 0.3.
+**Done when**
+- [ ] Every field has a type, says whether it can be empty, and has an example.
+- [ ] Times are ISO 8601 with offset (`-03:00`). Dates without a time are flagged `allDay: true`.
+- [ ] The responses contain **no Notion internals** beyond opaque IDs (no token, no PIN, no other clients).
+**Evidence:**
+
+## Step 1.2 — Notion reader + cache (PHP)
+**Tasks**
+- [ ] `api/lib/notion.php`: query a data source with a filter, follow pagination, map properties to the contract, retry once on 429 using `Retry-After`, 10 s timeout.
+- [ ] `api/lib/cache.php`: one JSON file per query key, 60 s TTL, written with `flock` (the likes.php pattern), last good copy served if Notion fails.
+- [ ] `tools/dump_week.php <client>` prints that client's week, for testing.
+**Done when**
+- [ ] The dump for "Teste" matches the 0.3 test data exactly.
+- [ ] A second call within 60 s is served from cache (no Notion request, logged).
+- [ ] With the network cut, the last good copy is served with `stale: true`.
+- [ ] A Notion property renamed on purpose produces a clear error in the log, not an empty week.
+**Evidence:**
+
+## Step 1.3 — Access: link + PIN + session
+**Design:** the link is `/painel/c/<Token>`. A correct PIN sets cookie `painel_s` with client ID + expiry (90 days)
++ a short fingerprint of the current PIN, signed with HMAC. Cookie flags: `HttpOnly`, `Secure`, `SameSite=Lax`,
+`Path=/painel/`. Changing the PIN in Notion logs out every phone. Unticking "Ativo" blocks access immediately
+(within one cache cycle).
+**Done when (test matrix, all must pass)**
+- [ ] Right token + right PIN → session cookie set.
+- [ ] Wrong PIN 5 times → 429 for 15 min for that token, even with the right PIN.
+- [ ] Unknown token → the same response as a wrong PIN (it reveals nothing).
+- [ ] PIN changed in Notion → the old cookie is rejected.
+- [ ] Ativo unticked → rejected.
+- [ ] A cookie from Teste B can never return a Teste item from any endpoint (checked in 1.4 too).
+- [ ] A tampered cookie (one byte changed) → 401.
+**Evidence:**
+
+## Step 1.4 — Read endpoints (week / month / item)
+**Done when**
+- [ ] The week covers Monday 00:00 to Sunday 23:59 São Paulo time. A post on Sunday at 23:30 is in that week, not the next.
+- [ ] The post with no Cliente never appears in any endpoint, including `item.php` called with its exact ID.
+- [ ] Teste B's post is unreachable with Teste's session, and the other way round.
+- [ ] A post with no time shows as all-day. The recording crossing midnight appears on both days.
+- [ ] Recordings include their linked posts, but only posts linked to the same client.
+- [ ] Every response matches `docs/API.md` (checked by a script against the fixtures' shape).
+**Evidence:**
+
+## Step 1.5 — App shell, PIN screen, brand 🔒
+**Done when**
+- [ ] Routes work: `/c/:token` → PIN → `/semana`; `/mes`; `/post/:id`; `/gravacao/:id`; a 404 page.
+- [ ] The PIN screen has a numeric keypad, shows errors, and shows the lockout message from the 429.
+- [ ] Screenshots at 390×844 (iPhone 13) and 412×915 (Android) are shared with Bruno.
+- [ ] Bruno approves the look.
+**Evidence:**
+
+## Step 1.6 — Week, month and detail screens 🔒
+**Done when**
+- [ ] "Esta semana": days Monday–Sunday, today highlighted, post and recording cards with status chips, previous and next week.
+- [ ] Month grid: a dot per day with items, tap a day to list its items, previous and next month, with no limit in either direction.
+- [ ] Post detail: date/time, platforms, status, caption + hashtags (copy button), "Ver vídeo" (Drive) if set, "Ver post" if published.
+- [ ] Recording detail: date, time, duration, address with a Google Maps link, checklist, linked posts.
+- [ ] A WhatsApp button on each detail, pre-filled: "Oi Bruno, sobre <título> (<data>): ".
+- [ ] Empty week and loading states exist. Errors are in PT-BR.
+- [ ] Works against the local API with the Teste data. Bruno approves.
+**Evidence:**
+
+## Step 1.7 — Calendar subscription (ICS)
+**Done when**
+- [ ] `ics.php?t=<ICS Token>` returns valid iCalendar (checked with an online validator) containing **recordings only** (title, start–end, address as LOCATION, checklist in DESCRIPTION).
+- [ ] An unknown token → 404. No posts appear in the feed. Recordings of other clients never appear.
+- [ ] The app's "Adicionar ao meu calendário" button uses `webcal://` on iPhone and Google Calendar's "add by URL" on Android.
+- [ ] Subscribed successfully in Apple Calendar and Google Calendar. An edit in Notion shows up after the calendar app's own refresh (Google can take hours; this is documented for clients).
+**Evidence:**
+
+## Step 1.8 — Installable app (PWA) + offline
+**Done when**
+- [ ] The manifest has the name "brunoedita · painel", brand colors, icons (192, 512, maskable, Apple touch icon), and **no fixed `start_url`**, so the installed app opens the client's own `/c/<token>` link (R1).
+- [ ] The service worker caches the app shell and the last API responses. Offline shows the last data with a "sem conexão — dados de <hora>" banner.
+- [ ] An install hint appears on iPhone Safari (Compartilhar → Adicionar à Tela de Início). Android uses the native prompt.
+- [ ] Lighthouse reports the app as installable.
+**Evidence:**
+
+## Step 1.9 — Deploy tooling + first deploy
+**Needs:** Bruno's OK for the first deploy.
+**Tasks**
+- [ ] `deploy_ftp.py` (adapted from portfolio-v3): uploads `dist/` into `painel/` only, with its own manifest `painel/painel_deploy_manifest.json`, has a `--dry-run` flag, and never touches the portfolio, `/painel_private/` or `painel/api/_data/`.
+- [ ] Before uploading, it runs `notion_schema_check.py` and stops if there are differences (R5).
+- [ ] Secrets are uploaded once, by a separate command, to the place decided in 0.2.
+- [ ] `launcher.py` (adapted): Git, Build, Deploy, Schema check.
+**Done when**
+- [ ] The dry run lists only paths under `painel/`.
+- [ ] After the deploy, `/painel/` loads and a reload on `/painel/semana` stays in the panel (R2).
+- [ ] `/painel/api/_data/` returns 403; `http://…/painel/` redirects to `https://` (R3, 0.2 finding).
+- [ ] The portfolio `/`, `/work/melissa` and `/contact` are unchanged.
+**Evidence:**
+
+## Step 1.10 — Real-device verification 🔒
+**Bruno tests on a real iPhone (Safari) and a real Android (Chrome), with the Teste link:**
+- [ ] Open the link → PIN → week shown correctly.
+- [ ] Add to home screen → open from the icon → lands on Teste's panel, PIN asked at most once (R1).
+- [ ] Close and reopen the next day → still logged in.
+- [ ] Edit a post in Notion → visible in the panel within about a minute.
+- [ ] Airplane mode → last data shown with the offline banner.
+- [ ] "Ver vídeo" opens the Drive file without "access denied" (R8).
+- [ ] Calendar subscription added on both phones.
+- [ ] Bruno signs off.
+**Evidence:**
+
+## Step 1.11 — Pilot with the 3 pilot clients 🔒
+**Tasks**
+- [ ] Bruno creates the 3 pilot clients in Notion (each with its own token and PIN generated by the script) and links their real posts and recordings.
+- [ ] Bruno sends each client their link + PIN on WhatsApp, with a short "how to install" text (written by Claude).
+- [ ] Use it for 1–2 weeks. Bruno collects each client's reactions.
+**Done when**
+- [ ] The feedback is written in the Decision log, each item marked fix now / Phase 2 / no.
+- [ ] Every "fix now" item is fixed and redeployed.
+- [ ] Bruno signs off.
+**Evidence:**
+
+## Step 1.12 — "Área do cliente" link on the portfolio
+**Needs:** Bruno's OK to change and deploy portfolio-v3.
+**Done when**
+- [ ] `portfolio-v3/src/components/Nav.jsx` has a plain `<a href="/painel/">` (not a router `<Link>`) on desktop and in the mobile menu.
+- [ ] Built and deployed with the portfolio's own launcher. The link opens the panel's "use o link que você recebeu" page.
+- [ ] Every portfolio route still works.
+**Evidence:**
+
+---
+
+# Phase 2 — Client actions (approvals, suggestions, recording requests)
+
+## Step 2.0 — Notion schema for client actions 🔒
+- Posts gets: **Aprovação** (select: Pendente, Aprovado, Ajuste pedido) · **Comentário do cliente** (text) · **Respondido em** (date).
+- Sugestões: Título · Cliente (relation) · Link (url) · Tipo (select: Reel, Trend/Áudio, Estilo, Ideia) · Nota (text) · Status (select: Recebida, Em análise, Vai virar post, Não desta vez) · Post gerado (relation → Posts) · Criado em (created time).
+- Gravações: the request fields from 0.3 are used from now on.
+**Done when:** the schema check passes with the new spec, and Bruno signs off.
+
+## Step 2.1 — Safe write path (PHP → Notion)
+**Done when**
+- [ ] Every write requires a valid session, a same-origin `Origin` header and a custom header (`X-Painel: 1`).
+- [ ] Every write checks that the target item belongs to the session's client **before** writing.
+- [ ] Inputs are validated: text length limits, URLs only from instagram.com, tiktok.com, youtube.com / youtu.be, pinterest.com / pin.it, drive.google.com.
+- [ ] Limit: 30 writes per hour per client.
+- [ ] Every write is appended to `_data/audit.log` (time, client, action, item).
+- [ ] Tests: a write to another client's item → 403; a write without the header → 403; a forbidden URL → 422.
+**Evidence:**
+
+## Step 2.2 — Post approvals
+**Done when**
+- [ ] Only posts in "Para aprovar" show **Aprovar** / **Pedir ajuste** (a comment is required for ajuste).
+- [ ] Notion updates within seconds. The cache for that client is cleared, so the panel shows the new state right away.
+- [ ] Answering twice, or answering a post that left "Para aprovar", gives a clear message, not an error.
+**Evidence:**
+
+## Step 2.3 — Suggestions
+**Done when**
+- [ ] A form (link or text, type, note) creates a Sugestão page in Notion for the right client.
+- [ ] "Minhas sugestões" lists them with their status.
+- [ ] `docs/NOTION_SETUP.md` explains how Bruno turns a suggestion into a post (create the post, link "Post gerado", set "Vai virar post").
+**Evidence:**
+
+## Step 2.4 — Recording requests
+**Done when**
+- [ ] "Pedir remarcação" on a recording: the client gives a reason + up to 3 alternative dates. The Gravação becomes "Pedido de remarcação" and "Pedido do cliente" is filled. The date does **not** change.
+- [ ] "Sugerir gravação": the client gives up to 3 date options + a note, creating a Gravação with status "Solicitada pelo cliente".
+- [ ] Pending requests appear in the panel as "aguardando confirmação".
+**Evidence:**
+
+## Step 2.5 — Pilot round 2 🔒
+The same process as 1.11, for the Phase 2 features. **Done when** the feedback is logged, the fixes are made, and Bruno signs off.
+
+---
+
+# Phase 3 — Notifications + Google Calendar
+
+## Step 3.0 — Capability check for notifications
+**Done when:** these are known and recorded: KingHost SMTP details and whether `mail()` or authenticated SMTP works (send a test to Bruno);
+whether a small PHP library folder can be uploaded (for web push: PHP ≥ 8.1 with `openssl`, `mbstring`, `curl`, ideally `gmp`).
+
+## Step 3.1 — Email alerts to Bruno
+**Done when:** every client action (approval, change request, suggestion, recording request) emails Bruno within a minute,
+the email lands in the inbox and not spam (SPF/DKIM checked), and links straight to the Notion page.
+
+## Step 3.2 — Scheduler (cron-job.org)
+**What it is:** cron-job.org is a free website that "visits" a web address on a timer. The panel can't wake itself up,
+because PHP only runs when someone opens a page. So cron-job.org opens one hidden panel address every 15 minutes, and
+that visit runs the timed jobs: recording reminders, the Monday summary and the Google Calendar sync.
+Phases 1 and 2 do **not** depend on it. If it stops, the panel keeps working, and only the timed jobs pause.
+
+**How it is set up**
+- Bruno creates a free account at cron-job.org himself (his email, his password; Claude never holds this login).
+- One job: every 15 min → `https://brunoedita.com.br/painel/api/cron.php`, method GET, with header `X-Cron-Key: <secret>`.
+  The secret is a long random key stored only in `/painel_private/secrets.json` (above the web root) and in the cron-job.org job.
+  It goes in a header, not the URL, so it doesn't end up in logs.
+- `cron.php` without the right key → 404, as if nothing were there.
+- `cron.php` never returns client data. Its reply is only `{"ok":true,"jobs":{...counts...}}`.
+- A lock file prevents two runs from overlapping. A `sent` log makes every job idempotent: a reminder is never sent twice,
+  even if cron-job.org calls twice or retries.
+- Each run must finish in under 20 s. Long work (e.g. a big Google sync) is split across runs.
+- Every run writes `_data/cron_last.json` (time + result).
+- cron-job.org's "notify on failure" emails Bruno if the job fails repeatedly.
+
+**If cron-job.org ever goes away:** any other URL-pinger can replace it with the same URL and header (e.g. a scheduled
+GitHub Action doing an HTTP call; KingHost only blocks FTP from GitHub, not web requests). Nothing in the panel changes.
+
+**Done when**
+- [ ] The cron-job.org job is created by Bruno and shows successful runs every 15 min for 24 h.
+- [ ] Call without the key → 404. Call with a wrong key → 404.
+- [ ] Two calls at the same moment → the second one exits immediately (lock), with no duplicate work.
+- [ ] `cron_last.json` updates on every run.
+- [ ] A failure test (temporarily break the job) triggers cron-job.org's failure email to Bruno.
+**Evidence:**
+
+## Step 3.3 — Web push to clients
+**Done when:** the app asks for permission only after a tap on "Ativar avisos" (never on load; iOS requires this, and only in the installed app).
+Subscriptions are stored per client. A test push arrives on an installed iPhone and on Android. An expired subscription is removed automatically.
+
+## Step 3.4 — Notification rules
+**Done when** each rule is tested with Teste:
+- [ ] Post moves to "Para aprovar" → push "Tem post esperando sua aprovação" (detected by cron comparing with the last snapshot).
+- [ ] Recording in 2 days → push with the time, the address and "veja o checklist".
+- [ ] Monday 08:00 → "Sua semana": number of posts and recordings.
+- [ ] Each one is sent exactly once.
+
+## Step 3.5 — Recordings → Bruno's Google Calendar
+**Done when:** a Google service account (free) has write access to Bruno's calendar. Every 15 min, new or changed Gravações
+are created or updated in that calendar, and deleted or archived ones are removed. "Google Event ID" is written back to Notion.
+Tested: create, edit time, change address, delete.
+
+---
+
+# Phase 4 — Later (each starts only with its own scoping)
+- **Instagram metrics:** each client needs an Instagram Business or Creator account linked to a Facebook Page, plus a free Meta app. Tokens must be refreshed every 60 days.
+- **Store apps:** wrap the PWA with Capacitor if clients ask. Costs US$99/yr (Apple) + US$25 (Google), and needs a Mac or a cloud build.
+
+---
+
+## Decision log
+| Date | Step | Decision / change | Why |
+|---|---|---|---|
+| 2026-12-08 | scoping | No client email stored; client notifications are web push only | Bruno: email login not needed |
+| 2026-12-08 | scoping | Separate repo, deployed into `/painel/` | Q34 |
+| 2026-12-08 | 0.1 | Q1: no visibility checkbox. Every post with a Cliente is visible to that client. | Bruno: "no need". Consequence: internal ideas must stay without a Cliente until ready (R6). |
+| 2026-12-08 | 0.1 | Q2: post status "Gravação" = waiting to be recorded | Bruno |
+| 2026-12-08 | 0.1 | Q6: portable PHP in `tools/php/` is required for local testing | Bruno: "yes, must" |
+| 2026-12-08 | 0.1 | Q8: 3 pilot clients, names in `private/pilots.json` (3 clients, so isolation between them is tested for real) | Bruno |
+| 2026-12-08 | 0.1 | Q3: posts may have only a day; shown as "horário a definir" | Bruno |
+| 2026-12-08 | 0.1 | Q4: no history limit; clients scroll back to the start | Bruno |
+| 2026-12-08 | 0.1 | Q5: calendar subscription (ICS) = recordings only | Bruno |
+| 2026-12-08 | 0.1 | Q7: repo `mendeiner/painel-clientes`, public → added R12 + pre-push check | Bruno |
+| 2026-12-08 | 0.1 | Q9 deferred to step 3.1 | agreed |
+| 2026-12-08 | 0.2 | Secrets stored ABOVE the web root in `/painel_private/` (FTP path), not in `/painel/api/_private/` | Test showed the folder above `/www` is reachable by FTP and PHP but not public (R3) |
+| 2026-12-08 | 0.2 | Panel `.htaccess` forces HTTPS | `http://` is served without redirect on KingHost |
+| 2026-12-08 | 0.2 | Scheduler = cron-job.org (free), every 15 min, secret header, idempotent jobs. KingHost cron not needed. | Bruno: "use it if it makes the job easier, just document it" |
+| 2026-12-08 | 0.2 | Removed 220 macOS junk files (`._*`, 4 KB each) from the live portfolio on KingHost; site verified after | Bruno approved. Not part of the panel, but same server. |
+| 2026-12-08 | 0.3 | Notion API pinned to `2026-12-01` (checked in Notion's docs). Queries use `/v1/data_sources/{id}/query`. In this version lists return only the title unless `filter_properties` is sent, so the PHP must request the properties it needs. | R4 |
+| 2026-12-08 | 0.3 | Secrets file is `secrets.json` (not .php), read by both PHP and the Python tools. Locally in `private/`, on the server in `/painel_private/` above the web root. | One format for both languages; safe because it's outside the web root (0.2) |
+| 2026-12-08 | 0.3 | Use an internal **connection** with access to the "Painel de Clientes" page only, not a personal access token | A personal token acts as Bruno across the whole workspace; a connection only reaches the shared page (least privilege for a token sitting on a web server) |
+| 2026-12-08 | 0.3 | Deleted 589 macOS junk files (`._*`, `.DS_Store`) from the local portfolio-v3 folder. None were tracked by git; this also fixed git's "non-monotonic index" errors. | Bruno approved |
+| 2026-12-08 | 0.3 | Notion databases and test data created through the Notion MCP instead of by hand (guide Passos 1, 2, 6) | Bruno asked; less error-prone. The panel's server key is still a separate, limited connection (Passos 3–5). |
+| 2026-12-08 | 0.3 | Notion returns datetimes in UTC (`2026-12-09T17:00:00.000Z` for 14:00 BRT). The PHP must convert to America/Sao_Paulo before grouping by day. | Seen in the test recording; adds to step 1.4 checks |
+| 2026-12-08 | 0.3 | Bruno has TWO Notion workspaces named "Espaço de Mendeiner". The panel lives in the one with page "Painel de Clientes" (IDs starting `4308ef00-93cd`). The other one only has an empty "Painel de Cliente" page. | A connection only sees its own workspace; this caused the first failed check |
+| 2026-12-08 | 0.4 | Local API port 8797 (not 8787) | 8787 is used by another Python program on Bruno's PC |
+| 2026-12-08 | 0.4 | React Router **7** (`react-router`) instead of 6 | v6 has open-redirect and ReDoS advisories with no v6 fix; panel had no routing code yet. Note: portfolio-v3 still uses v6 (not touched). |
+| 2026-12-08 | 0.4 | Added `G:/Bruno/CLAUDE/_PAINEL_CLIENTES` to git's global `safe.directory` | G: is exFAT (no file owners); same exception portfolio-v3 already has |
+| 2026-12-08 | 0.4 | `dev.mjs` stops both servers when either one stops | First run left an orphaned Vite process that blocked the next start |
+| 2026-12-08 | 0.4 | `npm run dev:mock` deferred to step 1.1 | It needs the fixtures that 1.1 creates |
+| 2026-12-08 | 0.5 | Launcher app built now (Git + checks + local preview), not in 1.9 | Bruno: needs an app to commit, like the portfolio launcher |
+| 2026-12-08 | 0.5 | Pilot client names moved out of ROADMAP into `private/pilots.json` (gitignored); the scan blocks them | Repo is public; CLAUDE.md rule |
+| 2026-12-08 | 0.5 | Commits authored as `mendeiner` with GitHub's no-reply email (repo-local config only) | Public repo: don't expose a personal email. Portfolio commits used an old Mac identity. |
+| 2026-12-08 | 0.5 | Launcher is thread-safe (queue) and DPI-aware | Smoke test showed Tk errors from worker threads and a clipped button on scaled displays |
