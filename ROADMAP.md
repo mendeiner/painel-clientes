@@ -40,7 +40,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 1.9 | Deploy tooling + first deploy | Claude (needs FTP OK) | ✅ |
 | 1.10 | Real-device verification 🔒 | Bruno + Claude | ⬜ |
 | 1.11 | Pilot with the 3 pilot clients 🔒 | Bruno | 🟨 |
-| 1.12 | "Área do cliente" link on portfolio | Claude (needs FTP OK) | 🟨 patch ready, needs Bruno's OK to apply + deploy |
+| 1.12 | "Área do cliente" link on portfolio | Claude (needs FTP OK) | 🟨 applied locally (Bruno OK 2026-12-09); deploy open |
 | 2.0 | Notion schema for client actions 🔒 | Bruno | ✅ |
 | 2.1 | Safe write path (PHP → Notion) | Claude | ✅ |
 | 2.2 | Post approvals | Claude | ✅ |
@@ -618,13 +618,19 @@ of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B sta
 ## Step 1.12 — "Área do cliente" link on the portfolio
 **Needs:** Bruno's OK to change and deploy portfolio-v3.
 **Done when**
-- [ ] `portfolio-v3/src/components/Nav.jsx` has a plain `<a href="/painel/">` (not a router `<Link>`) on desktop and in the mobile menu.
+- [x] `portfolio-v3/src/components/Nav.jsx` has a plain `<a href="/painel/">` (not a router `<Link>`) on desktop and in the mobile menu.
 - [ ] Built and deployed with the portfolio's own launcher. The link opens the panel's "use o link que você recebeu" page.
 - [ ] Every portfolio route still works.
 **Evidence:**
 - 2026-12-09: the change is in `docs/portfolio-1.12.patch` (Nav.jsx only: `<a href="/painel/">Área do cliente</a>` before
   "me fala" on desktop, and under "me fala →" in the mobile menu, closing the menu on tap). `git apply --check` passes on
   portfolio-v3 as it is now. **Not applied, not deployed**: needs Bruno's OK (CLAUDE.md). Steps in `docs/FASE3_SETUP.md` Passo 7.
+- 2026-12-09: Bruno: "yes push it and apply the patch". Applied with `git apply` (Nav.jsx only, +14 lines; Bruno's other
+  uncommitted portfolio changes untouched; nothing committed in portfolio-v3). Built into a scratch folder (not `dist/`) and
+  checked in Chrome with `vite preview`: desktop shows exactly one "Área do cliente" next to "Contato"; on the phone it is
+  hidden while the menu is closed (same opacity-0 overlay as the other menu links) and shows under "me fala →" when open;
+  a click / tap loads `/painel/` as a full page (not the portfolio router); `/`, `/work/melissa`, `/contact` → 200; no
+  sideways scroll. **Open:** deploy with the portfolio's own launcher (FTP), then the two boxes above on the live site.
 
 ---
 
