@@ -34,6 +34,7 @@ function painel_job_rules(): array|string {
     if ($hour >= PAINEL_QUIET_FROM || $hour < PAINEL_QUIET_UNTIL) return $out + ['silencio' => true];
     $logins = painel_push_logins();
     $out['logins'] = count($logins);   // logins with at least one phone signed up (a number only: diagnosis)
+    if (($_GET['teste'] ?? '') === '1') return painel_push_test_all($logins);   // cron.php?job=avisos&teste=1
     if (!$logins) return $out;
     $sent = painel_sent_keys();
     $editing = painel_webhook_recent();   // a Notion event in the last minute: wait until Bruno stops editing
@@ -69,6 +70,17 @@ function painel_job_rules(): array|string {
             $out[$rule]++;
             $out['enviados'] += $r['sent'];
         }
+    }
+    return $out;
+}
+
+/** A test push to every phone signed up (any hour; tools/check_live.py --teste-push). Numbers only in the answer. */
+function painel_push_test_all(array $logins): array {
+    $out = ['teste' => true, 'logins' => count($logins), 'sent' => 0, 'gone' => 0, 'failed' => 0];
+    foreach ($logins as $loginId) {
+        $r = painel_push_to_login($loginId, ['title' => 'Teste do painel', 'body' => 'Aviso enviado pelo servidor ('
+            . painel_now()->format('H:i') . ').', 'url' => '/painel/conta', 'tag' => 'teste-servidor']);
+        foreach (['sent', 'gone', 'failed'] as $k) $out[$k] += $r[$k];
     }
     return $out;
 }

@@ -204,7 +204,9 @@ function painel_push_send(array $vapid, array $sub, string $payload): int {
             'Content-Encoding: aes128gcm',
             'Content-Type: application/octet-stream',
             'TTL: ' . PAINEL_PUSH_TTL,
-            'Urgency: normal',
+            // high: every panel push is a message the client should see now. With 'normal', Android (Doze) and iOS
+            // (low power) may hold it while the phone is idle; seen live 2026-12-09 (test push arrived, Notion's didn't).
+            'Urgency: high',
         ],
     ]);
     curl_exec($ch);

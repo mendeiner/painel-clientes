@@ -8,6 +8,7 @@ Fase 3 (estes RODAM trabalhos no servidor, como a visita do cron-job.org; a chav
 aparece na tela):
   python tools/check_live.py --cron          # uma visita completa ao cron.php + chave errada → 404 + duas visitas juntas
   python tools/check_live.py --teste-email   # só o trabalho "email", com o e-mail de teste para você
+  python tools/check_live.py --teste-push    # um aviso "Teste do painel" para TODOS os celulares inscritos
 """
 import hashlib
 import json
@@ -76,7 +77,13 @@ def cron(query=""):
 
 
 def cron_mode():
-    if "--teste-email" in sys.argv:
+    if "--teste-push" in sys.argv:
+        print("Fase 3: aviso de teste pelo servidor (todos os celulares inscritos)")
+        st, j = cron("?job=avisos&teste=1")
+        r = (j.get("jobs") or {}).get("avisos")
+        check("cron.php?job=avisos&teste=1 → 200", st == 200 and isinstance(r, dict) and r.get("teste") is True, f"{st} {j}")
+        print(f"  · resultado: {r}  (logins com celular, sent = aceitos pelo serviço de push, gone = inscrições vencidas removidas)")
+    elif "--teste-email" in sys.argv:
         print("Fase 3: e-mail de teste pelo servidor")
         st, j = cron("?job=email&teste=1")
         check("cron.php?job=email&teste=1 → 200", st == 200 and j.get("ok"), f"{st} {j}")
@@ -110,7 +117,7 @@ def cron_mode():
 
 
 def main():
-    if "--cron" in sys.argv or "--teste-email" in sys.argv:
+    if "--cron" in sys.argv or "--teste-email" in sys.argv or "--teste-push" in sys.argv:
         return cron_mode()
     if "--antes" in sys.argv:
         snap = snapshot()

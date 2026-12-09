@@ -157,8 +157,8 @@ def main():
             ok(x.get("aud") == origin and x.get("sub") == "mailto:painel@teste.invalid"
                and 0 < x.get("exp", 0) - datetime.datetime.now().timestamp() <= 86400, f"{p}: JWT VAPID válido (aud, sub, exp ≤ 24 h)")
         h = rec[0]["headers"]
-        ok(h.get("content-encoding") == "aes128gcm" and h.get("ttl") == "86400" and h.get("content-type") == "application/octet-stream",
-           "cabeçalhos: aes128gcm, TTL, octet-stream")
+        ok(h.get("content-encoding") == "aes128gcm" and h.get("ttl") == "86400" and h.get("content-type") == "application/octet-stream"
+           and h.get("urgency") == "high", "cabeçalhos: aes128gcm, TTL, octet-stream, Urgency high (chega com o celular parado)", str(h))
         subs_a = json.load(open(E.data("push", R.CL_A + ".json")))
         ok(sorted(s["endpoint"] for s in subs_a) == [origin + "/sub/a1", origin + "/sub/a2"], "inscrição expirada (410) removida sozinha")
         st, b = E.post("push.php", {"action": "unsubscribe", "endpoint": origin + "/sub/a2"}, ck_a)
@@ -174,6 +174,15 @@ def main():
         ok(st == 400, "ação desconhecida → 400", str(st))
         ok_c, saida = H.contract(respostas)
         ok(ok_c, "respostas de push.php batem com o contrato", saida)
+
+        print("3.4 Teste pelo servidor (?job=avisos&teste=1)")
+        st, b, _ = E.req("GET", "cron.php?job=avisos&teste=1", headers={"X-Cron-Key": CRON_KEY})
+        tv = b["jobs"]["avisos"]
+        rec = recebidos()
+        msgs = [x["payload"] for x in abrir(rec) if x["ok"]]
+        ok(st == 200 and tv.get("teste") is True and tv.get("logins") == 2 and tv.get("sent") == 2
+           and sorted(r["path"] for r in rec) == ["/sub/a1", "/sub/b1"] and {m["title"] for m in msgs} == {"Teste do painel"},
+           "um 'Teste do painel' para cada celular inscrito (A e B), só números na resposta", str(tv))
 
         print("3.4 Regras (cron avisos)")
         agora(f"{SEG.isoformat()}T07:30:00")
