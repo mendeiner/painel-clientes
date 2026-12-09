@@ -902,7 +902,7 @@ Subscriptions are stored per client. A test push arrives on an installed iPhone 
   RFC 8291 and carries a valid VAPID JWT; **410 removes the subscription by itself**; max 10 phones per login; no VAPID → off.
 - [x] VAPID keys generated into the local `private/secrets.json` (`tools/configurar_fase3.py chaves`, never shown).
 - [ ] A test push arrives on an installed iPhone and on Android (Bruno, guide Passo 6). Deploy + secrets done 2026-12-09:
-  the server reports `push: True`; the card shows in Conta.
+  the server reports `push: True` (the Conta card itself not checked yet: needs a login on a phone).
 
 ## Step 3.4 — Notification rules
 **Done when** each rule is tested with Teste:
