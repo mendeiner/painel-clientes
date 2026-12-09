@@ -20,7 +20,8 @@
     "test:approve-ui": "node scripts/test-approve-ui.mjs",
     "test:suggest-ui": "node scripts/test-suggest-ui.mjs",
     "test:requests-ui": "node scripts/test-requests-ui.mjs",
-    "test:labels": "node scripts/test-labels.mjs"
+    "test:labels": "node scripts/test-labels.mjs",
+    "test:push-ui": "node scripts/test-push-ui.mjs"
   },
   "dependencies": {
     "react": "^19.2.6",

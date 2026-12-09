@@ -60,6 +60,9 @@ function schemaFor(f, data) {
   if (f.endsWith('requests.json')) return SCHEMAS.requests
   if (f.startsWith('requests/')) return SCHEMAS.request
   if (f.startsWith('reschedule/')) return SCHEMAS.reschedule
+  if (f === 'push/status.json' || f === 'push/off.json') return SCHEMAS.pushStatus
+  if (f.startsWith('push/test')) return SCHEMAS.pushTest
+  if (f.startsWith('push/')) return SCHEMAS.pushOk
   if (f.includes('week/')) return SCHEMAS.week
   if (f.startsWith('month/')) return SCHEMAS.month
   if (f.startsWith('item/')) return data.kind === 'post' ? SCHEMAS.itemPost : SCHEMAS.itemRecording

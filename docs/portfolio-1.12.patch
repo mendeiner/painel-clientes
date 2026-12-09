@@ -1,0 +1,30 @@
+--- a/src/components/Nav.jsx
++++ b/src/components/Nav.jsx
+@@ -31,6 +31,13 @@
+               {l.label}
+             </Link>
+           ))}
++          {/* Painel de clientes: <a> comum (não <Link>), porque /painel/ é outro app no mesmo domínio */}
++          <a
++            href="/painel/"
++            className="font-body text-xs tracking-widest uppercase text-paper/70 hover:text-paper transition-colors"
++          >
++            Área do cliente
++          </a>
+           <Link
+             to="/contact"
+             className="font-body text-xs tracking-wider uppercase px-4 py-2 bg-paper text-navy font-semibold hover:bg-signal hover:text-paper transition-colors"
+@@ -74,6 +81,13 @@
+         >
+           me fala →
+         </Link>
++        <a
++          href="/painel/"
++          onClick={() => setOpen(false)}
++          className="mt-6 font-body text-sm tracking-widest uppercase text-paper/60 hover:text-paper transition-colors"
++        >
++          Área do cliente
++        </a>
+       </div>
+     </>
+   )

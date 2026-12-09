@@ -52,4 +52,9 @@ export const api = {
   requests: () => call('requests.php'),
   request: (r) => call('requests.php', { method: 'POST', body: r }),
   reschedule: (id, reason, options) => call('reschedule.php', { method: 'POST', body: { id, reason, options } }),
+  // 3.3 push on this phone: status {enabled, publicKey}, subscribe / unsubscribe, a test push to this login's phones
+  pushStatus: () => call('push.php'),
+  pushSubscribe: (subscription) => call('push.php', { method: 'POST', body: { action: 'subscribe', subscription } }),
+  pushUnsubscribe: (endpoint) => call('push.php', { method: 'POST', body: { action: 'unsubscribe', endpoint } }),
+  pushTest: () => call('push.php', { method: 'POST', body: { action: 'test' } }),
 }

@@ -40,19 +40,19 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 1.9 | Deploy tooling + first deploy | Claude (needs FTP OK) | ✅ |
 | 1.10 | Real-device verification 🔒 | Bruno + Claude | ⬜ |
 | 1.11 | Pilot with the 3 pilot clients 🔒 | Bruno | 🟨 |
-| 1.12 | "Área do cliente" link on portfolio | Claude (needs FTP OK) | ⬜ |
+| 1.12 | "Área do cliente" link on portfolio | Claude (needs FTP OK) | 🟨 patch ready, needs Bruno's OK to apply + deploy |
 | 2.0 | Notion schema for client actions 🔒 | Bruno | ✅ |
 | 2.1 | Safe write path (PHP → Notion) | Claude | ✅ |
 | 2.2 | Post approvals | Claude | ✅ |
 | 2.3 | Suggestions | Claude | ✅ |
 | 2.4 | Recording requests | Claude | ✅ |
 | 2.5 | Pilot round 2 🔒 | Bruno | ⬜ |
-| 3.0 | Capability check for notifications | Claude (needs FTP OK) | ⬜ |
-| 3.1 | Email alerts to Bruno | Claude | ⬜ |
-| 3.2 | Scheduler | Claude | ⬜ |
-| 3.3 | Web push to clients | Claude | ⬜ |
-| 3.4 | Notification rules | Claude | ⬜ |
-| 3.5 | Recordings → Bruno's Google Calendar | Claude | ⬜ |
+| 3.0 | Capability check for notifications | Claude (needs FTP OK) | 🟨 built + tested locally; live checks open |
+| 3.1 | Email alerts to Bruno | Claude | 🟨 built + tested locally; live checks open |
+| 3.2 | Scheduler | Claude | 🟨 built + tested locally; live checks open |
+| 3.3 | Web push to clients | Claude | 🟨 built + tested locally; live checks open |
+| 3.4 | Notification rules | Claude | 🟨 built + tested locally; live checks open |
+| 3.5 | Recordings → Bruno's Google Calendar | Claude | 🟨 built + tested locally; live checks open |
 | 4.x | Later: Instagram metrics, store apps | — | ⬜ |
 
 ---
@@ -622,6 +622,9 @@ of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B sta
 - [ ] Built and deployed with the portfolio's own launcher. The link opens the panel's "use o link que você recebeu" page.
 - [ ] Every portfolio route still works.
 **Evidence:**
+- 2026-12-09: the change is in `docs/portfolio-1.12.patch` (Nav.jsx only: `<a href="/painel/">Área do cliente</a>` before
+  "me fala" on desktop, and under "me fala →" in the mobile menu, closing the menu on tap). `git apply --check` passes on
+  portfolio-v3 as it is now. **Not applied, not deployed**: needs Bruno's OK (CLAUDE.md). Steps in `docs/FASE3_SETUP.md` Passo 7.
 
 ---
 
@@ -818,10 +821,27 @@ The same process as 1.11, for the Phase 2 features. **Done when** the feedback i
 ## Step 3.0 — Capability check for notifications
 **Done when:** these are known and recorded: KingHost SMTP details and whether `mail()` or authenticated SMTP works (send a test to Bruno);
 whether a small PHP library folder can be uploaded (for web push: PHP ≥ 8.1 with `openssl`, `mbstring`, `curl`, ideally `gmp`).
+**Evidence (2026-12-09, from the PC; nothing on the server yet):**
+- [x] SMTP: `smtp.brunoedita.com.br` = CNAME of `smtp-vip.kinghost.net` (MX = `mx-vip-01/02.kinghost.net`). Port 587:
+  STARTTLS + AUTH LOGIN/PLAIN offered; port 465: TLS. Certificate = `*.kinghost.net`, so the panel connects to
+  `smtp-vip.kinghost.net` (the CNAME name fails verification). Checked with a TLS handshake only: no login, nothing sent.
+- [x] No library folder needed: web push uses only `openssl` + `hash_hkdf` (KingHost has both, step 0.2). Matches the RFC 8291
+  Appendix A example exactly; Node's crypto decrypts it and verifies the VAPID JWT (`tools/webpush_check.mjs`).
+- [x] DNS: **no SPF** for brunoedita.com.br, DMARC `p=none`. Fix in `docs/FASE3_SETUP.md` Passo 2 (Decision log).
+- [ ] A test email sent **from the server** reaches Bruno: `python tools/check_live.py --teste-email` after the deploy and
+  "Enviar segredos" (needs the mailbox password, set with `tools/configurar_fase3.py email`).
 
 ## Step 3.1 — Email alerts to Bruno
 **Done when:** every client action (approval, change request, suggestion, recording request) emails Bruno within a minute,
 the email lands in the inbox and not spam (SPF/DKIM checked), and links straight to the Notion page.
+**Evidence (2026-12-09, local: `python tools/test_notify.py` → 35 ✓, fake SMTP with real TLS):**
+- [x] Approval, change request, suggestion, recording request and reschedule each send one email: subject with title + brand,
+  the client's words, the direct Notion link ("Abrir no Notion: …"), From with a name, Message-ID.
+- [x] Password only after STARTTLS; a server without STARTTLS or with a wrong certificate gets nothing (the email waits in the
+  outbox). SMTP down → the client still gets 200; the next cron run sends it. Logs hold neither the password nor client text.
+- [x] No `alert_email` → off, nothing queued.
+- [ ] Live: each action emails Bruno within a minute (needs deploy + secrets).
+- [ ] Live: lands in the inbox, not spam, after SPF + DKIM (Bruno, guide Passo 2).
 
 ## Step 3.2 — Scheduler (cron-job.org)
 **What it is:** cron-job.org is a free website that "visits" a web address on a timer. The panel can't wake itself up,
@@ -851,11 +871,25 @@ GitHub Action doing an HTTP call; KingHost only blocks FTP from GitHub, not web 
 - [ ] Two calls at the same moment → the second one exits immediately (lock), with no duplicate work.
 - [ ] `cron_last.json` updates on every run.
 - [ ] A failure test (temporarily break the job) triggers cron-job.org's failure email to Bruno.
-**Evidence:**
+**Evidence (2026-12-09, local, `tools/test_notify.py` part 3.2):** no key / wrong key / POST → empty 404; a second call while
+one runs → `{"ok":true,"skipped":"em_andamento"}` at once; `cron_last.json` written on every run; the reply holds only
+ok / jobs / ms; a job without settings says `desligado`; a failed job → 500. `cron_key` generated into the local
+`private/secrets.json` (never shown). `tools/check_live.py --cron` tested against the local server (404 with a wrong key,
+200 with the right one). The boxes above need the live job: Bruno creates it (guide Passo 5).
 
 ## Step 3.3 — Web push to clients
 **Done when:** the app asks for permission only after a tap on "Ativar avisos" (never on load; iOS requires this, and only in the installed app).
 Subscriptions are stored per client. A test push arrives on an installed iPhone and on Android. An expired subscription is removed automatically.
+**Evidence (2026-12-09, local):**
+- [x] `npm run test:push-ui` → 17 ✓ (Chrome, mock API): opening Conta does **not** ask for permission; only the tap on
+  "Ativar avisos" does (once); subscribe / "Enviar um teste" / "Desativar" call `push.php`; a reload stays on without asking
+  again; denied or already blocked → explains how to allow it, no button; push off on the server → no card; iPhone not
+  installed → explains that the panel must be installed first; no sideways scroll, one-line button labels.
+- [x] `python tools/test_push.py` part 3.3 (fake push service): subscriptions stored per login (`data/push/<login>.json`),
+  endpoints outside the known push services / bad keys → 400; a test push reaches only that login's phones, decrypts with
+  RFC 8291 and carries a valid VAPID JWT; **410 removes the subscription by itself**; max 10 phones per login; no VAPID → off.
+- [x] VAPID keys generated into the local `private/secrets.json` (`tools/configurar_fase3.py chaves`, never shown).
+- [ ] A test push arrives on an installed iPhone and on Android (Bruno, guide Passo 6, after the deploy + "Enviar segredos").
 
 ## Step 3.4 — Notification rules
 **Done when** each rule is tested with Teste:
@@ -863,11 +897,26 @@ Subscriptions are stored per client. A test push arrives on an installed iPhone 
 - [ ] Recording in 2 days → push with the time, the address and "veja o checklist".
 - [ ] Monday 08:00 → "Sua semana": number of posts and recordings.
 - [ ] Each one is sent exactly once.
+**Evidence (2026-12-09, local, `tools/test_push.py` part 3.4, clock set with `now.txt`, fake push service):** Monday 07:30 →
+nothing (quiet hours 21:00–08:00); Monday 09:00 → approval to A and B, reminder (time, address, "veja o checklist") to A,
+"Sua semana" ("N posts e M gravações até domingo.") to A and B, each only on its own phones; an answered or past post gets
+nothing; a second run sends nothing again; Bruno re-sending a post for approval and changing a recording's time → new
+messages (the weekly one not); push service error → not counted, sent on the next run; `sent.json` holds only ids and dates.
+The 4 boxes stay open until tested live with Teste on real phones (guide Passo 6). Note: "Para aprovar" is detected with
+an exactly-once key per post, not by comparing snapshots (Decision log).
 
 ## Step 3.5 — Recordings → Bruno's Google Calendar
 **Done when:** a Google service account (free) has write access to Bruno's calendar. Every 15 min, new or changed Gravações
 are created or updated in that calendar, and deleted or archived ones are removed. "Google Event ID" is written back to Notion.
 Tested: create, edit time, change address, delete.
+**Evidence (2026-12-09, local: `python tools/test_gcal.py` → 23 ✓, fake Notion + fake Google):** one event per recording with a
+Data, of every client; requests without Data skipped; "Google Event ID" written back; title "<brand> · <title>" (+ "(a
+confirmar)" / "(remarcação pedida)"); São Paulo time; all-day end = next day; address, status, checklist and Notion link;
+JWT RS256 with only the events scope; nothing called when nothing changed; time and address edits update; trashed or
+Data-less recordings lose their event (and the Notion id is cleared); an event Bruno deleted in Google is recreated; a crash
+never duplicates (fixed id). Bruno's other events are never touched. `tools/configurar_fase3.py google …` checks the real
+access by creating and deleting a test event. **Open:** the service account (Bruno, guide Passo 3) and the live test with
+Teste: create, edit time, change address, delete.
 
 ---
 
@@ -957,3 +1006,15 @@ Tested: create, edit time, change address, delete.
 | 2026-12-09 | 1.9 tooling | `deploy_ftp.py` ignored unknown options, so `--help` or a typo like `--simula` ran a **real** deploy. Claude ran `deploy_ftp.py --help` by mistake: it passed the Notion schema check (read-only) and then hung at the hidden password prompt (no `FTP_PASSWORD`, no `private/ftp_password.txt`; on Windows, input from NUL counts as a terminal), and was stopped there. It never logged in: the live `api/requests.php` still gets the HTML fallback while `api/session.php` answers JSON 401. Fix: unknown options stop with exit 2 before anything runs, `-h` / `--help` prints the usage, and the password is only asked when both input and output are a terminal. +10 checks in `tools/test_deploy.py` (79 ✓; 10 fail on the old script). | A deploy must only ever start from the exact command. Reported to Bruno right away. |
 | 2026-12-09 | tests | Teste data in Notion is now **seed → test → remove**: `tools/seed_teste.py` creates every Teste record from `scripts/fixtures-data.mjs` (one source for fixtures and Notion; new tokens / PINs for the 3 logins, never printed), `tools/test_access.py` / `test_endpoints.py` / new `test_live_writes.py` run, then `seed_teste.py --remover` trashes them. `--remover` only touches the 6 Teste clients by exact name, pages whose Cliente is **only** Teste clients, and "Ideia interna" with no Cliente. `tools/seed_teste_marcas.py` removed (replaced). | Bruno wants the pilot's Notion clean ("remove tests first of notion"), but the live tests need the data. Notion can't list trashed pages, so restoring the old ones wasn't possible; rebuilding from the fixtures keeps Notion and the golden files identical. |
 | 2026-12-09 | tests | `seed_teste_marcas.py` sent to the trash **every** post whose title contained ": story " (an old 1.5a clean-up), so a real post like "Loja X: story de Natal" would have gone too. Narrowed to the exact Teste titles before running, then the script was replaced (row above). It never ran with the broad rule on pilot data. | Found before running it on the pilot's Notion. |
+| 2026-12-09 | 1.12, 3.0–3.5 | Built **all of Phase 3 and 1.12 out of order**, while 1.10 (🔒 real phones), 1.11 (pilot) and 2.5 (pilot round 2) are still open. Everything is tested locally only; nothing is deployed, and each Phase 3 part stays **off** on the server until its setting is in `secrets.json`. Every step stays 🟨 until its live checks pass. | Bruno: "DO all other needed steps … You have full autonomy". Live checks need Bruno (FTP password, cron-job.org account, Google account, real phones). |
+| 2026-12-09 | 1.12 | The portfolio change is delivered as `docs/portfolio-1.12.patch` (checked with `git apply --check`), not applied. | Editing `portfolio-v3` needs Bruno's OK each time (CLAUDE.md); the edit was refused while Bruno was away. |
+| 2026-12-09 | 3.0 | No PHP library folder for web push: RFC 8291 encryption and RFC 8292 VAPID are done with PHP's own `openssl` + `hash_hkdf` (`lib/webpush.php`). They match the RFC 8291 example byte for byte and are checked against Node's crypto (`tools/webpush_check.mjs`). | KingHost already has openssl / curl / gmp (0.2). No third-party code to upload or keep updated. |
+| 2026-12-09 | 3.0 / 3.1 | Email = authenticated SMTP to `smtp-vip.kinghost.net:587`, STARTTLS required, certificate verified. `smtp.brunoedita.com.br` is only a CNAME for it, and the certificate is for `*.kinghost.net`, so that name fails verification (checked: no login, nothing sent). Port 465 also works. `mail()` stays possible (`"transport":"mail"`) but isn't the default. | The password never travels in clear text; `mail()` gives no error when mail is lost. |
+| 2026-12-09 | 3.1 | **brunoedita.com.br has no SPF record** (DMARC exists with `p=none`; MX = KingHost). Bruno adds `v=spf1 include:_spf.kinghost.net ~all` and turns on DKIM (guide Passo 2). | Without SPF, alerts are likely to go to spam (3.1 "Done when"). |
+| 2026-12-09 | 3.1 | Alert emails are sent **after** the client's answer (`fastcgi_finish_request` + shutdown), from an outbox file. A failed send never fails the client's action; cron retries every 15 min, max 20 tries, then `outbox/falhou/`. | The client never waits for SMTP; nothing is lost if SMTP is down. |
+| 2026-12-09 | 3.2 | `cron.php` answers **500** when a job throws, and the run is visible in `data/cron_last.json`. `?job=…` runs one job; `?job=email&teste=1` sends a test email. `tools/check_live.py --cron` / `--teste-email` make one real visit (key read from `secrets.json`, never shown). | cron-job.org only counts non-2xx as failures, so its failure email needs a 500. |
+| 2026-12-09 | 3.3 | Push subscriptions only to known push services (FCM, Mozilla, Apple, Windows; https only), max 10 phones per login, 404/410 removes a phone. The service worker opens only `/painel/` URLs. | No SSRF through a fake "endpoint"; no open redirect from a notification. |
+| 2026-12-09 | 3.4 | Push quiet hours **21:00–08:00** (São Paulo): messages wait for 08:00. "Sua semana" is not sent for an empty week. "Para aprovar" is detected by an exactly-once key per post and answer (`data/sent.json`), not by a snapshot diff. A message no phone received is retried on the next run. | Nobody gets a push at night; one key file is simpler than snapshots and also covers "sent exactly once". |
+| 2026-12-09 | 3.5 | Google event id is **fixed** per recording (`painel` + Notion id): a crashed run can't duplicate, and only the panel's own events are ever touched. Recordings without Data (requests) are not on the calendar. | Idempotent sync without a database. |
+| 2026-12-09 | 3.x tooling | Optional secrets `cron_key`, `alert_email`, `vapid`, `google` are accepted by the deploy with a shape check. `tools/configurar_fase3.py` writes them (tests the email / Google access first, never prints a secret, restores the file if the result would fail the deploy check). `cron_key` and the VAPID keys were generated into the local `private/secrets.json`. Test hooks `PAINEL_TEST_SMTP_CA`, `PAINEL_TEST_PUSH_ORIGIN`, `PAINEL_TEST_GOOGLE` and `<private>/now.txt` work only under PHP's built-in server, like `PAINEL_TEST_PRIVATE`. | Bruno sets up Phase 3 without hand-editing JSON (a Google private key is multi-line). |
+| 2026-12-09 | tooling | `prepush_check.py` "chave privada" now needs key **content** after the PEM header (a line break, real or written as `\n` in JSON, then 40+ base64 characters). Tested: real RSA and EC keys, CRLF, keys inside JSON are still blocked. | The header alone was flagged in code that builds a PEM (`lib/webpush.php`) and in a fake test key (`AAAA`); neither is a secret. |

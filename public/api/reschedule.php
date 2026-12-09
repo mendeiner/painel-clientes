@@ -7,6 +7,7 @@
 // Contract: docs/API.md. Same texts as scripts/fixtures-data.mjs RESCHEDULE_MESSAGES.
 declare(strict_types=1);
 require __DIR__ . '/lib/requests.php';
+require __DIR__ . '/lib/mail.php';
 
 const RESCHEDULE_MESSAGES = [
     'ok' => 'Pedido de remarcação enviado ao Bruno. A data só muda quando ele confirmar.',
@@ -42,6 +43,9 @@ painel_run(function () {
             P('Pedido do cliente') => ['rich_text' => notion_rich_text($text)],
         ]);
         painel_write_done($w, $id, isset($updated['properties']) ? $updated : null, 'Gravações');
+        if (painel_alerts_on()) {   // 3.1
+            painel_alert('remarcacao', ['brand' => painel_page_brand($page, $w['client']), 'title' => $row['title'], 'text' => $text, 'id' => $id]);
+        }
     } else {
         painel_audit($w['client'], 'remarcacao', $id, $result);
         painel_cache_sync_recording($page); // the live page differs from what the client saw: show it now

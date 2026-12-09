@@ -1,4 +1,4 @@
-# Painel API — contract (Phase 1 reads + Phase 2 client actions)
+# Painel API — contract (Phase 1 reads + Phase 2 client actions + Phase 3 notifications)
 
 The PWA and the PHP API agree on exactly this. The machine-checkable version is
 [`scripts/contract.mjs`](../scripts/contract.mjs). The reference responses are in
@@ -372,6 +372,80 @@ No cookie, no lookup: a well-formed token (`[A-Za-z0-9]{1,64}`) gets `manifest.w
 Anything else (bad token, other method) → `404` plain text. The app points `<link rel="manifest">` here once it knows the
 client's link, so the installed icon opens that link (R1). The static `manifest.webmanifest` (`start_url: "./"`) is the fallback.
 
+## Phase 3 — alerts, phone notifications, scheduler, Google Calendar
+
+Every Phase 3 feature is **off until its setting is in `secrets.json`** (`cron_key`, `alert_email`, `vapid`, `google`; the
+deploy checks their shape, see `tools/deploy_ftp.py` `OPTIONAL_SECRETS`). Off means: no email, no push, no calendar, and the
+endpoints below behave as if they didn't exist.
+
+### `GET health.php`
+
+`{"ok":true,"php":"8.2.x","config":bool,"fase3":{"cron":bool,"email":bool,"push":bool,"agenda":bool}}`. Each `fase3` flag
+only says that setting is **present**, not that it works (`cron.php?job=…` tests that). No paths, no secrets.
+
+### `GET push.php` — is push on? (step 3.3)
+
+Session needed (`401` otherwise). `200` → `{"enabled": bool, "publicKey": "<VAPID public key, base64url, 87 chars>" | null}`
+([fixtures](../src/fixtures/push/)). `publicKey` is null when push is off; the app then doesn't show the "Avisos no celular" card at all.
+
+### `POST push.php` — the phone's subscription (step 3.3)
+
+Phase 2 write rules (session, `X-Painel: 1` + same-origin `Origin`, 30 per hour per login, audit log with no endpoint).
+Push off → `404 nao_encontrado`.
+
+| Body | `200` | Notes |
+|---|---|---|
+| `{"action":"subscribe","subscription":{"endpoint","keys":{"p256dh","auth"}}}` | `{"ok":true}` | `endpoint` must be `https://` on a known push service (Google FCM, Mozilla, Apple, Microsoft; anything else → `400`, no SSRF). Max 10 phones per login: the oldest is dropped. Stored in `data/push/<login id>.json`. |
+| `{"action":"unsubscribe","endpoint":"…"}` | `{"ok":true}` | An unknown endpoint is not an error. |
+| `{"action":"test"}` | `{"sent": n}` | Sends "Avisos ativados" to every phone of this login. `n = 0`: nothing reached a phone. |
+
+Errors: `400 parametro_invalido` (bad action or subscription), `401`, `403 origem_invalida`, `403 acesso_suspenso`, `404`
+(push off), `405` (`Allow: GET, POST`), `429 limite_acoes`. A push service answering `404`/`410` removes that phone.
+
+Messages are encrypted per RFC 8291 (`aes128gcm`) and signed per RFC 8292 (VAPID, ES256), TTL 24 h. The service worker
+(`public/sw.js`) shows them and opens only panel URLs (`/painel/…`) on tap.
+
+### `GET cron.php` — the scheduler's visit (step 3.2)
+
+Called every 15 minutes by cron-job.org with the header `X-Cron-Key: <cron_key>`. A missing or wrong key, no `cron_key`
+configured (< 32 characters), or another method → **`404` with an empty body** (as if the file didn't exist).
+
+`200` → `{"ok":true,"jobs":{"email":…,"avisos":…,"agenda":…},"ms":n}`: counts only, never client data. A job that is off
+says `"desligado"`. A job that ran out of time says `"adiado"` (or `"adiado":true` inside its counts) and continues next time.
+If a job threw, `ok` is false, that job is `"erro"`, and the reply is **`500`** so cron-job.org marks the run failed and
+emails Bruno after repeated failures. A second call while one runs → `{"ok":true,"skipped":"em_andamento"}`. Each run stays
+under ~20 s and writes `data/cron_last.json` (time, result, error class names).
+
+`?job=email|avisos|agenda` runs only that job (for a manual test). `?job=email&teste=1` also queues the test email
+"Teste do painel: e-mail funcionando".
+
+| Job | Counts | What it does |
+|---|---|---|
+| `email` (3.1) | `enviados`, `pendentes`, `desistiu` | Sends alert emails still in `data/outbox/` (normally they leave right after the client's action, after the response). After 20 failed tries a message moves to `data/outbox/falhou/`. |
+| `avisos` (3.4) | `aprovar`, `lembrete`, `semana`, `enviados` (+ `silencio`) | Push rules, see below. |
+| `agenda` (3.5) | `criados`, `atualizados`, `removidos`, `iguais` | Every recording with a Data → an event in Bruno's Google Calendar. |
+
+**Alert emails (3.1)** go to Bruno when a client approves, asks for a change, sends a suggestion, asks for a recording or a
+reschedule. Subject e.g. "Ajuste pedido: <title> (<brand>)", body with what the client wrote and "Abrir no Notion: <link>".
+SMTP only over TLS (STARTTLS on 587 or TLS on 465, verified certificate; `smtp_tls_name` when the host is a CNAME).
+A failed email never fails the client's action.
+
+**Push rules (3.4)**, each sent once (`data/sent.json` keeps the keys), never between 21:00 and 08:00 São Paulo (they wait
+for 08:00):
+
+| Rule | When | Message |
+|---|---|---|
+| `aprovar` | A post is "Para aprovar" with no answer (again if Bruno re-sends it after a change) | "Tem post esperando sua aprovação" |
+| `lembrete` | A recording "Confirmada" or "A confirmar" starts in 2 days | "Gravação em 2 dias: <title>" · day, address, "veja o checklist" |
+| `semana` | Monday, if the week has posts or recordings | "Sua semana" · "N posts e M gravações até domingo." |
+
+If no phone received a message, it is tried again on the next run. Inactive clients get nothing.
+
+**Google Calendar (3.5)**: a Google service account (JWT, RS256) writes to the calendar `calendar_id` shared with it. Event
+id = `painel` + the Notion id (fixed, so a re-run never duplicates). Summary "<brand> · <title>", plus " (a confirmar)" or
+" (remarcação pedida)"; description = status, checklist, Notion link. Changed recordings are updated, recordings that lost
+their Data or were deleted in Notion lose their event. The event id is written to the recording's "Google Event ID".
+
 ## Mock mode (`npm run dev:mock`)
 
 Vite answers `/painel/api/*` from [`scripts/fixtures-data.mjs`](../scripts/fixtures-data.mjs), following this document, with no PHP and no Notion.
@@ -381,3 +455,5 @@ Vite answers `/painel/api/*` from [`scripts/fixtures-data.mjs`](../scripts/fixtu
 - 5 wrong PINs lock it until the dev server restarts.
 - `approve.php`, `POST suggestions.php`, `POST requests.php` and `reschedule.php` change the fake data in memory until the dev
   server restarts. "Started" (reschedule) is judged at 2026-12-08 10:05.
+- `push.php` answers like the server with push on (fake VAPID public key, phones kept in memory; `test` returns the number
+  of phones subscribed in the mock, nothing is really sent). `?_mock=push-off` answers as if push were off on the server.

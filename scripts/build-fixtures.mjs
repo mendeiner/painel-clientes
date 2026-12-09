@@ -3,7 +3,7 @@
 import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import {
+import { MOCK_VAPID_PUBLIC,
   CLIENTS, POSTS, RECORDINGS, ERRORS, MOCK_ICS_TOKEN,
   buildWeek, buildMonth, buildItem, buildSession, buildIcs, buildApprove, buildSuggestions, buildSuggest,
   buildRequests, buildRequest, buildReschedule,
@@ -73,6 +73,12 @@ write('reschedule/ok.json', buildReschedule(T, { id: rid('Teste: gravação da s
 write('reschedule/ok-dia-todo.json', buildReschedule(T, { id: rid('Gravação na loja'), ...motivo }).body)
 write('reschedule/ja-pedido.json', buildReschedule(T, { id: rid('Teste: estúdio'), ...motivo }).body)
 write('reschedule/nao-remarcavel.json', buildReschedule(T, { id: rid('Pedido de gravação · sex 18/12 (tarde) ou seg 21/12'), ...motivo }).body)
+// 3.3 push.php: status (on / off), subscribe / unsubscribe, test
+write('push/status.json', { enabled: true, publicKey: MOCK_VAPID_PUBLIC })
+write('push/off.json', { enabled: false, publicKey: null })
+write('push/subscribe.json', { ok: true })
+write('push/unsubscribe.json', { ok: true })
+write('push/test.json', { sent: 1 })
 write('ics/teste.ics', buildIcs(MOCK_ICS_TOKEN))
 write('ics/teste-cafe.ics', buildIcs(CLIENTS.find((c) => c.name === 'Teste Café').icsToken)) // own login, 1 brand, no recordings
 

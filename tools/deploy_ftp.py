@@ -50,6 +50,14 @@ MANIFEST = "painel_deploy_manifest.json"
 PROTECTED = ("api/_data",)              # dentro de /www/painel, nunca tocar
 JUNK = {".DS_Store", "Thumbs.db", "desktop.ini"}
 SECRET_KEYS = {"notion_token", "notion_version", "data_sources", "hmac_key"}
+# Fase 3 (opcionais; sem elas a função fica desligada). Cada uma só com estes campos: nada de senha do FTP escondida.
+OPTIONAL_SECRETS = {
+    "cron_key": None,                                                              # texto, 32+ caracteres (3.2)
+    "alert_email": {"to", "from", "from_name", "transport", "smtp_host", "smtp_port", "smtp_tls_name",
+                    "smtp_user", "smtp_pass"},                                     # 3.1
+    "vapid": {"public", "private", "subject"},                                     # 3.3
+    "google": {"client_email", "private_key", "calendar_id"},                      # 3.5
+}
 
 # Enviados por último, nesta ordem: quando index.html muda, tudo que ele referencia já está lá.
 LAST = ["manifest.webmanifest", "sw.js", "index.html"]
@@ -386,9 +394,22 @@ def secrets_payload(path=None):
     if not os.path.isfile(path):
         raise DeployError("private/secrets.json não existe.")
     data = json.load(open(path, encoding="utf-8"))
-    extra = set(data) - SECRET_KEYS
+    extra = set(data) - SECRET_KEYS - set(OPTIONAL_SECRETS)
     if extra:
-        raise DeployError(f"secrets.json tem chaves inesperadas: {sorted(extra)}. Só vão {sorted(SECRET_KEYS)}.")
+        raise DeployError(f"secrets.json tem chaves inesperadas: {sorted(extra)}. "
+                          f"Só vão {sorted(SECRET_KEYS)} e, opcionais, {sorted(OPTIONAL_SECRETS)}.")
+    for key, fields in OPTIONAL_SECRETS.items():
+        if key not in data:
+            continue
+        v = data[key]
+        if fields is None:
+            if not isinstance(v, str) or len(v) < 32:
+                raise DeployError(f"{key} precisa ser um texto com 32+ caracteres.")
+            continue
+        if not isinstance(v, dict):
+            raise DeployError(f"{key} precisa ser um objeto {{...}}.")
+        if set(v) - fields:
+            raise DeployError(f"{key} tem campos inesperados: {sorted(set(v) - fields)}. Só vão {sorted(fields)}.")
     missing = [k for k in SECRET_KEYS if not data.get(k)]
     ds = data.get("data_sources") or {}
     missing += [f"data_sources.{k}" for k in ("Clientes", "Posts", "Gravações") if not ds.get(k)]

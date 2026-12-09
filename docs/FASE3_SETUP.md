@@ -1,0 +1,155 @@
+# Ligar a Fase 3: avisos por e-mail, avisos no celular, agenda do Google
+
+Guia para o Bruno (etapas 3.0 a 3.5 e 1.12 do ROADMAP). Tempo estimado: 1 h, mais 24 h esperando o cron rodar.
+
+O código da Fase 3 já está pronto e testado no PC. **Cada parte fica desligada até a configuração dela existir no
+servidor**, então dá para ligar uma de cada vez, na ordem que quiser. Nenhuma senha ou chave aparece na tela, no Git ou
+no chat: tudo fica no `private/secrets.json` (no seu PC) e no `/painel_private/` (no servidor, fora do site).
+
+| Parte | O que faz | Precisa de |
+|---|---|---|
+| E-mail de avisos (3.1) | Você recebe um e-mail quando um cliente aprova, pede ajuste, sugere, pede gravação ou remarcação | Uma caixa de e-mail na KingHost |
+| Cron (3.2) | Um site gratuito visita o painel a cada 15 min e roda os trabalhos com hora marcada | Conta sua no cron-job.org |
+| Avisos no celular (3.3, 3.4) | O cliente recebe "Tem post esperando sua aprovação", "Gravação em 2 dias", "Sua semana" | Nada (as chaves já foram criadas). Os avisos automáticos dependem do cron |
+| Agenda do Google (3.5) | Toda gravação com data vira um evento na sua agenda | Conta de serviço do Google (grátis). Depende do cron |
+
+Comandos: no terminal, dentro de `G:\Bruno\CLAUDE\_PAINEL_CLIENTES`. Para ver o que já está configurado no seu PC:
+
+```
+python tools/configurar_fase3.py status
+```
+
+---
+
+## Passo 1: Publicar o código novo
+
+1. Abra o **Painel Launcher**, digite a senha do FTP e clique **Simular**. Confira a lista.
+2. Clique **▶ Publicar**. No fim ele confere o site sozinho.
+3. Nada muda para os clientes ainda: o cartão "Avisos no celular" só aparece na aba Conta depois do Passo 4.
+
+## Passo 2: E-mail de avisos para você (etapas 3.0 e 3.1)
+
+1. No **Painel KingHost** → E-mails → crie a caixa `painel@brunoedita.com.br` (é ela que envia os avisos). Anote a senha.
+2. No terminal (troque `SEU@EMAIL` pelo endereço onde você quer receber os avisos):
+   ```
+   python tools/configurar_fase3.py email --de painel@brunoedita.com.br --para SEU@EMAIL
+   ```
+   Ele pede a senha da caixa (não aparece enquanto digita), manda um e-mail de teste e só salva se o envio deu certo.
+   O servidor usado é `smtp-vip.kinghost.net`, porta 587, com criptografia (o certificado da KingHost é desse nome, não
+   de `smtp.brunoedita.com.br`).
+3. Confira: o e-mail "Teste do painel: e-mail funcionando" chegou na **caixa de entrada**? Se caiu no spam, faça o item 4.
+4. **SPF e DKIM** (para os e-mails não caírem no spam). Hoje o domínio **não tem SPF**. No Painel KingHost → DNS do
+   domínio `brunoedita.com.br`:
+   - Adicione um registro **TXT** no nome `@` (ou vazio) com o valor: `v=spf1 include:_spf.kinghost.net ~all`
+     (se algum dia você enviar e-mails do domínio por outro serviço, ele também entra nesse registro).
+   - Procure **DKIM** nas configurações de e-mail do domínio e ative. Se não achar, peça ao suporte da KingHost:
+     "ativar DKIM para brunoedita.com.br".
+   - O DMARC já existe (`p=none`), não mexa.
+   - Depois de umas horas, rode o item 2 de novo e veja se o teste chega na caixa de entrada.
+
+## Passo 3: Agenda do Google (etapa 3.5)
+
+**Dica:** crie uma agenda separada, por exemplo "Gravações (painel)". O painel só mexe nos eventos que ele mesmo criou,
+mas assim fica fácil ligar e desligar a visualização.
+
+1. Em <https://console.cloud.google.com>, com a sua conta Google:
+   - Crie um projeto (ex.: `painel-brunoedita`).
+   - **APIs e serviços → Biblioteca** → procure "Google Calendar API" → **Ativar**.
+   - **IAM e administrador → Contas de serviço → Criar conta de serviço**. Nome: `painel-agenda`. Pule os papéis
+     (não precisa de nenhum) → Concluir.
+   - Abra a conta criada → aba **Chaves** → Adicionar chave → Criar nova chave → **JSON**. Um arquivo `.json` é baixado.
+   - Copie o e-mail da conta de serviço (termina em `@…iam.gserviceaccount.com`).
+2. Em <https://calendar.google.com>:
+   - Na agenda escolhida → ⋮ → **Configurações e compartilhamento**.
+   - **Compartilhar com pessoas específicas → Adicionar pessoas** → cole o e-mail da conta de serviço → permissão
+     **"Fazer alterações nos eventos"** → Enviar.
+   - Mais abaixo, em **Integrar agenda**, copie o **ID da agenda**.
+3. No terminal (troque o caminho do arquivo e o ID):
+   ```
+   python tools/configurar_fase3.py google "C:\Users\bruno\Downloads\ARQUIVO.json" "ID_DA_AGENDA"
+   ```
+   Ele cria e apaga um evento de teste na agenda e só salva se deu certo. Se der erro, a mensagem diz o que corrigir
+   (agenda não compartilhada, permissão só de leitura, chave recusada).
+4. Depois de salvo, **apague o arquivo `.json` baixado** (a chave ficou só no `secrets.json`).
+
+## Passo 4: Enviar as configurações para o servidor
+
+1. No **Painel Launcher**, com a senha do FTP: **Enviar segredos**.
+2. Confira: **Conferir site**. A linha "Fase 3 configurada no servidor" deve mostrar `True` em cada parte que você ligou.
+3. E-mail pelo servidor (prova que a KingHost envia):
+   ```
+   python tools/check_live.py --teste-email
+   ```
+   Deve chegar de novo "Teste do painel: e-mail funcionando".
+
+Sempre que mudar algo com o `configurar_fase3.py`, repita **Enviar segredos**.
+
+## Passo 5: Cron (etapa 3.2)
+
+O cron-job.org é um site gratuito que "visita" um endereço num horário. A conta é **sua** (seu e-mail, sua senha).
+
+1. Crie a conta em <https://cron-job.org> e entre.
+2. **Create cronjob**:
+   - Title: `Painel`
+   - URL: `https://brunoedita.com.br/painel/api/cron.php`
+   - Execution schedule: **Every 15 minutes**
+   - Aba **Advanced** → Headers → adicione: Key `X-Cron-Key`, Value = a chave. Para copiar a chave sem ela aparecer:
+     ```
+     python tools/configurar_fase3.py copiar-cron-key
+     ```
+     e cole (Ctrl+V) no campo Value.
+   - Request method: **GET**.
+   - Aba **Notifications** → marque **"Notify me when … the cronjob fails"** (avisa por e-mail se falhar várias vezes).
+   - Salve.
+3. Clique **Test run**: a resposta deve ser `200` com `{"ok":true,"jobs":{…}}`. Só números aparecem ali, nunca nomes de
+   clientes.
+4. Para conferir pelo terminal (faz uma visita igual à do cron-job.org):
+   ```
+   python tools/check_live.py --cron
+   ```
+5. **Teste de falha** (exigido pelo ROADMAP): mude o Value do cabeçalho para `errado`, espere o cron-job.org mandar o
+   e-mail de falha (algumas execuções seguidas), depois cole a chave certa de volta e confira que voltou a dar 200.
+6. Depois de **24 h**, o histórico (History) deve mostrar execuções certinhas a cada 15 min.
+
+Se o cron parar, o painel continua funcionando. Só os avisos automáticos e a agenda do Google esperam ele voltar.
+
+## Passo 6: Testar os avisos no celular (etapas 3.3 e 3.4) com o cliente Teste
+
+1. Crie os dados de teste: `python tools/seed_teste.py`. No Notion, abra o cliente **Teste** e copie o **Token** e o
+   **PIN**. O link é `https://brunoedita.com.br/painel/c/TOKEN`.
+2. **iPhone:** abra o link no Safari → PIN → Compartilhar → **Adicionar à Tela de Início** → abra pelo ícone → aba
+   **Conta → Ativar avisos** → Permitir → **Enviar um teste**. (No iPhone os avisos só funcionam pelo ícone instalado.)
+3. **Android:** no Chrome, abra o link → PIN → aba **Conta → Ativar avisos** → Permitir → **Enviar um teste**.
+4. As regras (cada uma chega **uma vez só**, nunca entre 21h e 8h):
+   - Um post do Teste em "Para aprovar" → em até 15 min: "Tem post esperando sua aprovação".
+   - Uma gravação do Teste "Confirmada" daqui a 2 dias → "Gravação em 2 dias: …" com dia, endereço e "veja o checklist".
+   - Segunda-feira de manhã → "Sua semana: N posts e M gravações até domingo." (não chega se a semana estiver vazia)
+5. Agenda do Google: crie uma gravação do Teste com data → em até 15 min aparece na agenda. Mude o horário, mude o
+   endereço, apague a data (ou a página) → a agenda acompanha. O Notion ganha o "Google Event ID" sozinho.
+6. Em cada celular, **Conta → Desativar** no fim. Depois: `python tools/seed_teste.py --remover`.
+
+## Passo 7: Link "Área do cliente" no portfolio (etapa 1.12)
+
+A mudança está pronta em `docs/portfolio-1.12.patch` (só o `Nav.jsx`: um link no menu do computador, antes de "me fala",
+e outro no menu do celular). Para aplicar:
+
+```
+cd G:\Bruno\CLAUDE\portfolio-v3
+git apply G:\Bruno\CLAUDE\_PAINEL_CLIENTES\docs\portfolio-1.12.patch
+```
+
+Confira no `npm run dev` do portfolio, depois publique com o launcher do portfolio. (Ou peça ao Claude para aplicar:
+ele precisa do seu OK, porque é o portfolio.)
+
+---
+
+## Desligar uma parte
+
+Apague o bloco dela no `private/secrets.json` (`alert_email`, `vapid`, `google` ou `cron_key`) e clique **Enviar
+segredos**. **Não troque as chaves `vapid`** sem motivo: com chaves novas, todos os celulares precisam "Ativar avisos" de novo.
+
+## Onde ver o que aconteceu (no servidor, pasta `/painel_private/data/`)
+
+- `cron_last.json`: hora e resultado da última visita do cron.
+- `outbox/`: e-mails esperando nova tentativa; `outbox/falhou/`: desistiu depois de 20 tentativas.
+- `painel.log`: erros (sem senhas e sem dados de clientes).

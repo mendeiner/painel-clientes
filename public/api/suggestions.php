@@ -9,6 +9,7 @@
 // Same rules and texts as scripts/fixtures-data.mjs (buildSuggest, suggestionTitle).
 declare(strict_types=1);
 require __DIR__ . '/lib/write.php';
+require __DIR__ . '/lib/mail.php';
 
 const SUGGEST_MESSAGE = 'Sugestão enviada! O Bruno vai dar uma olhada.';
 const SUGGEST_NOTE_MAX = 1000;
@@ -56,6 +57,10 @@ function painel_suggest(): never {
     $page = notion_create_page('Sugestões', $props);
     $id = painel_id((string) ($page['id'] ?? ''));
     painel_write_done($w, $id !== '' ? $id : '-', isset($page['properties']) ? $page : null, 'Sugestões');
+    if (painel_alerts_on()) {   // 3.1
+        painel_alert('sugestao', ['brand' => painel_client_name($brand) ?: $w['client']['name'], 'type' => $type,
+            'title' => painel_suggestion_title($note, $link), 'link' => $link, 'note' => $note, 'id' => $id]);
+    }
 
     // The new suggestion as the list shows it. It IS created: if Notion's answer can't be read as a row, item = null.
     $item = null;

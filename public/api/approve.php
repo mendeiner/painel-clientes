@@ -7,6 +7,7 @@
 // Contract: docs/API.md. Same texts as scripts/fixtures-data.mjs APPROVE_MESSAGES.
 declare(strict_types=1);
 require __DIR__ . '/lib/write.php';
+require __DIR__ . '/lib/mail.php';
 
 const APPROVE_MESSAGES = [
     'aprovar' => 'Aprovado! O Bruno já recebeu sua resposta.',
@@ -40,6 +41,10 @@ painel_run(function () {
         $w['action'] = $decision === 'aprovar' ? 'aprovar' : 'ajuste';
         // Notion answers the PATCH with the whole page: that goes into the cache as is.
         painel_write_done($w, $id, isset($updated['properties']) ? $updated : null);
+        if (painel_alerts_on()) {   // 3.1: email to Bruno, sent after the client has its answer
+            painel_alert($w['action'], ['brand' => painel_page_brand($page, $w['client']), 'title' => painel_page_title($page),
+                'start' => painel_local($props[P('Data')]['date']['start'] ?? null), 'comment' => $comment, 'id' => $id]);
+        }
     } else {
         painel_audit($w['client'], 'aprovacao', $id, $result);
         // The live page differs from what the client saw (answered elsewhere, or Bruno moved it on): show it now.

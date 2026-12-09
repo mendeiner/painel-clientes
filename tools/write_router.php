@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli-server') { http_response_code(404); exit; }
 $GLOBALS['PAINEL_NOTION_BASE'] = getenv('PAINEL_TEST_NOTION') ?: 'http://127.0.0.1:9';
+// Phase 3 tests: the fake mail server's own CA, and fake Google / push endpoints.
+if ($ca = getenv('PAINEL_TEST_SMTP_CA')) $GLOBALS['PAINEL_TEST_SMTP_CA'] = $ca;
 
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $api = dirname(__DIR__) . '/public/api';

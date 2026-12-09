@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+"""Configura a Fase 3 no private/secrets.json. Nunca imprime senhas nem chaves. Guia: docs/FASE3_SETUP.md.
+
+  python tools/configurar_fase3.py status            # o que já está configurado (sim / não)
+  python tools/configurar_fase3.py chaves            # cria a chave do cron e as chaves dos avisos no celular (se faltam)
+  python tools/configurar_fase3.py email --de painel@brunoedita.com.br --para SEU@EMAIL
+                                                     # pede a senha da caixa, manda um e-mail de teste e salva
+  python tools/configurar_fase3.py google CHAVE.json ID_DA_AGENDA
+                                                     # lê a chave da conta de serviço, cria e apaga um evento de teste, salva
+  python tools/configurar_fase3.py copiar-cron-key   # copia a chave do cron (para colar no cron-job.org)
+
+  --sem-teste   salva sem o teste online (email / google)
+
+Depois de mudar algo: Launcher → "Enviar segredos" (manda o secrets.json para o servidor).
+Se o secrets.json ficar inválido para o deploy, a versão anterior é restaurada.
+"""
+import getpass
+import json
+import os
+import secrets as rnd
+import shutil
+import subprocess
+import sys
+
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SECRETS = os.environ.get("PAINEL_SECRETS_FILE") or os.path.join(ROOT, "private", "secrets.json")
+PHP = [os.path.join(ROOT, "tools", "php", "php.exe"), "-c", os.path.join(ROOT, "tools", "php", "php.ini")]
+SMTP_HOST = "smtp-vip.kinghost.net"   # smtp.brunoedita.com.br é um apelido dele; o certificado só vale para *.kinghost.net
+SITE = "https://brunoedita.com.br/painel/api/cron.php"
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import deploy_ftp  # noqa: E402  (valida o secrets.json do mesmo jeito que o deploy)
+
+
+def fail(msg):
+    print(f"✗ {msg}")
+    sys.exit(1)
+
+
+def load():
+    if not os.path.isfile(SECRETS):
+        fail("private/secrets.json não existe (veja docs/NOTION_SETUP.md, Passo 5).")
+    return json.load(open(SECRETS, encoding="utf-8"))
+
+
+def save(data):
+    """Grava e confere com a mesma validação do deploy. Se não passar, volta o arquivo anterior."""
+    backup = SECRETS + ".antes"
+    shutil.copyfile(SECRETS, backup)
+    with open(SECRETS, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    try:
+        deploy_ftp.secrets_payload(SECRETS)
+    except deploy_ftp.DeployError as e:
+        shutil.copyfile(backup, SECRETS)
+        os.remove(backup)
+        fail(f"não salvei: {e}")
+    os.remove(backup)
+
+
+def php(code, stdin_obj):
+    """Roda PHP com o código do próprio painel (public/api/lib). A configuração vai pela entrada, nunca pela linha de comando."""
+    env = dict(os.environ)
+    r = subprocess.run(PHP + ["-r", code], input=json.dumps(stdin_obj), capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", cwd=ROOT, env=env, timeout=60)
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+def opt(args, name, default=None):
+    if name in args:
+        i = args.index(name)
+        if i + 1 >= len(args):
+            fail(f"falta o valor de {name}")
+        v = args[i + 1]
+        del args[i:i + 2]
+        return v
+    return default
+
+
+# ── comandos ────────────────────────────────────────────────────────────────
+
+def cmd_status(args):
+    d = load()
+    ae = d.get("alert_email") or {}
+    rows = [
+        ("Notion (token + bancos)", bool(d.get("notion_token")) and bool((d.get("data_sources") or {}).get("Clientes"))),
+        ("Chave do cron (3.2)", len(str(d.get("cron_key") or "")) >= 32),
+        ("E-mail de avisos para você (3.1)", bool(ae.get("to") and ae.get("from") and (ae.get("smtp_pass") or ae.get("transport") == "mail"))),
+        ("Avisos no celular / VAPID (3.3, 3.4)", bool((d.get("vapid") or {}).get("private"))),
+        ("Google Agenda (3.5)", bool((d.get("google") or {}).get("private_key"))),
+    ]
+    for name, ok in rows:
+        print(f"  {'✓' if ok else '·'} {name}: {'sim' if ok else 'não'}")
+    print("\nO servidor só usa o que foi enviado com \"Enviar segredos\". Confira lá: tools/check_live.py (linha \"Fase 3\").")
+
+
+def cmd_chaves(args):
+    d = load()
+    added = []
+    if len(str(d.get("cron_key") or "")) < 32:
+        d["cron_key"] = rnd.token_urlsafe(36)
+        added.append("chave do cron")
+    if not (d.get("vapid") or {}).get("private"):
+        code = ('require "public/api/lib/webpush.php"; $k = painel_p256_new();'
+                ' echo json_encode(["public" => b64u($k["public"]), "private" => b64u($k["d"])]);')
+        rc, out = php(code, {})
+        if rc != 0:
+            fail(f"não consegui gerar as chaves VAPID: {out[-300:]}")
+        k = json.loads(out)
+        d["vapid"] = {"public": k["public"], "private": k["private"], "subject": "https://brunoedita.com.br"}
+        added.append("chaves dos avisos no celular (VAPID)")
+    if not added:
+        print("✓ As chaves já existem. Nada mudou (trocar a VAPID desligaria os avisos de todos os celulares).")
+        return
+    save(d)
+    print("✓ Criado: " + ", ".join(added) + ". Valores não mostrados.")
+
+
+EMAIL_TEST = r'''
+require "public/api/lib/mail.php";
+if ($ca = getenv("PAINEL_TEST_SMTP_CA")) $GLOBALS["PAINEL_TEST_SMTP_CA"] = $ca;   // só nos testes (tools/test_fase3_setup.py)
+$c = json_decode(stream_get_contents(STDIN), true);
+try { [$s, $t] = painel_alert_message("teste", []); painel_mail_send($c, $s, $t); echo "OK"; }
+catch (Throwable $e) { echo $e->getMessage(); exit(1); }
+'''
+
+
+def cmd_email(args):
+    skip = "--sem-teste" in args
+    args = [a for a in args if a != "--sem-teste"]
+    d = load()
+    old = d.get("alert_email") or {}
+    frm = opt(args, "--de", old.get("from"))
+    to = opt(args, "--para", old.get("to"))
+    host = opt(args, "--host", old.get("smtp_host") or SMTP_HOST)
+    port = int(opt(args, "--porta", old.get("smtp_port") or 587))
+    if args:
+        fail(f"opção desconhecida: {args[0]} (nada foi feito)")
+    if not frm or "@" not in frm or not to or "@" not in to:
+        fail("use: email --de painel@brunoedita.com.br --para SEU@EMAIL")
+    if sys.stdin.isatty():
+        pw = getpass.getpass(f"Senha da caixa {frm} (não aparece na tela): ")
+    else:
+        pw = sys.stdin.readline().rstrip("\r\n")
+    if not pw:
+        fail("senha vazia (nada foi feito)")
+    cfg = {"to": to, "from": frm, "from_name": old.get("from_name") or "Painel brunoedita", "transport": "smtp",
+           "smtp_host": host, "smtp_port": port, "smtp_user": frm, "smtp_pass": pw}
+    if not skip:
+        print(f"Mandando um e-mail de teste de {frm} para {to} por {host}:{port} (TLS verificado)…")
+        rc, out = php(EMAIL_TEST, cfg)
+        if rc != 0 or not out.endswith("OK"):
+            fail(f"o teste falhou, nada foi salvo: {out[-300:]}")
+        print("✓ Enviado. Confira se chegou na CAIXA DE ENTRADA (não no spam).")
+    d["alert_email"] = cfg
+    save(d)
+    print("✓ Salvo em private/secrets.json. Agora: Launcher → \"Enviar segredos\".")
+
+
+GOOGLE_TEST = r'''
+require "public/api/lib/gcal.php";
+$g = json_decode(stream_get_contents(STDIN), true);
+try {
+    $token = painel_gcal_token($g);
+    $cal = painel_google_base("calendar") . "/calendars/" . rawurlencode($g["calendar_id"]) . "/events";
+    $day = new DateTimeImmutable("tomorrow");
+    [$code, $ev] = painel_gcal_http("POST", $cal, ["summary" => "Teste do painel (pode apagar)",
+        "start" => ["date" => $day->format("Y-m-d")], "end" => ["date" => $day->modify("+1 day")->format("Y-m-d")]], $token);
+    if ($code !== 200) { echo "CRIAR $code " . ($ev["error"]["message"] ?? ""); exit(1); }
+    [$code] = painel_gcal_http("DELETE", "$cal/" . rawurlencode($ev["id"]), null, $token);
+    if ($code !== 204 && $code !== 200) { echo "APAGAR $code"; exit(1); }
+    echo "OK";
+} catch (Throwable $e) { echo $e->getMessage(); exit(1); }
+'''
+
+
+def cmd_google(args):
+    skip = "--sem-teste" in args
+    args = [a for a in args if a != "--sem-teste"]
+    if len(args) != 2:
+        fail("use: google CHAVE.json ID_DA_AGENDA   (nada foi feito)")
+    path, cal = args
+    try:
+        k = json.load(open(path, encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        fail(f"não consegui ler {path}: {type(e).__name__}")
+    if k.get("type") != "service_account" or "@" not in str(k.get("client_email", "")) \
+            or "PRIVATE KEY" not in str(k.get("private_key", "")):
+        fail("esse arquivo não é a chave JSON de uma conta de serviço do Google (veja o guia, parte Google).")
+    if not cal.strip() or " " in cal.strip():
+        fail("ID da agenda inválido. Ele está em Google Agenda → Configurações da agenda → Integrar agenda.")
+    g = {"client_email": k["client_email"], "private_key": k["private_key"], "calendar_id": cal.strip()}
+    if not skip:
+        print(f"Testando: a conta de serviço cria e apaga um evento \"Teste do painel\" em amanhã…")
+        rc, out = php(GOOGLE_TEST, g)
+        if rc != 0 or not out.endswith("OK"):
+            hint = ""
+            if "CRIAR 404" in out:
+                hint = f"\n  → A agenda não foi compartilhada com {g['client_email']}, ou o ID está errado."
+            elif "CRIAR 403" in out:
+                hint = "\n  → Compartilhada sem permissão de escrita: escolha \"Fazer alterações nos eventos\"."
+            elif "token recusado" in out:
+                hint = "\n  → Chave recusada pelo Google: baixe uma chave nova da conta de serviço."
+            fail(f"o teste falhou, nada foi salvo: {out[-300:]}{hint}")
+        print("✓ A conta de serviço consegue escrever na sua agenda (o evento de teste já foi apagado).")
+    d = load()
+    d["google"] = g
+    save(d)
+    print("✓ Salvo em private/secrets.json. Agora: Launcher → \"Enviar segredos\".")
+    print("  Pode apagar o arquivo da chave baixado (ele ficou guardado só no secrets.json).")
+
+
+def cmd_copiar(args):
+    d = load()
+    key = str(d.get("cron_key") or "")
+    if len(key) < 32:
+        fail("não há chave do cron. Rode antes: python tools/configurar_fase3.py chaves")
+    subprocess.run(["clip"], input=key.encode("ascii"), check=True)
+    print("✓ Chave do cron copiada (não mostrada). No cron-job.org, cole no cabeçalho:")
+    print(f"    Endereço: {SITE}")
+    print("    Cabeçalho: X-Cron-Key = (colar)")
+
+
+COMMANDS = {"status": cmd_status, "chaves": cmd_chaves, "email": cmd_email, "google": cmd_google,
+            "copiar-cron-key": cmd_copiar}
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if not a or a[0] in ("-h", "--help", "/?"):
+        print(__doc__)
+        sys.exit(0)
+    if a[0] not in COMMANDS:
+        print(__doc__)
+        fail(f"comando desconhecido: {a[0]} (nada foi feito)")
+    COMMANDS[a[0]](a[1:])

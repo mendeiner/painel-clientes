@@ -96,7 +96,9 @@ def main():
     padroes = [
         ("chave do Notion (ntn_)", re.compile(r"ntn_[A-Za-z0-9]{20,}")),
         ("chave antiga do Notion (secret_)", re.compile(r"secret_[A-Za-z0-9]{30,}")),
-        ("chave privada", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
+        # cabeçalho PEM seguido do conteúdo da chave (quebra de linha real ou "\n" escrito, depois 40+ base64);
+        # o cabeçalho sozinho (código que monta um PEM, chave falsa de teste) não é segredo
+        ("chave privada", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----(?:\r?\n|(?:\\r)?\\n)[A-Za-z0-9+/=]{40,}")),
     ] + [(f"nome de cliente piloto", re.compile(re.escape(n), re.I)) for n in pilotos]
 
     def varrer(texto, onde):

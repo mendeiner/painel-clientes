@@ -1,10 +1,11 @@
 // /conta: the client's account page (Bruno, 2026-12-08). Who is logged in, their brands, the calendar
-// subscription (step 1.7), installing the app (step 1.8) and "Sair".
+// subscription (step 1.7), push notifications (step 3.3), installing the app (step 1.8) and "Sair".
 import { Link } from 'react-router'
 import { useSession, savedLink } from '../lib/session'
 import { isStandalone, platformOf } from '../lib/device'
 import { waLink } from '../lib/whatsapp'
 import CalendarCard from '../components/CalendarCard'
+import PushCard from '../components/PushCard'
 
 function Row({ to, href, onClick, children, danger }) {
   const cls = `w-full flex items-center justify-between px-4 py-4 text-[15px] font-semibold text-left ${danger ? 'text-signal' : 'text-navy'}`
@@ -36,6 +37,7 @@ export default function Conta() {
       </div>
 
       <CalendarCard />
+      <PushCard />
 
       <div className="mx-5 mt-5 rounded-2xl border border-navy/10 divide-y divide-navy/10">
         {canInstall && <Row to={`/c/${link}?instalar=1`}>Instalar o painel no celular</Row>}

@@ -31,6 +31,10 @@ function painel_data_dir(): string {
 }
 
 function painel_now(): DateTimeImmutable {
+    // Test hook, ONLY under PHP's built-in dev server (Phase 3 tests): "now" read from <test private folder>/now.txt.
+    if (PHP_SAPI === 'cli-server' && ($t = getenv('PAINEL_TEST_PRIVATE')) && is_file("$t/now.txt")) {
+        return new DateTimeImmutable(trim((string) file_get_contents("$t/now.txt")), new DateTimeZone(PAINEL_TZ));
+    }
     return new DateTimeImmutable('now', new DateTimeZone(PAINEL_TZ));
 }
 

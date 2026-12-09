@@ -122,6 +122,10 @@ export const SCHEMAS = {
   request: obj({ message: str({ min: 1 }), item: nul(recordingRequest) }),
   // POST reschedule.php (2.4). result ok = written; the other two wrote nothing. item = the recording as the calendar
   // shows it now (null if it has no date or couldn't be re-read)
+  // 3.3 push.php: GET status, POST subscribe / unsubscribe ({ok}), POST test ({sent})
+  pushStatus: obj({ enabled: bool, publicKey: nul(str({ pattern: /^[A-Za-z0-9_-]{87}$/ })) }),
+  pushOk: obj({ ok: bool }),
+  pushTest: obj({ sent: int({ min: 0 }) }),
   reschedule: obj({
     result: str({ enum: ['ok', 'ja_pedido', 'nao_remarcavel'] }),
     message: str({ min: 1 }),

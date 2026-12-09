@@ -12,6 +12,8 @@ export const MOCK_PIN = '1234'
 export const MOCK_LINK_TOKEN_CAFE = 'MockLinkTokenTesteCafe0000000000' // own login of the brand Teste Café (1.5a)
 export const MOCK_ICS_TOKEN = 'MockIcsTokenTeste000000000000000'
 export const BASE = 'https://brunoedita.com.br/painel'
+// 3.3: public half of a throwaway VAPID key (mock + fixtures only; the real key lives in secrets.json)
+export const MOCK_VAPID_PUBLIC = 'BKhSQvVRdilV4pFa3ABWaJZg754oIdBmFD4_n3XB_vJfBHcgVMRIeXuSqXzCPmKp0eoAI4hnjUtpRnuUDcNAlbI'
 
 const id = (suffix) => suffix.padStart(32, '0')
 

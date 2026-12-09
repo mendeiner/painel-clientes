@@ -5,7 +5,7 @@
 //   Never cached: ics.php, health.php, any POST. The page empties the API cache on login and logout,
 //   and a 401/403 empties it too, so one client's data never shows for another on a shared phone.
 // No "start_url" in the manifest (R1): an installed app opens the page it was installed from (/c/<token>).
-const VERSION = 'v1'
+const VERSION = 'v2' // v2: push notifications (step 3.3)
 const SHELL = `painel-shell-${VERSION}`
 const API = 'painel-api'
 const BASE = new URL('./', self.location).pathname // "/painel/"
@@ -93,3 +93,46 @@ async function apiRead(req) {
     return new Response(await hit.blob(), { status: 200, headers })
   }
 }
+
+// ── Push (step 3.3): the server sends {title, body, url, tag}, encrypted for this phone ─────────────────────────────
+self.addEventListener('push', (event) => {
+  let d = {}
+  try { d = event.data ? event.data.json() : {} } catch { d = { body: event.data ? event.data.text() : '' } }
+  event.waitUntil(self.registration.showNotification(d.title || 'Painel brunoedita', {
+    body: d.body || '',
+    icon: `${BASE}icons/icon-192.png`,
+    badge: `${BASE}icons/favicon-32.png`,
+    tag: d.tag || undefined,
+    data: { url: d.url || BASE },
+  }))
+})
+
+// Tap on a notification: open (or focus) the panel on that page. Only pages of the panel itself, never another site.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  let url = new URL(event.notification.data?.url || BASE, self.location.origin)
+  if (url.origin !== self.location.origin || !url.pathname.startsWith(BASE)) url = new URL(BASE, self.location.origin)
+  event.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    const win = wins.find((w) => new URL(w.url).pathname.startsWith(BASE))
+    if (win) {
+      await win.focus()
+      try { return await win.navigate(url.href) } catch { /* not controlled yet: open a new one */ }
+    }
+    return self.clients.openWindow(url.href)
+  })())
+})
+
+// The push service replaced this phone's subscription: subscribe again with the same server key and tell the server.
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil((async () => {
+    const key = event.oldSubscription?.options?.applicationServerKey
+    if (!key) return
+    const sub = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
+    await fetch(`${BASE}api/push.php`, {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-Painel': '1' },
+      body: JSON.stringify({ action: 'subscribe', subscription: sub.toJSON() }),
+    })
+  })())
+})

@@ -5,7 +5,7 @@
 //          http://localhost:5173/painel/c/MockLinkTokenTesteCafe0000000000   PIN 1234  (Teste Café: 1 brand)
 //   Force a state on any endpoint:  ?_mock=400|401|403|404|429|500|502|stale|slow
 import { readFileSync } from 'node:fs'
-import {
+import { MOCK_VAPID_PUBLIC,
   CLIENTS, ERRORS, MOCK_LINK_TOKEN, MOCK_LINK_TOKEN_CAFE, MOCK_PIN, MOCK_TODAY,
   buildWeek, buildMonth, buildItem, buildSession, buildIcs, buildApprove, buildSuggestions, buildSuggest, isMonday, mondayOf,
   buildRequests, buildRequest, buildReschedule,
@@ -20,6 +20,7 @@ const LOGINS = {
 let triesLeft = 5
 let nextSuggestion = 0x5f01 // ids of suggestions created in the mock
 let nextRequest = 0xcf01 // ids of recording requests created in the mock (2.4)
+const pushPhones = new Map() // 3.3: login id → Set of endpoints subscribed in the mock
 // The fake data lives on MOCK_TODAY; a recording "has started" against this fixed moment (2.4 reschedule).
 const MOCK_NOW = `${MOCK_TODAY}T10:05:00-03:00`
 const nowSp = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 19) + '-03:00'
@@ -125,6 +126,28 @@ export default function mockApi() {
           if (!body) return err(res, 400)
           const out = buildSuggest(who, body, { apply: true, now: nowSp(), newId: (nextSuggestion++).toString(16).padStart(32, '0') })
           return send(res, out.status, out.body)
+        }
+
+        if (ep === 'push.php') { // 3.3, same answers as public/api/push.php (?_mock=push-off → push off on the server)
+          if (req.method !== 'GET' && req.method !== 'POST') return err(res, 405, { Allow: 'GET, POST' })
+          if (req.method === 'POST' && req.headers['x-painel'] !== '1') return err(res, '403-origem')
+          const who = sessionOf(req)
+          if (!who) return err(res, 401)
+          const off = force === 'push-off'
+          if (req.method === 'GET') return send(res, 200, off ? { enabled: false, publicKey: null } : { enabled: true, publicKey: MOCK_VAPID_PUBLIC })
+          if (off) return err(res, 404)
+          const body = await readJson(req)
+          const mine = pushPhones.get(who) ?? new Set()
+          pushPhones.set(who, mine)
+          if (body?.action === 'subscribe') {
+            const s = body.subscription
+            if (typeof s?.endpoint !== 'string' || !s.endpoint.startsWith('https://') || typeof s?.keys?.p256dh !== 'string' || typeof s?.keys?.auth !== 'string') return err(res, 400)
+            mine.add(s.endpoint)
+            return send(res, 200, { ok: true })
+          }
+          if (body?.action === 'unsubscribe' && typeof body.endpoint === 'string') { mine.delete(body.endpoint); return send(res, 200, { ok: true }) }
+          if (body?.action === 'test') return send(res, 200, { sent: mine.size })
+          return err(res, 400)
         }
 
         if (ep === 'requests.php' || ep === 'reschedule.php') { // 2.4, same rules as the PHP (POST changes the fake data until restart)

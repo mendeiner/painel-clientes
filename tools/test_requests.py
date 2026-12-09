@@ -142,7 +142,7 @@ class FakeNotion(BaseHTTPRequestHandler):
             with LOCK:
                 res = [p for k, p in PAGES.items() if p["parent"]["data_source_id"].replace("-", "") == ds
                        and not p.get("in_trash") and k not in OCULTAS]
-                if ds != DS["Clientes"]:
+                if ds != DS["Clientes"] and quem:   # no filter = every page (3.5 reads all recordings)
                     res = [p for p in res if any(r["id"].replace("-", "") == quem for r in p["properties"]["Cliente"]["relation"])]
                 return self.send(200, {"results": json.loads(json.dumps(res)), "has_more": False})
         WRITES.append(("POST", path, corpo))

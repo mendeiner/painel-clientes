@@ -1,0 +1,183 @@
+<?php
+// Step 3.5: recordings → Bruno's Google Calendar (cron job "agenda", every 15 min).
+//
+// A Google service account (free) that Bruno shared his calendar with ("Fazer alterações nos eventos") writes the events.
+// Settings: secrets.json "google": {"client_email": "…@….iam.gserviceaccount.com", "private_key": "-----BEGIN PRIVATE KEY…",
+// "calendar_id": "<Bruno's calendar id>"}. No settings = job off.
+//
+// Every recording WITH a Data (any client) is one event: "<brand> · <title>", the time (or the whole day), the address,
+// and in the description the status, the checklist and the Notion link. Recordings without Data (requests waiting for
+// Bruno) are not on the calendar. A recording trashed in Notion, or whose Data was emptied, loses its event.
+//
+// The event id is FIXED per recording ("painel" + the Notion id, Google accepts a-v and 0-9), so a run that crashes
+// halfway can never create a duplicate: inserting an id that exists → 409 → it is updated instead. It is written back to
+// Gravações "Google Event ID" (for Bruno). Only events with this id are ever touched: the rest of Bruno's calendar never.
+// data/gcal_state.json remembers what was sent (a hash per recording), so an unchanged recording costs nothing.
+// Each run stops before the cron budget ends; what is left goes on the next run.
+
+declare(strict_types=1);
+
+if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_code(404); exit; }
+
+require_once __DIR__ . '/write.php';     // notion_update_page, notion_rich_text
+require_once __DIR__ . '/jobs.php';
+
+const PAINEL_GCAL_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
+
+function painel_gcal_config(): ?array {
+    $g = painel_config()['google'] ?? null;
+    if (!is_array($g) || !preg_match('/^[^@\s]+@[^@\s]+$/', (string) ($g['client_email'] ?? ''))) return null;
+    if (!str_contains((string) ($g['private_key'] ?? ''), 'PRIVATE KEY') || trim((string) ($g['calendar_id'] ?? '')) === '') return null;
+    return $g;
+}
+
+function painel_google_base(string $which): string {
+    // Test hook (PHP's built-in server only): a local fake Google.
+    if (PHP_SAPI === 'cli-server' && ($t = getenv('PAINEL_TEST_GOOGLE'))) return $which === 'token' ? "$t/token" : "$t/calendar/v3";
+    return $which === 'token' ? 'https://oauth2.googleapis.com/token' : 'https://www.googleapis.com/calendar/v3';
+}
+
+function painel_gcal_http(string $method, string $url, ?array $json = null, ?string $token = null, ?string $form = null): array {
+    $ch = curl_init($url);
+    $h = [];
+    if ($token) $h[] = "Authorization: Bearer $token";
+    if ($json !== null) $h[] = 'Content-Type: application/json';
+    if ($form !== null) $h[] = 'Content-Type: application/x-www-form-urlencoded';
+    curl_setopt_array($ch, [
+        CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 10,
+        CURLOPT_HTTPHEADER => $h,
+        CURLOPT_POSTFIELDS => $json !== null ? json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : $form,
+    ]);
+    $raw = curl_exec($ch);
+    $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    $err = curl_error($ch);
+    curl_close($ch);
+    if ($raw === false) throw new RuntimeException("google: sem conexão ($err)");
+    return [$code, json_decode((string) $raw, true) ?? []];
+}
+
+/** OAuth access token for the service account (JWT RS256), kept in data/ until 1 minute before it expires. */
+function painel_gcal_token(array $g): string {
+    $file = painel_data_dir() . '/gcal_token.json';
+    $c = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+    if (is_array($c) && ($c['exp'] ?? 0) > time() + 60 && ($c['who'] ?? '') === $g['client_email']) return $c['token'];
+    $now = time();
+    require_once __DIR__ . '/webpush.php';   // b64u
+    $input = b64u(json_encode(['alg' => 'RS256', 'typ' => 'JWT'])) . '.' . b64u(json_encode([
+        'iss' => $g['client_email'], 'scope' => PAINEL_GCAL_SCOPE, 'aud' => 'https://oauth2.googleapis.com/token',
+        'iat' => $now, 'exp' => $now + 3600,
+    ], JSON_UNESCAPED_SLASHES));
+    $sig = '';
+    if (!openssl_sign($input, $sig, $g['private_key'], OPENSSL_ALGO_SHA256)) throw new RuntimeException('google: chave privada inválida');
+    [$code, $r] = painel_gcal_http('POST', painel_google_base('token'), null, null,
+        http_build_query(['grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer', 'assertion' => "$input." . b64u($sig)]));
+    if ($code !== 200 || empty($r['access_token'])) throw new RuntimeException("google: token recusado ($code " . ($r['error'] ?? '') . ')');
+    @file_put_contents($file, json_encode(['token' => $r['access_token'], 'exp' => $now + (int) ($r['expires_in'] ?? 3600), 'who' => $g['client_email']]));
+    return $r['access_token'];
+}
+
+/** The fixed event id of a recording. */
+function painel_gcal_event_id(string $recordingId): string {
+    return 'painel' . painel_id($recordingId);
+}
+
+/** The event a recording should be (or null: no Data → no event). $r = painel_recording_row + 'brandName'. */
+function painel_gcal_event(array $r): ?array {
+    if ($r['start'] === null) return null;
+    $title = $r['brandName'] !== '' && !str_starts_with($r['title'], $r['brandName']) ? "{$r['brandName']} · {$r['title']}" : $r['title'];
+    $status = match ($r['status']) {
+        'A confirmar' => ' (a confirmar)', 'Pedido de remarcação' => ' (remarcação pedida)', 'Solicitada pelo cliente' => ' (pedido do cliente)', default => '',
+    };
+    if (strlen($r['start']) === 10) {
+        $endDay = $r['end'] !== null ? substr($r['end'], 0, 10) : $r['start'];
+        $start = ['date' => $r['start']];
+        $end = ['date' => painel_add_days($endDay, 1)];                 // Google: the end date is exclusive
+    } else {
+        $endAt = $r['end'] ?? (new DateTimeImmutable($r['start']))->modify('+1 hour')->format('Y-m-d\TH:i:sP');
+        $start = ['dateTime' => $r['start'], 'timeZone' => PAINEL_TZ];
+        $end = ['dateTime' => strlen($endAt) === 10 ? $endAt . 'T23:59:00-03:00' : $endAt, 'timeZone' => PAINEL_TZ];
+    }
+    $desc = 'Status: ' . ($r['status'] ?? '—') . "\n";
+    if ($r['checklist'] !== '') $desc .= "\nChecklist:\n{$r['checklist']}\n";
+    $desc .= "\nNotion: " . painel_notion_url($r['id']) . "\n(criado pelo painel de clientes; mude no Notion, não aqui)";
+    return ['summary' => $title . $status, 'location' => $r['address'] ?? '', 'description' => $desc, 'start' => $start, 'end' => $end,
+        'status' => 'confirmed'];
+}
+
+function painel_gcal_state(?array $set = null): array {
+    $file = painel_data_dir() . '/gcal_state.json';
+    if ($set !== null) { file_put_contents($file, json_encode($set), LOCK_EX); return $set; }
+    $s = is_file($file) ? json_decode((string) file_get_contents($file), true) : [];
+    return is_array($s) ? $s : [];
+}
+
+/** Cron job "agenda". @return array counts | 'desligado' */
+function painel_job_gcal(): array|string {
+    $g = painel_gcal_config();
+    if ($g === null) return 'desligado';
+    $out = ['criados' => 0, 'atualizados' => 0, 'removidos' => 0, 'iguais' => 0];
+    $names = [];
+    foreach (painel_clients()['data'] as $c) $names[$c['id']] = $c['name'];
+    // Live from Notion (not the 60 s cache): every recording of every client, with its Google Event ID.
+    $pages = notion_query_all('Gravações', null, array_map('P', [...PROPS['Gravações'], 'Google Event ID']));
+    $token = painel_gcal_token($g);
+    $cal = painel_google_base('calendar') . '/calendars/' . rawurlencode($g['calendar_id']) . '/events';
+    $state = painel_gcal_state();
+    $seen = [];
+    foreach ($pages as $pg) {
+        $r = painel_recording_row($pg);
+        $seen[$r['id']] = true;
+        $clients = ids_of(prop($pg, 'Cliente', 'relation', 'Gravações'));
+        $r['brandName'] = $names[$clients[0] ?? ''] ?? '';
+        $want = painel_gcal_event($r);
+        $eid = painel_gcal_event_id($r['id']);
+        $noted = txt($pg, 'Google Event ID', 'rich_text', 'Gravações');
+        if (painel_job_time_left() < 3) { $out['adiado'] = true; break; }
+        if ($want === null) {
+            if (isset($state[$r['id']]) || $noted !== null) {
+                painel_gcal_delete($cal, $eid, $token);
+                if ($noted !== null) notion_update_page($r['id'], [P('Google Event ID') => ['rich_text' => []]]);
+                unset($state[$r['id']]);
+                $out['removidos']++;
+            }
+            continue;
+        }
+        $hash = sha1(json_encode($want));
+        if (($state[$r['id']] ?? null) === $hash && $noted === $eid) { $out['iguais']++; continue; }
+        $created = painel_gcal_put($cal, $eid, $want, $token);
+        $state[$r['id']] = $hash;
+        painel_gcal_state($state);                                           // saved after every event: a crash loses nothing
+        if ($noted !== $eid) notion_update_page($r['id'], [P('Google Event ID') => ['rich_text' => notion_rich_text($eid)]]);
+        $out[$created ? 'criados' : 'atualizados']++;
+    }
+    if (empty($out['adiado'])) {
+        foreach (array_keys($state) as $id) {                                // trashed or deleted in Notion
+            if (isset($seen[$id])) continue;
+            if (painel_job_time_left() < 2) { $out['adiado'] = true; break; }
+            painel_gcal_delete($cal, painel_gcal_event_id($id), $token);
+            unset($state[$id]);
+            $out['removidos']++;
+        }
+    }
+    painel_gcal_state($state);
+    return $out;
+}
+
+/** Update the event (also brings back one Bruno deleted in Google), or create it. @return bool true = created */
+function painel_gcal_put(string $cal, string $eid, array $event, string $token): bool {
+    [$code] = painel_gcal_http('PATCH', "$cal/$eid", $event, $token);
+    if ($code === 200) return false;
+    if ($code !== 404 && $code !== 410) throw new RuntimeException("google: atualizar evento → $code");
+    [$code] = painel_gcal_http('POST', $cal, $event + ['id' => $eid], $token);
+    if ($code === 200) return true;
+    if ($code === 409) {                                                     // already exists (e.g. cancelled): update it
+        [$code] = painel_gcal_http('PUT', "$cal/$eid", $event, $token);
+        if ($code === 200) return false;
+    }
+    throw new RuntimeException("google: criar evento → $code");
+}
+
+function painel_gcal_delete(string $cal, string $eid, string $token): void {
+    [$code] = painel_gcal_http('DELETE', "$cal/$eid", null, $token);
+    if (!in_array($code, [200, 204, 404, 410], true)) throw new RuntimeException("google: apagar evento → $code");
+}

@@ -10,6 +10,7 @@
 // Same rules and texts as scripts/fixtures-data.mjs (buildRequest).
 declare(strict_types=1);
 require __DIR__ . '/lib/requests.php';
+require __DIR__ . '/lib/mail.php';
 
 const REQUEST_MESSAGE = 'Pedido enviado! O Bruno vai confirmar a data com você.';
 
@@ -32,6 +33,9 @@ function painel_request_recording(): never {
     ]);
     $id = painel_id((string) ($page['id'] ?? ''));
     painel_write_done($w, $id !== '' ? $id : '-', isset($page['properties']) ? $page : null, 'Gravações');
+    if (painel_alerts_on()) {   // 3.1
+        painel_alert('pedido_gravacao', ['brand' => painel_client_name($brand) ?: $w['client']['name'], 'text' => $text, 'id' => $id]);
+    }
 
     // The new request as the panel lists it. It IS created: if Notion's answer can't be read as a row, item = null.
     $item = null;
