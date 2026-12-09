@@ -17,7 +17,8 @@
     "test:detail": "node scripts/test-detail.mjs",
     "icons": "node scripts/make-icons.mjs",
     "test:pwa": "node scripts/test-pwa.mjs",
-    "test:approve-ui": "node scripts/test-approve-ui.mjs"
+    "test:approve-ui": "node scripts/test-approve-ui.mjs",
+    "test:suggest-ui": "node scripts/test-suggest-ui.mjs"
   },
   "dependencies": {
     "react": "^19.2.6",

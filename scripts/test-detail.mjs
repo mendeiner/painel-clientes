@@ -1,6 +1,8 @@
 // npm run test:detail → the text rules of the detail pages (step 1.6), with the fixtures' items.
 import { readFileSync } from 'node:fs'
 import { answerText, commentLeft, duration, mapsUrl, postWhen, recordingWhen, whatsappText } from '../src/lib/detail.js'
+import { checkSuggestion, linkSource, normalizeLink, noteExtra, noteLeft, sentLabel } from '../src/lib/suggest.js'
+import { suggestionTitle } from './fixtures-data.mjs'
 
 let fails = 0
 const eq = (got, want, name) => {
@@ -39,6 +41,43 @@ eq(answerText('aprovado', { comment: null, at: null }), 'Você aprovou', 'respos
 eq(paraAprovar.answer, null, 'post ainda para aprovar → answer null')
 eq(commentLeft('  ' + 'a'.repeat(998) + '  '), 2, 'contador ignora espaços nas pontas')
 eq(commentLeft('😀'.repeat(1000)), 0, 'contador conta emoji como 1 (igual ao mb_strlen do PHP)')
+
+// 2.3 suggestions
+const sg = JSON.parse(readFileSync(new URL('../src/fixtures/suggestions.json', import.meta.url), 'utf8')).items
+const S = (n) => sg.find((x) => x.id.endsWith(n))
+eq(normalizeLink('  instagram.com/reel/abc  '), 'https://instagram.com/reel/abc', 'link colado sem https → https://')
+eq(normalizeLink('https://www.tiktok.com/@x'), 'https://www.tiktok.com/@x', 'link com https fica igual')
+eq(normalizeLink('javascript:alert(1)'), 'javascript:alert(1)', 'javascript: não vira https')
+eq(linkSource('https://www.instagram.com/reel/x/'), 'Instagram', 'fonte: Instagram')
+eq(linkSource('https://vm.tiktok.com/x'), 'TikTok', 'fonte: TikTok (subdomínio)')
+eq(linkSource('https://youtu.be/x'), 'YouTube', 'fonte: youtu.be → YouTube')
+eq(linkSource('https://pin.it/x'), 'Pinterest', 'fonte: pin.it → Pinterest')
+eq(linkSource('https://drive.google.com/file/d/x'), 'Google Drive', 'fonte: Google Drive')
+eq(linkSource('https://instagram.com.evil.com/x'), null, 'instagram.com.evil.com → recusado')
+eq(linkSource('https://evil.com\\.instagram.com/x'), null, 'barra invertida → recusado')
+eq(linkSource('https://instagram.com:8443/x'), null, 'porta → recusado')
+eq(linkSource('javascript:alert(1)'), null, 'javascript: → recusado')
+eq(checkSuggestion({ type: null, link: '', note: '' })?.field, 'type', 'sem tipo → erro no tipo')
+eq(checkSuggestion({ type: 'reel', link: ' ', note: '  ' })?.message, 'Cole um link ou escreva sua ideia.', 'sem link e sem ideia')
+eq(checkSuggestion({ type: 'reel', link: 'evil.com/x', note: '' })?.field, 'link', 'link de outro site → erro no link')
+eq(checkSuggestion({ type: 'ideia', link: '', note: 'a'.repeat(1001) })?.field, 'note', '1001 letras → erro no texto')
+eq(checkSuggestion({ type: 'reel', link: 'instagram.com/p/x', note: '' }), null, 'só link (sem https) → ok')
+eq(checkSuggestion({ type: 'ideia', link: '', note: 'só a ideia' }), null, 'só ideia → ok')
+eq(noteLeft('😀'.repeat(1000)), 0, 'contador da ideia conta emoji como 1')
+eq(noteExtra(S('5102')), 'Com aquela música calma do último reel.', 'cartão: título = 1ª linha → mostra só o resto')
+eq(noteExtra(S('5103')), null, 'cartão: nota = título → nada repetido')
+eq(noteExtra(S('5101')), null, 'cartão: sem nota → nada')
+eq(noteExtra({ title: 'Reel da costura', note: 'gostei disso' }), 'gostei disso', 'título renomeado pelo Bruno → nota inteira')
+eq(noteExtra({ title: 'a'.repeat(79) + '…', note: 'a'.repeat(100) }), 'a'.repeat(100), 'título cortado → nota inteira')
+eq(sentLabel('2026-12-08T09:40:00-03:00', 2026), 'Enviada em 08/12', '"Enviada em 08/12"')
+eq(sentLabel('2025-11-20T18:30:00-03:00', 2026), 'Enviada em 20/11/2025', 'outro ano → com o ano')
+// The title rule is shared with the PHP (suggestions.php); tools/test_suggest.py checks the PHP side with the same cases.
+eq(suggestionTitle('\n  Vídeo  mostrando   a costura\ncom música', null), 'Vídeo mostrando a costura', 'título: 1ª linha, espaços juntados')
+eq(suggestionTitle(null, 'https://vm.tiktok.com/x'), 'Link do TikTok', 'título: só link → "Link do TikTok"')
+eq(suggestionTitle(null, 'https://drive.google.com/file/d/x'), 'Arquivo do Google Drive', 'título: Drive')
+eq(suggestionTitle('😀'.repeat(1000), null), '😀'.repeat(79) + '…', 'título: 79 letras + …')
+const longa = 'Uma ideia bem comprida '.repeat(6).trim()
+eq(suggestionTitle(longa, null), longa.slice(0, 79).trimEnd() + '…', 'título: corte sem espaço antes do …')
 
 console.log(fails ? `\n${fails} falha(s).` : '\n✓ Textos dos detalhes ok.')
 process.exit(fails ? 1 : 0)

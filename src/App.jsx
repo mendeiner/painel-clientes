@@ -1,6 +1,6 @@
 // Routes (basename /painel):
 //   /c/:token        private link → PIN → /semana
-//   /semana /mes     logged in (shell)
+//   /semana /mes /sugestoes /conta   logged in (shell)
 //   /post/:id  /gravacao/:id
 //   /                session → /semana; else the saved link; else "use o link que você recebeu"
 //   *                404
@@ -10,6 +10,7 @@ import Pin from './pages/Pin'
 import { Home, NotFound, RequireSession } from './pages/Guards'
 import Detail from './pages/Detail'
 import Conta from './pages/Conta'
+import Sugestoes from './pages/Sugestoes'
 import { Mes, Semana } from './pages/Calendar'
 
 export default function App() {
@@ -21,6 +22,7 @@ export default function App() {
         <Route element={<RequireSession />}>
           <Route path="/semana" element={<Semana />} />
           <Route path="/mes" element={<Mes />} />
+          <Route path="/sugestoes" element={<Sugestoes />} />
           <Route path="/conta" element={<Conta />} />
           <Route path="/post/:id" element={<Detail />} />
           <Route path="/gravacao/:id" element={<Detail />} />

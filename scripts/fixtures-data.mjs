@@ -118,6 +118,28 @@ export const RECORDINGS = [
     address: null, checklist: '', posts: [] },
 ]
 
+// 2.3: Sugestões (Notion labels; createdAt = "Criado em" already in São Paulo time)
+export const SUGGESTION_TYPE_CODE = { 'Reel': 'reel', 'Trend/Áudio': 'trend_audio', 'Estilo': 'estilo', 'Ideia': 'ideia' }
+export const SUGGESTION_STATUS_CODE = { 'Recebida': 'recebida', 'Em análise': 'em_analise', 'Vai virar post': 'vai_virar_post', 'Não desta vez': 'nao_desta_vez' }
+export const SUGGESTIONS = [
+  { id: id('5101'), client: T, title: 'Link do Instagram', type: 'Reel', status: 'Recebida',
+    link: 'https://www.instagram.com/reel/EXEMPLO-TESTE/', note: null, post: null, createdAt: '2026-12-08T09:40:00-03:00' },
+  { id: id('5102'), client: T, title: 'Bastidores da costura em câmera lenta', type: 'Ideia', status: 'Em análise', link: null,
+    note: 'Bastidores da costura em câmera lenta\nCom aquela música calma do último reel.', post: null, createdAt: '2026-12-05T15:10:00-03:00' },
+  { id: id('5103'), client: T, title: 'Esse áudio está em todo lugar', type: 'Trend/Áudio', status: 'Vai virar post',
+    link: 'https://www.tiktok.com/@exemplo/video/0000000000', note: 'Esse áudio está em todo lugar', post: id('a102'),
+    createdAt: '2026-12-01T11:00:00-03:00' },
+  { id: id('5104'), client: T, title: 'Link do Pinterest', type: 'Estilo', status: 'Não desta vez',
+    link: 'https://pin.it/EXEMPLO', note: null, post: null, createdAt: '2026-11-20T18:30:00-03:00' },
+  // "Post gerado" pointing at ANOTHER client's post: must come out as post = null
+  { id: id('5105'), client: T, title: 'Reel de referência', type: 'Reel', status: 'Vai virar post',
+    link: 'https://www.instagram.com/reel/EXEMPLO-2/', note: 'Reel de referência', post: id('b101'), createdAt: '2026-11-18T10:00:00-03:00' },
+  { id: id('5201'), client: LOJA, title: 'Vitrine de Natal', type: 'Ideia', status: 'Recebida', link: null,
+    note: 'Vitrine de Natal\nMostrar a montagem em timelapse.', post: null, createdAt: '2026-12-07T18:20:00-03:00' },
+  { id: id('5301'), client: TB, title: 'Teste B: sugestão', type: 'Reel', status: 'Recebida',
+    link: 'https://www.instagram.com/reel/EXEMPLO-B/', note: null, post: null, createdAt: '2026-12-06T10:00:00-03:00' },
+]
+
 // ── date helpers (all dates are São Paulo local, offset -03:00) ─────────────
 const pad = (n) => String(n).padStart(2, '0')
 const ymd = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`
@@ -275,6 +297,91 @@ export function buildApprove(clientId, postId, decision, comment, { apply = fals
   q.clientComment = comment || null
   q.answeredAt = now
   return out('ok', q)
+}
+
+// ── suggestions (2.3): GET / POST suggestions.php ───────────────────────────
+// Same rules and texts as public/api/suggestions.php + lib/data.php + lib/write.php.
+export const SUGGEST_MESSAGE = 'Sugestão enviada! O Bruno vai dar uma olhada.'
+export const SUGGEST_NOTE_MAX = 1000
+const SUGGEST_TITLE_MAX = 80
+const LINK_HOSTS = ['instagram.com', 'tiktok.com', 'youtube.com', 'youtu.be', 'pinterest.com', 'pin.it', 'drive.google.com']
+const LINK_NAMES = {
+  'instagram.com': 'Link do Instagram', 'tiktok.com': 'Link do TikTok', 'youtube.com': 'Link do YouTube', 'youtu.be': 'Link do YouTube',
+  'pinterest.com': 'Link do Pinterest', 'pin.it': 'Link do Pinterest', 'drive.google.com': 'Arquivo do Google Drive',
+}
+const onHost = (host, h) => host === h || host.endsWith(`.${h}`)
+
+/** Notion "Título": the note's first line (≤ 80 characters, else cut with "…"), or what the link is. */
+export function suggestionTitle(note, link) {
+  for (const raw of (note || '').split('\n')) {
+    const line = raw.replace(/\s+/g, ' ').trim()
+    if (!line) continue
+    const cps = [...line] // characters, not UTF-16 units (= PHP mb_strlen)
+    return cps.length > SUGGEST_TITLE_MAX ? cps.slice(0, SUGGEST_TITLE_MAX - 1).join('').trimEnd() + '…' : line
+  }
+  let host = ''
+  try { host = new URL(link).hostname.toLowerCase() } catch { /* no link */ }
+  const h = Object.keys(LINK_NAMES).find((k) => onHost(host, k))
+  return h ? LINK_NAMES[h] : 'Sugestão'
+}
+
+/** painel_valid_link (not required): null = empty, false = refused (422 link), else the https link. */
+function cleanLink(v) {
+  if (v == null || v === '') return null
+  if (typeof v !== 'string') return false
+  let s = v.trim()
+  if (/^http:\/\//i.test(s)) s = 'https://' + s.slice(7)
+  if (s.length > 500 || !/^https:\/\/[^\s<>"]+$/i.test(s) || s.includes('\\')) return false
+  let u
+  try { u = new URL(s) } catch { return false }
+  if (u.username || u.password || u.port) return false
+  const host = u.hostname.toLowerCase()
+  return LINK_HOSTS.some((h) => onHost(host, h)) ? s : false
+}
+/** painel_valid_text (not required, ≤ 1000 characters): null = empty, false = refused (422 text). */
+function cleanNote(v) {
+  if (v == null) return null
+  if (typeof v !== 'string') return false
+  // eslint-disable-next-line no-control-regex
+  const s = v.replace(/\r\n/g, '\n').trim().replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
+  if (!s) return null
+  return [...s].length > SUGGEST_NOTE_MAX ? false : s
+}
+
+/** One suggestion as the API sends it. posts = this account's dated posts (Map id → post). */
+export function suggestionSummary(s, posts) {
+  const p = s.post ? posts.get(s.post) : null
+  return {
+    id: s.id, brand: s.client, title: s.title, type: SUGGESTION_TYPE_CODE[s.type] ?? null,
+    status: SUGGESTION_STATUS_CODE[s.status] ?? null, link: nn(s.link), note: nn(s.note), createdAt: s.createdAt,
+    post: p ? postSummary(p) : null,
+  }
+}
+
+export function buildSuggestions(clientId) {
+  const acc = accountIds(clientId)
+  const posts = new Map(POSTS.filter((p) => acc.has(p.client) && p.date).map((p) => [p.id, p]))
+  const items = SUGGESTIONS.filter((s) => acc.has(s.client)).map((s) => suggestionSummary(s, posts))
+    .sort((a, b) => cmp(b.createdAt, a.createdAt) || cmp(a.id, b.id))
+  return { items, meta: meta() }
+}
+
+/**
+ * POST suggestions.php → { status, body }. `apply` adds the suggestion to SUGGESTIONS (the mock does; the fixture
+ * generator doesn't). body: { brand?, type, link?, note? }.
+ */
+export function buildSuggest(clientId, body, { apply = false, now = '2026-12-08T10:05:00-03:00', newId = id('5f01') } = {}) {
+  const type = Object.keys(SUGGESTION_TYPE_CODE).find((k) => SUGGESTION_TYPE_CODE[k] === body?.type)
+  const brand = body?.brand ?? clientId
+  if (!type || typeof brand !== 'string' || !/^[0-9a-f]{32}$/.test(brand)) return { status: 400, body: ERRORS[400] }
+  const link = cleanLink(body.link)
+  if (link === false) return { status: 422, body: { ...ERRORS[422], field: 'link' } }
+  const note = cleanNote(body.note)
+  if (note === false || (!link && !note)) return { status: 422, body: { ...ERRORS[422], field: 'text' } }
+  if (!accountIds(clientId).has(brand)) return { status: 403, body: ERRORS['403-permissao'] }
+  const s = { id: newId, client: brand, title: suggestionTitle(note, link), type, status: 'Recebida', link, note, post: null, createdAt: now }
+  if (apply) SUGGESTIONS.push(s)
+  return { status: 200, body: { message: SUGGEST_MESSAGE, item: suggestionSummary(s, new Map()) } }
 }
 
 // ── errors (same body shape everywhere) ─────────────────────────────────────

@@ -45,4 +45,7 @@ export const api = {
   item: (id) => call(`item.php?id=${encodeURIComponent(id)}`),
   // 2.2 decision: 'aprovar' | 'ajuste' (ajuste needs a comment)
   approve: (id, decision, comment) => call('approve.php', { method: 'POST', body: { id, decision, comment } }),
+  // 2.3 "Minhas sugestões": the list, and sending one { brand?, type, link?, note? }
+  suggestions: () => call('suggestions.php'),
+  suggest: (s) => call('suggestions.php', { method: 'POST', body: s }),
 }

@@ -8,7 +8,7 @@
 //                                              // (Ativo + Conta) → else 403 sem_permissao
 //   painel_valid_text(...) / painel_valid_link(...)   // 422 entrada_invalida
 //   notion_update_page(...) / notion_create_page(...)
-//   painel_write_done($w, $itemId[, $page])    // audit line + the account's cache patched with what Notion now holds
+//   painel_write_done($w, $itemId[, $page, $db]) // audit line + the account's cache patched with what Notion now holds
 //                                              // (or marked to fetch again); never deleted, so R9's stale copy stays
 //
 // Unknown id, trashed page, page of another client, page of another database: all the SAME 403 (reveal nothing).
@@ -173,12 +173,13 @@ function notion_create_page(string $db, array $properties): array {
 
 /**
  * After a successful write: audit line + the cache brought up to date, never deleted (the old copy stays the stale
- * fallback, R9). $postPage = the Posts page as Notion returned it after the write (PATCH response): its row goes
- * straight into the cache. Without it, this account's posts/recordings/suggestions are marked to be fetched again.
+ * fallback, R9). $page = the page of database $db (Posts or Sugestões) as Notion returned it after the write (PATCH or
+ * POST /pages answer): its row goes straight into the cache. Without it, this account's posts/recordings/suggestions
+ * are marked to be fetched again.
  */
-function painel_write_done(array $w, string $itemId, ?array $postPage = null): void {
+function painel_write_done(array $w, string $itemId, ?array $page = null, string $db = 'Posts'): void {
     painel_audit($w['client'], $w['action'], $itemId, 'ok');
-    if ($postPage !== null && painel_cache_sync_post($postPage)) return;
+    if ($page !== null && ($db === 'Sugestões' ? painel_cache_sync_suggestion($page) : painel_cache_sync_post($page))) return;
     try {
         $brands = painel_account_brands($w['client']);
     } catch (NotionError $e) {   // the write already happened: don't turn it into an error
@@ -206,6 +207,22 @@ function painel_cache_sync_post(array $page): bool {
         return false;
     }
     foreach (array_unique(array_map('painel_id', $clients)) as $cid) painel_cache_patch("posts_$cid", [$row]);
+    return true;
+}
+
+/**
+ * Step 2.3: a Sugestões page just created → into the suggestions cache of its client, so "Minhas sugestões" shows it at
+ * once, even while Notion's query results don't have the new page yet. @return bool false = not patched (read it again)
+ */
+function painel_cache_sync_suggestion(array $page): bool {
+    try {
+        $row = painel_suggestion_row($page);
+        $clients = ids_of(prop($page, 'Cliente', 'relation', 'Sugestões'));
+    } catch (Throwable $e) {
+        painel_log('warn', 'cache: página da sugestão sem as propriedades esperadas (' . $e->getMessage() . '); o cache será relido');
+        return false;
+    }
+    foreach (array_unique(array_map('painel_id', $clients)) as $cid) painel_cache_patch("sugestoes_$cid", [$row]);
     return true;
 }
 

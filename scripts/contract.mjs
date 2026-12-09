@@ -21,6 +21,9 @@ export const BRAND_COLORS = ['#2F6FED', '#17A673', '#7B4FD6', '#F08A24', '#D9A40
 export const POST_STATUS = ['gravacao', 'em_producao', 'para_aprovar', 'aprovado', 'ajuste_pedido', 'agendado', 'publicado']
 export const RECORDING_STATUS = ['confirmada', 'a_confirmar', 'solicitada_cliente', 'pedido_remarcacao']
 export const PLATFORMS = ['ig_reel', 'ig_feed', 'ig_story', 'tiktok']
+// 2.3 suggestions (Notion Sugestões "Tipo" / "Status")
+export const SUGGESTION_TYPES = ['reel', 'trend_audio', 'estilo', 'ideia']
+export const SUGGESTION_STATUS = ['recebida', 'em_analise', 'vai_virar_post', 'nao_desta_vez']
 export const ERROR_CODES = [
   'parametro_invalido', 'sem_sessao', 'pin_invalido', 'acesso_suspenso', 'origem_invalida',
   'nao_encontrado', 'metodo_invalido', 'bloqueado', 'erro_interno', 'notion_indisponivel',
@@ -64,6 +67,19 @@ const recordingSummary = obj({
   address: nul(str({ min: 1 })),
 })
 
+// 2.3: one suggestion as "Minhas sugestões" shows it. post = "Post gerado", only if it is one of this account's dated posts.
+const suggestion = obj({
+  id: str({ pattern: RE.id }),
+  brand: str({ pattern: RE.id }), // key of one of Session.brands
+  title: str({ min: 1 }),
+  type: nul(str({ enum: SUGGESTION_TYPES })),
+  status: nul(str({ enum: SUGGESTION_STATUS })),
+  link: nul(str({ pattern: RE.https })),
+  note: nul(str({ min: 1 })),
+  createdAt: str({ pattern: RE.datetime }),
+  post: nul(obj({ ...postSummary.props })),
+})
+
 const anySummary = { oneOf: { post: postSummary, recording: recordingSummary } }
 const day = obj({ date: str({ pattern: RE.date }), items: arr(anySummary) })
 
@@ -85,6 +101,10 @@ export const SCHEMAS = {
     message: str({ min: 1 }),
     item: nul(obj({ ...postSummary.props })),
   }),
+  // GET suggestions.php (2.3): newest first
+  suggestions: obj({ items: arr(suggestion), meta }),
+  // POST suggestions.php (2.3): always written; item null only if Notion's answer couldn't be read
+  suggest: obj({ message: str({ min: 1 }), item: nul(suggestion) }),
   week: obj({
     start: str({ pattern: RE.date }),
     end: str({ pattern: RE.date }),

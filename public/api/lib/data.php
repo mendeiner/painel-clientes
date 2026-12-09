@@ -20,12 +20,18 @@ const RECORDING_STATUS_CODE = [
 // Brand colors (Clientes."Cor"), step 1.5a. Same list and order as scripts/fixtures-data.mjs COLOR_HEX.
 const BRAND_COLOR = ['Azul' => '#2F6FED', 'Verde' => '#17A673', 'Roxo' => '#7B4FD6', 'Laranja' => '#F08A24', 'Amarelo' => '#D9A400', 'Ciano' => '#0FA3B1'];
 const PLATFORM_CODE = ['IG Reel' => 'ig_reel', 'IG Feed' => 'ig_feed', 'IG Story' => 'ig_story', 'TikTok' => 'tiktok'];
+// Step 2.3 (Sugestões). Same lists as scripts/fixtures-data.mjs.
+const SUGGESTION_TYPE_CODE = ['Reel' => 'reel', 'Trend/Áudio' => 'trend_audio', 'Estilo' => 'estilo', 'Ideia' => 'ideia'];
+const SUGGESTION_STATUS_CODE = [
+    'Recebida' => 'recebida', 'Em análise' => 'em_analise', 'Vai virar post' => 'vai_virar_post', 'Não desta vez' => 'nao_desta_vez',
+];
 
 const PROPS = [
     'Clientes' => ['Nome', 'Token', 'PIN', 'ICS Token', 'Logo', 'Ativo', 'Conta', 'Cor'],
     'Posts' => ['Título', 'Cliente', 'Data', 'Plataforma', 'Status', 'Legenda', 'Hashtags', 'Link Drive', 'Link publicado', 'Gravação', 'Stories', 'Stories postados',
         'Aprovação', 'Comentário do cliente', 'Respondido em'],
     'Gravações' => ['Título', 'Cliente', 'Data', 'Endereço', 'Checklist', 'Status'],
+    'Sugestões' => ['Título', 'Cliente', 'Link', 'Tipo', 'Nota', 'Status', 'Post gerado', 'Criado em'],
 ];
 
 // Test hook (tools/dump_week.php --sim-rename=Legenda): the code asks for a different name,
@@ -147,6 +153,33 @@ function painel_recordings(array $client): array {
         }
         return $out;
     });
+}
+
+/** One client's suggestions (step 2.3), internal shape (Notion labels still). */
+function painel_suggestions(array $client): array {
+    return painel_cache('sugestoes_' . $client['id'], function () use ($client) {
+        $filter = ['property' => P('Cliente'), 'relation' => ['contains' => $client['notionId']]];
+        $out = [];
+        foreach (notion_query_all('Sugestões', $filter, array_map('P', PROPS['Sugestões'])) as $pg) {
+            if (!in_array($client['id'], ids_of(prop($pg, 'Cliente', 'relation', 'Sugestões')), true)) continue;
+            $out[] = painel_suggestion_row($pg);
+        }
+        return $out;
+    });
+}
+
+/** One Sugestões page (from a query or the POST /pages answer) → the cached internal row. */
+function painel_suggestion_row(array $pg): array {
+    return [
+        'id' => painel_id($pg['id']),
+        'title' => txt($pg, 'Título', 'title', 'Sugestões') ?? '(sem título)',
+        'type' => prop($pg, 'Tipo', 'select', 'Sugestões')['name'] ?? null,
+        'status' => prop($pg, 'Status', 'select', 'Sugestões')['name'] ?? null,
+        'link' => https_or_null(txt($pg, 'Link', 'url', 'Sugestões')),
+        'note' => txt($pg, 'Nota', 'rich_text', 'Sugestões'),
+        'post' => ids_of(prop($pg, 'Post gerado', 'relation', 'Sugestões'))[0] ?? null,
+        'createdAt' => painel_local(prop($pg, 'Criado em', 'created_time', 'Sugestões')),
+    ];
 }
 
 /**
@@ -335,6 +368,57 @@ function painel_build_item(array $data, string $id): ?array {
         ];
     }
     return null;
+}
+
+// ── suggestions (step 2.3) ──────────────────────────────────────────────────
+/**
+ * Internal row (+ 'brand') → the contract's Suggestion. $postsById = this account's dated posts: "Post gerado" is shown
+ * only when it points at one of them (another client's post, or one with no Data, stays hidden: post = null).
+ */
+function painel_suggestion_summary(array $s, array $postsById): array {
+    $type = SUGGESTION_TYPE_CODE[$s['type'] ?? ''] ?? null;
+    if ($s['type'] !== null && $type === null) painel_log('warn', "tipo de sugestão desconhecido \"{$s['type']}\" (sugestão {$s['id']})");
+    $p = $s['post'] !== null ? ($postsById[painel_id($s['post'])] ?? null) : null;
+    return [
+        'id' => $s['id'], 'brand' => $s['brand'], 'title' => $s['title'], 'type' => $type,
+        'status' => SUGGESTION_STATUS_CODE[$s['status'] ?? ''] ?? null,
+        'link' => $s['link'], 'note' => $s['note'], 'createdAt' => $s['createdAt'],
+        'post' => $p ? painel_post_summary($p) : null,
+    ];
+}
+
+/** This account's dated posts by id (the only posts a suggestion may link to). */
+function painel_posts_by_id(array $data): array {
+    $out = [];
+    foreach ($data['posts'] as $p) if ($p['date']) $out[$p['id']] = $p;
+    return $out;
+}
+
+/** GET suggestions.php: every brand's suggestions, newest first, plus the combined meta. */
+function painel_build_suggestions(array $login): array {
+    $data = painel_client_data($login);
+    $posts = painel_posts_by_id($data);
+    $items = $seen = [];
+    $fetched = strtotime($data['meta']['updatedAt']);
+    $stale = $data['meta']['stale'];
+    foreach (painel_account_brands($login) as $brand) {
+        $s = painel_suggestions($brand);
+        foreach ($s['data'] as $x) {
+            if (isset($seen[$x['id']])) continue; // linked to two brands of the account: shown once, under the first
+            $seen[$x['id']] = 1;
+            $items[] = painel_suggestion_summary($x + ['brand' => $brand['id']], $posts);
+        }
+        $fetched = min($fetched, $s['fetchedAt']);
+        $stale = $stale || $s['stale'];
+    }
+    usort($items, fn ($a, $b) => strcmp((string) $b['createdAt'], (string) $a['createdAt']) ?: strcmp($a['id'], $b['id']));
+    return [
+        'items' => $items,
+        'meta' => [
+            'updatedAt' => (new DateTimeImmutable('@' . $fetched))->setTimezone(new DateTimeZone(PAINEL_TZ))->format('Y-m-d\TH:i:sP'),
+            'stale' => $stale,
+        ],
+    ];
 }
 
 /** Valid YYYY-MM-DD between 2000 and 2100? */

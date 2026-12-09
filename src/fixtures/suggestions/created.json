@@ -1,0 +1,14 @@
+{
+  "message": "Sugestão enviada! O Bruno vai dar uma olhada.",
+  "item": {
+    "id": "00000000000000000000000000005f01",
+    "brand": "0000000000000000000000000000d101",
+    "title": "Link do Instagram",
+    "type": "reel",
+    "status": "recebida",
+    "link": "https://www.instagram.com/reel/EXEMPLO-NOVO/",
+    "note": null,
+    "createdAt": "2026-12-08T10:05:00-03:00",
+    "post": null
+  }
+}

@@ -27,9 +27,10 @@ export default function Shell() {
         className="fixed bottom-0 inset-x-0 z-20 bg-paper/95 backdrop-blur border-t border-navy/10 pb-[env(safe-area-inset-bottom)]"
         aria-label="Navegação"
       >
-        <div className="grid grid-cols-3 max-w-md mx-auto">
+        <div className="grid grid-cols-4 max-w-md mx-auto">
           <Tab to="/semana" label="Semana" icon={<IconWeek />} />
           <Tab to="/mes" label="Mês" icon={<IconMonth />} />
+          <Tab to="/sugestoes" label="Sugestões" icon={<IconIdea />} />
           <Tab to="/conta" label="Conta" icon={<IconAccount />} />
         </div>
       </nav>
@@ -64,6 +65,9 @@ const IconWeek = () => (
 )
 const IconAccount = () => (
   <svg {...ic}><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" /></svg>
+)
+const IconIdea = () => (
+  <svg {...ic}><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" /></svg>
 )
 const IconMonth = () => (
   <svg {...ic}><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4M7 14h.01M12 14h.01M17 14h.01M7 18h.01M12 18h.01M17 18h.01" /></svg>

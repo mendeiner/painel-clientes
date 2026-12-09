@@ -1,0 +1,19 @@
+{
+  "items": [
+    {
+      "id": "00000000000000000000000000005301",
+      "brand": "0000000000000000000000000000d102",
+      "title": "Teste B: sugestão",
+      "type": "reel",
+      "status": "recebida",
+      "link": "https://www.instagram.com/reel/EXEMPLO-B/",
+      "note": null,
+      "createdAt": "2026-12-06T10:00:00-03:00",
+      "post": null
+    }
+  ],
+  "meta": {
+    "updatedAt": "2026-12-08T10:00:00-03:00",
+    "stale": false
+  }
+}

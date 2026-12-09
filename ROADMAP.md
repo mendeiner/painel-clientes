@@ -44,7 +44,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 2.0 | Notion schema for client actions 🔒 | Bruno | ✅ |
 | 2.1 | Safe write path (PHP → Notion) | Claude | ✅ |
 | 2.2 | Post approvals | Claude | ✅ |
-| 2.3 | Suggestions | Claude | ⬜ |
+| 2.3 | Suggestions | Claude | ✅ |
 | 2.4 | Recording requests | Claude | ⬜ |
 | 2.5 | Pilot round 2 🔒 | Bruno | ⬜ |
 | 3.0 | Capability check for notifications | Claude (needs FTP OK) | ⬜ |
@@ -708,10 +708,43 @@ OK Bruno — 2026-12-09 ("go on")
 
 ## Step 2.3 — Suggestions
 **Done when**
-- [ ] A form (link or text, type, note) creates a Sugestão page in Notion for the right client.
-- [ ] "Minhas sugestões" lists them with their status.
-- [ ] `docs/NOTION_SETUP.md` explains how Bruno turns a suggestion into a post (create the post, link "Post gerado", set "Vai virar post").
-**Evidence:**
+- [x] A form (link or text, type, note) creates a Sugestão page in Notion for the right client.
+- [x] "Minhas sugestões" lists them with their status.
+- [x] `docs/NOTION_SETUP.md` explains how Bruno turns a suggestion into a post (create the post, link "Post gerado", set "Vai virar post").
+**Evidence:** 2026-12-09 (not deployed yet: the live site still runs the 1.9 build)
+- **`public/api/suggestions.php`** (through `lib/write.php`): `GET` = every brand's suggestions, newest first; `POST {brand?, type,
+  link?, note?}` → `POST /pages` in Sugestões: Título (made by the panel: the note's 1st line, ≤ 80 characters, or "Link do
+  Instagram" / "Link do TikTok" / …), Cliente = the brand (default the login; another brand checked **live**: Ativo + Conta),
+  Tipo, Status = Recebida, Link / Nota only when given. Link or note required; note ≤ 1000; links = the 2.1 allow-list. The new
+  page goes straight into the account's cache (`painel_cache_sync_suggestion`, same idea as the 2.2 review), so the list shows
+  it even while Notion's queries lag. "Post gerado" is shown only when it is a dated post of the same account.
+  `lib/data.php`: Sugestões loader (60 s cache `sugestoes_<brand>`, the key 2.1 already expired), codes for Tipo / Status.
+  docs/API.md (`Suggestion` + both endpoints), contract + fixtures (`suggestions.json`, `teste-b/suggestions.json`,
+  `suggestions/`) → `check:contract` **47 ✓** (no existing fixture changed). Mock API answers both.
+- **App:** new 4th tab **Sugestões** (Semana · Mês · Sugestões · Conta) → `/sugestoes` "Minhas sugestões": "+ Nova sugestão"
+  opens the form (brand chips only for accounts with several brands, type chips, link, idea with a counter from 900);
+  instant checks with the server's messages; "instagram.com/…" pasted without https gets it. Cards: type, status chip (navy/grey:
+  red stays "needs your attention"), title, the rest of the note without repeating the title, "Abrir no Instagram →", brand +
+  "Enviada em 08/12", and "Virou este post · 11/12" with the post. Offline: the last list is shown (service worker).
+- **`python tools/test_suggest.py` → 61/61 ✓** (real PHP, fake Notion that creates pages and answers with the whole page; real
+  Notion never touched): list order, UTC → São Paulo, codes, Post gerado (own dated post → shown; other client's → null);
+  B never sees A's; link-only / idea-only / brand A2 → exactly 1 `POST /pages` with the right parent and properties, Status
+  Recebida, no empty Nota; list right after shows it (no 60 s wait); http → https; 1000 emoji ok; titles (1st line, cut + …).
+  Inactive brand, login B, B's brand, unknown id → **4 identical 403s**, malformed brand 400, 12 bad inputs → 400/422 with the
+  right `field`, none reaches Notion; no session 401, no Origin / no X-Painel 403, PUT 405. Notion lag after creating → still
+  listed; Bruno sets "Vai virar post" + Post gerado → shown after the cache; unknown Tipo → `type: null`; Notion down on create
+  → 502 and nothing listed. audit.log: ids only. The PHP answers pass `check-contract --dir`.
+- **`npm run test:suggest-ui` → 35/35 ✓** (Chrome, mock API, iPhone 390 px + Android 360 px): 4 tab labels fit at both widths;
+  6 cards, nothing of Teste B; statuses; linked post opens its detail; no-type / no-content / other-site link / 1001 characters
+  blocked with no request sent; Cancelar; send for Teste Loja (POST body checked, link got https), new card first, no duplicate;
+  429 / offline / server 422 keep the text and show the message; one-brand login: no brand chips, POST without `brand`, empty
+  list text. Screenshots in `docs/screens/2.3/` (gitignored).
+- `npm run test:detail` ✓ (+31: link rules, title rule = the PHP's, card text, "Enviada em"). `npm run test:pwa` ✓ (+1:
+  "Minhas sugestões" opens offline with the banner).
+- Regression: `test_write.py` 69 ✓, `test_approve.py` 51 ✓ (write_done now takes the database), `test_deploy.py` 68 ✓,
+  `test:approve-ui` ✓, `npm run screens` 56 ✓, build ✓ (dist has `suggestions.php`), php -l ✓.
+- **Not checked yet:** a real suggestion on the live site into the real Notion. It needs a deploy (FTP OK) and writes a page for
+  the pilot account (real client data), so it waits for Bruno's OK, like 2.2.
 
 ## Step 2.4 — Recording requests
 **Done when**
@@ -861,3 +894,5 @@ Tested: create, edit time, change address, delete.
 | 2026-12-09 | 2.2 | The client's answer goes in "Aprovação" / "Comentário do cliente" / "Respondido em"; the post's **Status is never changed by the panel**. An answered "Para aprovar" post is sent as `aprovado` / `ajuste_pedido` (new codes). To ask again, Bruno sets "Aprovação" back to Pendente. Aprovar also takes an optional comment and a confirm tap. Comment limit 1000 characters. | Bruno stays in control of the workflow (he moves the post to Agendado). A stray tap must not approve a post. The client must see their answer was received even before Bruno acts on it. |
 | 2026-12-09 | 2.0–2.2 | Phase 2 (2.0 → 2.2) was done while 1.10 (🔒 real-device checks, no sign-off yet) and 1.12 are still open and 1.11 (pilot) is in progress. 1.10 and 1.12 stay open and must be closed before 2.5 (Pilot round 2). Nothing from Phase 2 is deployed yet. | Bruno: go. Logged after the fact: the 2026-12-09 code review found the out-of-order start missing from this log (CLAUDE.md rule). |
 | 2026-12-09 | 2.1 / 2.2 | Code review fixes. (1) After a write the account cache is **updated, never deleted**: the post as Notion returned it is put into the cached list and kept over every fresh fetch for 60 s, and a fetch that started before a write without rows is not saved. The 2.2 Done-when "cache … is cleared" now means "updated". (2) Brand ownership for writes is also read live (`Ativo` + `Conta` of the brand row), not from the 60 s client list. (3) Links: backslash or a non-plain host refused. (4) Write body cap 16 KB; too large = `422 field:text`. (5) Deploy: TLS certificate verified before login (CNAME → `*.kinghost.net`, intermediate from AIA in `private/ftp_ca.pem`, partial chains off); after a failed file, index.html / sw.js / manifest are not sent. | Deleting the cache removed the stale fallback (R9: 502 after a write that succeeded), and a read already running could put the old status back for 60 s. A brand moved or deactivated a moment ago stayed writable. `https://evil.com\.instagram.com` passed the allow-list but opens evil.com. The FTP password went over TLS that accepted any certificate. A failed asset could go live with an index.html that needs it (blank app). |
+| 2026-12-09 | 2.3 | Step 2.3 done while 1.10 / 1.12 are still open and 1.11 is in progress, under the 2.0–2.2 decision above (gate = 2.5). Nothing from Phase 2 is deployed yet. | Bruno: "next step". The first steps not done (1.10, 1.11) are Bruno's on real phones / with the pilot; 1.12 needs his OK to touch portfolio-v3. |
+| 2026-12-09 | 2.3 | Suggestions: one endpoint `suggestions.php` (GET list, POST create). New **4th tab "Sugestões"** (Semana · Mês · Sugestões · Conta), not a row inside Conta. The panel writes "Título" itself (the idea's 1st line ≤ 80 characters, or "Link do Instagram" …) and Status "Recebida". Type required; link or idea required (or both); idea ≤ 1000 characters. Accounts with several brands pick the brand in the form (default: the brand filter, else the login). "Post gerado" is shown only when it is a dated post of the same account. Status chips are navy/grey, never red. | Sending a reel is a main client action, so it gets a tab (all 4 labels fit at 360 px). Notion needs a title and Bruno shouldn't have to type one. Red keeps one meaning (1.5). Showing another client's post would leak it (R7). |

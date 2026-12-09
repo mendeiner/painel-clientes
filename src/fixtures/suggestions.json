@@ -1,0 +1,87 @@
+{
+  "items": [
+    {
+      "id": "00000000000000000000000000005101",
+      "brand": "0000000000000000000000000000d101",
+      "title": "Link do Instagram",
+      "type": "reel",
+      "status": "recebida",
+      "link": "https://www.instagram.com/reel/EXEMPLO-TESTE/",
+      "note": null,
+      "createdAt": "2026-12-08T09:40:00-03:00",
+      "post": null
+    },
+    {
+      "id": "00000000000000000000000000005201",
+      "brand": "0000000000000000000000000000d103",
+      "title": "Vitrine de Natal",
+      "type": "ideia",
+      "status": "recebida",
+      "link": null,
+      "note": "Vitrine de Natal\nMostrar a montagem em timelapse.",
+      "createdAt": "2026-12-07T18:20:00-03:00",
+      "post": null
+    },
+    {
+      "id": "00000000000000000000000000005102",
+      "brand": "0000000000000000000000000000d101",
+      "title": "Bastidores da costura em câmera lenta",
+      "type": "ideia",
+      "status": "em_analise",
+      "link": null,
+      "note": "Bastidores da costura em câmera lenta\nCom aquela música calma do último reel.",
+      "createdAt": "2026-12-05T15:10:00-03:00",
+      "post": null
+    },
+    {
+      "id": "00000000000000000000000000005103",
+      "brand": "0000000000000000000000000000d101",
+      "title": "Esse áudio está em todo lugar",
+      "type": "trend_audio",
+      "status": "vai_virar_post",
+      "link": "https://www.tiktok.com/@exemplo/video/0000000000",
+      "note": "Esse áudio está em todo lugar",
+      "createdAt": "2026-12-01T11:00:00-03:00",
+      "post": {
+        "kind": "post",
+        "id": "0000000000000000000000000000a102",
+        "brand": "0000000000000000000000000000d101",
+        "title": "Teste: para aprovar",
+        "start": "2026-12-11T12:00:00-03:00",
+        "allDay": false,
+        "status": "para_aprovar",
+        "platforms": [
+          "ig_feed",
+          "tiktok"
+        ],
+        "stories": null
+      }
+    },
+    {
+      "id": "00000000000000000000000000005104",
+      "brand": "0000000000000000000000000000d101",
+      "title": "Link do Pinterest",
+      "type": "estilo",
+      "status": "nao_desta_vez",
+      "link": "https://pin.it/EXEMPLO",
+      "note": null,
+      "createdAt": "2026-11-20T18:30:00-03:00",
+      "post": null
+    },
+    {
+      "id": "00000000000000000000000000005105",
+      "brand": "0000000000000000000000000000d101",
+      "title": "Reel de referência",
+      "type": "reel",
+      "status": "vai_virar_post",
+      "link": "https://www.instagram.com/reel/EXEMPLO-2/",
+      "note": "Reel de referência",
+      "createdAt": "2026-11-18T10:00:00-03:00",
+      "post": null
+    }
+  ],
+  "meta": {
+    "updatedAt": "2026-12-08T10:00:00-03:00",
+    "stale": false
+  }
+}

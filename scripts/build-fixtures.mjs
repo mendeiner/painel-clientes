@@ -5,7 +5,7 @@ import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   CLIENTS, POSTS, RECORDINGS, ERRORS, MOCK_ICS_TOKEN,
-  buildWeek, buildMonth, buildItem, buildSession, buildIcs, buildApprove,
+  buildWeek, buildMonth, buildItem, buildSession, buildIcs, buildApprove, buildSuggestions, buildSuggest,
 } from './fixtures-data.mjs'
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'fixtures')
@@ -52,6 +52,12 @@ write('approve/ok-aprovar.json', buildApprove(T, pid('Teste: para aprovar'), 'ap
 write('approve/ok-ajuste.json', buildApprove(T, pid('Teste: para aprovar'), 'ajuste', 'Pode cortar os 2 primeiros segundos?'))
 write('approve/ja-respondido.json', buildApprove(T, pid('Teste: aprovado'), 'aprovar', ''))
 write('approve/fora-de-aprovacao.json', buildApprove(T, pid('Teste: em produção'), 'aprovar', ''))
+// 2.3 suggestions: Teste's list (its brands included), Teste B's (isolation), a POST answer (on a copy)
+write('suggestions.json', buildSuggestions(T))
+write('teste-b/suggestions.json', buildSuggestions(TB))
+write('suggestions/created.json', buildSuggest(T, { type: 'reel', link: 'https://www.instagram.com/reel/EXEMPLO-NOVO/' }).body)
+write('suggestions/created-ideia.json', buildSuggest(T, { brand: CLIENTS.find((c) => c.name === 'Teste Loja').id, type: 'ideia',
+  note: 'Mostrar a vitrine sendo montada\nem timelapse, com a música do último reel.' }).body)
 write('ics/teste.ics', buildIcs(MOCK_ICS_TOKEN))
 write('ics/teste-cafe.ics', buildIcs(CLIENTS.find((c) => c.name === 'Teste Café').icsToken)) // own login, 1 brand, no recordings
 

@@ -8,7 +8,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { SCHEMAS, validate, checkTimes } from './contract.mjs'
-import { POSTS, RECORDINGS, CLIENTS, addDays, isMonday, accountBrands } from './fixtures-data.mjs'
+import { POSTS, RECORDINGS, SUGGESTIONS, CLIENTS, addDays, isMonday, accountBrands } from './fixtures-data.mjs'
 
 // --dir=<folder>: check saved LIVE responses (same file layout as src/fixtures) instead of the fixtures.
 // Shape, times and forbidden keys/text are checked. The Teste fixture expectations below are skipped.
@@ -24,12 +24,13 @@ const CAFE = CLIENTS.find((c) => c.name === 'Teste Café')
 // Which login a fixture file belongs to (folder prefix). Everything outside that login's account is a leak.
 const loginOf = (f) => (f.startsWith('teste-b/') ? TB : f.startsWith('teste-cafe/') ? CAFE : T)
 const accountOf = (login) => new Set(accountBrands(login.id).map((b) => b.key))
-const idsOf = (clientId) => [...POSTS, ...RECORDINGS].filter((x) => x.client === clientId).map((x) => x.id)
+const idsOf = (clientId) => [...POSTS, ...RECORDINGS, ...SUGGESTIONS].filter((x) => x.client === clientId).map((x) => x.id)
 const NO_CLIENT = POSTS.filter((p) => !p.client).map((p) => p.id)
 
 // Keys that must never appear in any response
 const FORBIDDEN_KEYS = /^(token|pin|icsToken|ics_token|properties|notion.*|googleEventId|google.*|pedidoDoCliente|clientId|cliente|whatsapp|active|ativo)$/i
-const FORBIDDEN_TEXT = [/ntn_[A-Za-z0-9]/, /secret_[A-Za-z0-9]/, /api\.notion\.com/, /"Para aprovar"|"Em produção"|"IG Reel"/]
+const FORBIDDEN_TEXT = [/ntn_[A-Za-z0-9]/, /secret_[A-Za-z0-9]/, /api\.notion\.com/, /"Para aprovar"|"Em produção"|"IG Reel"/,
+  /"Trend\/Áudio"|"Recebida"|"Em análise"|"Vai virar post"|"Não desta vez"/] // Notion labels (2.3 Sugestões)
 
 function storiesIn(v, out = []) {
   if (Array.isArray(v)) v.forEach((x) => storiesIn(x, out))
@@ -54,6 +55,8 @@ function schemaFor(f, data) {
   if (f.endsWith('session.json')) return SCHEMAS.session
   if (f === 'logout.json') return SCHEMAS.logout
   if (f.startsWith('approve/')) return SCHEMAS.approve
+  if (f.endsWith('suggestions.json')) return SCHEMAS.suggestions
+  if (f.startsWith('suggestions/')) return SCHEMAS.suggest
   if (f.includes('week/')) return SCHEMAS.week
   if (f.startsWith('month/')) return SCHEMAS.month
   if (f.startsWith('item/')) return data.kind === 'post' ? SCHEMAS.itemPost : SCHEMAS.itemRecording
@@ -136,6 +139,16 @@ const s = read('session.json')
 if (s.brands.map((b) => b.name).join() !== 'Teste,Teste Café,Teste Loja') fail('session.json', 'marcas do Teste: Teste, Teste Café, Teste Loja')
 const wc = read('teste-cafe/week/2026-12-07.json').days.flatMap((d) => d.items)
 if (wc.length !== 3 || wc.some((x) => !x.title.startsWith('Teste Café:'))) fail('teste-cafe/week', 'login próprio da Teste Café: só os 8 itens dela')
+// 2.3 suggestions
+const sg = read('suggestions.json').items
+const sid = (x) => x.id.slice(-4)
+if (sg.map(sid).join() !== '5101,5201,5102,5103,5104,5105') fail('suggestions.json', `Teste + Teste Loja, da mais nova para a mais velha (veio ${sg.map(sid).join()})`)
+if (sg.find((x) => sid(x) === '5103')?.post?.id !== POSTS.find((p) => p.title === 'Teste: para aprovar').id) fail('suggestions.json', '5103: Post gerado = post do Teste → post')
+if (sg.find((x) => sid(x) === '5105')?.post !== null) fail('suggestions.json', '5105: Post gerado de OUTRO cliente → post null')
+if (sg.find((x) => sid(x) === '5201')?.brand !== CLIENTS.find((c) => c.name === 'Teste Loja').id) fail('suggestions.json', '5201 é da marca Teste Loja')
+if (read('teste-b/suggestions.json').items.map(sid).join() !== '5301') fail('teste-b/suggestions.json', 'Teste B vê só a sugestão dela')
+const created = read('suggestions/created.json').item
+if (created.status !== 'recebida' || created.title !== 'Link do Instagram' || created.note !== null) fail('suggestions/created.json', 'nova: recebida, "Link do Instagram", sem nota')
 }
 
 function checkIcs(f, raw) {

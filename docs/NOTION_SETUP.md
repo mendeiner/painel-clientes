@@ -102,6 +102,12 @@ Criado na etapa 2.0. O **cliente** cria as sugestões pelo painel (Fase 2); voc�
 **Transformar uma sugestão em post:** crie o post em **Posts** (com Cliente e Data), volte na sugestão, ligue o post em
 `Post gerado` e mude o `Status` para `Vai virar post`.
 
+**O que o cliente vê** (aba **Sugestões** do painel): cada sugestão com o `Tipo`, o `Título`, o link, a data em que mandou e o
+`Status`. Quando `Post gerado` aponta para um post **dele** que já tem `Data`, aparece "Virou este post" com o post (um post
+de outro cliente nunca aparece). O painel cria o `Título` sozinho (a 1ª linha da ideia, ou "Link do Instagram", "Link do
+TikTok"…); você pode renomear à vontade. Uma mudança sua aparece no painel em até 1 minuto (logo depois de o cliente enviar,
+em até 2).
+
 ## Passo 3: Criar a conexão (a "chave" do painel)
 
 Só o **dono do workspace** consegue criar a conexão (você).

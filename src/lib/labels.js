@@ -17,3 +17,11 @@ export const RECORDING_STATUS = {
   pedido_remarcacao: { label: 'Remarcação pedida', cls: 'border border-dashed border-signal text-signal' },
 }
 export const PLATFORM = { ig_reel: 'Reel', ig_feed: 'Feed', ig_story: 'Story', tiktok: 'TikTok' }
+// 2.3 suggestions. Red stays reserved for "needs your attention" (Decision log 1.5): no status here is red.
+export const SUGGESTION_TYPE = { reel: 'Reel', trend_audio: 'Trend/Áudio', estilo: 'Estilo', ideia: 'Ideia' }
+export const SUGGESTION_STATUS = {
+  recebida: { label: 'Recebida', cls: 'border border-navy/25 text-navy/70' },
+  em_analise: { label: 'Em análise', cls: 'bg-navy/10 text-navy' },
+  vai_virar_post: { label: 'Vai virar post ✓', cls: 'bg-navy text-paper' },
+  nao_desta_vez: { label: 'Não desta vez', cls: 'bg-navy/[0.05] text-navy/50' },
+}

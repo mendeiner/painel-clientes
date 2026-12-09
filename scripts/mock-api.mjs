@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs'
 import {
   CLIENTS, ERRORS, MOCK_LINK_TOKEN, MOCK_LINK_TOKEN_CAFE, MOCK_PIN, MOCK_TODAY,
-  buildWeek, buildMonth, buildItem, buildSession, buildIcs, buildApprove, isMonday, mondayOf,
+  buildWeek, buildMonth, buildItem, buildSession, buildIcs, buildApprove, buildSuggestions, buildSuggest, isMonday, mondayOf,
 } from './fixtures-data.mjs'
 
 const COOKIE = 'painel_s'
@@ -17,6 +17,8 @@ const LOGINS = {
   'mock-cafe': { token: MOCK_LINK_TOKEN_CAFE, id: CLIENTS.find((c) => c.name === 'Teste Café').id },
 }
 let triesLeft = 5
+let nextSuggestion = 0x5f01 // ids of suggestions created in the mock
+const nowSp = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 19) + '-03:00'
 
 function send(res, status, body, headers = {}) {
   res.statusCode = status
@@ -102,9 +104,23 @@ export default function mockApi() {
           if (body.comment != null && typeof body.comment !== 'string') return send(res, 422, { ...ERRORS[422], field: 'text' })
           const comment = (body.comment ?? '').trim()
           if ((body.decision === 'ajuste' && !comment) || [...comment].length > 1000) return send(res, 422, { ...ERRORS[422], field: 'text' })
-          const now = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 19) + '-03:00'
-          const out = buildApprove(who, body.id, body.decision, comment, { apply: true, now })
+          const out = buildApprove(who, body.id, body.decision, comment, { apply: true, now: nowSp() })
           return out ? send(res, 200, out) : err(res, '403-permissao')
+        }
+
+        if (ep === 'suggestions.php') { // 2.3, same rules as public/api/suggestions.php (POST changes the fake data until restart)
+          if (req.method !== 'GET' && req.method !== 'POST') return err(res, 405, { Allow: 'GET, POST' })
+          if (req.method === 'POST' && req.headers['x-painel'] !== '1') return err(res, '403-origem')
+          const who = sessionOf(req)
+          if (!who) return err(res, 401)
+          if (req.method === 'GET') {
+            const list = buildSuggestions(who)
+            return send(res, 200, force === 'stale' ? { ...list, meta: { ...list.meta, stale: true } } : list)
+          }
+          const body = await readJson(req)
+          if (!body) return err(res, 400)
+          const out = buildSuggest(who, body, { apply: true, now: nowSp(), newId: (nextSuggestion++).toString(16).padStart(32, '0') })
+          return send(res, out.status, out.body)
         }
 
         if (!['week.php', 'month.php', 'item.php'].includes(ep)) return next()

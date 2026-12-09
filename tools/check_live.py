@@ -81,6 +81,8 @@ def main():
           and str(hj.get("php", "")).startswith("8."), f"{st} {body[:120]!r}")
     st, h, body = get(SITE + "/painel/api/session.php")
     check("api/session.php sem login → 401", st == 401, st)
+    st, h, body = get(SITE + "/painel/api/suggestions.php")
+    check("api/suggestions.php sem login → 401 (2.3)", st == 401, st)
 
     print("Bloqueios (R3)")
     for p in ["/painel/api/_data/", "/painel/api/_data/cache/x.json", "/painel/api/lib/config.php",

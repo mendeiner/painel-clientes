@@ -65,6 +65,20 @@ Item order within a day: all-day items first, then by `start`, then by `title` (
 **A recording that crosses midnight appears on every day it covers** (the same object on each day).
 One that ends exactly at 00:00 does not occupy the next day.
 
+### `Suggestion` (step 2.3)
+
+| Field | Type | Empty? | Example | Notes |
+|---|---|---|---|---|
+| `id` | string (32 hex) | no | `"00000000000000000000000000005101"` | The Sugestões page |
+| `brand` | string (32 hex) | no | `"0000000000000000000000000000d101"` | A `key` from `Session.brands` (Notion "Cliente") |
+| `title` | string | no | `"Link do Instagram"` | Notion "Título". Filled by the panel on creation (rule under `POST suggestions.php`); Bruno may rename it. |
+| `type` | enum or null | yes | `"reel"` | `reel` · `trend_audio` · `estilo` · `ideia` (Notion "Tipo": Reel, Trend/Áudio, Estilo, Ideia). `null` if empty or an option the panel doesn't know. |
+| `status` | enum or null | yes | `"em_analise"` | `recebida` · `em_analise` · `vai_virar_post` · `nao_desta_vez` (Notion "Status": Recebida, Em análise, Vai virar post, Não desta vez) |
+| `link` | https URL or null | yes | `"https://www.instagram.com/reel/…/"` | Notion "Link" |
+| `note` | string or null | yes | `"Bastidores da costura…"` | Notion "Nota": what the client wrote (line breaks kept) |
+| `createdAt` | datetime | no | `"2026-12-08T09:40:00-03:00"` | Notion "Criado em", in São Paulo time |
+| `post` | `PostSummary` or null | yes | | Notion "Post gerado", **only** if it is a post of this account with a Data. Another client's post, or one with no Data, gives `null`. |
+
 ### `Meta` (on every read response)
 
 | Field | Type | Empty? | Example | Notes |
@@ -89,7 +103,7 @@ One that ends exactly at 00:00 does not occupy the next day.
 | 401 | `pin_invalido` | Login: wrong PIN, unknown token or inactive client. **All three are identical** (reveal nothing). | Shows `triesLeft` |
 | 403 | `acesso_suspenso` | Valid cookie, but "Ativo" is now unticked. The cookie is cleared. | Message + WhatsApp button |
 | 403 | `origem_invalida` | POST without `X-Painel: 1` or from another origin | — (bug) |
-| 403 | `sem_permissao` | **Writes (Phase 2):** the item isn't this account's, doesn't exist, is in the trash or is of another kind. **All look the same.** Checked against Notion at the moment of the write, not the cache. | "Você não pode alterar este item" |
+| 403 | `sem_permissao` | **Writes (Phase 2):** the item (or, for a suggestion, the chosen brand) isn't this account's, doesn't exist, is in the trash / inactive or is of another kind. **All look the same.** Checked against Notion at the moment of the write, not the cache. | "Você não pode alterar este item" |
 | 404 | `nao_encontrado` | `item.php`: unknown id, another client's item, or an item with no Cliente. **All look the same.** | "Não encontramos este item" |
 | 405 | `metodo_invalido` | Wrong HTTP method (`Allow` header lists the right ones) | — (bug) |
 | 422 | `entrada_invalida` | **Writes:** empty or too long text, or a link that isn't https on instagram.com, tiktok.com, youtube.com / youtu.be, pinterest.com / pin.it or drive.google.com | Shows the message next to the field |
@@ -224,6 +238,39 @@ Errors: `400` (bad id or decision), `401`, `403 origem_invalida`, `403 sem_permi
 identical), `403 acesso_suspenso`, `405`, `422 entrada_invalida` (`field: "text"`), `429 limite_acoes`, `500`, `502`
 (only before anything was written).
 
+### `GET suggestions.php` — "Minhas sugestões" (step 2.3)
+
+`200` → `{"items": Suggestion[], "meta": Meta}` ([fixture](../src/fixtures/suggestions.json)). Every brand of the account
+(same rule as `week.php`), **newest first** (`createdAt`, then `id`). `[]` when there are none.
+Errors: `401`, `403 acesso_suspenso`, `405`, `500`, `502`. The service worker keeps the last answer for offline use, like week / month / item.
+
+### `POST suggestions.php` — the client sends a suggestion (step 2.3)
+
+Body: `{"brand":"<32 hex>","type":"reel"|"trend_audio"|"estilo"|"ideia","link":"…","note":"…"}`.
+
+| Field | Rule |
+|---|---|
+| `brand` | Optional; default = the login itself. Another brand must be an **active** brand of this login, read live from Notion (`Ativo`, `Conta`); otherwise `403 sem_permissao` (unknown, inactive, another account's: all identical). Malformed → `400`. |
+| `type` | Required, one of the codes above, otherwise `400`. |
+| `link` | Optional. Same rule as every write: https (http is upgraded) on instagram.com, tiktok.com, youtube.com / youtu.be, pinterest.com / pin.it or drive.google.com, ≤ 500 characters, otherwise `422` `field: "link"`. |
+| `note` | Optional. Trimmed, 1–1000 characters, otherwise `422` `field: "text"`. |
+| — | A `link` or a `note` (or both) is required: neither → `422` `field: "text"`. |
+
+Goes through the Phase 2 write rules (`X-Painel: 1`, Origin required, session, 30 writes per hour per login, `audit.log` with
+the new page's id, never the text). Creates one Sugestões page: "Título" (below), "Cliente" = the brand, "Tipo", "Status" =
+Recebida, "Link" and "Nota" only when given. "Post gerado" stays empty; "Criado em" is set by Notion.
+
+"Título" = the note's first non-empty line, spaces collapsed, cut to 79 characters + "…" when longer than 80. With no note, what
+the link is: "Link do Instagram", "Link do TikTok", "Link do YouTube", "Link do Pinterest", "Arquivo do Google Drive".
+
+`200` → `{"message": "Sugestão enviada! O Bruno vai dar uma olhada.", "item": Suggestion | null}`
+([fixtures](../src/fixtures/suggestions/)). `item` is null only if Notion's answer couldn't be read as a suggestion (it IS
+created). The new suggestion goes into the server's cache at once, so `GET suggestions.php` lists it even while Notion's query
+results still lag (the cache is updated, never deleted, as in 2.2).
+
+Errors: `400`, `401`, `403 origem_invalida`, `403 sem_permissao`, `403 acesso_suspenso`, `405` (`Allow: GET, POST`),
+`422 entrada_invalida` (`field`), `429 limite_acoes`, `500`, `502` (Notion refused the creation: nothing was created).
+
 ### `GET ics.php?t=<ICS Token>` — calendar subscription
 
 No cookie: the token is the key (it is sent by calendar apps). **Recordings only** (Decision Q5), of every brand in the
@@ -255,4 +302,4 @@ Vite answers `/painel/api/*` from [`scripts/fixtures-data.mjs`](../scripts/fixtu
 - Link: `http://localhost:5173/painel/c/MockLinkTokenTeste00000000000000` · PIN `1234`. "Today" is fixed at 2026-12-08.
 - `?_mock=400|401|403|404|429|500|502` forces that error on any endpoint. `?_mock=stale` sets `meta.stale`. `?_mock=slow` waits 2 s (for loading states).
 - 5 wrong PINs lock it until the dev server restarts.
-- `approve.php` changes the fake data in memory until the dev server restarts.
+- `approve.php` and `POST suggestions.php` change the fake data in memory until the dev server restarts.
