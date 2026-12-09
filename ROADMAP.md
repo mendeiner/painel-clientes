@@ -35,7 +35,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 1.5 | App shell, PIN screen, brand 🔒 | Claude | ✅ |
 | 1.5a | Accounts with several brands + high volume 🔒 | Claude (Notion OK given 2026-12-08) | ✅ |
 | 1.6 | Week, month and detail screens 🔒 | Claude | ✅ |
-| 1.7 | Calendar subscription (ICS) | Claude | 🟨 |
+| 1.7 | Calendar subscription (ICS) | Claude | ✅ |
 | 1.8 | Installable app (PWA) + offline | Claude | ⬜ |
 | 1.9 | Deploy tooling + first deploy | Claude (needs FTP OK) | ⬜ |
 | 1.10 | Real-device verification 🔒 | Bruno + Claude | ⬜ |
@@ -480,7 +480,7 @@ of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B sta
 
 ## Step 1.7 — Calendar subscription (ICS)
 **Done when**
-- [ ] `ics.php?t=<ICS Token>` returns valid iCalendar (checked with an online validator) containing **recordings only** (title, start–end, address as LOCATION, checklist in DESCRIPTION).
+- [x] `ics.php?t=<ICS Token>` returns valid iCalendar (checked with an online validator) containing **recordings only** (title, start–end, address as LOCATION, checklist in DESCRIPTION).
 - [x] An unknown token → 404. No posts appear in the feed. Recordings of other clients never appear.
 - [x] The app's "Adicionar ao meu calendário" button uses `webcal://` on iPhone and Google Calendar's "add by URL" on Android.
 - [x] ~~Subscribed successfully in Apple Calendar and Google Calendar.~~ **Moved to step 1.9** (needs the public https address; Decision log 2026-12-08).
@@ -501,8 +501,10 @@ of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B sta
 - UI: `CalendarCard` at the end of "Semana": iPhone → one button `webcal://…`; Android → Google Agenda
   `calendar.google.com/calendar/render?cid=webcal%3A%2F%2F…`; computer → Apple/Outlook + Google + "Copiar link". Note says
   recordings only, and that Google can take hours. `npm run screens 1.7` → 56 shots; the button link is checked on both phones.
-- **Pending:** online validator and the real subscriptions in Apple Calendar + Google Calendar. Both need the file on a public https
-  address (Google and Apple fetch it from their own servers).
+- **Online validator** (icalendar.org, v1.22, text input; its URL input is broken server-side: "Call to undefined function curl_exec()"):
+  `teste.ics` → **"Success! No errors found"**, 3 events, 1 timezone; `teste-cafe.ics` (no events) → **"Success! No errors found"**,
+  1 timezone. The PHP output equals these files (test_endpoints 5b), so the live feed is the same calendar.
+- Real Apple / Google subscription → moved to step 1.9 (Decision log). Bruno OK — 2026-12-08 (commit, push, move).
 
 ## Step 1.8 — Installable app (PWA) + offline
 **Done when**
