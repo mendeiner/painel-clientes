@@ -8,7 +8,7 @@ import { Route, Routes } from 'react-router'
 import { SessionProvider } from './lib/session'
 import Pin from './pages/Pin'
 import { Home, NotFound, RequireSession } from './pages/Guards'
-import { Detalhe } from './pages/Placeholders'
+import Detail from './pages/Detail'
 import { Mes, Semana } from './pages/Calendar'
 
 export default function App() {
@@ -20,8 +20,8 @@ export default function App() {
         <Route element={<RequireSession />}>
           <Route path="/semana" element={<Semana />} />
           <Route path="/mes" element={<Mes />} />
-          <Route path="/post/:id" element={<Detalhe kind="post" />} />
-          <Route path="/gravacao/:id" element={<Detalhe kind="recording" />} />
+          <Route path="/post/:id" element={<Detail />} />
+          <Route path="/gravacao/:id" element={<Detail />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>

@@ -34,7 +34,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 1.4 | Read endpoints (week / month / item) | Claude | ✅ |
 | 1.5 | App shell, PIN screen, brand 🔒 | Claude | ✅ |
 | 1.5a | Accounts with several brands + high volume 🔒 | Claude (Notion OK given 2026-12-08) | ✅ |
-| 1.6 | Week, month and detail screens 🔒 | Claude | ⬜ |
+| 1.6 | Week, month and detail screens 🔒 | Claude | ✅ |
 | 1.7 | Calendar subscription (ICS) | Claude | ⬜ |
 | 1.8 | Installable app (PWA) + offline | Claude | ⬜ |
 | 1.9 | Deploy tooling + first deploy | Claude (needs FTP OK) | ⬜ |
@@ -450,14 +450,33 @@ of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B sta
 
 ## Step 1.6 — Week, month and detail screens 🔒
 **Done when**
-- [ ] "Esta semana": days Monday–Sunday, today highlighted, post and recording cards with status chips, previous and next week.
-- [ ] Month grid: a dot per day with items, tap a day to list its items, previous and next month, with no limit in either direction.
-- [ ] Post detail: date/time, platforms, status, caption + hashtags (copy button), "Ver vídeo" (Drive) if set, "Ver post" if published.
-- [ ] Recording detail: date, time, duration, address with a Google Maps link, checklist, linked posts.
-- [ ] A WhatsApp button on each detail, pre-filled: "Oi Bruno, sobre <título> (<data>): ".
-- [ ] Empty week and loading states exist. Errors are in PT-BR.
-- [ ] Works against the local API with the Teste data. Bruno approves.
+- [x] "Esta semana": days Monday–Sunday, today highlighted, post and recording cards with status chips, previous and next week.
+- [x] Month grid: a dot per day with items, tap a day to list its items, previous and next month, with no limit in either direction.
+- [x] Post detail: date/time, platforms, status, caption + hashtags (copy button), "Ver vídeo" (Drive) if set, "Ver post" if published.
+- [x] Recording detail: date, time, duration, address with a Google Maps link, checklist, linked posts.
+- [x] A WhatsApp button on each detail, pre-filled: "Oi Bruno, sobre <título> (<data>): ".
+- [x] Empty week and loading states exist. Errors are in PT-BR.
+- [x] Works against the local API with the Teste data. Bruno approves.
 **Evidence:**
+- Week, month, empty/loading states and the brand view were built and approved in 1.5 / 1.5a (the month shows time bars or
+  per-brand lines instead of plain dots, as decided in the 1.5 look review).
+- New `src/pages/Detail.jsx` (replaces the placeholder) + `src/lib/detail.js` (text rules):
+  - **Post:** brand · platforms, title, status chip with the long label ("Aguardando gravação"), "Sexta, 11 de dezembro · 12:00"
+    (or "horário a definir"), stories count for a stories row, **Legenda** = caption + hashtags with **Copiar** ("Copiado ✓"; fallback
+    for browsers without clipboard access), "Ver vídeo" (Drive) / "Ver post" (published), and the recording it comes from.
+  - **Recording:** status, when (same day "14:00–17:00"; across midnight "Sexta, 11 de dezembro, 22:00 → sábado, 12 de dezembro, 01:00";
+    "dia todo"), duration ("3 h de gravação"), address + "Abrir no Google Maps", checklist "Para o dia", "Vira 2 posts".
+  - **WhatsApp** button on both: `wa.me/5554996863991?text=Oi Bruno, sobre <título> (<dd/mm>): `.
+  - "Voltar" goes back to where the client came from (week/month, same scroll), or to the week when the link was opened directly.
+  - Unknown / other client's id → "Não encontrado" + "Ir para a semana". Loading = skeleton.
+- `npm run test:detail` → **12/12 ✓** (duration 180/90/45, post with/without time, recording same day / across midnight / no end /
+  all day, WhatsApp text, Maps URL).
+- `npm run screens 1.6` → 54 shots (iPhone 390 + Android 412) in docs/screens/1.6, with automatic checks on both sizes: "Copiar" puts
+  caption + hashtags on the clipboard, the WhatsApp link is exact, "Voltar" returns to the week.
+- **Real local API** (npm run dev, Teste's real link + PIN from Notion, one-off script, secrets never printed): logged in, opened the
+  week of 07/12 and **all 12 detail pages → 12/12 opened with real data, 0 page errors**.
+- `check:contract` 33 ✓ · build ✓ · prepush clean.
+- OK Bruno — 2026-12-08
 
 ## Step 1.7 — Calendar subscription (ICS)
 **Done when**

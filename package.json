@@ -13,7 +13,8 @@
     "check:notion": "python tools/notion_schema_check.py",
     "fixtures": "node scripts/build-fixtures.mjs",
     "check:contract": "node scripts/check-contract.mjs",
-    "screens": "node scripts/screenshots.mjs"
+    "screens": "node scripts/screenshots.mjs",
+    "test:detail": "node scripts/test-detail.mjs"
   },
   "dependencies": {
     "react": "^19.2.6",
