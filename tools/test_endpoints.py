@@ -187,7 +187,7 @@ def main():
         salvar("teste-cafe/week/2026-12-07.json", b)
         cafe_ids = ids_in(b)
         ok(st == 200 and norm(b, M_C) == norm(fx("teste-cafe", "week", "2026-12-07.json"), FXM_C), "week do login Teste Café = fixture (só ela)")
-        # 2.4: pedidos esperando o Bruno (tools/seed_teste_marcas.py cria os mesmos das fixtures)
+        # 2.4: pedidos esperando o Bruno (tools/seed_teste.py cria os mesmos das fixtures)
         st, b = get("requests.php", ck)
         salvar("requests.json", b)
         ok(st == 200 and norm(b, M) == norm(fx("requests.json"), FXM), "requests do Teste = fixture (remarcação com data, pedido sem data)", f"{st}")

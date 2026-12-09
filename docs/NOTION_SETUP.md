@@ -141,42 +141,24 @@ Dê acesso **só** a essa página, não ao workspace inteiro. Assim, se a chave 
 2. Abra o `secrets.json` no Bloco de Notas e cole o token entre as aspas de `"notion_token"`.
 3. Salve. Essa pasta `private` nunca vai para o GitHub nem para o site.
 
-## Passo 6: Clientes de teste (com códigos gerados)
+## Passo 6: Dados de teste (só enquanto os testes rodam)
 
+Os testes com o Notion de verdade usam clientes e posts **fictícios** ("Teste", "Teste B", "Teste Loja"…), iguais às
+fixtures do app (`scripts/fixtures-data.mjs`). Para o Notion do piloto ficar limpo, eles só existem durante os testes.
 No terminal, dentro de `G:\Bruno\CLAUDE\_PAINEL_CLIENTES`:
 
 ```
-python tools/gerar_acesso.py
+python tools/seed_teste.py             # cria tudo (Token / PIN novos, nunca aparecem na tela)
+python tools/test_access.py
+python tools/test_endpoints.py
+python tools/test_live_writes.py
+python tools/seed_teste.py --remover   # manda tudo para a lixeira do Notion
 ```
 
-Ele mostra um **Token**, um **ICS Token** e um **PIN**. Crie em **Clientes**:
-
-| Nome | Token / ICS Token / PIN | Ativo |
-|---|---|---|
-| `Teste` | rode o script e cole os 3 valores | ✅ |
-| `Teste B` | rode o script **de novo** (valores novos) | ✅ |
-
-Depois crie os dados de teste exatamente assim (todos com `Cliente` = **Teste**, exceto onde indicado):
-
-**Posts**
-
-| Título | Data | Plataforma | Status | Observação |
-|---|---|---|---|---|
-| Teste: em produção | esta semana, com horário | IG Reel | Em produção | preencha Legenda e Hashtags |
-| Teste: para aprovar | esta semana, com horário | IG Feed, TikTok | Para aprovar | preencha Link Drive |
-| Teste: publicado | esta semana, com horário | IG Story | Publicado | preencha Link publicado |
-| Teste: só o dia | esta semana, **sem** horário | TikTok | Agendado | |
-| Teste: antigo | 6 meses atrás | IG Reel | Publicado | |
-| Teste: mês que vem | mês que vem | IG Reel | Gravação | |
-| Ideia interna | qualquer | IG Reel | Em produção | **Sem Cliente.** Nunca pode aparecer no painel. |
-| Teste B: post | esta semana | IG Reel | Agendado | Cliente = **Teste B** |
-
-**Gravações**
-
-| Título | Data (início–fim) | Observação |
-|---|---|---|
-| Teste: gravação da semana | esta semana, ex. 14:00–17:00 | Endereço + Checklist (3 linhas). Em `Posts`, ligue "Teste: em produção" e "Teste: para aprovar". Status Confirmada. |
-| Teste: virada | um dia às 22:00 até o dia seguinte às 01:00 | Status A confirmar. |
+- `seed_teste.py` pode rodar de novo: pula o que já existe.
+- `--remover` só mexe nos 6 clientes de teste (nome exato), nas páginas ligadas **só** a eles e no post sem cliente
+  "Ideia interna". Clientes reais nunca.
+- Para criar um cliente de verdade, `python tools/gerar_acesso.py` mostra um **Token**, um **ICS Token** e um **PIN**.
 
 ## Passo 7: Conferir com o script
 

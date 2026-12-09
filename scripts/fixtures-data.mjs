@@ -91,7 +91,7 @@ export const POSTS = [
     platforms: ['IG Reel'], caption: null, hashtags: null, driveUrl: null, publishedUrl: null, recording: null },
   { id: id('f201'), client: CLIENTS[5].id, title: 'Teste B Filial: post', date: '2026-12-10T10:00:00-03:00', status: 'Agendado',
     platforms: ['IG Reel'], caption: null, hashtags: null, driveUrl: null, publishedUrl: null, recording: null },
-  // 1.5a heavy day (same as tools/seed_teste_marcas.py): for each of Teste's 3 brands ONE stories row
+  // 1.5a heavy day (tools/seed_teste.py puts all of this in Notion): for each of Teste's 3 brands ONE stories row
   // (Notion "Stories" = 2, "Stories postados" = 2 / 1 / 0) + 1 post + 1 reel
   ...[[T, 'Teste', 1, 2], [LOJA, 'Teste Loja', 2, 1], [CAFE, 'Teste Café', 3, 0]].flatMap(([client, name, b, posted]) => [
     { id: id(`e${b}01`), client, title: `${name}: stories`, date: '2026-12-10', status: null, platforms: ['IG Story'],
