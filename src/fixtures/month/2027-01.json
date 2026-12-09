@@ -8,13 +8,15 @@
         {
           "kind": "post",
           "id": "0000000000000000000000000000a106",
+          "brand": "0000000000000000000000000000d101",
           "title": "Teste: mês que vem",
           "start": "2027-01-15T18:00:00-03:00",
           "allDay": false,
           "status": "gravacao",
           "platforms": [
             "ig_reel"
-          ]
+          ],
+          "stories": null
         }
       ]
     }

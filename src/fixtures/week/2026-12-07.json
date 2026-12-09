@@ -9,13 +9,15 @@
         {
           "kind": "post",
           "id": "0000000000000000000000000000a103",
+          "brand": "0000000000000000000000000000d101",
           "title": "Teste: publicado",
           "start": "2026-12-07T19:30:00-03:00",
           "allDay": false,
           "status": "publicado",
           "platforms": [
             "ig_story"
-          ]
+          ],
+          "stories": null
         }
       ]
     },
@@ -29,6 +31,7 @@
         {
           "kind": "recording",
           "id": "0000000000000000000000000000c101",
+          "brand": "0000000000000000000000000000d101",
           "title": "Teste: gravação da semana",
           "start": "2026-12-09T14:00:00-03:00",
           "end": "2026-12-09T17:00:00-03:00",
@@ -43,14 +46,142 @@
       "items": [
         {
           "kind": "post",
+          "id": "0000000000000000000000000000e301",
+          "brand": "0000000000000000000000000000d104",
+          "title": "Teste Café: stories",
+          "start": "2026-12-10",
+          "allDay": true,
+          "status": null,
+          "platforms": [
+            "ig_story"
+          ],
+          "stories": {
+            "total": 2,
+            "posted": 0
+          }
+        },
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000e201",
+          "brand": "0000000000000000000000000000d103",
+          "title": "Teste Loja: stories",
+          "start": "2026-12-10",
+          "allDay": true,
+          "status": null,
+          "platforms": [
+            "ig_story"
+          ],
+          "stories": {
+            "total": 2,
+            "posted": 1
+          }
+        },
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000e101",
+          "brand": "0000000000000000000000000000d101",
+          "title": "Teste: stories",
+          "start": "2026-12-10",
+          "allDay": true,
+          "status": null,
+          "platforms": [
+            "ig_story"
+          ],
+          "stories": {
+            "total": 2,
+            "posted": 2
+          }
+        },
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000e311",
+          "brand": "0000000000000000000000000000d104",
+          "title": "Teste Café: post do dia",
+          "start": "2026-12-10T12:00:00-03:00",
+          "allDay": false,
+          "status": "agendado",
+          "platforms": [
+            "ig_feed"
+          ],
+          "stories": null
+        },
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000e211",
+          "brand": "0000000000000000000000000000d103",
+          "title": "Teste Loja: post do dia",
+          "start": "2026-12-10T12:00:00-03:00",
+          "allDay": false,
+          "status": "para_aprovar",
+          "platforms": [
+            "ig_feed"
+          ],
+          "stories": null
+        },
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000e111",
+          "brand": "0000000000000000000000000000d101",
+          "title": "Teste: post do dia",
+          "start": "2026-12-10T12:00:00-03:00",
+          "allDay": false,
+          "status": "agendado",
+          "platforms": [
+            "ig_feed"
+          ],
+          "stories": null
+        },
+        {
+          "kind": "post",
           "id": "0000000000000000000000000000a101",
+          "brand": "0000000000000000000000000000d101",
           "title": "Teste: em produção",
           "start": "2026-12-10T18:00:00-03:00",
           "allDay": false,
           "status": "em_producao",
           "platforms": [
             "ig_reel"
-          ]
+          ],
+          "stories": null
+        },
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000e312",
+          "brand": "0000000000000000000000000000d104",
+          "title": "Teste Café: reel do dia",
+          "start": "2026-12-10T19:00:00-03:00",
+          "allDay": false,
+          "status": "em_producao",
+          "platforms": [
+            "ig_reel"
+          ],
+          "stories": null
+        },
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000e212",
+          "brand": "0000000000000000000000000000d103",
+          "title": "Teste Loja: reel do dia",
+          "start": "2026-12-10T19:00:00-03:00",
+          "allDay": false,
+          "status": "em_producao",
+          "platforms": [
+            "ig_reel"
+          ],
+          "stories": null
+        },
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000e112",
+          "brand": "0000000000000000000000000000d101",
+          "title": "Teste: reel do dia",
+          "start": "2026-12-10T19:00:00-03:00",
+          "allDay": false,
+          "status": "em_producao",
+          "platforms": [
+            "ig_reel"
+          ],
+          "stories": null
         }
       ]
     },
@@ -60,6 +191,7 @@
         {
           "kind": "post",
           "id": "0000000000000000000000000000a102",
+          "brand": "0000000000000000000000000000d101",
           "title": "Teste: para aprovar",
           "start": "2026-12-11T12:00:00-03:00",
           "allDay": false,
@@ -67,11 +199,13 @@
           "platforms": [
             "ig_feed",
             "tiktok"
-          ]
+          ],
+          "stories": null
         },
         {
           "kind": "recording",
           "id": "0000000000000000000000000000c102",
+          "brand": "0000000000000000000000000000d101",
           "title": "Teste: virada",
           "start": "2026-12-11T22:00:00-03:00",
           "end": "2026-12-12T01:00:00-03:00",
@@ -87,17 +221,20 @@
         {
           "kind": "post",
           "id": "0000000000000000000000000000a104",
+          "brand": "0000000000000000000000000000d101",
           "title": "Teste: só o dia",
           "start": "2026-12-12",
           "allDay": true,
           "status": "agendado",
           "platforms": [
             "tiktok"
-          ]
+          ],
+          "stories": null
         },
         {
           "kind": "recording",
           "id": "0000000000000000000000000000c102",
+          "brand": "0000000000000000000000000000d101",
           "title": "Teste: virada",
           "start": "2026-12-11T22:00:00-03:00",
           "end": "2026-12-12T01:00:00-03:00",

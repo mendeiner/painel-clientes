@@ -43,6 +43,9 @@ O tipo aparece em português no Notion. O nome em inglês está entre parêntese
 | `WhatsApp` | Telefone (*Phone*) | Ex.: +55 54 99999-9999 |
 | `Logo` | URL | Link de uma imagem do logo (pode ficar vazio). |
 | `Ativo` | Caixa de seleção (*Checkbox*) | Desmarcado = o cliente perde o acesso na hora. |
+| `Conta` | Relação (*Relation*) → **Clientes** (o próprio banco), **mão dupla**: do outro lado a coluna se chama `Marcas` | Só para **marcas** de um cliente que tem várias. Na linha da marca, aponte para o cliente que faz login. Deixe vazio nos clientes normais. (Etapa 1.5a) |
+| `Marcas` | (criada sozinha pela relação `Conta`) | Na linha de quem faz login, mostra as marcas dele. Não precisa preencher. |
+| `Cor` | Selecionar (*Select*): Azul, Verde, Roxo, Laranja, Amarelo, Ciano | Cor da marca no calendário. Vazio = o painel escolhe. |
 
 ### 2.2 Posts
 
@@ -58,6 +61,8 @@ O tipo aparece em português no Notion. O nome em inglês está entre parêntese
 | `Link Drive` | URL | Prévia do vídeo (veja a regra do Drive no Passo 8). |
 | `Link publicado` | URL | Link do post depois de publicado. |
 | `Gravação` | Relação (*Relation*) → **Gravações** | **Ative "Mostrar em Gravações"** e dê o nome `Posts` à coluna do outro lado. |
+| `Stories` | Número (*Number*) | Só na linha "stories do dia": quantos stories a marca posta naquele dia (ex.: 2). Vazio = post comum. |
+| `Stories postados` | Número (*Number*) | Quantos desses já foram postados (0, 1, 2…). É o único campo que você muda durante o dia. |
 
 > ⚠ **Status:** o Notion tem um tipo chamado "Status" e outro chamado "Selecionar". Use **Selecionar** (*Select*).
 > O tipo "Status" tem grupos fixos e não funciona com este painel.
@@ -169,3 +174,19 @@ python tools/notion_schema_check.py
 4. **Novo cliente:** rode `python tools/gerar_acesso.py`, crie a linha em Clientes com os 3 valores e marque Ativo. Mande o link + PIN pelo WhatsApp.
 5. **Cliente saiu:** desmarque **Ativo**. Não apague (o histórico continua no Notion).
 6. **Trocar o PIN** de um cliente desconecta todos os celulares dele. Ele digita o PIN novo uma vez.
+7. **Cliente com várias marcas** (ex.: um dono com 3 empresas): o login é a linha principal (com Token, PIN, ICS Token, Ativo).
+   Crie uma linha em Clientes para **cada outra marca**, preencha `Conta` = a linha principal e escolha uma `Cor`. A marca **não precisa** de Token/PIN.
+   Os posts e gravações de cada marca usam `Cliente` = a marca. O dono vê tudo junto no mesmo calendário, com a cor e o nome de cada marca.
+   Uma marca pertence a **uma** conta só. Se a marca também precisar de um login próprio (ex.: o gerente da loja), gere Token/PIN para ela: esse login vê só aquela marca.
+8. **Stories: UMA linha por marca por dia**, não uma por story. Em Posts: Título `Stories`, `Cliente` = a marca, `Data` = o dia
+   (**sem horário**), `Plataforma` = IG Story, `Stories` = quantos (ex.: 2), `Stories postados` = 0. Ao postar, mude só `Stories postados`
+   (0 → 1 → 2). O cliente vê "2 stories · 1 de 2 postados" e depois "Postados ✓". `Status` pode ficar vazio.
+   - **Marca com stories fixos todo dia** → modelo que se repete sozinho (faça uma vez por marca):
+     1. No banco **Posts**, clique na setinha ao lado de **New / Novo** → **+ New template / Novo modelo**.
+     2. No modelo: Título `Stories`, `Cliente` = a marca, `Plataforma` = IG Story, `Stories` = 2, `Stories postados` = 0.
+        Em `Data`, escolha **Today / Hoje** (assim cada cópia recebe o dia em que foi criada). Volte.
+     3. Na setinha de novo, no modelo → **•••** → **Repeat / Repetir** → **Daily / Diário**, de manhã cedo.
+        O Notion cria a linha do dia sozinho. Você só muda `Stories postados`.
+   - **Marca com stories que mudam todo dia** → crie a linha você mesmo (ou duplique a de ontem e troque a data).
+9. **Notion limpo:** crie visualizações (views) no Notion à vontade: "Hoje", "Esta semana", uma por marca, passado escondido.
+   O painel **não usa** as visualizações: ele lê o banco inteiro direto, com o próprio filtro. Esconder algo numa view esconde só de você.

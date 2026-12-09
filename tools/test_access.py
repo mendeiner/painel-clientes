@@ -61,8 +61,15 @@ def set_ativo(page, v):
 
 
 def limpar(*pastas):
+    # Empties the folders but keeps them: on Windows a deleted folder that someone still watches stays
+    # "delete pending" and PHP can no longer write in it.
     for p in pastas:
-        shutil.rmtree(os.path.join(DATA, p), ignore_errors=True)
+        d = os.path.join(DATA, p)
+        for f in (os.listdir(d) if os.path.isdir(d) else []):
+            try:
+                os.remove(os.path.join(d, f))
+            except OSError:
+                pass
 
 
 def req(metodo, caminho, corpo=None, cookie=None, headers=None, host=None):
@@ -124,7 +131,8 @@ def main():
         st, body, ck, sc, _ = login(T["token"], T["pin"])
         ok(st == 200 and ck, "token certo + PIN certo → 200 + cookie", f"{st} {body}")
         ok(body.get("client", {}).get("name") == "Teste", "Session.client.name = Teste")
-        ok(set(body) == {"client", "calendar", "expiresAt"} and set(body["client"]) == {"name", "logoUrl"}, "Session só tem os campos do contrato")
+        ok(set(body) == {"client", "brands", "calendar", "expiresAt"} and set(body["client"]) == {"name", "logoUrl"}, "Session só tem os campos do contrato")
+        ok([b["name"] for b in body.get("brands", [])] == ["Teste", "Teste Café", "Teste Loja"], "Session.brands = Teste, Teste Café, Teste Loja", json.dumps(body.get("brands"), ensure_ascii=False))
         ok(all(x.lower() in sc.lower() for x in ("HttpOnly", "SameSite=Lax", "Path=/painel/")), "cookie HttpOnly + SameSite=Lax + Path=/painel/", sc)
         ok(T["token"] not in json.dumps(body) and T["pin"] not in json.dumps(body), "resposta não contém o Token nem o PIN")
         st, body, *_ = req("GET", "session.php", cookie=ck)
@@ -213,6 +221,19 @@ def main():
         st, *_ = login(T["token"], pin_orig)
         ok(st == 200, "Ativo marcado de novo → entra")
 
+        print("5b. Marca da conta desmarcada (1.5a)")
+        LOJA = clientes()["Teste Loja"]
+        set_ativo(LOJA["page"], False)
+        limpar("cache")
+        st, b, *_ = req("GET", "session.php", cookie=cookie_t)
+        ok(st == 200 and [x["name"] for x in b["brands"]] == ["Teste", "Teste Café"], "Teste Loja inativa → some das marcas do Teste", json.dumps(b.get("brands"), ensure_ascii=False))
+        st, w, *_ = req("GET", "week.php?start=2026-12-07", cookie=cookie_t)
+        ok(st == 200 and not any(x["title"].startswith("Teste Loja") for d in w["days"] for x in d["items"]), "…e os posts dela somem da semana")
+        set_ativo(LOJA["page"], True)
+        limpar("cache")
+        st, w, *_ = req("GET", "week.php?start=2026-12-07", cookie=cookie_t)
+        ok(st == 200 and sum(x["title"].startswith("Teste Loja") for d in w["days"] for x in d["items"]) == 3, "Teste Loja ativa de novo → seus 3 itens voltam")
+
         print("6. Origem, método e corpo")
         st, b, *_ = req("POST", "session.php", {"token": T["token"], "pin": pin_orig})
         ok(st == 403 and b.get("error") == "origem_invalida", "POST sem X-Painel → 403 origem_invalida")
@@ -240,6 +261,9 @@ def main():
             set_pin(T["page"], pin_orig)
         if not atual["ativo"]:
             set_ativo(T["page"], True)
+        loja = clientes().get("Teste Loja")
+        if loja and not loja["ativo"]:
+            set_ativo(loja["page"], True)
         fim = clientes()["Teste"]
         print(f"\nTeste restaurado no Notion: PIN original={'sim' if fim['pin'] == pin_orig else 'NÃO'}, Ativo={fim['ativo']}")
         limpar("cache", "ratelimit")

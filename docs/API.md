@@ -32,11 +32,13 @@ Base URL: `https://brunoedita.com.br/painel/api/` (dev: `http://localhost:5173/p
 |---|---|---|---|---|
 | `kind` | `"post"` | no | `"post"` | |
 | `id` | string (32 hex) | no | `"0000000000000000000000000000a101"` | |
+| `brand` | string (32 hex) | no | `"0000000000000000000000000000d101"` | Which brand of the account this is: a `key` from `Session.brands` |
 | `title` | string | no | `"Teste: em produção"` | Notion "Título" |
 | `start` | datetime or date | no | `"2026-12-10T18:00:00-03:00"` · `"2026-12-12"` | Notion "Data". A date only if `allDay`. |
 | `allDay` | boolean | no | `false` | `true` when the post has a day but no time |
 | `status` | enum or null | yes | `"em_producao"` | `gravacao` · `em_producao` · `para_aprovar` · `agendado` · `publicado`. `null` if not set in Notion. |
 | `platforms` | enum[] | `[]` | `["ig_feed","tiktok"]` | `ig_reel` · `ig_feed` · `ig_story` · `tiktok` |
+| `stories` | `{total, posted}` or null | yes | `{"total":2,"posted":1}` | A "stories of the day" row (step 1.5a): Notion "Stories" ≥ 1 → `total`; "Stories postados" → `posted`, clamped to 0…`total` (decimals rounded down). `null` = a normal post. |
 
 ### `RecordingSummary`
 
@@ -44,6 +46,7 @@ Base URL: `https://brunoedita.com.br/painel/api/` (dev: `http://localhost:5173/p
 |---|---|---|---|---|
 | `kind` | `"recording"` | no | `"recording"` | |
 | `id` | string (32 hex) | no | `"0000000000000000000000000000c101"` | |
+| `brand` | string (32 hex) | no | `"0000000000000000000000000000d101"` | Which brand of the account this is: a `key` from `Session.brands` |
 | `title` | string | no | `"Teste: gravação da semana"` | |
 | `start` | datetime or date | no | `"2026-12-09T14:00:00-03:00"` | |
 | `end` | datetime, date or null | yes | `"2026-12-09T17:00:00-03:00"` | `null` if Notion has no end. Never earlier than `start`. |
@@ -118,11 +121,17 @@ Used on app start (and when the installed app opens the client's link) to skip t
 |---|---|---|---|---|
 | `client.name` | string | no | `"Teste"` | Notion "Nome" |
 | `client.logoUrl` | https URL or null | yes | `null` | Notion "Logo" |
+| `brands` | `{key, name, color}[]` | never empty | `[{"key":"…d101","name":"Teste","color":"#2F6FED"}, …]` | The login itself **first**, then every **active** client whose Notion "Conta" is this login, by name. `color` is one of `#2F6FED` `#17A673` `#7B4FD6` `#F08A24` `#D9A400` `#0FA3B1` (Notion "Cor": Azul, Verde, Roxo, Laranja, Amarelo, Ciano); an empty Cor gets the first color nobody else in the account uses. |
 | `calendar.httpsUrl` | URL | no | `"https://brunoedita.com.br/painel/api/ics.php?t=MockIcs…"` | For Google Calendar "add by URL" (step 1.7) |
 | `calendar.webcalUrl` | URL | no | `"webcal://brunoedita.com.br/painel/api/ics.php?t=MockIcs…"` | For iPhone |
 | `expiresAt` | datetime | no | `"2027-03-08T10:00:00-03:00"` | When the cookie expires |
 
 The ICS token is the client's own (it is only sent to that client's session). It is not the link token.
+
+**Accounts with several brands (step 1.5a).** `week`, `month` and `item` return the items of **every brand in
+`brands`**, each tagged with `brand`. Anything outside the account is invisible (404 on `item.php`, exactly like an
+unknown id). Only one level: a brand's own brands are not pulled in. A brand that also has its own Token is its own
+login too, and that login sees only that brand.
 
 ### `POST logout.php`
 
@@ -183,7 +192,8 @@ Errors: `400` (malformed id), `401`, `403 acesso_suspenso`, `404 nao_encontrado`
 
 ### `GET ics.php?t=<ICS Token>` — calendar subscription
 
-No cookie: the token is the key (it is sent by calendar apps). **Recordings only** (Decision Q5).
+No cookie: the token is the key (it is sent by calendar apps). **Recordings only** (Decision Q5), of every brand in the
+account (same rule as `week.php`).
 
 - `200`, `Content-Type: text/calendar; charset=utf-8` ([fixture](../src/fixtures/ics/teste.ics)).
 - `404` with a plain-text body for an unknown token **or an inactive client** (the same response for both).

@@ -20,14 +20,29 @@
       "items": [
         {
           "kind": "post",
+          "id": "0000000000000000000000000000f201",
+          "brand": "0000000000000000000000000000d106",
+          "title": "Teste B Filial: post",
+          "start": "2026-12-10T10:00:00-03:00",
+          "allDay": false,
+          "status": "agendado",
+          "platforms": [
+            "ig_reel"
+          ],
+          "stories": null
+        },
+        {
+          "kind": "post",
           "id": "0000000000000000000000000000b101",
+          "brand": "0000000000000000000000000000d102",
           "title": "Teste B: post",
           "start": "2026-12-10T10:00:00-03:00",
           "allDay": false,
           "status": "agendado",
           "platforms": [
             "ig_reel"
-          ]
+          ],
+          "stories": null
         }
       ]
     },

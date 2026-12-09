@@ -3,6 +3,7 @@
   "item": {
     "kind": "post",
     "id": "0000000000000000000000000000a101",
+    "brand": "0000000000000000000000000000d101",
     "title": "Teste: em produção",
     "start": "2026-12-10T18:00:00-03:00",
     "allDay": false,
@@ -10,6 +11,7 @@
     "platforms": [
       "ig_reel"
     ],
+    "stories": null,
     "caption": "Bastidores da nova coleção. Cada peça começa com uma escolha.",
     "hashtags": "#colecaoverao #bastidores #modaautoral",
     "driveUrl": null,
@@ -17,6 +19,7 @@
     "recording": {
       "kind": "recording",
       "id": "0000000000000000000000000000c101",
+      "brand": "0000000000000000000000000000d101",
       "title": "Teste: gravação da semana",
       "start": "2026-12-09T14:00:00-03:00",
       "end": "2026-12-09T17:00:00-03:00",

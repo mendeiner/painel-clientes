@@ -3,6 +3,7 @@
   "item": {
     "kind": "post",
     "id": "0000000000000000000000000000a105",
+    "brand": "0000000000000000000000000000d101",
     "title": "Teste: antigo",
     "start": "2026-06-10T18:00:00-03:00",
     "allDay": false,
@@ -10,6 +11,7 @@
     "platforms": [
       "ig_reel"
     ],
+    "stories": null,
     "caption": null,
     "hashtags": null,
     "driveUrl": null,

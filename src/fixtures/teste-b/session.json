@@ -3,6 +3,18 @@
     "name": "Teste B",
     "logoUrl": null
   },
+  "brands": [
+    {
+      "key": "0000000000000000000000000000d102",
+      "name": "Teste B",
+      "color": "#2F6FED"
+    },
+    {
+      "key": "0000000000000000000000000000d106",
+      "name": "Teste B Filial",
+      "color": "#17A673"
+    }
+  ],
   "calendar": {
     "httpsUrl": "https://brunoedita.com.br/painel/api/ics.php?t=MockIcsTokenTesteB00000000000000",
     "webcalUrl": "webcal://brunoedita.com.br/painel/api/ics.php?t=MockIcsTokenTesteB00000000000000"

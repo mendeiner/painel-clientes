@@ -33,6 +33,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 1.3 | Access: link + PIN + session | Claude | ✅ |
 | 1.4 | Read endpoints (week / month / item) | Claude | ✅ |
 | 1.5 | App shell, PIN screen, brand 🔒 | Claude | ✅ |
+| 1.5a | Accounts with several brands + high volume 🔒 | Claude (Notion OK given 2026-12-08) | ✅ |
 | 1.6 | Week, month and detail screens 🔒 | Claude | ⬜ |
 | 1.7 | Calendar subscription (ICS) | Claude | ⬜ |
 | 1.8 | Installable app (PWA) + offline | Claude | ⬜ |
@@ -395,6 +396,58 @@ and the "Teste" client was restored afterwards (PIN original = sim, Ativo = True
   "Sair" → "Use o link…". `/semana` after that → no access. 6/6 ✓.
 - `npm run build` OK. `npm audit` 0 vulnerabilities (after adding playwright-core as a dev dependency).
 
+## Step 1.5a — Accounts with several brands + high volume 🔒
+**Why (Bruno, 2026-12-08):** one client can own several brands (e.g. 3) and must see them **in the same calendar**, each with its own color and name.
+Typical volume per brand: **6 stories + 1 post + 1 reel every day** (about 8 items per brand per day, up to ~24 a day on one screen).
+**Design (approved by Bruno 2026-12-08)**
+- **Notion:** `Clientes` stays the list of brands. New **Conta** (relation → Clientes, two-way, other side **Marcas**): a brand row points to the client row that logs in.
+  Only the login row needs Token / PIN / ICS Token / Ativo. New optional **Cor** (select, preset brand-safe colors; empty = assigned automatically).
+- **Privacy:** a login sees its own items + items of **active** brands whose Conta = that login (one level only). Nothing else.
+  A brand that also has its own Token is a second login that sees only itself (+ its own brands); its owner still sees it too.
+- **Contract:** `Session.brands[]` (key, name, color). Every item summary gets `brand` (that key). Fixtures and the contract are updated.
+- **Calendar:** the day cell shows one line per brand (color dot + count of that brand's items that day) + a red dot if something awaits approval + a navy mark if there's a recording.
+  Brand filter at the top ("Todas" + one chip per brand). Day lists grouped by brand.
+- **Stories (changed 2026-12-08, Bruno):** not one Notion page per story. ONE Posts row per brand per day with **Stories** (how many) and
+  **Stories postados** (how many are done) → the panel shows "2 stories · 1 de 2 postados" / "Postados ✓" (no attachment). Fixed brands use a
+  Notion repeating template; the daily brand adds its row by hand. Old one-page-per-story rows still work (they collapse into one row).
+  `PostSummary.stories = {total, posted}` or null.
+  Card left edge = brand color. "Para aprovar" stays a red chip. Recordings stay navy cards with the brand name.
+**Test data to add (fictitious only):** "Teste" gets two brands, "Teste Loja" and "Teste Café" (Conta = Teste). One heavy day with 1 stories row (2 planned; 2/1/0 posted) + 1 post + 1 reel for each
+of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B stays unchanged.
+**Done when**
+- [x] `notion_schema_check.py` knows Conta / Marcas / Cor and reports 0 differences. The new test data exists. Bruno signs off the Notion change.
+- [x] Isolation: Teste sees Teste + Teste Loja + Teste Café, and never Teste B or Teste C, on every endpoint including `item.php` with exact ids. Teste B sees only its own items.
+      A brand pointing to Teste B is not visible to Teste. A brand row with its own Token still works as its own login (sees only itself + its own brands).
+- [x] `check:contract` passes on the new fixtures and on live responses. `test_access.py` and `test_endpoints.py` are updated and pass.
+- [x] Screenshots of the heavy day (month, week, sheet, filter, stories rows) at both sizes. Bruno approves.
+**Evidence:**
+- **Notion** (Bruno OK 2026-12-08): Conta / Marcas / Cor added to Clientes; **Stories** + **Stories postados** (number) added to Posts.
+  `tools/seed_teste_marcas.py` created Teste Loja, Teste Café (own Token/PIN/ICS), Teste C (no Conta), Teste B Filial (Conta = Teste B) and
+  the heavy day 10/12: per brand 1 stories row (2 planned; 2/1/0 posted) + post + reel. The 18 old single-story pages went to the trash.
+  A rerun creates 0 pages. `notion_schema_check.py --dados` → **✓ 0 diferenças** (Posts do Teste 9, Loja 3, Café 3, Teste C 1, B Filial 1).
+- **Contract:** `Session.brands[]` {key, name, color} (login first, then brands by name; color from Cor or the first unused of 6),
+  `brand` on every summary, `PostSummary.stories` {total, posted} | null. docs/API.md updated. `npm run fixtures` → 33 files.
+  `npm run check:contract` → **✓ 33 fixtures**: per-file account isolation (no item/id/ICS token from outside the account), every `brand`
+  in the account, distinct brand colors, posted ≤ total, 13 posts in the test week, stories rows 0/2 · 1/2 · 2/2 on 10/12 (all-day).
+- **PHP:** `painel_account_brands()` + `painel_client_data()` merge the login's active brands (a page linked to two brands shows once);
+  `painel_stories()` reads the two numbers. `dump_week.php --compare` = fixture.
+- **`test_endpoints.py` → 51/51 ✓** against live Notion, incl.: Teste/Teste B/Teste Café brands + colors = fixtures; week/month/items =
+  golden (brand compared by name); every item of the Teste account opens; Teste → Teste C / Teste B Filial → 404; Teste B → Filial → 200;
+  Teste Café login → Teste/Loja items → 404; stories row = {2, 1}; "Stories postados" 5 of 2 → 2/2; empty "Stories" → null (normal post);
+  live responses pass `check:contract --dir`. Notion restored.
+- **`test_access.py` → 41/41 ✓**, new: Session.brands = Teste, Teste Café, Teste Loja; Teste Loja Ativo off → gone from brands and week,
+  back on → its 3 items return. Notion restored (PIN, Ativo, Teste Loja Ativo).
+- **UI** (`npm run screens 1.5a` → 40 shots, iPhone 390 + Android 412, in docs/screens/1.5a): brand chips (Todas + 3), day cell with per-brand
+  lines (● count, red dot = para aprovar, navy square = gravação), lists grouped by brand with brand-colored left edges, stories row
+  "No dia · 2 stories · ●○ · 1 de 2 postados / Postados ✓", filter Teste Loja → classic bars ("1/2" for stories), month + day sheet, and
+  the Teste Café login (1 brand) → no chips, no brand lines. Chosen chip kept in localStorage.
+- Mock: second login `MockLinkTokenTesteCafe0000000000` / PIN 1234.
+- Windows: a folder watched by vite can't be deleted (stays "delete pending"). vite now ignores private/ tools/ docs/ src/fixtures/;
+  tests empty folders instead of deleting them; build-fixtures overwrites in place. The stuck `private/data` was moved to
+  `private/data_old_locked` (gitignored; delete it after a reboot).
+- OK Bruno — 2026-12-08
+- Pending: Bruno's look approval (last box).
+
 ## Step 1.6 — Week, month and detail screens 🔒
 **Done when**
 - [ ] "Esta semana": days Monday–Sunday, today highlighted, post and recording cards with status chips, previous and next week.
@@ -634,3 +687,6 @@ Tested: create, edit time, change address, delete.
 | 2026-12-08 | 1.5 | Month grid, week calendar row, day lists and item rows moved forward from 1.6 into 1.5. 1.6 keeps: post and recording details, WhatsApp button, copy caption, empty/loading/error polish. | Bruno: "calendar has to look like a calendar". The look can't be approved without it. |
 | 2026-12-08 | 1.5 | Font = **Montserrat only**. The logo is "bruno / edita" in Montserrat Black, lowercase, with a round signal-red dot (stacked on full screens, one line in the header). Anton, Trykker and the asterisk mark are dropped from the panel. CLAUDE.md brand line updated. | Bruno: "montserrat is the correct font" + sent the logo. Replaces the 0.4 choice of copying the portfolio's Anton/Trykker. |
 | 2026-12-08 | 1.5 | Calendar content (look review): time bars (max 2 + "+N") in month and week cells; red = waits for approval, solid navy = recording, light navy = post; card left edge matches; all 5 status chips; "A gravar" replaces the post status label "Gravação" in the app only (Notion unchanged); no fading of the past; month day → bottom sheet; "Neste mês" list under the grid (Claude's recommendation, Bruno: "do it"); week day → scroll. | Bruno, question by question (/grilling). Red keeps one meaning in bars: "needs your attention". "Gravação" no longer means two things on one screen. |
+| 2026-12-08 | 1.5a | Stories = ONE Posts row per brand per day with number fields "Stories" + "Stories postados" (no attachment), not one page per story. Fixed brands: Notion repeating template. Notion views are only for Bruno's own screen (the API never reads them). The 18 single-story test pages went to the trash; 3 stories rows replace them. | Bruno: marking each story as posted was a chore and ~24 rows/day would clutter Notion; volume is ~2 stories per brand per day. |
+| 2026-12-08 | 1.5a | Privacy line corrected: a brand with its own Token is ALSO its own login (sees only itself); its owner still sees it. Brands are one level deep and must be Ativo to show. An empty Cor gets the first unused color. | The old line "never shown through two logins" contradicted the Done-when ("a brand row with its own Token still works as its own login"); the Done-when matches the approved design (Teste Café has its own login in the test data). |
+| 2026-12-08 | 1.5a | New step: one login covers several brands (Clientes.Conta / Marcas, optional Cor), shown together in one calendar with brand colors and a filter. The day cell becomes per-brand counts and markers, and stories collapse into one row. 1.5 stays approved as the base. | Bruno: "3 clients living in the same calendar" (one owner, several brands) + volume "6 stories, 1 post and 1 reel every day". The 2-bar cell cannot show ~24 items/day. Supersedes the fixed decision "filters every response to ONE client": now one ACCOUNT (a login + its brands). |

@@ -40,6 +40,10 @@ SPEC = {
         "WhatsApp": {"tipo": "phone_number"},
         "Logo": {"tipo": "url"},
         "Ativo": {"tipo": "checkbox"},
+        # 1.5a: uma conta (login) com várias marcas. A marca aponta para quem faz login.
+        "Conta": {"tipo": "relation", "alvo": "Clientes", "par": "Marcas"},
+        "Marcas": {"tipo": "relation", "alvo": "Clientes", "par": "Conta"},
+        "Cor": {"tipo": "select", "opcoes": ["Azul", "Verde", "Roxo", "Laranja", "Amarelo", "Ciano"]},
     },
     "Posts": {
         "Título": {"tipo": "title"},
@@ -52,6 +56,8 @@ SPEC = {
         "Link Drive": {"tipo": "url"},
         "Link publicado": {"tipo": "url"},
         "Gravação": {"tipo": "relation", "alvo": "Gravações", "par": "Posts"},
+        "Stories": {"tipo": "number"},           # 1.5a: one row per brand per day = how many stories
+        "Stories postados": {"tipo": "number"},  # how many of them are already posted
     },
     "Gravações": {
         "Título": {"tipo": "title"},
@@ -222,16 +228,23 @@ def conferir_dados(api, ids):
         nome = nfc(texto(pr.get("Nome")))
         por_nome[nome] = pg
         tok, ics, pin = texto(pr.get("Token")).strip(), texto(pr.get("ICS Token")).strip(), texto(pr.get("PIN")).strip()
+        conta = (pr.get("Conta") or {}).get("relation") or []
+        if conta and len(conta) > 1:
+            erros.append(f'Cliente "{nome}": Conta aponta para {len(conta)} clientes. Uma marca pertence a UMA conta.')
+        if conta and not tok:
+            continue  # marca sem login próprio: entra pelo login da Conta
+        if nome == "Teste C":
+            continue  # marca de teste sem Conta e sem login (nunca deve aparecer)
         if not re.fullmatch(r"[A-Za-z0-9]{32}", tok):
             erros.append(f'Cliente "{nome}": Token inválido (use tools/gerar_acesso.py).')
         if not re.fullmatch(r"[A-Za-z0-9]{32}", ics):
             erros.append(f'Cliente "{nome}": ICS Token inválido (use tools/gerar_acesso.py).')
         if not re.fullmatch(r"\d{4}", pin):
             erros.append(f'Cliente "{nome}": PIN deve ter exatamente 4 dígitos.')
-    tokens = [texto(p["properties"].get("Token")).strip() for p in por_nome.values()]
+    tokens = [t for t in (texto(p["properties"].get("Token")).strip() for p in por_nome.values()) if t]
     if len(tokens) != len(set(tokens)):
         erros.append("Dois clientes têm o mesmo Token. Cada cliente precisa do seu.")
-    for n in ("Teste", "Teste B"):
+    for n in ("Teste", "Teste B", "Teste Loja", "Teste Café", "Teste C", "Teste B Filial"):
         if n not in por_nome:
             erros.append(f'Cliente de teste "{n}" não existe em Clientes.')
     if erros:
@@ -241,10 +254,18 @@ def conferir_dados(api, ids):
     posts_b = api.consultar(ids["Posts"], {"property": "Cliente", "relation": {"contains": teste_b}})
     sem_cliente = api.consultar(ids["Posts"], {"property": "Cliente", "relation": {"is_empty": True}})
     grav_t = api.consultar(ids["Gravações"], {"property": "Cliente", "relation": {"contains": teste}})
-    print(f"  Posts do Teste: {len(posts_t)} (esperado 6) · Teste B: {len(posts_b)} (esperado 1) · "
+    print(f"  Posts do Teste: {len(posts_t)} (esperado 9) · Teste B: {len(posts_b)} (esperado 1) · "
           f"sem Cliente: {len(sem_cliente)} (esperado ≥1) · Gravações do Teste: {len(grav_t)} (esperado 2)")
-    if len(posts_t) != 6:
-        erros.append(f"Teste deveria ter 6 posts (tem {len(posts_t)}).")
+    if len(posts_t) != 9:
+        erros.append(f"Teste deveria ter 9 posts: 6 da etapa 0.3 + 3 do dia cheio (stories, post, reel) (tem {len(posts_t)}).")
+    for marca, conta, n_posts in (("Teste Loja", teste, 3), ("Teste Café", teste, 3), ("Teste C", None, 1), ("Teste B Filial", teste_b, 1)):
+        pg = por_nome[marca]
+        rel = [r["id"] for r in (pg["properties"].get("Conta") or {}).get("relation") or []]
+        if rel != ([conta] if conta else []):
+            erros.append(f'"{marca}": Conta deveria ser {"Teste" if conta == teste else "Teste B" if conta else "vazia"}.')
+        n = len(api.consultar(ids["Posts"], {"property": "Cliente", "relation": {"contains": pg["id"]}}))
+        if n != n_posts:
+            erros.append(f'"{marca}" deveria ter {n_posts} posts (tem {n}).')
     if len(posts_b) != 1:
         erros.append(f"Teste B deveria ter 1 post (tem {len(posts_b)}).")
     if not sem_cliente:

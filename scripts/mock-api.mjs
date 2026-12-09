@@ -1,15 +1,20 @@
 // Vite plugin for `npm run dev:mock`: answers /painel/api/* from the fake Teste data,
 // following docs/API.md, with no PHP and no Notion.
 //
-//   Link:  http://localhost:5173/painel/c/MockLinkTokenTeste00000000000000   PIN 1234
+//   Link:  http://localhost:5173/painel/c/MockLinkTokenTeste00000000000000   PIN 1234  (Teste: 3 brands)
+//          http://localhost:5173/painel/c/MockLinkTokenTesteCafe0000000000   PIN 1234  (Teste Café: 1 brand)
 //   Force a state on any endpoint:  ?_mock=400|401|403|404|429|500|502|stale|slow
 import {
-  CLIENTS, ERRORS, MOCK_LINK_TOKEN, MOCK_PIN, MOCK_TODAY,
+  CLIENTS, ERRORS, MOCK_LINK_TOKEN, MOCK_LINK_TOKEN_CAFE, MOCK_PIN, MOCK_TODAY,
   buildWeek, buildMonth, buildItem, buildSession, buildIcs, isMonday, mondayOf,
 } from './fixtures-data.mjs'
 
 const COOKIE = 'painel_s'
-const CLIENT = CLIENTS.find((c) => c.name === 'Teste').id
+// cookie value → login. The mock cookie just names who logged in (the real one is signed).
+const LOGINS = {
+  mock: { token: MOCK_LINK_TOKEN, id: CLIENTS.find((c) => c.name === 'Teste').id },
+  'mock-cafe': { token: MOCK_LINK_TOKEN_CAFE, id: CLIENTS.find((c) => c.name === 'Teste Café').id },
+}
 let triesLeft = 5
 
 function send(res, status, body, headers = {}) {
@@ -20,7 +25,11 @@ function send(res, status, body, headers = {}) {
   res.end(JSON.stringify(body))
 }
 const err = (res, key, headers) => send(res, Number(String(key).slice(0, 3)), ERRORS[key], headers)
-const hasSession = (req) => (req.headers.cookie || '').split(/;\s*/).includes(`${COOKIE}=mock`)
+/** The logged-in client id, or null. */
+const sessionOf = (req) => {
+  for (const [v, l] of Object.entries(LOGINS)) if ((req.headers.cookie || '').split(/;\s*/).includes(`${COOKIE}=${v}`)) return l.id
+  return null
+}
 
 async function readJson(req) {
   let raw = ''
@@ -50,16 +59,17 @@ export default function mockApi() {
         }
 
         if (ep === 'session.php') {
-          if (req.method === 'GET') return hasSession(req) ? send(res, 200, buildSession(CLIENT)) : err(res, 401)
+          if (req.method === 'GET') return sessionOf(req) ? send(res, 200, buildSession(sessionOf(req))) : err(res, 401)
           if (req.method !== 'POST') return err(res, 405, { Allow: 'GET, POST' })
           if (req.headers['x-painel'] !== '1') return err(res, '403-origem')
           const body = await readJson(req)
           if (!body || typeof body.token !== 'string' || !/^\d{4}$/.test(body.pin ?? '')) return err(res, 400)
           if (triesLeft <= 0) return err(res, 429, { 'Retry-After': '900' })
-          if (body.token === MOCK_LINK_TOKEN && body.pin === MOCK_PIN) {
+          const who = Object.entries(LOGINS).find(([, l]) => l.token === body.token)
+          if (who && body.pin === MOCK_PIN) {
             triesLeft = 5
-            return send(res, 200, buildSession(CLIENT), {
-              'Set-Cookie': `${COOKIE}=mock; Path=/painel/; HttpOnly; SameSite=Lax; Max-Age=7776000`,
+            return send(res, 200, buildSession(who[1].id), {
+              'Set-Cookie': `${COOKIE}=${who[0]}; Path=/painel/; HttpOnly; SameSite=Lax; Max-Age=7776000`,
             })
           }
           triesLeft--
@@ -75,7 +85,8 @@ export default function mockApi() {
 
         if (!['week.php', 'month.php', 'item.php'].includes(ep)) return next()
         if (req.method !== 'GET') return err(res, 405, { Allow: 'GET' })
-        if (!hasSession(req)) return err(res, 401)
+        const CLIENT = sessionOf(req)
+        if (!CLIENT) return err(res, 401)
         const stale = force === 'stale'
         const withStale = (b) => (stale ? { ...b, meta: { ...b.meta, stale: true } } : b)
 

@@ -10,6 +10,9 @@ export default defineConfig(({ mode }) => ({
   plugins: [react(), ...(mode === 'mock' ? [mockApi()] : [])],
   server: {
     port: 5173,
+    // Do not watch runtime data, tools, docs or generated fixtures. On Windows a watched folder cannot be
+    // deleted (it stays "delete pending"), which broke the tests' cleanup of private/data (step 1.5a).
+    watch: { ignored: ['**/private/**', '**/tools/**', '**/docs/**', '**/src/fixtures/**', '**/dist/**'] },
     proxy: mode === 'mock' ? undefined : {
       '/painel/api': {
         target: 'http://127.0.0.1:8797',

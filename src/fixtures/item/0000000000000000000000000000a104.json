@@ -3,6 +3,7 @@
   "item": {
     "kind": "post",
     "id": "0000000000000000000000000000a104",
+    "brand": "0000000000000000000000000000d101",
     "title": "Teste: só o dia",
     "start": "2026-12-12",
     "allDay": true,
@@ -10,6 +11,7 @@
     "platforms": [
       "tiktok"
     ],
+    "stories": null,
     "caption": null,
     "hashtags": null,
     "driveUrl": null,

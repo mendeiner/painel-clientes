@@ -159,6 +159,7 @@ function painel_session_body(array $client, int $exp): array {
     $q = 'brunoedita.com.br/painel/api/ics.php?t=' . $client['icsToken'];
     return [
         'client' => ['name' => $client['name'], 'logoUrl' => $client['logoUrl']],
+        'brands' => array_map(fn ($b) => ['key' => $b['id'], 'name' => $b['name'], 'color' => $b['color']], painel_account_brands($client)),
         'calendar' => ['httpsUrl' => "https://$q", 'webcalUrl' => "webcal://$q"],
         'expiresAt' => (new DateTimeImmutable("@$exp"))->setTimezone(new DateTimeZone(PAINEL_TZ))->format('Y-m-d\TH:i:sP'),
     ];

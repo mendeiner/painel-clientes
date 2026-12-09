@@ -8,7 +8,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { SCHEMAS, validate, checkTimes } from './contract.mjs'
-import { POSTS, RECORDINGS, CLIENTS, addDays, isMonday } from './fixtures-data.mjs'
+import { POSTS, RECORDINGS, CLIENTS, addDays, isMonday, accountBrands } from './fixtures-data.mjs'
 
 // --dir=<folder>: check saved LIVE responses (same file layout as src/fixtures) instead of the fixtures.
 // Shape, times and forbidden keys/text are checked. The Teste fixture expectations below are skipped.
@@ -20,12 +20,28 @@ const files = walk(DIR).map((f) => relative(DIR, f).split(sep).join('/')).sort()
 
 const T = CLIENTS.find((c) => c.name === 'Teste')
 const TB = CLIENTS.find((c) => c.name === 'Teste B')
+const CAFE = CLIENTS.find((c) => c.name === 'Teste Café')
+// Which login a fixture file belongs to (folder prefix). Everything outside that login's account is a leak.
+const loginOf = (f) => (f.startsWith('teste-b/') ? TB : f.startsWith('teste-cafe/') ? CAFE : T)
+const accountOf = (login) => new Set(accountBrands(login.id).map((b) => b.key))
 const idsOf = (clientId) => [...POSTS, ...RECORDINGS].filter((x) => x.client === clientId).map((x) => x.id)
 const NO_CLIENT = POSTS.filter((p) => !p.client).map((p) => p.id)
 
 // Keys that must never appear in any response
 const FORBIDDEN_KEYS = /^(token|pin|icsToken|ics_token|properties|notion.*|googleEventId|google.*|pedidoDoCliente|clientId|cliente|whatsapp|active|ativo)$/i
 const FORBIDDEN_TEXT = [/ntn_[A-Za-z0-9]/, /secret_[A-Za-z0-9]/, /api\.notion\.com/, /"Para aprovar"|"Em produção"|"IG Reel"/]
+
+function storiesIn(v, out = []) {
+  if (Array.isArray(v)) v.forEach((x) => storiesIn(x, out))
+  else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { if (k === 'stories' && x) out.push(x); else storiesIn(x, out) }
+  return out
+}
+
+function brandsIn(v, out = []) {
+  if (Array.isArray(v)) v.forEach((x) => brandsIn(x, out))
+  else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { if (k === 'brand') out.push(x); else brandsIn(x, out) }
+  return out
+}
 
 function keys(v, out = []) {
   if (Array.isArray(v)) v.forEach((x) => keys(x, out))
@@ -50,10 +66,13 @@ for (const f of files) {
   const raw = readFileSync(join(DIR, f), 'utf8')
   for (const re of FORBIDDEN_TEXT) if (re.test(raw)) fail(f, `contém texto proibido ${re}`)
   for (const id of NO_CLIENT) if (raw.includes(id)) fail(f, 'contém o post SEM Cliente')
-  const own = f.startsWith('teste-b/') ? TB : T
-  const other = own === T ? TB : T
-  for (const id of idsOf(other.id)) if (raw.includes(id)) fail(f, `contém item de "${other.name}"`)
-  if (raw.includes(other.icsToken)) fail(f, `contém o ICS Token de "${other.name}"`)
+  const login = loginOf(f)
+  const acc = accountOf(login)
+  for (const other of CLIENTS.filter((c) => !acc.has(c.id))) {
+    for (const id of idsOf(other.id)) if (raw.includes(id)) fail(f, `contém item de "${other.name}" (fora da conta)`)
+    if (raw.includes(other.id)) fail(f, `contém o id de "${other.name}" (fora da conta)`)
+  }
+  for (const c of CLIENTS) if (c.id !== login.id && c.icsToken && raw.includes(c.icsToken)) fail(f, `contém o ICS Token de "${c.name}"`)
 
   if (f.endsWith('.ics')) { checkIcs(f, raw); continue }
 
@@ -63,6 +82,15 @@ for (const f of files) {
   for (const e of validate(data, schema)) fail(f, e)
   for (const e of checkTimes(data)) fail(f, e)
   for (const k of keys(data)) if (FORBIDDEN_KEYS.test(k)) fail(f, `campo proibido "${k}"`)
+  for (const st of storiesIn(data)) if (st.posted > st.total) fail(f, `stories.posted ${st.posted} > total ${st.total}`)
+  if (!LIVE) for (const b of brandsIn(data)) if (!acc.has(b)) fail(f, `brand ${b} fora da conta`)
+  if (schema === SCHEMAS.session) {
+    const ks = data.brands.map((b) => b.key)
+    if (!ks.length) fail(f, 'brands vazio (a própria conta é sempre a 1ª)')
+    if (new Set(ks).size !== ks.length) fail(f, 'brands com chave repetida')
+    if (new Set(data.brands.map((b) => b.color)).size !== ks.length) fail(f, 'duas marcas com a mesma cor')
+    if (data.brands[0]?.name !== data.client.name) fail(f, 'brands[0] deveria ser o próprio login')
+  }
   if (schema === SCHEMAS.error && ((data.error === 'pin_invalido') !== ('triesLeft' in data))) fail(f, 'triesLeft só (e sempre) em pin_invalido')
   if (schema === SCHEMAS.error && ((data.error === 'bloqueado') !== ('retryAfter' in data))) fail(f, 'retryAfter só (e sempre) em bloqueado')
 
@@ -87,14 +115,25 @@ const read = (f) => JSON.parse(readFileSync(join(DIR, f), 'utf8'))
 const titlesOn = (w, date) => w.days.find((d) => d.date === date).items.map((x) => x.title)
 const w = read('week/2026-12-07.json')
 const expect = (ok, msg) => { if (!ok) fail('week/2026-12-07.json', msg) }
-expect(w.days.flatMap((d) => d.items).filter((x) => x.kind === 'post').length === 4, 'deveria ter 4 posts do Teste na semana')
+const wPosts = w.days.flatMap((d) => d.items).filter((x) => x.kind === 'post')
+expect(wPosts.filter((x) => x.brand === T.id).length === 4 + 3, 'deveria ter 4 + 3 (dia cheio) posts do Teste na semana')
+expect(wPosts.length === 4 + 3 * 3, 'deveria ter 13 posts na semana (Teste + Teste Loja + Teste Café)')
+const heavy = w.days.find((d) => d.date === '2026-12-10').items
+const st = heavy.filter((x) => x.stories).map((x) => `${x.stories.posted}/${x.stories.total}`).sort().join()
+expect(st === '0/2,1/2,2/2', `dia cheio: 3 linhas de stories 0/2, 1/2, 2/2 (veio ${st})`)
+expect(heavy.filter((x) => x.stories).every((x) => x.allDay), 'linhas de stories são do dia (allDay)')
+expect(!heavy.some((x) => /^Teste (B|B Filial|C):/.test(x.title)), 'dia cheio: nada de Teste B / Teste C / Teste B Filial')
 expect(titlesOn(w, '2026-12-11').includes('Teste: virada') && titlesOn(w, '2026-12-12').includes('Teste: virada'), 'gravação da virada deveria aparecer em 11 e 12/12')
 expect(w.days.find((d) => d.date === '2026-12-12').items.find((x) => x.title === 'Teste: só o dia')?.allDay === true, 'post "só o dia" deveria ser allDay')
 expect(titlesOn(w, '2026-12-12')[0] === 'Teste: só o dia', 'itens allDay vêm primeiro no dia')
 const rec = read('item/0000000000000000000000000000c101.json')
 if (rec.item.posts.length !== 2) fail('item/…c101.json', 'gravação deveria ter 2 posts ligados')
 const wb = read('teste-b/week/2026-12-07.json')
-if (wb.days.flatMap((d) => d.items).map((x) => x.title).join() !== 'Teste B: post') fail('teste-b/week', 'Teste B deveria ver só o próprio post')
+if (wb.days.flatMap((d) => d.items).map((x) => x.title).join() !== 'Teste B Filial: post,Teste B: post') fail('teste-b/week', 'Teste B deveria ver o próprio post + o da Teste B Filial')
+const s = read('session.json')
+if (s.brands.map((b) => b.name).join() !== 'Teste,Teste Café,Teste Loja') fail('session.json', 'marcas do Teste: Teste, Teste Café, Teste Loja')
+const wc = read('teste-cafe/week/2026-12-07.json').days.flatMap((d) => d.items)
+if (wc.length !== 3 || wc.some((x) => !x.title.startsWith('Teste Café:'))) fail('teste-cafe/week', 'login próprio da Teste Café: só os 8 itens dela')
 }
 
 function checkIcs(f, raw) {
@@ -104,8 +143,9 @@ function checkIcs(f, raw) {
   const unfolded = raw.replace(/\r\n /g, '')
   for (const k of ['VERSION:2.0', 'PRODID:']) if (!unfolded.includes(k)) fail(f, `falta ${k}`)
   const events = unfolded.split('BEGIN:VEVENT').length - 1
-  const expected = RECORDINGS.filter((r) => r.client === T.id).length
-  if (events !== expected) fail(f, `${events} eventos, esperado ${expected} (só gravações do Teste)`)
+  const acc = accountOf(f.includes('cafe') ? CAFE : T)
+  const expected = RECORDINGS.filter((r) => acc.has(r.client)).length
+  if (events !== expected) fail(f, `${events} eventos, esperado ${expected} (só gravações da conta)`)
   for (const p of POSTS) if (unfolded.includes(p.id) || unfolded.includes(p.title)) fail(f, `contém um POST ("${p.title}"): o ICS é só gravações`)
   for (const block of unfolded.split('BEGIN:VEVENT').slice(1)) {
     for (const k of ['UID:', 'DTSTAMP:', 'DTSTART', 'DTEND', 'SUMMARY:']) if (!block.includes(k)) fail(f, `VEVENT sem ${k}`)

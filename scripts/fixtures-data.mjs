@@ -9,6 +9,7 @@ export const MOCK_TODAY = '2026-12-08' // a Tuesday; the 0.3 test week is 2026-1
 export const MOCK_UPDATED_AT = '2026-12-08T10:00:00-03:00'
 export const MOCK_LINK_TOKEN = 'MockLinkTokenTeste00000000000000' // /painel/c/<this> in dev:mock
 export const MOCK_PIN = '1234'
+export const MOCK_LINK_TOKEN_CAFE = 'MockLinkTokenTesteCafe0000000000' // own login of the brand Teste Café (1.5a)
 export const MOCK_ICS_TOKEN = 'MockIcsTokenTeste000000000000000'
 export const BASE = 'https://brunoedita.com.br/painel'
 
@@ -26,12 +27,34 @@ export const RECORDING_STATUS_CODE = {
 export const PLATFORM_CODE = { 'IG Reel': 'ig_reel', 'IG Feed': 'ig_feed', 'IG Story': 'ig_story', 'TikTok': 'tiktok' }
 
 // ── the data, shaped like the Notion properties (already mapped to local time) ──
+// conta = the login this brand belongs to (Notion Clientes.Conta, step 1.5a). cor = Notion Clientes.Cor.
 export const CLIENTS = [
-  { id: id('d101'), name: 'Teste', active: true, logoUrl: null, icsToken: MOCK_ICS_TOKEN },
-  { id: id('d102'), name: 'Teste B', active: true, logoUrl: null, icsToken: 'MockIcsTokenTesteB00000000000000' },
+  { id: id('d101'), name: 'Teste', active: true, logoUrl: null, icsToken: MOCK_ICS_TOKEN, conta: null, cor: 'Azul' },
+  { id: id('d102'), name: 'Teste B', active: true, logoUrl: null, icsToken: 'MockIcsTokenTesteB00000000000000', conta: null, cor: null },
+  { id: id('d103'), name: 'Teste Loja', active: true, logoUrl: null, icsToken: null, conta: id('d101'), cor: 'Verde' },
+  { id: id('d104'), name: 'Teste Café', active: true, logoUrl: null, icsToken: 'MockIcsTokenTesteCafe00000000000', conta: id('d101'), cor: 'Laranja' },
+  { id: id('d105'), name: 'Teste C', active: true, logoUrl: null, icsToken: null, conta: null, cor: null },
+  { id: id('d106'), name: 'Teste B Filial', active: true, logoUrl: null, icsToken: null, conta: id('d102'), cor: null },
 ]
 const T = CLIENTS[0].id
 const TB = CLIENTS[1].id
+const LOJA = CLIENTS[2].id
+const CAFE = CLIENTS[3].id
+
+// Brand colors (Notion "Cor" → hex). Empty Cor = next unused color, in this order.
+export const COLOR_HEX = { Azul: '#2F6FED', Verde: '#17A673', Roxo: '#7B4FD6', Laranja: '#F08A24', Amarelo: '#D9A400', Ciano: '#0FA3B1' }
+
+/** The brands one login sees: itself first, then its active brands (Conta = it) by name. */
+export function accountBrands(clientId) {
+  const self = CLIENTS.find((c) => c.id === clientId)
+  const others = CLIENTS.filter((c) => c.conta === clientId && c.active)
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+  const list = [self, ...others]
+  const used = new Set(list.map((c) => c.cor).filter(Boolean))
+  const free = Object.keys(COLOR_HEX).filter((k) => !used.has(k))
+  return list.map((c) => ({ key: c.id, name: c.name, color: COLOR_HEX[c.cor] || COLOR_HEX[free.shift() || 'Azul'] }))
+}
+const accountIds = (clientId) => new Set(accountBrands(clientId).map((b) => b.key))
 
 export const POSTS = [
   { id: id('a101'), client: T, title: 'Teste: em produção', date: '2026-12-10T18:00:00-03:00', status: 'Em produção',
@@ -56,6 +79,23 @@ export const POSTS = [
   // Teste B: used for isolation tests
   { id: id('b101'), client: TB, title: 'Teste B: post', date: '2026-12-10T10:00:00-03:00', status: 'Agendado',
     platforms: ['IG Reel'], caption: null, hashtags: null, driveUrl: null, publishedUrl: null, recording: null },
+  // 1.5a: an unlinked brand and a brand of Teste B (never visible to Teste)
+  { id: id('f101'), client: CLIENTS[4].id, title: 'Teste C: post', date: '2026-12-10T10:00:00-03:00', status: 'Agendado',
+    platforms: ['IG Reel'], caption: null, hashtags: null, driveUrl: null, publishedUrl: null, recording: null },
+  { id: id('f201'), client: CLIENTS[5].id, title: 'Teste B Filial: post', date: '2026-12-10T10:00:00-03:00', status: 'Agendado',
+    platforms: ['IG Reel'], caption: null, hashtags: null, driveUrl: null, publishedUrl: null, recording: null },
+  // 1.5a heavy day (same as tools/seed_teste_marcas.py): for each of Teste's 3 brands ONE stories row
+  // (Notion "Stories" = 2, "Stories postados" = 2 / 1 / 0) + 1 post + 1 reel
+  ...[[T, 'Teste', 1, 2], [LOJA, 'Teste Loja', 2, 1], [CAFE, 'Teste Café', 3, 0]].flatMap(([client, name, b, posted]) => [
+    { id: id(`e${b}01`), client, title: `${name}: stories`, date: '2026-12-10', status: null, platforms: ['IG Story'],
+      storiesTotal: 2, storiesPosted: posted,
+      caption: null, hashtags: null, driveUrl: null, publishedUrl: null, recording: null },
+    { id: id(`e${b}11`), client, title: `${name}: post do dia`, date: '2026-12-10T12:00:00-03:00',
+      status: name === 'Teste Loja' ? 'Para aprovar' : 'Agendado', platforms: ['IG Feed'],
+      caption: null, hashtags: null, driveUrl: null, publishedUrl: null, recording: null },
+    { id: id(`e${b}12`), client, title: `${name}: reel do dia`, date: '2026-12-10T19:00:00-03:00',
+      status: 'Em produção', platforms: ['IG Reel'], caption: null, hashtags: null, driveUrl: null, publishedUrl: null, recording: null },
+  ]),
 ]
 
 export const RECORDINGS = [
@@ -94,13 +134,20 @@ const nn = (v) => (v == null || String(v).trim() === '' ? null : v)
 
 export function postSummary(p) {
   return {
-    kind: 'post', id: p.id, title: p.title, start: p.date, allDay: isAllDay(p.date),
+    kind: 'post', id: p.id, brand: p.client, title: p.title, start: p.date, allDay: isAllDay(p.date),
     status: POST_STATUS_CODE[p.status] ?? null, platforms: p.platforms.map((x) => PLATFORM_CODE[x]),
+    stories: storiesOf(p),
   }
+}
+// Notion "Stories" ≥ 1 → this row stands for that many stories of the day. "Stories postados" is clamped to 0…total.
+function storiesOf(p) {
+  const total = Math.floor(p.storiesTotal ?? 0)
+  if (total < 1) return null
+  return { total, posted: Math.min(total, Math.max(0, Math.floor(p.storiesPosted ?? 0))) }
 }
 export function recordingSummary(r) {
   return {
-    kind: 'recording', id: r.id, title: r.title, start: r.start, end: r.end ?? null, allDay: isAllDay(r.start),
+    kind: 'recording', id: r.id, brand: r.client, title: r.title, start: r.start, end: r.end ?? null, allDay: isAllDay(r.start),
     status: RECORDING_STATUS_CODE[r.status] ?? null, address: nn(r.address),
   }
 }
@@ -109,13 +156,14 @@ export function recordingSummary(r) {
 const cmp = (x, y) => (x < y ? -1 : x > y ? 1 : 0)
 const sortItems = (a, b) => (b.allDay - a.allDay) || cmp(a.start, b.start) || cmp(a.title, b.title)
 
-// Everything visible to one client, as (date, summary) pairs. Posts with no Cliente,
-// or another client's items, are filtered out HERE and nowhere else.
+// Everything visible to one LOGIN (itself + its brands), as (date, summary) pairs. Posts with no
+// Cliente, or items of anyone outside the account, are filtered out HERE and nowhere else.
 function itemsByDay(clientId) {
+  const acc = accountIds(clientId)
   const map = new Map()
   const add = (d, s) => { if (!map.has(d)) map.set(d, []); map.get(d).push(s) }
-  for (const p of POSTS) if (p.client === clientId && p.date) add(p.date.slice(0, 10), postSummary(p))
-  for (const r of RECORDINGS) if (r.client === clientId && r.start) for (const d of daysOf(r.start, r.end)) add(d, recordingSummary(r))
+  for (const p of POSTS) if (acc.has(p.client) && p.date) add(p.date.slice(0, 10), postSummary(p))
+  for (const r of RECORDINGS) if (acc.has(r.client) && r.start) for (const d of daysOf(r.start, r.end)) add(d, recordingSummary(r))
   for (const list of map.values()) list.sort(sortItems)
   return map
 }
@@ -136,9 +184,10 @@ export function buildMonth(clientId, ym, today = MOCK_TODAY) {
 
 // null = 404 (unknown id, no Cliente, or another client's item: all look the same)
 export function buildItem(clientId, itemId) {
-  const p = POSTS.find((x) => x.id === itemId && x.client === clientId && x.date)
+  const acc = accountIds(clientId)
+  const p = POSTS.find((x) => x.id === itemId && acc.has(x.client) && x.date)
   if (p) {
-    const r = RECORDINGS.find((x) => x.id === p.recording && x.client === clientId)
+    const r = RECORDINGS.find((x) => x.id === p.recording && acc.has(x.client))
     return {
       kind: 'post',
       item: {
@@ -148,7 +197,7 @@ export function buildItem(clientId, itemId) {
       meta: meta(),
     }
   }
-  const r = RECORDINGS.find((x) => x.id === itemId && x.client === clientId && x.start)
+  const r = RECORDINGS.find((x) => x.id === itemId && acc.has(x.client) && x.start)
   if (r) {
     return {
       kind: 'recording',
@@ -156,7 +205,7 @@ export function buildItem(clientId, itemId) {
         ...recordingSummary(r),
         durationMinutes: r.end && !isAllDay(r.start) ? minutesBetween(r.start, r.end) : null,
         checklist: (r.checklist || '').split('\n').map((s) => s.trim()).filter(Boolean),
-        posts: POSTS.filter((p) => r.posts.includes(p.id) && p.client === clientId && p.date)
+        posts: POSTS.filter((p) => r.posts.includes(p.id) && acc.has(p.client) && p.date)
           .map(postSummary).sort(sortItems),
       },
       meta: meta(),
@@ -170,6 +219,7 @@ export function buildSession(clientId) {
   const q = `brunoedita.com.br/painel/api/ics.php?t=${c.icsToken}`
   return {
     client: { name: c.name, logoUrl: c.logoUrl },
+    brands: accountBrands(clientId),
     calendar: { httpsUrl: `https://${q}`, webcalUrl: `webcal://${q}` },
     expiresAt: '2027-03-08T10:00:00-03:00', // login time + 90 days
   }
@@ -208,14 +258,15 @@ function fold(line) {
 }
 
 export function buildIcs(icsToken) {
-  const c = CLIENTS.find((x) => x.icsToken === icsToken && x.active)
+  const c = CLIENTS.find((x) => x.icsToken && x.icsToken === icsToken && x.active)
   if (!c) return null
+  const acc = accountIds(c.id)
   const L = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//brunoedita//painel//PT-BR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     'X-WR-CALNAME:brunoedita · gravações', 'X-WR-TIMEZONE:America/Sao_Paulo', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H',
     'X-PUBLISHED-TTL:PT1H',
   ]
-  for (const r of RECORDINGS.filter((x) => x.client === c.id && x.start)) {
+  for (const r of RECORDINGS.filter((x) => acc.has(x.client) && x.start)) {
     const all = isAllDay(r.start)
     const checklist = (r.checklist || '').split('\n').map((s) => s.trim()).filter(Boolean)
     L.push('BEGIN:VEVENT', `UID:${r.id}@brunoedita.com.br`, `DTSTAMP:${icsUtc(MOCK_UPDATED_AT)}`)

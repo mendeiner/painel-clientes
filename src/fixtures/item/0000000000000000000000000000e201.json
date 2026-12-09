@@ -1,0 +1,28 @@
+{
+  "kind": "post",
+  "item": {
+    "kind": "post",
+    "id": "0000000000000000000000000000e201",
+    "brand": "0000000000000000000000000000d103",
+    "title": "Teste Loja: stories",
+    "start": "2026-12-10",
+    "allDay": true,
+    "status": null,
+    "platforms": [
+      "ig_story"
+    ],
+    "stories": {
+      "total": 2,
+      "posted": 1
+    },
+    "caption": null,
+    "hashtags": null,
+    "driveUrl": null,
+    "publishedUrl": null,
+    "recording": null
+  },
+  "meta": {
+    "updatedAt": "2026-12-08T10:00:00-03:00",
+    "stale": false
+  }
+}

@@ -17,11 +17,13 @@ const RECORDING_STATUS_CODE = [
     'Confirmada' => 'confirmada', 'A confirmar' => 'a_confirmar',
     'Solicitada pelo cliente' => 'solicitada_cliente', 'Pedido de remarcação' => 'pedido_remarcacao',
 ];
+// Brand colors (Clientes."Cor"), step 1.5a. Same list and order as scripts/fixtures-data.mjs COLOR_HEX.
+const BRAND_COLOR = ['Azul' => '#2F6FED', 'Verde' => '#17A673', 'Roxo' => '#7B4FD6', 'Laranja' => '#F08A24', 'Amarelo' => '#D9A400', 'Ciano' => '#0FA3B1'];
 const PLATFORM_CODE = ['IG Reel' => 'ig_reel', 'IG Feed' => 'ig_feed', 'IG Story' => 'ig_story', 'TikTok' => 'tiktok'];
 
 const PROPS = [
-    'Clientes' => ['Nome', 'Token', 'PIN', 'ICS Token', 'Logo', 'Ativo'],
-    'Posts' => ['Título', 'Cliente', 'Data', 'Plataforma', 'Status', 'Legenda', 'Hashtags', 'Link Drive', 'Link publicado', 'Gravação'],
+    'Clientes' => ['Nome', 'Token', 'PIN', 'ICS Token', 'Logo', 'Ativo', 'Conta', 'Cor'],
+    'Posts' => ['Título', 'Cliente', 'Data', 'Plataforma', 'Status', 'Legenda', 'Hashtags', 'Link Drive', 'Link publicado', 'Gravação', 'Stories', 'Stories postados'],
     'Gravações' => ['Título', 'Cliente', 'Data', 'Endereço', 'Checklist', 'Status'],
 ];
 
@@ -77,6 +79,8 @@ function painel_clients(): array {
                 'icsToken' => txt($pg, 'ICS Token', 'rich_text', 'Clientes') ?? '',
                 'logoUrl' => https_or_null(txt($pg, 'Logo', 'url', 'Clientes')),
                 'active' => (bool) prop($pg, 'Ativo', 'checkbox', 'Clientes'),
+                'conta' => ids_of(prop($pg, 'Conta', 'relation', 'Clientes'))[0] ?? null, // the login this brand belongs to
+                'cor' => prop($pg, 'Cor', 'select', 'Clientes')['name'] ?? null,
             ];
         }
         return $out;
@@ -105,6 +109,8 @@ function painel_posts(array $client): array {
                 'driveUrl' => https_or_null(txt($pg, 'Link Drive', 'url', 'Posts')),
                 'publishedUrl' => https_or_null(txt($pg, 'Link publicado', 'url', 'Posts')),
                 'recording' => $rec[0] ?? null,
+                'storiesTotal' => prop($pg, 'Stories', 'number', 'Posts'),
+                'storiesPosted' => prop($pg, 'Stories postados', 'number', 'Posts'),
             ];
         }
         return $out;
@@ -134,17 +140,45 @@ function painel_recordings(array $client): array {
     });
 }
 
-/** Posts + recordings of one client, plus the combined meta. */
-function painel_client_data(array $client): array {
-    $p = painel_posts($client);
-    $r = painel_recordings($client);
+/**
+ * The brands one LOGIN sees (step 1.5a): the login itself first, then every ACTIVE client whose
+ * Conta is this login, by name. Only one level: a brand's own brands are not pulled in.
+ * Each has 'color' (hex); an empty Cor gets the first color nobody in the account uses.
+ */
+function painel_account_brands(array $login): array {
+    $others = array_values(array_filter(painel_clients()['data'],
+        fn ($c) => $c['active'] && $c['conta'] === $login['id'] && $c['id'] !== $login['id']));
+    usort($others, fn ($a, $b) => strcmp($a['name'], $b['name']));
+    $list = array_merge([$login], $others);
+    $used = array_filter(array_map(fn ($c) => isset(BRAND_COLOR[$c['cor'] ?? '']) ? $c['cor'] : null, $list));
+    $free = array_values(array_diff(array_keys(BRAND_COLOR), $used));
+    foreach ($list as &$c) {
+        $c['color'] = BRAND_COLOR[$c['cor'] ?? ''] ?? BRAND_COLOR[array_shift($free) ?? 'Azul'];
+    }
+    return $list;
+}
+
+/** Posts + recordings of every brand of one login (each tagged with 'brand'), plus the combined meta. */
+function painel_client_data(array $login): array {
+    $posts = $recordings = $seen = [];
+    $fetched = PHP_INT_MAX;
+    $stale = false;
+    foreach (painel_account_brands($login) as $brand) {
+        $p = painel_posts($brand);
+        $r = painel_recordings($brand);
+        // A page linked to two brands of the same account shows once, under the first brand.
+        foreach ($p['data'] as $x) if (!isset($seen[$x['id']])) { $seen[$x['id']] = 1; $posts[] = $x + ['brand' => $brand['id']]; }
+        foreach ($r['data'] as $x) if (!isset($seen[$x['id']])) { $seen[$x['id']] = 1; $recordings[] = $x + ['brand' => $brand['id']]; }
+        $fetched = min($fetched, $p['fetchedAt'], $r['fetchedAt']);
+        $stale = $stale || $p['stale'] || $r['stale'];
+    }
     return [
-        'posts' => $p['data'],
-        'recordings' => $r['data'],
+        'posts' => $posts,
+        'recordings' => $recordings,
         'meta' => [
-            'updatedAt' => (new DateTimeImmutable('@' . min($p['fetchedAt'], $r['fetchedAt'])))
+            'updatedAt' => (new DateTimeImmutable('@' . $fetched))
                 ->setTimezone(new DateTimeZone(PAINEL_TZ))->format('Y-m-d\TH:i:sP'),
-            'stale' => $p['stale'] || $r['stale'],
+            'stale' => $stale,
         ],
     ];
 }
@@ -157,14 +191,21 @@ function painel_post_summary(array $p): array {
         else painel_log('warn', "plataforma desconhecida \"$label\" ignorada (post {$p['id']})");
     }
     return [
-        'kind' => 'post', 'id' => $p['id'], 'title' => $p['title'], 'start' => $p['date'],
+        'kind' => 'post', 'id' => $p['id'], 'brand' => $p['brand'], 'title' => $p['title'], 'start' => $p['date'],
         'allDay' => strlen($p['date']) === 10,
         'status' => POST_STATUS_CODE[$p['status'] ?? ''] ?? null, 'platforms' => $platforms,
+        'stories' => painel_stories($p),
     ];
+}
+/** Notion "Stories" ≥ 1 → {total, posted} (posted clamped to 0…total). Otherwise null (a normal post). */
+function painel_stories(array $p): ?array {
+    $total = (int) floor((float) ($p['storiesTotal'] ?? 0));
+    if ($total < 1) return null;
+    return ['total' => $total, 'posted' => min($total, max(0, (int) floor((float) ($p['storiesPosted'] ?? 0))))];
 }
 function painel_recording_summary(array $r): array {
     return [
-        'kind' => 'recording', 'id' => $r['id'], 'title' => $r['title'], 'start' => $r['start'], 'end' => $r['end'],
+        'kind' => 'recording', 'id' => $r['id'], 'brand' => $r['brand'], 'title' => $r['title'], 'start' => $r['start'], 'end' => $r['end'],
         'allDay' => strlen($r['start']) === 10,
         'status' => RECORDING_STATUS_CODE[$r['status'] ?? ''] ?? null, 'address' => $r['address'],
     ];

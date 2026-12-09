@@ -5,7 +5,7 @@ import { spawn, execSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
-import { ERRORS, MOCK_LINK_TOKEN, MOCK_PIN } from './fixtures-data.mjs'
+import { ERRORS, MOCK_LINK_TOKEN, MOCK_LINK_TOKEN_CAFE, MOCK_PIN } from './fixtures-data.mjs'
 
 const STEP = process.argv[2] || '1.5'
 const OUT = join('docs', 'screens', STEP)
@@ -115,6 +115,42 @@ try {
     await page.goto(`${BASE}/nao-existe`)
     await page.getByText('Página não encontrada').waitFor()
     await shot(page, dev, '09-404')
+
+    // 1.5a: one login, three brands, heavy day (10/12: 6 stories + post + reel per brand)
+    await page.goto(`${BASE}/semana`)
+    await page.getByRole('group', { name: 'Filtrar por marca' }).waitFor()
+    await shot(page, dev, '10-marcas-semana')
+    await page.locator('#d-2026-12-10').scrollIntoViewIfNeeded()
+    await page.evaluate(() => document.getElementById('d-2026-12-10').scrollIntoView())
+    await shot(page, dev, '10b-dia-cheio')
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.getByRole('button', { name: 'Teste Loja' }).click()
+    await page.getByText('Teste Loja: post do dia').waitFor()
+    await shot(page, dev, '10d-filtro-loja')
+    await page.getByRole('button', { name: 'Todas' }).click()
+    await page.getByRole('link', { name: 'Mês' }).click()
+    await page.getByRole('heading', { name: 'Dezembro', exact: true }).waitFor()
+    await shot(page, dev, '10e-marcas-mes')
+    await page.getByRole('button', { name: /^quinta, 10 de dezembro/ }).click()
+    await page.getByRole('dialog').getByText('Teste Café: post do dia').waitFor()
+    await page.waitForTimeout(400)
+    await shot(page, dev, '10f-mes-dia-cheio')
+    await page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).last().click()
+
+    // Teste Café's own login: one brand → no chips, no brand lines (looks like 1.5)
+    const ctxC = await browser.newContext({ viewport: dev.viewport, deviceScaleFactor: dev.deviceScaleFactor, isMobile: true, hasTouch: true, locale: 'pt-BR' })
+    contexts.push(ctxC)
+    const pc = await ctxC.newPage()
+    await pc.goto(`${BASE}/c/${MOCK_LINK_TOKEN_CAFE}`)
+    await pc.getByText('Digite seu PIN').waitFor()
+    await typePin(pc, MOCK_PIN)
+    await pc.waitForURL('**/semana')
+    await pc.getByText('Teste Café: post do dia').waitFor()
+    if (await pc.getByRole('group', { name: 'Filtrar por marca' }).count()) throw new Error('login de 1 marca mostra os chips de marca')
+    await shot(pc, dev, '11-cafe-semana')
+    await pc.evaluate(() => document.getElementById('d-2026-12-10').scrollIntoView())
+    await shot(pc, dev, '11b-cafe-dia-cheio')
+    await ctxC.close()
 
     // installed app reopening "/" with an expired session → back to the client's own PIN screen
     await ctx.clearCookies()

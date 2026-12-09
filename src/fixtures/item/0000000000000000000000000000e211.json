@@ -1,0 +1,25 @@
+{
+  "kind": "post",
+  "item": {
+    "kind": "post",
+    "id": "0000000000000000000000000000e211",
+    "brand": "0000000000000000000000000000d103",
+    "title": "Teste Loja: post do dia",
+    "start": "2026-12-10T12:00:00-03:00",
+    "allDay": false,
+    "status": "para_aprovar",
+    "platforms": [
+      "ig_feed"
+    ],
+    "stories": null,
+    "caption": null,
+    "hashtags": null,
+    "driveUrl": null,
+    "publishedUrl": null,
+    "recording": null
+  },
+  "meta": {
+    "updatedAt": "2026-12-08T10:00:00-03:00",
+    "stale": false
+  }
+}

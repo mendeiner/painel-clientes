@@ -52,7 +52,7 @@ fwrite(STDERR, sprintf("  meta: updatedAt=%s stale=%s\n", $week['meta']['updated
 if (isset($opts['compare'])) {
     $norm = function (array $w): string {
         unset($w['meta'], $w['today']);
-        array_walk_recursive($w, function (&$v, $k) { if ($k === 'id') $v = '<id>'; });
+        array_walk_recursive($w, function (&$v, $k) { if ($k === 'id' || $k === 'brand') $v = '<id>'; });
         return json_encode($w, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     };
     $fixture = json_decode((string) file_get_contents($opts['compare']), true);

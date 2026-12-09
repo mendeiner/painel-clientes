@@ -37,14 +37,16 @@ def get(caminho, ck):
     return st, body
 
 
-def norm(d):
+def norm(d, marcas=None):
+    """Ids → <id>; brand → brand NAME (marcas = {key: name} from that login's session)."""
     d = json.loads(json.dumps(d))
     d.pop("meta", None)
     d.pop("today", None)
+    marcas = marcas or {}
 
     def walk(x):
         if isinstance(x, dict):
-            return {k: ("<id>" if k == "id" else walk(v)) for k, v in x.items()}
+            return {k: ("<id>" if k == "id" else marcas.get(v, "<marca?>") if k == "brand" else walk(v)) for k, v in x.items()}
         if isinstance(x, list):
             return [walk(v) for v in x]
         return x
@@ -83,9 +85,20 @@ def lixeira(page_id):
         ta.notion("PATCH", f"/pages/{page_id}", {"archived": True})
 
 
+def marcas_de(sess):
+    return {b["key"]: b["name"] for b in sess["brands"]}
+
+
+def fx(*rel):
+    return json.load(open(os.path.join(FIX, *rel), encoding="utf-8"))
+
+
 def main():
     cl = ta.clientes()
-    T, TB = cl["Teste"], cl["Teste B"]
+    T, TB, CAFE = cl["Teste"], cl["Teste B"], cl["Teste Café"]
+    FXM = marcas_de(fx("session.json"))
+    FXM_B = marcas_de(fx("teste-b", "session.json"))
+    FXM_C = marcas_de(fx("teste-cafe", "session.json"))
     posts = posts_notion()
     gravs = gravacoes_notion()
     id_sem_cliente = posts["Ideia interna"].replace("-", "")
@@ -109,8 +122,17 @@ def main():
         ta.limpar("cache", "ratelimit")
         _, sess, ck, *_ = ta.login(T["token"], T["pin"])
         _, sess_b, ck_b, *_ = ta.login(TB["token"], TB["pin"])
+        _, sess_c, ck_c, *_ = ta.login(CAFE["token"], CAFE["pin"])
         salvar("session.json", sess)
         salvar("teste-b/session.json", sess_b)
+        salvar("teste-cafe/session.json", sess_c)
+        M, M_B, M_C = marcas_de(sess), marcas_de(sess_b), marcas_de(sess_c)
+
+        print("0. Marcas por login (1.5a)")
+        for nome, se, f in [("Teste", sess, "session.json"), ("Teste B", sess_b, "teste-b/session.json"), ("Teste Café", sess_c, "teste-cafe/session.json")]:
+            esperado = [(b["name"], b["color"]) for b in fx(*f.split("/"))["brands"]]
+            ok([(b["name"], b["color"]) for b in se["brands"]] == esperado, f"{nome}: marcas e cores = fixture", json.dumps(se["brands"], ensure_ascii=False))
+        ok(sess["brands"][0]["key"] == T["id"] and set(M) == {T["id"], cl["Teste Loja"]["id"], CAFE["id"]}, "Teste: chaves = Teste, Teste Loja, Teste Café (ids reais)")
 
         print("1. Respostas do Teste = fixtures (golden)")
         teste_ids = set()
@@ -118,31 +140,37 @@ def main():
             st, b = get(f"week.php?start={w}", ck)
             salvar(f"week/{w}.json", b)
             teste_ids |= ids_in(b)
-            fx = json.load(open(os.path.join(FIX, "week", f"{w}.json"), encoding="utf-8"))
-            ok(st == 200 and norm(b) == norm(fx), f"week {w} = fixture", f"{st}")
+            ok(st == 200 and norm(b, M) == norm(fx("week", f"{w}.json"), FXM), f"week {w} = fixture", f"{st}")
         for m in ["2026-12", "2026-06", "2027-01"]:
             st, b = get(f"month.php?ym={m}", ck)
             salvar(f"month/{m}.json", b)
             teste_ids |= ids_in(b)
-            fx = json.load(open(os.path.join(FIX, "month", f"{m}.json"), encoding="utf-8"))
-            ok(st == 200 and norm(b) == norm(fx), f"month {m} = fixture", f"{st}")
+            ok(st == 200 and norm(b, M) == norm(fx("month", f"{m}.json"), FXM), f"month {m} = fixture", f"{st}")
         fx_items = {}
         for f in os.listdir(os.path.join(FIX, "item")):
             d = json.load(open(os.path.join(FIX, "item", f), encoding="utf-8"))
             fx_items[d["item"]["title"]] = d
-        iguais = 0
+        iguais, abertos = 0, 0
         for iid in sorted(teste_ids):
             st, b = get(f"item.php?id={iid}", ck)
             salvar(f"item/{iid}.json", b)
-            if st == 200 and norm(b) == norm(fx_items.get(b["item"]["title"], {})):
+            abertos += st == 200
+            titulo = b.get("item", {}).get("title")
+            if titulo not in fx_items:
+                continue  # dia cheio: coberto pela week; a fixture guarda só uma amostra
+            if st == 200 and norm(b, M) == norm(fx_items[titulo], FXM):
                 iguais += 1
             else:
-                ok(False, f"item {b.get('item', {}).get('title', iid)} = fixture", f"{st}")
-        ok(iguais == len(fx_items) == len(teste_ids), f"{iguais}/{len(fx_items)} itens do Teste = fixtures")
+                ok(False, f"item {titulo} = fixture", f"{st}")
+        ok(abertos == len(teste_ids), f"todos os {len(teste_ids)} itens da conta do Teste abrem (200)", str(abertos))
+        ok(iguais == len(fx_items), f"{iguais}/{len(fx_items)} itens do Teste = fixtures")
         st, b = get("week.php?start=2026-12-07", ck_b)
         salvar("teste-b/week/2026-12-07.json", b)
-        fx = json.load(open(os.path.join(FIX, "teste-b", "week", "2026-12-07.json"), encoding="utf-8"))
-        ok(st == 200 and norm(b) == norm(fx), "week do Teste B = fixture (só o post dele)")
+        ok(st == 200 and norm(b, M_B) == norm(fx("teste-b", "week", "2026-12-07.json"), FXM_B), "week do Teste B = fixture (ele + Teste B Filial)")
+        st, b = get("week.php?start=2026-12-07", ck_c)
+        salvar("teste-cafe/week/2026-12-07.json", b)
+        cafe_ids = ids_in(b)
+        ok(st == 200 and norm(b, M_C) == norm(fx("teste-cafe", "week", "2026-12-07.json"), FXM_C), "week do login Teste Café = fixture (só ela)")
         st, b = get("week.php", ck)
         ok(st == 200 and b["start"] <= b["today"] <= b["end"] and b["start"] == ta_monday(b["today"]), "week sem start = semana atual (seg–dom com hoje)", f"{b.get('start')} {b.get('today')}")
         st, b = get("month.php", ck)
@@ -159,8 +187,17 @@ def main():
         vazou = [i for i in teste_ids if get(f"item.php?id={i}", ck_b)[0] != 404]
         ok(not vazou, f"Teste B → todos os {len(teste_ids)} itens do Teste → 404", str(len(vazou)))
         todos = json.dumps([json.load(open(os.path.join(dp, f), encoding="utf-8")) for dp, _, fs in os.walk(saida) for f in fs if "teste-b" not in dp and f != "session.json"])
-        ok(id_post_b not in todos and id_sem_cliente not in todos and "Ideia interna" not in todos and "Teste B" not in todos,
-           "nenhuma resposta do Teste contém Teste B ou o post sem Cliente")
+        ok(id_post_b not in todos and id_sem_cliente not in todos and "Ideia interna" not in todos and "Teste B" not in todos and "Teste C:" not in todos,
+           "nenhuma resposta do Teste contém Teste B, Teste B Filial, Teste C ou o post sem Cliente")
+        id_c = posts["Teste C: post"].replace("-", "")
+        id_filial = posts["Teste B Filial: post"].replace("-", "")
+        ok(get(f"item.php?id={id_c}", ck)[0] == 404 and get(f"item.php?id={id_filial}", ck)[0] == 404, "Teste → post da Teste C / Teste B Filial → 404")
+        ok(get(f"item.php?id={id_filial}", ck_b)[0] == 200, "Teste B → post da Teste B Filial (marca dele) → 200")
+        loja_ids = {i for i in teste_ids if i not in cafe_ids}
+        vaz_c = [i for i in loja_ids if get(f"item.php?id={i}", ck_c)[0] != 404]
+        ok(not vaz_c, f"login Teste Café → {len(loja_ids)} itens do Teste / Teste Loja → 404", str(len(vaz_c)))
+        _, bb = get("week.php?start=2026-12-07", ck_b)
+        ok(not (ids_in(bb) & teste_ids), "week do Teste B não tem itens da conta do Teste")
         for m in ["2026-12", "2026-06", "2027-01"]:
             _, b = get(f"month.php?ym={m}", ck_b)
             ok(not (ids_in(b) & teste_ids), f"month {m} do Teste B não tem itens do Teste")
@@ -217,7 +254,22 @@ def main():
         _, pb = get(f"item.php?id={id_post_b}", ck_b)
         ok(pb["item"]["recording"] is None, "post do Teste B ligado à gravação do Teste → recording = null para o Teste B")
         salvar("item/live-temp-post-b.json", pb)
+
+        page_st = posts["Teste Loja: stories"]
+        id_st = page_st.replace("-", "")
+        _, it = get(f"item.php?id={id_st}", ck)
+        ok(it["item"]["stories"] == {"total": 2, "posted": 1} and it["item"]["allDay"], "linha de stories da Teste Loja → {total 2, posted 1}, dia todo")
+        ta.notion("PATCH", f"/pages/{page_st}", {"properties": {"Stories postados": {"number": 5}}})
+        ta.limpar("cache")
+        _, it = get(f"item.php?id={id_st}", ck)
+        ok(it["item"]["stories"] == {"total": 2, "posted": 2}, "Stories postados 5 de 2 → mostra 2/2 (nunca passa do total)", json.dumps(it["item"]["stories"]))
+        ta.notion("PATCH", f"/pages/{page_st}", {"properties": {"Stories": {"number": None}, "Stories postados": {"number": 1}}})
+        ta.limpar("cache")
+        _, it = get(f"item.php?id={id_st}", ck)
+        ok(it["item"]["stories"] is None, "Stories vazio → stories = null (vira um post comum)")
     finally:
+        if "page_st" in locals():
+            ta.notion("PATCH", f"/pages/{page_st}", {"properties": {"Stories": {"number": 2}, "Stories postados": {"number": 1}}})
         if temp_post:
             lixeira(temp_post)
         ta.notion("PATCH", f"/pages/{page_post_b}", {"properties": {"Gravação": {"relation": []}}})

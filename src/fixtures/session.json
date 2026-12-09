@@ -3,6 +3,23 @@
     "name": "Teste",
     "logoUrl": null
   },
+  "brands": [
+    {
+      "key": "0000000000000000000000000000d101",
+      "name": "Teste",
+      "color": "#2F6FED"
+    },
+    {
+      "key": "0000000000000000000000000000d104",
+      "name": "Teste Café",
+      "color": "#F08A24"
+    },
+    {
+      "key": "0000000000000000000000000000d103",
+      "name": "Teste Loja",
+      "color": "#17A673"
+    }
+  ],
   "calendar": {
     "httpsUrl": "https://brunoedita.com.br/painel/api/ics.php?t=MockIcsTokenTeste000000000000000",
     "webcalUrl": "webcal://brunoedita.com.br/painel/api/ics.php?t=MockIcsTokenTeste000000000000000"

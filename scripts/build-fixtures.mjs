@@ -1,7 +1,7 @@
 // npm run fixtures → (re)writes src/fixtures/** from scripts/fixtures-data.mjs.
 // The fixtures are the reference output the PHP must match (step 1.4).
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   CLIENTS, POSTS, RECORDINGS, ERRORS, MOCK_ICS_TOKEN,
@@ -12,7 +12,8 @@ const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'fixtures
 const T = CLIENTS.find((c) => c.name === 'Teste').id
 const TB = CLIENTS.find((c) => c.name === 'Teste B').id
 
-rmSync(OUT, { recursive: true, force: true })
+// Files are overwritten in place and stale ones removed at the end. Deleting the whole folder
+// fails on Windows while a dev server is watching it (folders get stuck "delete pending").
 const files = []
 function write(rel, data) {
   const p = join(OUT, rel)
@@ -28,14 +29,25 @@ write('logout.json', { ok: true })
 for (const w of ['2026-12-07', '2026-06-08', '2027-01-11']) write(`week/${w}.json`, buildWeek(T, w))
 for (const m of ['2026-12', '2026-06', '2027-01']) write(`month/${m}.json`, buildMonth(T, m))
 
-// Every Teste item that is visible
-for (const x of [...POSTS, ...RECORDINGS].filter((x) => x.client === T)) write(`item/${x.id}.json`, buildItem(T, x.id))
+// Every Teste item that is visible (the original set; the heavy-day items are covered by the week)
+for (const x of [...POSTS, ...RECORDINGS].filter((x) => x.client === T && !x.title.includes(' do dia') && !x.title.endsWith(': stories')))
+  write(`item/${x.id}.json`, buildItem(T, x.id))
+// One item of another brand of the same account (Teste Loja: post do dia) is visible to Teste, and one stories row
+write(`item/${POSTS.find((p) => p.title === 'Teste Loja: stories').id}.json`, buildItem(T, POSTS.find((p) => p.title === 'Teste Loja: stories').id))
+write(`item/${POSTS.find((p) => p.title === 'Teste Loja: post do dia').id}.json`, buildItem(T, POSTS.find((p) => p.title === 'Teste Loja: post do dia').id))
 
 // Teste B (isolation): its week only shows its own post
 write('teste-b/session.json', buildSession(TB))
 write('teste-b/week/2026-12-07.json', buildWeek(TB, '2026-12-07'))
 
+// Teste Café has its own login too: it sees only itself
+const CAFE = CLIENTS.find((c) => c.name === 'Teste Café')
+write('teste-cafe/session.json', buildSession(CAFE.id))
+write('teste-cafe/week/2026-12-07.json', buildWeek(CAFE.id, '2026-12-07'))
+
 for (const [k, v] of Object.entries(ERRORS)) write(`errors/${k}.json`, v)
 write('ics/teste.ics', buildIcs(MOCK_ICS_TOKEN))
 
+const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]))
+for (const f of walk(OUT)) if (!files.includes(relative(OUT, f).split(sep).join('/'))) rmSync(f)
 console.log(`✓ ${files.length} fixtures em src/fixtures`)

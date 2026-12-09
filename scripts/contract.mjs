@@ -11,7 +11,11 @@ export const RE = {
   datetime: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}-03:00$/, // America/Sao_Paulo, no DST since 2019
   ym: /^\d{4}-\d{2}$/,
   https: /^https:\/\/\S+$/,
+  color: /^#[0-9A-F]{6}$/,
 }
+
+// Brand colors (Notion Clientes."Cor" → hex), step 1.5a. Order = auto-assign order.
+export const BRAND_COLORS = ['#2F6FED', '#17A673', '#7B4FD6', '#F08A24', '#D9A400', '#0FA3B1']
 
 export const POST_STATUS = ['gravacao', 'em_producao', 'para_aprovar', 'agendado', 'publicado']
 export const RECORDING_STATUS = ['confirmada', 'a_confirmar', 'solicitada_cliente', 'pedido_remarcacao']
@@ -35,16 +39,20 @@ const meta = obj({ updatedAt: str({ pattern: RE.datetime }), stale: bool })
 const postSummary = obj({
   kind: lit('post'),
   id: str({ pattern: RE.id }),
+  brand: str({ pattern: RE.id }), // key of one of Session.brands
   title: str({ min: 1 }),
   start: str({ pattern: /./ }), // date or datetime, see allDay rule in checkTimes()
   allDay: bool,
   status: nul(str({ enum: POST_STATUS })),
   platforms: arr(str({ enum: PLATFORMS })),
+  // 1.5a: a "stories of the day" row (Notion "Stories" ≥ 1). null for a normal post.
+  stories: nul(obj({ total: int({ min: 1 }), posted: int({ min: 0 }) })),
 })
 
 const recordingSummary = obj({
   kind: lit('recording'),
   id: str({ pattern: RE.id }),
+  brand: str({ pattern: RE.id }), // key of one of Session.brands
   title: str({ min: 1 }),
   start: str({ pattern: /./ }),
   end: nul(str({ pattern: /./ })),
@@ -59,6 +67,8 @@ const day = obj({ date: str({ pattern: RE.date }), items: arr(anySummary) })
 export const SCHEMAS = {
   session: obj({
     client: obj({ name: str({ min: 1 }), logoUrl: nul(str({ pattern: RE.https })) }),
+    // The login itself first, then its brands. Always at least 1.
+    brands: arr(obj({ key: str({ pattern: RE.id }), name: str({ min: 1 }), color: str({ enum: BRAND_COLORS }) })),
     calendar: obj({
       httpsUrl: str({ pattern: /^https:\/\/brunoedita\.com\.br\/painel\/api\/ics\.php\?t=[A-Za-z0-9]{32}$/ }),
       webcalUrl: str({ pattern: /^webcal:\/\/brunoedita\.com\.br\/painel\/api\/ics\.php\?t=[A-Za-z0-9]{32}$/ }),
