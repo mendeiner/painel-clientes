@@ -115,6 +115,20 @@ function painel_brand_of_live(array $login, string $cid): bool {
     return (ids_of(prop($pg, 'Conta', 'relation', 'Clientes'))[0] ?? null) === $login['id'];
 }
 
+/** body.brand for a write that CREATES a page (2.3, 2.4): default the login itself; malformed → 400. Check it with painel_require_brand. */
+function painel_brand_param(array $w): string {
+    $brand = $w['body']['brand'] ?? $w['client']['id'];
+    if (!is_string($brand) || !preg_match('/^[0-9a-f]{32}\z/', $brand)) painel_error('parametro_invalido');
+    return $brand;
+}
+
+/** The login itself, or one of its active brands read LIVE from Notion. Otherwise 403 sem_permissao (all cases alike). */
+function painel_require_brand(array $w, string $brand): void {
+    if ($brand !== $w['client']['id'] && !painel_brand_of_live($w['client'], $brand)) {
+        painel_write_denied($w, "marca $brand não é desta conta");
+    }
+}
+
 function painel_write_denied(array $w, string $why): never {
     painel_log('warn', "escrita recusada ({$w['action']}, cliente {$w['client']['id']}): $why");
     painel_audit($w['client'], $w['action'], '-', 'recusada');
@@ -173,13 +187,18 @@ function notion_create_page(string $db, array $properties): array {
 
 /**
  * After a successful write: audit line + the cache brought up to date, never deleted (the old copy stays the stale
- * fallback, R9). $page = the page of database $db (Posts or Sugestões) as Notion returned it after the write (PATCH or
- * POST /pages answer): its row goes straight into the cache. Without it, this account's posts/recordings/suggestions
- * are marked to be fetched again.
+ * fallback, R9). $page = the page of database $db (Posts, Gravações or Sugestões) as Notion returned it after the write
+ * (PATCH or POST /pages answer): its row goes straight into the cache. Without it, this account's
+ * posts/recordings/suggestions are marked to be fetched again.
  */
 function painel_write_done(array $w, string $itemId, ?array $page = null, string $db = 'Posts'): void {
     painel_audit($w['client'], $w['action'], $itemId, 'ok');
-    if ($page !== null && ($db === 'Sugestões' ? painel_cache_sync_suggestion($page) : painel_cache_sync_post($page))) return;
+    $synced = $page !== null && match ($db) {
+        'Sugestões' => painel_cache_sync_suggestion($page),
+        'Gravações' => painel_cache_sync_recording($page),
+        default => painel_cache_sync_post($page),
+    };
+    if ($synced) return;
     try {
         $brands = painel_account_brands($w['client']);
     } catch (NotionError $e) {   // the write already happened: don't turn it into an error
@@ -199,15 +218,7 @@ function painel_write_done(array $w, string $itemId, ?array $page = null, string
  * @return bool false if the page couldn't be read as a post (then nothing was patched)
  */
 function painel_cache_sync_post(array $page): bool {
-    try {
-        $row = painel_post_row($page);
-        $clients = ids_of(prop($page, 'Cliente', 'relation', 'Posts'));
-    } catch (Throwable $e) {
-        painel_log('warn', 'cache: página do post sem as propriedades esperadas (' . $e->getMessage() . '); o cache será relido');
-        return false;
-    }
-    foreach (array_unique(array_map('painel_id', $clients)) as $cid) painel_cache_patch("posts_$cid", [$row]);
-    return true;
+    return painel_cache_sync_rows($page, 'Posts', 'posts_', 'painel_post_row');
 }
 
 /**
@@ -215,14 +226,23 @@ function painel_cache_sync_post(array $page): bool {
  * once, even while Notion's query results don't have the new page yet. @return bool false = not patched (read it again)
  */
 function painel_cache_sync_suggestion(array $page): bool {
+    return painel_cache_sync_rows($page, 'Sugestões', 'sugestoes_', 'painel_suggestion_row');
+}
+
+/** Step 2.4: a Gravações page just changed (remarcação) or created (pedido) → into the recordings cache of its clients. */
+function painel_cache_sync_recording(array $page): bool {
+    return painel_cache_sync_rows($page, 'Gravações', 'gravacoes_', 'painel_recording_row');
+}
+
+function painel_cache_sync_rows(array $page, string $db, string $prefix, callable $toRow): bool {
     try {
-        $row = painel_suggestion_row($page);
-        $clients = ids_of(prop($page, 'Cliente', 'relation', 'Sugestões'));
+        $row = $toRow($page);
+        $clients = ids_of(prop($page, 'Cliente', 'relation', $db));
     } catch (Throwable $e) {
-        painel_log('warn', 'cache: página da sugestão sem as propriedades esperadas (' . $e->getMessage() . '); o cache será relido');
+        painel_log('warn', "cache: página de $db sem as propriedades esperadas (" . $e->getMessage() . '); o cache será relido');
         return false;
     }
-    foreach (array_unique(array_map('painel_id', $clients)) as $cid) painel_cache_patch("sugestoes_$cid", [$row]);
+    foreach (array_unique(array_map('painel_id', $clients)) as $cid) painel_cache_patch($prefix . $cid, [$row]);
     return true;
 }
 

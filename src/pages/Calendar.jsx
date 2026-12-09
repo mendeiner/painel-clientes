@@ -7,6 +7,8 @@
 // Several brands (1.5a): brand chips on top; a day cell shows one line per brand (color dot + count),
 //   a red dot when something waits for approval and a navy mark for a recording; day lists are grouped
 //   by brand. Two or more stories of one brand on one day collapse into one row (any account).
+// Recording requests (2.4), on this week's Semana only: "Aguardando confirmação" (requests waiting for Bruno) above the
+//   day list, and "Quer gravar algo?" → /gravacao/nova at the end.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { api } from '../lib/api'
@@ -14,6 +16,7 @@ import { useApi } from '../lib/useApi'
 import { addDays, addMonths, DIAS_CURTOS, dayLong, dayNum, monthGrid, monthTitle, weekRange } from '../lib/dates'
 import ItemRow, { StoriesRow } from '../components/ItemRow'
 import { collapseStories, groupByBrand, useBrands } from '../lib/brands'
+import { PendingRequests, SuggestRecording } from '../components/PendingRequests'
 
 const MAX_BARS = 2
 const MAX_BRAND_LINES = 3
@@ -282,6 +285,7 @@ export function Semana() {
         </div>
       )}
       <Status loading={loading && !data} error={error} />
+      {isThisWeek && <PendingRequests b={b} />}
       {data && (
         data.days.some((d) => d.items.length)
           ? data.days.filter((d) => d.items.length).map((d) => (
@@ -289,6 +293,7 @@ export function Semana() {
           ))
           : <p className="px-5 py-8 text-sm text-navy/50 text-center">Nenhum post ou gravação nesta semana.</p>
       )}
+      {data && <SuggestRecording />}
       <div className="h-4" />
     </>
   )

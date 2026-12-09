@@ -57,6 +57,9 @@ function schemaFor(f, data) {
   if (f.startsWith('approve/')) return SCHEMAS.approve
   if (f.endsWith('suggestions.json')) return SCHEMAS.suggestions
   if (f.startsWith('suggestions/')) return SCHEMAS.suggest
+  if (f.endsWith('requests.json')) return SCHEMAS.requests
+  if (f.startsWith('requests/')) return SCHEMAS.request
+  if (f.startsWith('reschedule/')) return SCHEMAS.reschedule
   if (f.includes('week/')) return SCHEMAS.week
   if (f.startsWith('month/')) return SCHEMAS.month
   if (f.startsWith('item/')) return data.kind === 'post' ? SCHEMAS.itemPost : SCHEMAS.itemRecording
@@ -149,6 +152,19 @@ if (sg.find((x) => sid(x) === '5201')?.brand !== CLIENTS.find((c) => c.name === 
 if (read('teste-b/suggestions.json').items.map(sid).join() !== '5301') fail('teste-b/suggestions.json', 'Teste B vê só a sugestão dela')
 const created = read('suggestions/created.json').item
 if (created.status !== 'recebida' || created.title !== 'Link do Instagram' || created.note !== null) fail('suggestions/created.json', 'nova: recebida, "Link do Instagram", sem nota')
+// 2.4 recording requests
+const rq = read('requests.json').items
+const rqs = rq.map((x) => `${x.id.slice(-4)}:${x.status}`).join()
+if (rqs !== 'c103:pedido_remarcacao,c104:solicitada_cliente') fail('requests.json', `remarcação (com data) e depois o pedido novo (sem data) (veio ${rqs})`)
+if (rq[1]?.start !== null || rq[1]?.allDay !== false) fail('requests.json', 'pedido novo: start null, allDay false')
+if (read('teste-b/requests.json').items.map((x) => x.id.slice(-4)).join() !== 'c301') fail('teste-b/requests.json', 'Teste B vê só o pedido dela')
+const novo = read('requests/created.json').item
+if (novo.title !== 'Pedido de gravação · sex 18/12 (tarde), seg 21/12 (manhã) ou ter 22/12' || novo.start !== null || novo.status !== 'solicitada_cliente')
+  fail('requests/created.json', `título com as 3 datas, sem data, solicitada_cliente (veio "${novo.title}")`)
+const rs = read('reschedule/ok.json')
+if (rs.result !== 'ok' || rs.item?.status !== 'pedido_remarcacao' || rs.item?.start !== '2026-12-09T14:00:00-03:00') fail('reschedule/ok.json', 'ok: pedido_remarcacao com a MESMA data')
+if (read('reschedule/nao-remarcavel.json').item !== null) fail('reschedule/nao-remarcavel.json', 'pedido sem data → item null')
+if (!titlesOn(read('week/2026-12-14.json'), '2026-12-17').includes('Teste: estúdio')) fail('week/2026-12-14.json', 'a remarcação pedida continua na data atual')
 }
 
 function checkIcs(f, raw) {
@@ -159,7 +175,7 @@ function checkIcs(f, raw) {
   for (const k of ['VERSION:2.0', 'PRODID:', 'BEGIN:VTIMEZONE', 'TZID:America/Sao_Paulo']) if (!unfolded.includes(k)) fail(f, `falta ${k}`)
   const events = unfolded.split('BEGIN:VEVENT').length - 1
   const acc = accountOf(f.includes('cafe') ? CAFE : T)
-  const expected = RECORDINGS.filter((r) => acc.has(r.client)).length
+  const expected = RECORDINGS.filter((r) => acc.has(r.client) && r.start).length // a request with no date (2.4) is not an event
   if (events !== expected) fail(f, `${events} eventos, esperado ${expected} (só gravações da conta)`)
   for (const p of POSTS) if (unfolded.includes(p.id) || unfolded.includes(p.title)) fail(f, `contém um POST ("${p.title}"): o ICS é só gravações`)
   if (!f.includes('cafe')) {

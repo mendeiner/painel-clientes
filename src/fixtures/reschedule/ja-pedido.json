@@ -1,0 +1,15 @@
+{
+  "result": "ja_pedido",
+  "message": "Você já pediu a remarcação desta gravação. O Bruno vai responder.",
+  "item": {
+    "kind": "recording",
+    "id": "0000000000000000000000000000c103",
+    "brand": "0000000000000000000000000000d101",
+    "title": "Teste: estúdio",
+    "start": "2026-12-17T09:00:00-03:00",
+    "end": "2026-12-17T11:00:00-03:00",
+    "allDay": false,
+    "status": "pedido_remarcacao",
+    "address": "Rua Exemplo, 123 - Centro, Farroupilha - RS"
+  }
+}

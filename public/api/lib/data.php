@@ -139,20 +139,27 @@ function painel_recordings(array $client): array {
         $out = [];
         foreach (notion_query_all('Gravações', $filter, array_map('P', PROPS['Gravações'])) as $pg) {
             if (!in_array($client['id'], ids_of(prop($pg, 'Cliente', 'relation', 'Gravações')), true)) continue;
-            $date = prop($pg, 'Data', 'date', 'Gravações');
-            $status = prop($pg, 'Status', 'select', 'Gravações');
-            $out[] = [
-                'id' => painel_id($pg['id']),
-                'title' => txt($pg, 'Título', 'title', 'Gravações') ?? '(sem título)',
-                'start' => painel_local($date['start'] ?? null),
-                'end' => painel_local($date['end'] ?? null),
-                'status' => $status['name'] ?? null,
-                'address' => txt($pg, 'Endereço', 'rich_text', 'Gravações'),
-                'checklist' => txt($pg, 'Checklist', 'rich_text', 'Gravações') ?? '',
-            ];
+            $out[] = painel_recording_row($pg);
         }
         return $out;
     });
+}
+
+/** One Gravações page (from a query, GET, PATCH or POST /pages answer) → the cached internal row. */
+function painel_recording_row(array $pg): array {
+    $date = prop($pg, 'Data', 'date', 'Gravações');
+    $status = prop($pg, 'Status', 'select', 'Gravações');
+    return [
+        'id' => painel_id($pg['id']),
+        'title' => txt($pg, 'Título', 'title', 'Gravações') ?? '(sem título)',
+        'start' => painel_local($date['start'] ?? null),
+        'end' => painel_local($date['end'] ?? null),
+        'status' => $status['name'] ?? null,
+        'address' => txt($pg, 'Endereço', 'rich_text', 'Gravações'),
+        'checklist' => txt($pg, 'Checklist', 'rich_text', 'Gravações') ?? '',
+        // 2.4: page creation time (top level of every page object), only to order the pending requests
+        'createdAt' => is_string($pg['created_time'] ?? null) ? painel_local($pg['created_time']) : null,
+    ];
 }
 
 /** One client's suggestions (step 2.3), internal shape (Notion labels still). */
@@ -419,6 +426,35 @@ function painel_build_suggestions(array $login): array {
             'stale' => $stale,
         ],
     ];
+}
+
+// ── recording requests (step 2.4) ───────────────────────────────────────────
+const RECORDING_PENDING = ['Pedido de remarcação', 'Solicitada pelo cliente'];
+
+/** Internal recording row (+ 'brand') → the contract's RecordingRequest (start may be null: a new request has no Data). */
+function painel_request_summary(array $r): array {
+    return [
+        'id' => $r['id'], 'brand' => $r['brand'], 'title' => $r['title'],
+        'status' => RECORDING_STATUS_CODE[$r['status'] ?? ''] ?? null,
+        'start' => $r['start'], 'allDay' => $r['start'] !== null && strlen($r['start']) === 10,
+    ];
+}
+
+/**
+ * GET requests.php: this account's recordings waiting for Bruno (Status "Pedido de remarcação" or "Solicitada pelo
+ * cliente"), with or without Data. The ones with a date first (soonest first), then the new ones (newest first).
+ */
+function painel_build_requests(array $login): array {
+    $data = painel_client_data($login);
+    $items = [];
+    foreach ($data['recordings'] as $r) {
+        if (in_array($r['status'], RECORDING_PENDING, true)) $items[] = $r;
+    }
+    usort($items, fn ($a, $b) => (($a['start'] === null) <=> ($b['start'] === null))
+        ?: strcmp((string) $a['start'], (string) $b['start'])
+        ?: strcmp((string) ($b['createdAt'] ?? ''), (string) ($a['createdAt'] ?? ''))
+        ?: strcmp($a['id'], $b['id']));
+    return ['items' => array_map('painel_request_summary', $items), 'meta' => $data['meta']];
 }
 
 /** Valid YYYY-MM-DD between 2000 and 2100? */

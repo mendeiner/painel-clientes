@@ -1,5 +1,6 @@
 // Post and recording detail (step 1.6). Actions: talking to Bruno on WhatsApp; on posts "Para aprovar",
-// Aprovar / Pedir ajuste (step 2.2, POST approve.php).
+// Aprovar / Pedir ajuste (step 2.2, POST approve.php); on recordings that haven't started, "Pedir remarcação"
+// (step 2.4, POST reschedule.php: the date only changes when Bruno confirms).
 //   Post:      when, platforms, status (long label), brand, stories count, caption + hashtags (copy), Drive / published links,
 //              the recording it comes from.
 //   Recording: when, duration, address + Google Maps, checklist, the posts it feeds.
@@ -12,10 +13,12 @@ import { answerText, commentLeft, duration, mapsUrl, postWhen, recordingWhen, wh
 import { useSession } from '../lib/session'
 import { PLATFORM, POST_STATUS, RECORDING_STATUS } from '../lib/labels'
 import { waLink } from '../lib/whatsapp'
+import { canReschedule } from '../lib/requests'
 import ItemRow from '../components/ItemRow'
+import RequestForm from '../components/RequestForm'
 
 // ── building blocks ─────────────────────────────────────────────────────────
-function Back() {
+export function Back() {
   const navigate = useNavigate()
   // Came from inside the app → go back (keeps the week/month and scroll). Opened directly → the week.
   const canGoBack = (window.history.state?.idx ?? 0) > 0
@@ -93,7 +96,7 @@ function WhatsApp({ item }) {
   return (
     <div className="px-5 pt-7 pb-6">
       <a href={waLink(whatsappText(item))} target="_blank" rel="noopener noreferrer"
-        className="flex items-center justify-center gap-2.5 rounded-full h-14 bg-signal text-paper text-[13px] font-semibold uppercase tracking-[0.14em] active:scale-[0.98] transition">
+        className="flex items-center justify-center gap-2.5 rounded-full h-14 px-4 whitespace-nowrap bg-signal text-paper text-[13px] font-semibold uppercase tracking-[0.06em] min-[360px]:tracking-[0.14em] active:scale-[0.98] transition">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.5-.3Z" />
         </svg>
@@ -220,13 +223,14 @@ function ApprovalBox({ p, onAnswered }) {
         <span>{error || (ajuste ? 'O Bruno recebe seu pedido e manda uma nova versão.' : '')}</span>
         {left < 100 && <span className={`shrink-0 tabular-nums ${left < 0 ? 'text-signal' : ''}`}>{left}</span>}
       </p>
-      <div className="flex gap-2.5 mt-3">
+      {/* side by side; on a narrow phone one under the other, never a label on 2 lines (2.4 review) */}
+      <div className="flex flex-wrap gap-2.5 mt-3">
         <button type="button" onClick={send} disabled={sending}
-          className="flex-1 rounded-full h-12 bg-signal text-paper text-[13px] font-semibold uppercase tracking-[0.12em] active:scale-[0.98] transition disabled:opacity-60">
+          className="flex-[1_0_auto] whitespace-nowrap px-5 rounded-full h-12 bg-signal text-paper text-[13px] font-semibold uppercase tracking-[0.12em] active:scale-[0.98] transition disabled:opacity-60">
           {sending ? 'Enviando…' : ajuste ? 'Enviar pedido' : 'Confirmar aprovação'}
         </button>
         <button type="button" onClick={() => { setMode(null); setComment(''); setError(null) }} disabled={sending}
-          className="rounded-full h-12 px-5 border border-navy/20 text-navy text-[13px] font-semibold uppercase tracking-[0.12em] disabled:opacity-60">
+          className="flex-[1_0_auto] whitespace-nowrap rounded-full h-12 px-4 border border-navy/20 text-navy text-[13px] font-semibold uppercase tracking-[0.12em] disabled:opacity-60">
           Cancelar
         </button>
       </div>
@@ -247,6 +251,44 @@ function AnswerBox({ p, notice }) {
       )}
       <p className="text-[13px] text-navy/55 mt-2.5 leading-snug">
         {ajuste ? 'O Bruno vai ajustar e te mandar uma nova versão para aprovar.' : 'Obrigado! O Bruno segue com a publicação.'}
+      </p>
+    </section>
+  )
+}
+
+// ── recording requests (step 2.4) ───────────────────────────────────────────
+/** A recording that hasn't started: "Precisa mudar a data?" → reason + 1–3 dates. Neutral colors: nothing is late. */
+function RescheduleBox({ r, onSent }) {
+  const [open, setOpen] = useState(false)
+  if (!open) {
+    return (
+      <section className="mx-5 mt-5 rounded-2xl border border-navy/10 px-4 py-4">
+        <h2 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-navy/50">Precisa mudar a data?</h2>
+        <p className="text-[15px] leading-snug mt-1.5">Mande outras datas para o Bruno. A data marcada continua valendo até ele confirmar a nova.</p>
+        <button type="button" onClick={() => setOpen(true)}
+          className="mt-4 w-full rounded-full h-12 border border-navy/25 text-navy text-[13px] font-semibold uppercase tracking-[0.12em] active:scale-[0.98] transition">
+          Pedir remarcação
+        </button>
+      </section>
+    )
+  }
+  return (
+    <RequestForm id="remarcar" title="Pedir remarcação" autoFocus
+      textLabel="Por que precisa mudar?" placeholder="Ex.: vou viajar nesse dia" emptyText="Conte o motivo para o Bruno."
+      datesLabel="Que datas funcionam para você?" datesHelp="Até 3 opções. O Bruno escolhe uma e confirma com você."
+      submitLabel="Enviar pedido" send={(reason, options) => api.reschedule(r.id, reason, options)}
+      onSent={onSent} onCancel={() => setOpen(false)} />
+  )
+}
+
+/** Status "Pedido de remarcação": waiting for Bruno. The date shown above still holds. */
+function PendingBox({ notice }) {
+  return (
+    <section className="mx-5 mt-5 rounded-2xl border border-dashed border-navy/30 px-4 py-4" aria-live="polite">
+      {notice && <p className="text-[15px] font-semibold leading-snug pb-3 mb-3 border-b border-navy/10">{notice}</p>}
+      <h2 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-navy/50">Aguardando confirmação</h2>
+      <p className="text-[15px] leading-snug mt-1.5">
+        Você pediu para remarcar. O Bruno vai ver as datas que você mandou e confirmar a nova. Até lá, continua valendo a data acima.
       </p>
     </section>
   )
@@ -293,7 +335,15 @@ function PostDetail({ p: initial, brand }) {
   )
 }
 
-function RecordingDetail({ r, brand, brandOf }) {
+function RecordingDetail({ r: initial, brand, brandOf }) {
+  const [r, setR] = useState(initial)
+  const [notice, setNotice] = useState(null)
+  useEffect(() => { setR(initial); setNotice(null) }, [initial])
+  const sent = async (res) => {
+    setNotice(res.message)
+    // Fresh copy (the server put the new status into its cache); if that fails, the answer's own copy.
+    try { setR((await api.item(r.id)).item) } catch { if (res.item) setR((cur) => ({ ...cur, ...res.item })) }
+  }
   const st = RECORDING_STATUS[r.status]
   return (
     <>
@@ -309,6 +359,11 @@ function RecordingDetail({ r, brand, brandOf }) {
           </Fact>
         )}
       </div>
+      {r.status === 'pedido_remarcacao' && <PendingBox notice={notice} />}
+      {r.status !== 'pedido_remarcacao' && notice && (
+        <p className="mx-5 mt-5 rounded-2xl border border-navy/10 px-4 py-4 text-[15px] font-semibold leading-snug" aria-live="polite">{notice}</p>
+      )}
+      {!notice && canReschedule(r) && <RescheduleBox key={r.id} r={r} onSent={sent} />}
       {r.checklist.length > 0 && (
         <Section title="Para o dia">
           <ul className="rounded-2xl border border-navy/10 px-4 py-1">

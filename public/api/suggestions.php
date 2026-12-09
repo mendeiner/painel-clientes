@@ -39,14 +39,11 @@ function painel_suggest(): never {
     $code = $b['type'] ?? null;
     $type = is_string($code) ? array_search($code, SUGGESTION_TYPE_CODE, true) : false;   // code → Notion label
     if ($type === false) painel_error('parametro_invalido');
-    $brand = $b['brand'] ?? $w['client']['id'];
-    if (!is_string($brand) || !preg_match('/^[0-9a-f]{32}\z/', $brand)) painel_error('parametro_invalido');
+    $brand = painel_brand_param($w);
     $link = painel_valid_link($b['link'] ?? null, false);
     $note = painel_valid_text($b['note'] ?? null, SUGGEST_NOTE_MAX, false);
     if ($link === null && $note === null) painel_error('entrada_invalida', ['field' => 'text']);
-    if ($brand !== $w['client']['id'] && !painel_brand_of_live($w['client'], $brand)) {
-        painel_write_denied($w, "marca $brand não é desta conta");
-    }
+    painel_require_brand($w, $brand);
 
     $props = [
         P('Título') => ['title' => notion_rich_text(painel_suggestion_title($note, $link))],

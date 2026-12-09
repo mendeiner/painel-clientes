@@ -1,4 +1,4 @@
-# Painel API — contract (Phase 1, read-only)
+# Painel API — contract (Phase 1 reads + Phase 2 client actions)
 
 The PWA and the PHP API agree on exactly this. The machine-checkable version is
 [`scripts/contract.mjs`](../scripts/contract.mjs). The reference responses are in
@@ -79,6 +79,19 @@ One that ends exactly at 00:00 does not occupy the next day.
 | `createdAt` | datetime | no | `"2026-12-08T09:40:00-03:00"` | Notion "Criado em", in São Paulo time |
 | `post` | `PostSummary` or null | yes | | Notion "Post gerado", **only** if it is a post of this account with a Data. Another client's post, or one with no Data, gives `null`. |
 
+### `RecordingRequest` (step 2.4)
+
+A recording waiting for Bruno. Notion "Pedido do cliente" (what the client wrote) is **never** sent back: it is for Bruno.
+
+| Field | Type | Empty? | Example | Notes |
+|---|---|---|---|---|
+| `id` | string (32 hex) | no | `"0000000000000000000000000000c103"` | The Gravações page |
+| `brand` | string (32 hex) | no | `"0000000000000000000000000000d101"` | A `key` from `Session.brands` |
+| `title` | string | no | `"Pedido de gravação · sex 18/12 (tarde) ou seg 21/12"` | Notion "Título" |
+| `status` | enum | no | `"pedido_remarcacao"` | `pedido_remarcacao` (keeps its date) or `solicitada_cliente` (new, no date yet) |
+| `start` | date / datetime or null | yes | `null` | The recording's current Data. `null` = a new request, not on the calendar yet. |
+| `allDay` | boolean | no | `false` | `false` when `start` is null |
+
 ### `Meta` (on every read response)
 
 | Field | Type | Empty? | Example | Notes |
@@ -94,7 +107,7 @@ One that ends exactly at 00:00 does not occupy the next day.
 | `message` | string | no | `"Sua sessão expirou. …"` | PT-BR, safe to show as is |
 | `triesLeft` | integer 1–4 | only on `pin_invalido` | `3` | |
 | `retryAfter` | integer (seconds) | only on `bloqueado` and `limite_acoes` | `900` | Also sent as the `Retry-After` header |
-| `field` | `"text"` \| `"link"` | only on `entrada_invalida` (optional) | `"link"` | Which input was refused |
+| `field` | `"text"` \| `"link"` \| `"date"` | only on `entrada_invalida` (optional) | `"link"` | Which input was refused (`date` = the date options of 2.4) |
 
 | HTTP | `error` | When | App does |
 |---|---|---|---|
@@ -106,7 +119,7 @@ One that ends exactly at 00:00 does not occupy the next day.
 | 403 | `sem_permissao` | **Writes (Phase 2):** the item (or, for a suggestion, the chosen brand) isn't this account's, doesn't exist, is in the trash / inactive or is of another kind. **All look the same.** Checked against Notion at the moment of the write, not the cache. | "Você não pode alterar este item" |
 | 404 | `nao_encontrado` | `item.php`: unknown id, another client's item, or an item with no Cliente. **All look the same.** | "Não encontramos este item" |
 | 405 | `metodo_invalido` | Wrong HTTP method (`Allow` header lists the right ones) | — (bug) |
-| 422 | `entrada_invalida` | **Writes:** empty or too long text, or a link that isn't https on instagram.com, tiktok.com, youtube.com / youtu.be, pinterest.com / pin.it or drive.google.com | Shows the message next to the field |
+| 422 | `entrada_invalida` | **Writes:** empty or too long text, a link that isn't https on instagram.com, tiktok.com, youtube.com / youtu.be, pinterest.com / pin.it or drive.google.com, or bad date options (2.4) | Shows the message next to the field |
 | 429 | `bloqueado` | 5 wrong PINs for that token within 15 min. Even the right PIN gets 429 until it ends. | Lockout message with the time left |
 | 429 | `limite_acoes` | **Writes:** more than 30 actions in the last hour by this login | Message with the time left |
 | 500 | `erro_interno` | Missing config, unexpected PHP error (details only in the server log) | Retry button |
@@ -271,6 +284,70 @@ results still lag (the cache is updated, never deleted, as in 2.2).
 Errors: `400`, `401`, `403 origem_invalida`, `403 sem_permissao`, `403 acesso_suspenso`, `405` (`Allow: GET, POST`),
 `422 entrada_invalida` (`field`), `429 limite_acoes`, `500`, `502` (Notion refused the creation: nothing was created).
 
+### Date options (step 2.4, `requests.php` and `reschedule.php`)
+
+`options` = a list of **1 to 3** `{"date":"YYYY-MM-DD","period":"manha"|"tarde"|"noite"|null}`. `period` null, `""` or
+missing = "qualquer horário". Each `date` must be a real day from **today** (São Paulo) up to **366 days** ahead. The same
+date + period twice counts once; the client's order is kept. Anything else (not a list, 0 or 4+ items, an item that isn't an
+object, past date, 30/02, unknown period) → `422 entrada_invalida` with `field: "date"`. The text (`reason` / `note`) is
+required, trimmed, 1–1000 characters, otherwise `422` `field: "text"`. Text is checked before dates.
+
+Written to Notion "Pedido do cliente" (Bruno reads it there; the panel never shows it again), e.g.
+```
+Remarcação pedida pelo cliente em 08/12/2026 às 10:05.
+Data marcada: quarta, 09/12/2026 às 14:00
+Motivo: Viagem de última hora.
+Datas possíveis:
+• segunda, 14/12/2026 – tarde
+• terça, 15/12/2026 – qualquer horário
+```
+
+### `GET requests.php` — recordings waiting for Bruno (step 2.4)
+
+`200` → `{"items": RecordingRequest[], "meta": Meta}` ([fixture](../src/fixtures/requests.json)). Every recording of the
+account (same rule as `week.php`) whose Notion Status is "Pedido de remarcação" or "Solicitada pelo cliente", with or without
+Data. Order: the ones **with** a date first (soonest first), then the ones without (newest created first), then `id`.
+The app shows them on this week's "Semana" as "Aguardando confirmação". Errors: `401`, `403 acesso_suspenso`, `405`, `500`,
+`502`. The service worker keeps the last answer for offline use.
+
+### `POST requests.php` — "Sugerir gravação" (step 2.4)
+
+Body: `{"brand":"<32 hex>","note":"…","options":[…]}`. `brand`: optional, same rule as `POST suggestions.php` (default = the
+login; another brand is checked live, `Ativo` + `Conta`; malformed → `400`; not this account's → `403 sem_permissao`).
+`note` = what to record. `options`: see *Date options*.
+
+Goes through the Phase 2 write rules. Creates one Gravações page: "Título" = `Pedido de gravação · <options>` (e.g.
+`sex 18/12 (tarde), seg 21/12 (manhã) ou ter 22/12`), "Cliente" = the brand, "Status" = Solicitada pelo cliente,
+"Pedido do cliente" = when + "O que gravar: …" + the dates. **No Data**: it is not on the calendar (week, month, item, ICS)
+until Bruno confirms. `audit.log`: `pedido_gravacao` + the new page's id, never the text.
+
+`200` → `{"message": "Pedido enviado! O Bruno vai confirmar a data com você.", "item": RecordingRequest | null}`
+([fixtures](../src/fixtures/requests/)). `item` is null only if Notion's answer couldn't be read (it IS created). The new
+recording goes into the server's cache at once, so `GET requests.php` lists it even while Notion's query results lag.
+
+Errors: `400`, `401`, `403 origem_invalida`, `403 sem_permissao`, `403 acesso_suspenso`, `405` (`Allow: GET, POST`),
+`422 entrada_invalida` (`field: "text"` / `"date"`), `429 limite_acoes`, `500`, `502` (Notion refused: nothing was created).
+
+### `POST reschedule.php` — "Pedir remarcação" (step 2.4)
+
+Body: `{"id":"<32 hex>","reason":"…","options":[…]}`. The recording must be this account's (read live from Notion, like
+approvals; a post id, another client's recording, an unknown id: all `403 sem_permissao`).
+
+`200` → `{"result","message","item"}` ([fixtures](../src/fixtures/reschedule/)):
+
+| `result` | When | Written to Notion |
+|---|---|---|
+| `ok` | Status "Confirmada" or "A confirmar", with a Data that hasn't started (all-day: up to and including the day itself; timed: before the start time) | "Status" = Pedido de remarcação, "Pedido do cliente" = when + the current date + reason + the dates. **"Data" never changes.** |
+| `ja_pedido` | Status is already "Pedido de remarcação" | nothing |
+| `nao_remarcavel` | Anything else: started or past, no Data, "Solicitada pelo cliente", empty Status | nothing |
+
+`item` = the recording's `RecordingSummary` as the calendar shows it now (status `pedido_remarcacao`, **same** `start`), or
+null when it has no Data or couldn't be re-read after a successful write. The cache is updated as for approvals.
+Bruno confirms by setting the new Data and Status back to "Confirmada" (or "A confirmar"); the client can then ask again.
+
+Errors: `400` (malformed id or body), `401`, `403 origem_invalida`, `403 sem_permissao`, `403 acesso_suspenso`, `405`
+(`Allow: POST`), `422 entrada_invalida` (`field: "text"` / `"date"`), `429 limite_acoes`, `500`, `502` (before anything was written).
+
 ### `GET ics.php?t=<ICS Token>` — calendar subscription
 
 No cookie: the token is the key (it is sent by calendar apps). **Recordings only** (Decision Q5), of every brand in the
@@ -302,4 +379,5 @@ Vite answers `/painel/api/*` from [`scripts/fixtures-data.mjs`](../scripts/fixtu
 - Link: `http://localhost:5173/painel/c/MockLinkTokenTeste00000000000000` · PIN `1234`. "Today" is fixed at 2026-12-08.
 - `?_mock=400|401|403|404|429|500|502` forces that error on any endpoint. `?_mock=stale` sets `meta.stale`. `?_mock=slow` waits 2 s (for loading states).
 - 5 wrong PINs lock it until the dev server restarts.
-- `approve.php` and `POST suggestions.php` change the fake data in memory until the dev server restarts.
+- `approve.php`, `POST suggestions.php`, `POST requests.php` and `reschedule.php` change the fake data in memory until the dev
+  server restarts. "Started" (reschedule) is judged at 2026-12-08 10:05.

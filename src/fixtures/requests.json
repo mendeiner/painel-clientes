@@ -1,0 +1,24 @@
+{
+  "items": [
+    {
+      "id": "0000000000000000000000000000c103",
+      "brand": "0000000000000000000000000000d101",
+      "title": "Teste: estúdio",
+      "status": "pedido_remarcacao",
+      "start": "2026-12-17T09:00:00-03:00",
+      "allDay": false
+    },
+    {
+      "id": "0000000000000000000000000000c104",
+      "brand": "0000000000000000000000000000d101",
+      "title": "Pedido de gravação · sex 18/12 (tarde) ou seg 21/12",
+      "status": "solicitada_cliente",
+      "start": null,
+      "allDay": false
+    }
+  ],
+  "meta": {
+    "updatedAt": "2026-12-08T10:00:00-03:00",
+    "stale": false
+  }
+}

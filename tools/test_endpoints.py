@@ -152,7 +152,7 @@ def main():
 
         print("1. Respostas do Teste = fixtures (golden)")
         teste_ids = set()
-        for w in ["2026-12-07", "2026-06-08", "2027-01-11"]:
+        for w in ["2026-12-07", "2026-12-14", "2026-06-08", "2027-01-11"]:
             st, b = get(f"week.php?start={w}", ck)
             salvar(f"week/{w}.json", b)
             teste_ids |= ids_in(b)
@@ -187,6 +187,13 @@ def main():
         salvar("teste-cafe/week/2026-12-07.json", b)
         cafe_ids = ids_in(b)
         ok(st == 200 and norm(b, M_C) == norm(fx("teste-cafe", "week", "2026-12-07.json"), FXM_C), "week do login Teste Café = fixture (só ela)")
+        # 2.4: pedidos esperando o Bruno (tools/seed_teste_marcas.py cria os mesmos das fixtures)
+        st, b = get("requests.php", ck)
+        salvar("requests.json", b)
+        ok(st == 200 and norm(b, M) == norm(fx("requests.json"), FXM), "requests do Teste = fixture (remarcação com data, pedido sem data)", f"{st}")
+        st, b = get("requests.php", ck_b)
+        salvar("teste-b/requests.json", b)
+        ok(st == 200 and norm(b, M_B) == norm(fx("teste-b", "requests.json"), FXM_B), "requests do Teste B = fixture (só o dele)", f"{st}")
         st, b = get("week.php", ck)
         ok(st == 200 and b["start"] <= b["today"] <= b["end"] and b["start"] == ta_monday(b["today"]), "week sem start = semana atual (seg–dom com hoje)", f"{b.get('start')} {b.get('today')}")
         st, b = get("month.php", ck)

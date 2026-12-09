@@ -48,4 +48,8 @@ export const api = {
   // 2.3 "Minhas sugestões": the list, and sending one { brand?, type, link?, note? }
   suggestions: () => call('suggestions.php'),
   suggest: (s) => call('suggestions.php', { method: 'POST', body: s }),
+  // 2.4 recording requests: the pending list, "Sugerir gravação" { brand?, note, options }, "Pedir remarcação"
+  requests: () => call('requests.php'),
+  request: (r) => call('requests.php', { method: 'POST', body: r }),
+  reschedule: (id, reason, options) => call('reschedule.php', { method: 'POST', body: { id, reason, options } }),
 }

@@ -9,6 +9,8 @@ Uso:  python tools/seed_teste_marcas.py
   As páginas antigas "<marca>: story N" (uma por story) vão para a lixeira.
 - 1 post para "Teste C" e 1 para "Teste B Filial" (nunca podem aparecer para o Teste).
 - Etapa 1.7: gravação "Gravação na loja" (Teste Loja, dia inteiro 15–16/12) para o ICS (prefixo da marca, VALUE=DATE).
+- Etapa 2.4 (mesmos dados de scripts/fixtures-data.mjs): "Teste: estúdio" (17/12 9h–11h, Pedido de remarcação: mantém a
+  data), e 2 pedidos SEM data "Solicitada pelo cliente" (um do Teste, um do Teste B).
 Nunca imprime tokens nem PINs.
 """
 import os
@@ -109,6 +111,29 @@ def main():
             "Data": {"date": {"start": "2026-12-15", "end": "2026-12-16"}},
             "Status": {"select": {"name": "A confirmar"}},
         })
+        criados += 1
+    # 2.4: pedidos esperando o Bruno (= c103, c104, c301 das fixtures)
+    gravs = titulos("Gravações")
+    pedidos = [
+        ("Teste: estúdio", "Teste", {"start": "2026-12-17T09:00:00-03:00", "end": "2026-12-17T11:00:00-03:00"},
+         "Pedido de remarcação", "Rua Exemplo, 123 - Centro, Farroupilha - RS"),
+        ("Pedido de gravação · sex 18/12 (tarde) ou seg 21/12", "Teste", None, "Solicitada pelo cliente", None),
+        ("Pedido de gravação · qua 16/12", "Teste B", None, "Solicitada pelo cliente", None),
+    ]
+    for titulo, marca, data, status, endereco in pedidos:
+        if titulo in gravs:
+            continue
+        props = {
+            "Título": {"title": [{"text": {"content": titulo}}]},
+            "Cliente": {"relation": [{"id": cli[marca]}]},
+            "Status": {"select": {"name": status}},
+            "Pedido do cliente": rich("Dado de teste (etapa 2.4)."),
+        }
+        if data:
+            props["Data"] = {"date": data}
+        if endereco:
+            props["Endereço"] = rich(endereco)
+        criar("Gravações", props)
         criados += 1
     print(f"✓ {criados} página(s) criada(s) no Notion (dados fictícios). O resto já existia.")
 

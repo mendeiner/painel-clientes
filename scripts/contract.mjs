@@ -80,6 +80,17 @@ const suggestion = obj({
   post: nul(obj({ ...postSummary.props })),
 })
 
+// 2.4: a recording waiting for Bruno (requests.php). start null = a new request ("Solicitada pelo cliente"), not
+// scheduled yet; a reschedule request ("Pedido de remarcação") keeps its current date until Bruno confirms a new one.
+const recordingRequest = obj({
+  id: str({ pattern: RE.id }),
+  brand: str({ pattern: RE.id }), // key of one of Session.brands
+  title: str({ min: 1 }),
+  status: nul(str({ enum: RECORDING_STATUS })),
+  start: nul(str({ pattern: /./ })),
+  allDay: bool,
+})
+
 const anySummary = { oneOf: { post: postSummary, recording: recordingSummary } }
 const day = obj({ date: str({ pattern: RE.date }), items: arr(anySummary) })
 
@@ -105,6 +116,17 @@ export const SCHEMAS = {
   suggestions: obj({ items: arr(suggestion), meta }),
   // POST suggestions.php (2.3): always written; item null only if Notion's answer couldn't be read
   suggest: obj({ message: str({ min: 1 }), item: nul(suggestion) }),
+  // GET requests.php (2.4): dated first (soonest), then new requests (newest)
+  requests: obj({ items: arr(recordingRequest), meta }),
+  // POST requests.php (2.4): always created; item null only if Notion's answer couldn't be read
+  request: obj({ message: str({ min: 1 }), item: nul(recordingRequest) }),
+  // POST reschedule.php (2.4). result ok = written; the other two wrote nothing. item = the recording as the calendar
+  // shows it now (null if it has no date or couldn't be re-read)
+  reschedule: obj({
+    result: str({ enum: ['ok', 'ja_pedido', 'nao_remarcavel'] }),
+    message: str({ min: 1 }),
+    item: nul(obj({ ...recordingSummary.props })),
+  }),
   week: obj({
     start: str({ pattern: RE.date }),
     end: str({ pattern: RE.date }),
@@ -148,7 +170,7 @@ export const SCHEMAS = {
     // only on pin_invalido / bloqueado / limite_acoes / entrada_invalida (field):
     triesLeft: { ...int({ min: 1, max: 4 }), optional: true },
     retryAfter: { ...int({ min: 1 }), optional: true },
-    field: { ...str({ enum: ['text', 'link'] }), optional: true },
+    field: { ...str({ enum: ['text', 'link', 'date'] }), optional: true }, // date = 2.4 options
   }),
 }
 

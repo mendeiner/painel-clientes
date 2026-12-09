@@ -45,7 +45,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 2.1 | Safe write path (PHP → Notion) | Claude | ✅ |
 | 2.2 | Post approvals | Claude | ✅ |
 | 2.3 | Suggestions | Claude | ✅ |
-| 2.4 | Recording requests | Claude | ⬜ |
+| 2.4 | Recording requests | Claude | ✅ |
 | 2.5 | Pilot round 2 🔒 | Bruno | ⬜ |
 | 3.0 | Capability check for notifications | Claude (needs FTP OK) | ⬜ |
 | 3.1 | Email alerts to Bruno | Claude | ⬜ |
@@ -748,10 +748,57 @@ OK Bruno — 2026-12-09 ("go on")
 
 ## Step 2.4 — Recording requests
 **Done when**
-- [ ] "Pedir remarcação" on a recording: the client gives a reason + up to 3 alternative dates. The Gravação becomes "Pedido de remarcação" and "Pedido do cliente" is filled. The date does **not** change.
-- [ ] "Sugerir gravação": the client gives up to 3 date options + a note, creating a Gravação with status "Solicitada pelo cliente".
-- [ ] Pending requests appear in the panel as "aguardando confirmação".
-**Evidence:**
+- [x] "Pedir remarcação" on a recording: the client gives a reason + up to 3 alternative dates. The Gravação becomes "Pedido de remarcação" and "Pedido do cliente" is filled. The date does **not** change.
+- [x] "Sugerir gravação": the client gives up to 3 date options + a note, creating a Gravação with status "Solicitada pelo cliente".
+- [x] Pending requests appear in the panel as "aguardando confirmação".
+**Evidence:** 2026-12-09 (not deployed yet: the live site still runs the 1.9 build; real Notion never touched)
+- **`public/api/reschedule.php`** (`POST {id, reason, options}`, through `lib/write.php`): ownership read live; only a
+  "Confirmada" / "A confirmar" recording that hasn't started → `PATCH` Status = Pedido de remarcação + "Pedido do cliente"
+  ("Remarcação pedida pelo cliente em …", current date, reason, the dates with manhã / tarde / noite / qualquer horário).
+  **Data is never sent.** Already asked → `ja_pedido`; started / no date / other status → `nao_remarcavel`: 200, nothing
+  written, both audited. **`public/api/requests.php`**: `GET` = the account's recordings in "Pedido de remarcação" or
+  "Solicitada pelo cliente" (dated first, soonest first; then undated, newest first); `POST {brand?, note, options}` →
+  `POST /pages` in Gravações: Título "Pedido de gravação · sex 18/12 (tarde) ou seg 21/12", Cliente, Status Solicitada pelo
+  cliente, Pedido do cliente, **no Data** (so it is not in week / month / item / ICS until Bruno confirms).
+  `lib/requests.php`: 1–3 options, real days from today (São Paulo) to +366, repeats once, period codes; texts ≤ 1000.
+  `lib/write.php`: `painel_brand_param` / `painel_require_brand` (shared with suggestions), one generic cache sync
+  (`painel_cache_sync_rows`) for posts / suggestions / recordings. "Pedido do cliente" is never sent to the app.
+- **Contract:** `RecordingRequest`, `requests` / `request` / `reschedule` schemas, `field: "date"`. Fixtures **57 ✓** (+10:
+  `requests.json`, `teste-b/requests.json`, `requests/`, `reschedule/`, `week/2026-12-14.json`, item c103). Two existing fixtures
+  changed on purpose: `month/2026-12.json` and `ics/teste.ics` gain the new test recording "Teste: estúdio" (17/12,
+  Pedido de remarcação). Mock API answers all three. `docs/API.md` (objects, *Date options*, 3 endpoints),
+  `docs/NOTION_SETUP.md` (how Bruno answers each kind of request).
+- **App:** recording detail → "Precisa mudar a data?" → **Pedir remarcação** (reason + 1–3 dates: the phone's date picker,
+  weekday shown under it, Qualquer horário / Manhã / Tarde / Noite, "+ Outra data", Remover). After sending: notice +
+  "Aguardando confirmação" box; same date shown; button gone. Hidden once the recording started (same rule as the server).
+  **Semana** (this week only): "Aguardando confirmação · N" (brand chip filters it too; a dated request opens its recording)
+  and "Quer gravar algo? → Sugerir uma gravação" at the end → **/gravacao/nova** (brand chips for several brands, what to
+  record, dates) → "Pedido enviado" screen. Neutral colors only; the "Remarcação pedida" chip is no longer red.
+  Offline: the pending list comes from the service worker like the week.
+- **`python tools/test_requests.py` → 87/87 ✓** (real PHP, fake Notion; dates relative to the real today): list order + isolation;
+  reschedule = exactly 1 PATCH with only Status + Pedido do cliente (Data untouched, text checked line by line), week /
+  item / pending list updated at once; ja_pedido / nao_remarcavel (passed, undated, no status) write nothing; all-day text
+  "(dia todo)"; Bruno confirms a new date → leaves the list, can be asked again; A→B, B→A, unknown, post id → identical 403;
+  13 bad inputs → 422 with the right `field`; today and +366 accepted; new request = 1 `POST /pages`, right parent and
+  properties, no Data, title with weekdays, listed after the dated ones, not in week / item (404) / ICS; brand A2 ok,
+  inactive / other / unknown brand 403; Notion lag and Notion down handled; no session 401, no Origin 403, GET / DELETE 405;
+  audit.log ids only. Real PHP answers pass `check-contract --dir`.
+- **`npm run test:requests-ui` → 45/45 ✓** (Chrome, mock API, clock fixed at 2026-12-08 10:05; 390 px + 320 px): pending card
+  content / order / no red / filter / only this week; c103 shows "Aguardando confirmação" and no button; reschedule form:
+  focus, empty reason, no date, min/max, weekday label, 3-option cap, POST body (repeat sent once), result screen;
+  /gravacao/nova: brand choice, past date refused in the app, server 422 (date) and 429 shown in place, POST body, sent
+  screen, back on Semana in the right order; a recording in progress has no button; one-brand login at 320 px: no brand
+  chips, POST without `brand`, period null. Screenshots in `docs/screens/2.4/` (gitignored).
+- `npm run test:detail` **81 ✓** (+30: today in São Paulo, can-reschedule rule incl. all-day, form checks, options sent,
+  server error mapping, texts, the title rule shared with the PHP). `npm run test:pwa` ✓ (+1: pending list offline).
+- **Self-review fixes** (see Decision log): stale copy after an expired write reported `1970` (now the real read time; new
+  check fails on the old code); buttons breaking onto 2 lines at 360 / 320 px in 2.2 / 2.3 / 2.4 → new
+  **`npm run test:labels` 35 ✓** (7 screens × 412 / 390 / 375 / 360 / 320 px; fails on the old 2.3 form).
+- Regression: `test_write.py` 69 ✓, `test_approve.py` 51 ✓, `test_suggest.py` 61 ✓, `test_deploy.py` 68 ✓,
+  `test:approve-ui` 24 ✓, `test:suggest-ui` 35 ✓, `npm run screens` 56 ✓, build ✓, php -l ✓, prepush ✓.
+- **Not checked yet:** the live site and the real Notion (needs a deploy = FTP OK, and writes on the pilot account = real
+  client data). `tools/seed_teste_marcas.py` and `tools/test_endpoints.py` now include the 2.4 test recordings, but can't run
+  until the Teste data is re-seeded in Notion (removed 2026-12-09) — that also needs Bruno's OK.
 
 ## Step 2.5 — Pilot round 2 🔒
 The same process as 1.11, for the Phase 2 features. **Done when** the feedback is logged, the fixes are made, and Bruno signs off.
@@ -896,3 +943,6 @@ Tested: create, edit time, change address, delete.
 | 2026-12-09 | 2.1 / 2.2 | Code review fixes. (1) After a write the account cache is **updated, never deleted**: the post as Notion returned it is put into the cached list and kept over every fresh fetch for 60 s, and a fetch that started before a write without rows is not saved. The 2.2 Done-when "cache … is cleared" now means "updated". (2) Brand ownership for writes is also read live (`Ativo` + `Conta` of the brand row), not from the 60 s client list. (3) Links: backslash or a non-plain host refused. (4) Write body cap 16 KB; too large = `422 field:text`. (5) Deploy: TLS certificate verified before login (CNAME → `*.kinghost.net`, intermediate from AIA in `private/ftp_ca.pem`, partial chains off); after a failed file, index.html / sw.js / manifest are not sent. | Deleting the cache removed the stale fallback (R9: 502 after a write that succeeded), and a read already running could put the old status back for 60 s. A brand moved or deactivated a moment ago stayed writable. `https://evil.com\.instagram.com` passed the allow-list but opens evil.com. The FTP password went over TLS that accepted any certificate. A failed asset could go live with an index.html that needs it (blank app). |
 | 2026-12-09 | 2.3 | Step 2.3 done while 1.10 / 1.12 are still open and 1.11 is in progress, under the 2.0–2.2 decision above (gate = 2.5). Nothing from Phase 2 is deployed yet. | Bruno: "next step". The first steps not done (1.10, 1.11) are Bruno's on real phones / with the pilot; 1.12 needs his OK to touch portfolio-v3. |
 | 2026-12-09 | 2.3 | Suggestions: one endpoint `suggestions.php` (GET list, POST create). New **4th tab "Sugestões"** (Semana · Mês · Sugestões · Conta), not a row inside Conta. The panel writes "Título" itself (the idea's 1st line ≤ 80 characters, or "Link do Instagram" …) and Status "Recebida". Type required; link or idea required (or both); idea ≤ 1000 characters. Accounts with several brands pick the brand in the form (default: the brand filter, else the login). "Post gerado" is shown only when it is a dated post of the same account. Status chips are navy/grey, never red. | Sending a reel is a main client action, so it gets a tab (all 4 labels fit at 360 px). Notion needs a title and Bruno shouldn't have to type one. Red keeps one meaning (1.5). Showing another client's post would leak it (R7). |
+| 2026-12-09 | 2.4 | Step 2.4 done under the same out-of-order decision (gate = 2.5). Bruno, while away: "don't stop until you finish all steps … review yourself each step and do better" → Claude works through every step it can do alone without stopping to report between them, then reviews them. Still asked first, every time (CLAUDE.md): FTP deploy, GitHub push, real Notion writes, portfolio-v3. So 2.4 is committed locally only, and the steps after it wait: 2.5 is Bruno's pilot (🔒), 3.0 needs FTP, 1.10 / 1.11 / 1.12 need Bruno. | Bruno's instruction (2026-12-09). The approval rules are his standing rules and the user's message didn't lift them. |
+| 2026-12-09 | 2.4 | Recording requests: a new request is a Gravação **without Data** (not on the calendar or the ICS until Bruno sets the Data); a reschedule keeps its Data. Reason / what to record is required, plus 1–3 dates from today to +366 days, each with an optional period (manhã / tarde / noite). Only "Confirmada" / "A confirmar" recordings that haven't started can be rescheduled from the panel; anything else → "fale com o Bruno". "Pedido do cliente" is only for Bruno (never returned to the app). Pending requests show on this week's Semana as "Aguardando confirmação" and the way in is "Sugerir uma gravação" at the end of Semana (no 5th tab). "Remarcação pedida" chip changed from red to neutral dashed navy. | A date the client merely offered must not look booked (also in Google / Apple Calendar). Bruno stays the one who books. Red keeps one meaning: "needs your attention" (1.5), and these wait for Bruno. Four tabs already fill 360 px. |
+| 2026-12-09 | 2.4 review | Fixes from the self-review of 2.2–2.4: (1) after a write whose Notion answer can't be read, the cache was expired by setting `fetchedAt = 0`, so a stale fallback reported `meta.updatedAt` / ICS `DTSTAMP` in 1970 → the real read time is kept (`dataAt`). (2) Action buttons broke onto two lines at 360 px ("Confirmar aprovação", "Enviar sugestão") and 320 px → labels never wrap; two buttons stack when they don't fit. New `npm run test:labels`. | Found while reviewing; both checks were run against the old code and fail there. 360 px is a common Android width. |

@@ -81,7 +81,7 @@ O tipo aparece em português no Notion. O nome em inglês está entre parêntese
 | `Checklist` | Texto (*Text*) | Um item por linha (Shift+Enter para quebrar linha). |
 | `Posts` | Relação | **Criada automaticamente** pelo "Mostrar em Gravações" do passo 2.2. Confirme o nome `Posts`. |
 | `Status` | **Selecionar** (*Select*) | `Confirmada`, `A confirmar`, `Solicitada pelo cliente`, `Pedido de remarcação` |
-| `Pedido do cliente` | Texto (*Text*) | Fica vazio. O painel preenche na Fase 2. |
+| `Pedido do cliente` | Texto (*Text*) | O painel preenche quando o cliente pede (etapa 2.4). Só você vê: o cliente não vê este texto. |
 | `Google Event ID` | Texto (*Text*) | Fica vazio. O painel preenche na Fase 3. Não edite. |
 
 ### 2.4 Sugestões
@@ -188,6 +188,25 @@ python tools/notion_schema_check.py
 - Corrija no Notion e rode de novo até aparecer **`0 diferenças`**.
 - Com `--salvar`, ele grava os IDs dos bancos no `secrets.json` (não precisa copiar nada à mão):
   `python tools/notion_schema_check.py --salvar`
+
+### Pedidos de gravação dos clientes (etapa 2.4)
+
+O cliente pode pedir pelo painel, e o `Status` da gravação mostra o que esperar de você:
+
+- **Pedir remarcação** (numa gravação `Confirmada` ou `A confirmar` que ainda não começou): o `Status` vira
+  `Pedido de remarcação` e `Pedido do cliente` recebe o motivo e até 3 datas possíveis (com manhã / tarde / noite).
+  **A `Data` não muda.** O cliente continua vendo a data antiga, com "Remarcação pedida".
+  → Para responder: combine com o cliente, troque a `Data` (com o horário) e volte o `Status` para `Confirmada`
+  (ou `A confirmar`). Se não der para mudar, só volte o `Status`: a data antiga continua valendo.
+- **Sugerir gravação** (botão "Sugerir uma gravação" no fim da Semana): o painel **cria** uma gravação com `Status`
+  `Solicitada pelo cliente`, **sem `Data`**, título "Pedido de gravação · sex 18/12 (tarde) ou seg 21/12", e o que gravar +
+  as datas em `Pedido do cliente`. Sem `Data`, ela não aparece no calendário nem no Google/Apple Agenda do cliente.
+  → Para confirmar: preencha a `Data` (com o horário), o `Endereço`, o `Checklist` se tiver, troque o título se quiser
+  e mude o `Status` para `Confirmada`. Se não for gravar, mova a página para a lixeira (ou avise o cliente antes).
+
+Enquanto o `Status` for `Pedido de remarcação` ou `Solicitada pelo cliente`, o cliente vê o pedido em **"Aguardando
+confirmação"** no topo da Semana. Pode deixar `Pedido do cliente` como está depois de responder: o cliente nunca vê esse texto.
+Uma resposta sua aparece no painel em até 1 minuto.
 
 ## Passo 8: Regras para o dia a dia (vale para sempre)
 

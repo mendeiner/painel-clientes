@@ -27,6 +27,8 @@ function painel_cache_file(string $key): string {
  *   'patchedAt' => float           when the last patch was made.
  *   'expiredAt' => float           a write without rows: the entry must be fetched again, and a fetch that STARTED
  *                                   before this moment is not saved (it may hold the pre-write data).
+ *   'dataAt'    => unix ts         set with expiredAt: when the kept copy was really read (fetchedAt becomes 0 to force a
+ *                                   new read). A stale answer reports this time, not 1970.
  * An entry may have no 'data' (only a marker): then there is no stale copy to fall back on.
  */
 function painel_cache_read(string $file): ?array {
@@ -90,6 +92,7 @@ function painel_cache_patch(string $key, array $rows): void {
 function painel_cache_expire(string $key): void {
     painel_cache_locked(painel_cache_file($key), function (?array $cur) {
         $cur ??= [];
+        if (!empty($cur['fetchedAt'])) $cur['dataAt'] = $cur['fetchedAt']; // a second expire keeps the first time
         $cur['fetchedAt'] = 0;
         $cur['expiredAt'] = microtime(true);
         return $cur;
@@ -115,8 +118,9 @@ function painel_cache(string $key, callable $fetch): array {
     } catch (NotionError $e) {
         $level = $e->kind === 'schema' || $e->kind === 'config' ? 'error' : 'warn';
         if ($old) {
-            painel_log($level, "cache STALE $key: Notion falhou ({$e->kind}: {$e->getMessage()}). Servindo cópia de " . date('H:i:s', $old['fetchedAt']));
-            return ['data' => $old['data'], 'fetchedAt' => $old['fetchedAt'], 'stale' => true, 'source' => 'stale'];
+            $at = (int) ($old['dataAt'] ?? $old['fetchedAt']); // after an expire, fetchedAt is 0: report when it was read
+            painel_log($level, "cache STALE $key: Notion falhou ({$e->kind}: {$e->getMessage()}). Servindo cópia de " . date('H:i:s', $at));
+            return ['data' => $old['data'], 'fetchedAt' => $at, 'stale' => true, 'source' => 'stale'];
         }
         painel_log('error', "cache MISS $key sem cópia: Notion falhou ({$e->kind}: {$e->getMessage()})");
         throw $e;

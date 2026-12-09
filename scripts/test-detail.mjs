@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs'
 import { answerText, commentLeft, duration, mapsUrl, postWhen, recordingWhen, whatsappText } from '../src/lib/detail.js'
 import { checkSuggestion, linkSource, normalizeLink, noteExtra, noteLeft, sentLabel } from '../src/lib/suggest.js'
-import { suggestionTitle } from './fixtures-data.mjs'
+import { canReschedule, checkRequest, optionsToSend, requestWhen, serverError, textLeft, todaySp } from '../src/lib/requests.js'
+import { cleanOptions, optionsShort, suggestionTitle } from './fixtures-data.mjs'
 
 let fails = 0
 const eq = (got, want, name) => {
@@ -78,6 +79,46 @@ eq(suggestionTitle(null, 'https://drive.google.com/file/d/x'), 'Arquivo do Googl
 eq(suggestionTitle('😀'.repeat(1000), null), '😀'.repeat(79) + '…', 'título: 79 letras + …')
 const longa = 'Uma ideia bem comprida '.repeat(6).trim()
 eq(suggestionTitle(longa, null), longa.slice(0, 79).trimEnd() + '…', 'título: corte sem espaço antes do …')
+
+// 2.4 recording requests (the server checks the same rules: tools/test_requests.py)
+const at = (iso) => new Date(iso).getTime()
+eq(todaySp(at('2026-12-09T02:30:00Z')), '2026-12-08', 'hoje em São Paulo: 02:30 UTC ainda é o dia anterior')
+eq(todaySp(at('2026-12-09T03:00:00Z')), '2026-12-09', 'hoje em São Paulo: 03:00 UTC = meia-noite')
+const conf = { status: 'confirmada', start: '2026-12-09T14:00:00-03:00', allDay: false }
+eq(canReschedule(conf, at('2026-12-09T13:59:00-03:00')), true, 'remarcar: confirmada, 1 min antes → pode')
+eq(canReschedule(conf, at('2026-12-09T14:00:00-03:00')), false, 'remarcar: já começou → não pode')
+eq(canReschedule({ ...conf, status: 'a_confirmar' }, at('2026-12-08T10:00:00-03:00')), true, 'remarcar: a confirmar → pode')
+eq(canReschedule({ ...conf, status: 'pedido_remarcacao' }, at('2026-12-08T10:00:00-03:00')), false, 'remarcar: já pedida → não')
+eq(canReschedule({ ...conf, status: 'solicitada_cliente', start: null }, at('2026-12-08T10:00:00-03:00')), false, 'remarcar: pedido sem data → não')
+eq(canReschedule({ ...conf, status: null }, at('2026-12-08T10:00:00-03:00')), false, 'remarcar: sem status → não')
+const diaTodo = { status: 'confirmada', start: '2026-12-15', allDay: true }
+eq(canReschedule(diaTodo, at('2026-12-15T23:00:00-03:00')), true, 'remarcar: dia inteiro, no próprio dia → ainda pode (como o PHP)')
+eq(canReschedule(diaTodo, at('2026-12-16T00:00:00-03:00')), false, 'remarcar: dia inteiro, no dia seguinte → não')
+const vazio = 'Conte o motivo.'
+const opt = (date, period = null) => ({ date, period })
+eq(checkRequest({ text: '  ', options: [opt('2026-12-10')], today: '2026-12-08', emptyText: vazio })?.message, vazio, 'pedido: sem texto → a pergunta do formulário')
+eq(checkRequest({ text: 'a'.repeat(1001), options: [opt('2026-12-10')], today: '2026-12-08', emptyText: vazio })?.field, 'text', 'pedido: 1001 letras → texto')
+eq(checkRequest({ text: '😀'.repeat(1000), options: [opt('2026-12-10')], today: '2026-12-08', emptyText: vazio }), null, 'pedido: 1000 emojis = 1000 letras → ok')
+eq(checkRequest({ text: 'x', options: [opt('')], today: '2026-12-08', emptyText: vazio })?.message, 'Escolha pelo menos uma data.', 'pedido: nenhuma data')
+eq(checkRequest({ text: 'x', options: [opt('2026-12-07')], today: '2026-12-08', emptyText: vazio })?.field, 'date', 'pedido: ontem → recusado')
+eq(checkRequest({ text: 'x', options: [opt('2027-12-10')], today: '2026-12-08', emptyText: vazio })?.field, 'date', 'pedido: 367 dias → recusado')
+eq(checkRequest({ text: 'x', options: [opt('2026-12-08'), opt('2027-12-09')], today: '2026-12-08', emptyText: vazio }), null, 'pedido: hoje e 366 dias → ok')
+eq(JSON.stringify(optionsToSend([opt('2026-12-10', 'tarde'), opt(''), opt('2026-12-10', 'tarde'), opt('2026-12-10')])),
+  JSON.stringify([opt('2026-12-10', 'tarde'), opt('2026-12-10')]), 'enviar: sem as vazias, repetida 1 vez, mesmo dia com outro horário fica')
+eq(textLeft('  abc  '), 997, 'letras restantes contam depois de tirar os espaços')
+eq(serverError({ code: 'entrada_invalida', field: 'date' }, vazio).field, 'date', 'erro 422 date → nas datas')
+eq(serverError({ code: 'entrada_invalida', field: 'text' }, vazio).message, 'Conte o motivo (até 1000 letras).', 'erro 422 text → no texto, com o limite')
+eq(serverError({ code: 'sem_permissao', message: 'x' }, vazio).field, 'form', 'erro 403 → aviso geral')
+eq(requestWhen({ start: '2026-12-17T09:00:00-03:00', allDay: false }), 'Data marcada: quinta, 17 de dezembro · 09:00', 'pendente com data')
+eq(requestWhen({ start: '2026-12-15', allDay: true }), 'Data marcada: terça, 15 de dezembro · dia todo', 'pendente dia inteiro')
+eq(requestWhen({ start: null, allDay: false }), 'Ainda sem data: o Bruno vai confirmar', 'pendente sem data')
+// The title of a new request is shared with the PHP (lib/requests.php painel_options_short)
+eq(optionsShort([opt('2026-12-18', 'tarde'), opt('2026-12-21')]), 'sex 18/12 (tarde) ou seg 21/12', 'título: 2 datas')
+eq(optionsShort([opt('2026-12-19', 'noite')]), 'sáb 19/12 (noite)', 'título: sábado (acento)')
+eq(JSON.stringify(cleanOptions([{ date: '2026-12-10', period: '' }, { date: '2026-12-10' }], '2026-12-08')), JSON.stringify([opt('2026-12-10')]),
+  'servidor (mock): período "" = qualquer horário, repetida 1 vez')
+eq(cleanOptions([{ date: '2027-02-29' }], '2026-12-08'), false, 'servidor (mock): 29/02 de ano não bissexto → recusado')
+eq(cleanOptions([{ date: '2026-12-10', period: 'toString' }], '2026-12-08'), false, 'servidor (mock): período que não existe → recusado')
 
 console.log(fails ? `\n${fails} falha(s).` : '\n✓ Textos dos detalhes ok.')
 process.exit(fails ? 1 : 0)

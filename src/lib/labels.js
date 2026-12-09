@@ -14,7 +14,8 @@ export const RECORDING_STATUS = {
   confirmada: { label: 'Confirmada', cls: 'bg-navy text-paper' },
   a_confirmar: { label: 'A confirmar', cls: 'border border-dashed border-navy/40 text-navy' },
   solicitada_cliente: { label: 'Solicitada', cls: 'border border-dashed border-navy/40 text-navy' },
-  pedido_remarcacao: { label: 'Remarcação pedida', cls: 'border border-dashed border-signal text-signal' },
+  // 2.4: waits for Bruno, not for the client → no red (red = "needs your attention")
+  pedido_remarcacao: { label: 'Remarcação pedida', cls: 'border border-dashed border-navy/40 text-navy/70' },
 }
 export const PLATFORM = { ig_reel: 'Reel', ig_feed: 'Feed', ig_story: 'Story', tiktok: 'TikTok' }
 // 2.3 suggestions. Red stays reserved for "needs your attention" (Decision log 1.5): no status here is red.

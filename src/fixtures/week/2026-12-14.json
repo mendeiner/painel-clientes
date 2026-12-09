@@ -1,0 +1,75 @@
+{
+  "start": "2026-12-14",
+  "end": "2026-12-20",
+  "today": "2026-12-08",
+  "days": [
+    {
+      "date": "2026-12-14",
+      "items": []
+    },
+    {
+      "date": "2026-12-15",
+      "items": [
+        {
+          "kind": "recording",
+          "id": "0000000000000000000000000000c201",
+          "brand": "0000000000000000000000000000d103",
+          "title": "Gravação na loja",
+          "start": "2026-12-15",
+          "end": "2026-12-16",
+          "allDay": true,
+          "status": "a_confirmar",
+          "address": null
+        }
+      ]
+    },
+    {
+      "date": "2026-12-16",
+      "items": [
+        {
+          "kind": "recording",
+          "id": "0000000000000000000000000000c201",
+          "brand": "0000000000000000000000000000d103",
+          "title": "Gravação na loja",
+          "start": "2026-12-15",
+          "end": "2026-12-16",
+          "allDay": true,
+          "status": "a_confirmar",
+          "address": null
+        }
+      ]
+    },
+    {
+      "date": "2026-12-17",
+      "items": [
+        {
+          "kind": "recording",
+          "id": "0000000000000000000000000000c103",
+          "brand": "0000000000000000000000000000d101",
+          "title": "Teste: estúdio",
+          "start": "2026-12-17T09:00:00-03:00",
+          "end": "2026-12-17T11:00:00-03:00",
+          "allDay": false,
+          "status": "pedido_remarcacao",
+          "address": "Rua Exemplo, 123 - Centro, Farroupilha - RS"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-18",
+      "items": []
+    },
+    {
+      "date": "2026-12-19",
+      "items": []
+    },
+    {
+      "date": "2026-12-20",
+      "items": []
+    }
+  ],
+  "meta": {
+    "updatedAt": "2026-12-08T10:00:00-03:00",
+    "stale": false
+  }
+}

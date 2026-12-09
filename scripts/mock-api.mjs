@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs'
 import {
   CLIENTS, ERRORS, MOCK_LINK_TOKEN, MOCK_LINK_TOKEN_CAFE, MOCK_PIN, MOCK_TODAY,
   buildWeek, buildMonth, buildItem, buildSession, buildIcs, buildApprove, buildSuggestions, buildSuggest, isMonday, mondayOf,
+  buildRequests, buildRequest, buildReschedule,
 } from './fixtures-data.mjs'
 
 const COOKIE = 'painel_s'
@@ -18,6 +19,9 @@ const LOGINS = {
 }
 let triesLeft = 5
 let nextSuggestion = 0x5f01 // ids of suggestions created in the mock
+let nextRequest = 0xcf01 // ids of recording requests created in the mock (2.4)
+// The fake data lives on MOCK_TODAY; a recording "has started" against this fixed moment (2.4 reschedule).
+const MOCK_NOW = `${MOCK_TODAY}T10:05:00-03:00`
 const nowSp = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 19) + '-03:00'
 
 function send(res, status, body, headers = {}) {
@@ -120,6 +124,24 @@ export default function mockApi() {
           const body = await readJson(req)
           if (!body) return err(res, 400)
           const out = buildSuggest(who, body, { apply: true, now: nowSp(), newId: (nextSuggestion++).toString(16).padStart(32, '0') })
+          return send(res, out.status, out.body)
+        }
+
+        if (ep === 'requests.php' || ep === 'reschedule.php') { // 2.4, same rules as the PHP (POST changes the fake data until restart)
+          const methods = ep === 'requests.php' ? ['GET', 'POST'] : ['POST']
+          if (!methods.includes(req.method)) return err(res, 405, { Allow: methods.join(', ') })
+          if (req.method === 'POST' && req.headers['x-painel'] !== '1') return err(res, '403-origem')
+          const who = sessionOf(req)
+          if (!who) return err(res, 401)
+          if (req.method === 'GET') {
+            const list = buildRequests(who)
+            return send(res, 200, force === 'stale' ? { ...list, meta: { ...list.meta, stale: true } } : list)
+          }
+          const body = await readJson(req)
+          if (!body || typeof body !== 'object') return err(res, 400)
+          const out = ep === 'requests.php'
+            ? buildRequest(who, body, { apply: true, now: nowSp(), newId: (nextRequest++).toString(16).padStart(32, '0') })
+            : buildReschedule(who, body, { apply: true, now: MOCK_NOW })
           return send(res, out.status, out.body)
         }
 

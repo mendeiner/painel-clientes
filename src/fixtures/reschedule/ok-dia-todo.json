@@ -1,0 +1,15 @@
+{
+  "result": "ok",
+  "message": "Pedido de remarcação enviado ao Bruno. A data só muda quando ele confirmar.",
+  "item": {
+    "kind": "recording",
+    "id": "0000000000000000000000000000c201",
+    "brand": "0000000000000000000000000000d103",
+    "title": "Gravação na loja",
+    "start": "2026-12-15",
+    "end": "2026-12-16",
+    "allDay": true,
+    "status": "pedido_remarcacao",
+    "address": null
+  }
+}

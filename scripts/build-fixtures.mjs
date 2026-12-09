@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import {
   CLIENTS, POSTS, RECORDINGS, ERRORS, MOCK_ICS_TOKEN,
   buildWeek, buildMonth, buildItem, buildSession, buildIcs, buildApprove, buildSuggestions, buildSuggest,
+  buildRequests, buildRequest, buildReschedule,
 } from './fixtures-data.mjs'
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'fixtures')
@@ -26,11 +27,12 @@ write('session.json', buildSession(T))
 write('logout.json', { ok: true })
 
 // Teste: the test week, the old post's week, next month's week
-for (const w of ['2026-12-07', '2026-06-08', '2027-01-11']) write(`week/${w}.json`, buildWeek(T, w))
+for (const w of ['2026-12-07', '2026-12-14', '2026-06-08', '2027-01-11']) write(`week/${w}.json`, buildWeek(T, w))
 for (const m of ['2026-12', '2026-06', '2027-01']) write(`month/${m}.json`, buildMonth(T, m))
 
-// Every Teste item that is visible (the original set; the heavy-day items are covered by the week)
-for (const x of [...POSTS, ...RECORDINGS].filter((x) => x.client === T && !x.title.includes(' do dia') && !x.title.endsWith(': stories')))
+// Every Teste item that is visible (the original set; the heavy-day items are covered by the week). A recording
+// request with no date yet (2.4) has no detail page.
+for (const x of [...POSTS, ...RECORDINGS].filter((x) => x.client === T && (x.date || x.start) && !x.title.includes(' do dia') && !x.title.endsWith(': stories')))
   write(`item/${x.id}.json`, buildItem(T, x.id))
 // One item of another brand of the same account (Teste Loja: post do dia) is visible to Teste, and one stories row
 write(`item/${POSTS.find((p) => p.title === 'Teste Loja: stories').id}.json`, buildItem(T, POSTS.find((p) => p.title === 'Teste Loja: stories').id))
@@ -58,6 +60,19 @@ write('teste-b/suggestions.json', buildSuggestions(TB))
 write('suggestions/created.json', buildSuggest(T, { type: 'reel', link: 'https://www.instagram.com/reel/EXEMPLO-NOVO/' }).body)
 write('suggestions/created-ideia.json', buildSuggest(T, { brand: CLIENTS.find((c) => c.name === 'Teste Loja').id, type: 'ideia',
   note: 'Mostrar a vitrine sendo montada\nem timelapse, com a música do último reel.' }).body)
+// 2.4 recording requests: Teste's pending list, Teste B's (isolation), POST answers (on copies: RECORDINGS is not changed)
+write('requests.json', buildRequests(T))
+write('teste-b/requests.json', buildRequests(TB))
+write('requests/created.json', buildRequest(T, { note: 'Lançamento da coleção de verão',
+  options: [{ date: '2026-12-18', period: 'tarde' }, { date: '2026-12-21', period: 'manha' }, { date: '2026-12-22' }] }).body)
+write('requests/created-loja.json', buildRequest(T, { brand: CLIENTS.find((c) => c.name === 'Teste Loja').id,
+  note: 'Vitrine de Natal', options: [{ date: '2026-12-16' }] }).body)
+const rid = (title) => RECORDINGS.find((r) => r.title === title).id
+const motivo = { reason: 'Viagem de última hora.', options: [{ date: '2026-12-14', period: 'tarde' }, { date: '2026-12-15' }] }
+write('reschedule/ok.json', buildReschedule(T, { id: rid('Teste: gravação da semana'), ...motivo }).body)
+write('reschedule/ok-dia-todo.json', buildReschedule(T, { id: rid('Gravação na loja'), ...motivo }).body)
+write('reschedule/ja-pedido.json', buildReschedule(T, { id: rid('Teste: estúdio'), ...motivo }).body)
+write('reschedule/nao-remarcavel.json', buildReschedule(T, { id: rid('Pedido de gravação · sex 18/12 (tarde) ou seg 21/12'), ...motivo }).body)
 write('ics/teste.ics', buildIcs(MOCK_ICS_TOKEN))
 write('ics/teste-cafe.ics', buildIcs(CLIENTS.find((c) => c.name === 'Teste Café').icsToken)) // own login, 1 brand, no recordings
 

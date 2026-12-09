@@ -83,9 +83,13 @@ def main():
     check("api/session.php sem login → 401", st == 401, st)
     st, h, body = get(SITE + "/painel/api/suggestions.php")
     check("api/suggestions.php sem login → 401 (2.3)", st == 401, st)
+    st, h, body = get(SITE + "/painel/api/requests.php")
+    check("api/requests.php sem login → 401 (2.4)", st == 401, st)
+    st, h, body = get(SITE + "/painel/api/reschedule.php")
+    check("api/reschedule.php GET → 405 (2.4: só POST)", st == 405, st)
 
     print("Bloqueios (R3)")
-    for p in ["/painel/api/_data/", "/painel/api/_data/cache/x.json", "/painel/api/lib/config.php",
+    for p in ["/painel/api/_data/", "/painel/api/_data/cache/x.json", "/painel/api/lib/config.php", "/painel/api/lib/requests.php",
               "/painel/api/lib/", "/painel/painel_deploy_manifest.json"]:
         st, h, body = get(SITE + p, follow=False)
         check(f"{p} → 403", st == 403, st)

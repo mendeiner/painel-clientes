@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "id": "0000000000000000000000000000c301",
+      "brand": "0000000000000000000000000000d102",
+      "title": "Pedido de gravação · qua 16/12",
+      "status": "solicitada_cliente",
+      "start": null,
+      "allDay": false
+    }
+  ],
+  "meta": {
+    "updatedAt": "2026-12-08T10:00:00-03:00",
+    "stale": false
+  }
+}

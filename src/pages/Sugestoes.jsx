@@ -103,13 +103,14 @@ function NewSuggestion({ onSent, onCancel }) {
       </p>
 
       {errorOn('form') && <p role="alert" className="text-[13px] font-semibold text-signal mt-3">{error.message}</p>}
-      <div className="flex gap-2.5 mt-4">
+      {/* side by side; on a narrow phone one under the other, never a label on 2 lines (2.4 review) */}
+      <div className="flex flex-wrap gap-2.5 mt-4">
         <button type="submit" disabled={sending}
-          className="flex-1 rounded-full h-12 bg-signal text-paper text-[13px] font-semibold uppercase tracking-[0.12em] active:scale-[0.98] transition disabled:opacity-60">
+          className="flex-[1_0_auto] whitespace-nowrap px-5 rounded-full h-12 bg-signal text-paper text-[13px] font-semibold uppercase tracking-[0.12em] active:scale-[0.98] transition disabled:opacity-60">
           {sending ? 'Enviando…' : 'Enviar sugestão'}
         </button>
         <button type="button" onClick={onCancel} disabled={sending}
-          className="rounded-full h-12 px-5 border border-navy/20 text-navy text-[13px] font-semibold uppercase tracking-[0.12em] disabled:opacity-60">
+          className="flex-[1_0_auto] whitespace-nowrap rounded-full h-12 px-4 border border-navy/20 text-navy text-[13px] font-semibold uppercase tracking-[0.12em] disabled:opacity-60">
           Cancelar
         </button>
       </div>

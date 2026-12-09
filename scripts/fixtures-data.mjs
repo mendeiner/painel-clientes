@@ -116,6 +116,15 @@ export const RECORDINGS = [
   // 1.7: an all-day, two-day recording of another brand, with a title that does not name the brand
   { id: id('c201'), client: LOJA, title: 'Gravação na loja', start: '2026-12-15', end: '2026-12-16', status: 'A confirmar',
     address: null, checklist: '', posts: [] },
+  // 2.4: a reschedule already asked (keeps its date until Bruno confirms a new one) and a new request (no Data yet).
+  // createdAt = Notion's created_time (only used to order the requests without a date).
+  { id: id('c103'), client: T, title: 'Teste: estúdio', start: '2026-12-17T09:00:00-03:00', end: '2026-12-17T11:00:00-03:00',
+    status: 'Pedido de remarcação', address: 'Rua Exemplo, 123 - Centro, Farroupilha - RS', checklist: '', posts: [],
+    createdAt: '2026-11-30T10:00:00-03:00' },
+  { id: id('c104'), client: T, title: 'Pedido de gravação · sex 18/12 (tarde) ou seg 21/12', start: null, end: null,
+    status: 'Solicitada pelo cliente', address: null, checklist: '', posts: [], createdAt: '2026-12-07T16:20:00-03:00' },
+  { id: id('c301'), client: TB, title: 'Pedido de gravação · qua 16/12', start: null, end: null,
+    status: 'Solicitada pelo cliente', address: null, checklist: '', posts: [], createdAt: '2026-12-06T11:00:00-03:00' },
 ]
 
 // 2.3: Sugestões (Notion labels; createdAt = "Criado em" already in São Paulo time)
@@ -338,14 +347,14 @@ function cleanLink(v) {
   const host = u.hostname.toLowerCase()
   return LINK_HOSTS.some((h) => onHost(host, h)) ? s : false
 }
-/** painel_valid_text (not required, ≤ 1000 characters): null = empty, false = refused (422 text). */
-function cleanNote(v) {
+/** painel_valid_text (≤ max characters): null = empty, false = refused (422 text). A required text treats null as refused. */
+function cleanNote(v, max = SUGGEST_NOTE_MAX) {
   if (v == null) return null
   if (typeof v !== 'string') return false
   // eslint-disable-next-line no-control-regex
   const s = v.replace(/\r\n/g, '\n').trim().replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
   if (!s) return null
-  return [...s].length > SUGGEST_NOTE_MAX ? false : s
+  return [...s].length > max ? false : s
 }
 
 /** One suggestion as the API sends it. posts = this account's dated posts (Map id → post). */
@@ -382,6 +391,114 @@ export function buildSuggest(clientId, body, { apply = false, now = '2026-12-08T
   const s = { id: newId, client: brand, title: suggestionTitle(note, link), type, status: 'Recebida', link, note, post: null, createdAt: now }
   if (apply) SUGGESTIONS.push(s)
   return { status: 200, body: { message: SUGGEST_MESSAGE, item: suggestionSummary(s, new Map()) } }
+}
+
+// ── recording requests (2.4): GET / POST requests.php, POST reschedule.php ──
+// Same rules and texts as public/api/requests.php, reschedule.php and lib/requests.php.
+export const REQUEST_MESSAGE = 'Pedido enviado! O Bruno vai confirmar a data com você.'
+export const RESCHEDULE_MESSAGES = {
+  ok: 'Pedido de remarcação enviado ao Bruno. A data só muda quando ele confirmar.',
+  ja_pedido: 'Você já pediu a remarcação desta gravação. O Bruno vai responder.',
+  nao_remarcavel: 'Esta gravação não pode ser remarcada pelo painel. Fale com o Bruno no WhatsApp.',
+}
+export const PERIODS = { manha: 'manhã', tarde: 'tarde', noite: 'noite' }
+export const OPTIONS_MAX = 3
+export const OPTIONS_DAYS = 366
+export const REQUEST_TEXT_MAX = 1000
+const PENDING = ['Pedido de remarcação', 'Solicitada pelo cliente']
+const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'] // by getUTCDay()
+const weekday = (s) => WEEKDAYS[parseDay(s).getUTCDay()]
+const ddmm = (s) => `${s.slice(8, 10)}/${s.slice(5, 7)}`
+
+/** painel_valid_date: a real YYYY-MM-DD between 2000 and 2100. */
+function validDate(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s)
+  if (!m || +m[1] < 2000 || +m[1] > 2100) return false
+  return ymd(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]))) === s
+}
+
+/** painel_valid_options: 1–3 options, each a real day from today up to 366 days ahead; repeats count once. false = 422 date. */
+export function cleanOptions(v, today = MOCK_TODAY) {
+  if (!Array.isArray(v) || v.length < 1 || v.length > OPTIONS_MAX) return false
+  const last = addDays(today, OPTIONS_DAYS)
+  const out = new Map()
+  for (const o of v) {
+    if (!o || typeof o !== 'object') return false
+    const { date } = o
+    const period = o.period === '' || o.period == null ? null : o.period
+    if (typeof date !== 'string' || !validDate(date) || date < today || date > last) return false
+    if (period !== null && !(typeof period === 'string' && Object.hasOwn(PERIODS, period))) return false
+    if (!out.has(`${date}|${period ?? ''}`)) out.set(`${date}|${period ?? ''}`, { date, period })
+  }
+  return [...out.values()]
+}
+
+/** "sex 18/12 (tarde) ou seg 21/12": the title of a new request. */
+export function optionsShort(options) {
+  const parts = options.map((o) => `${weekday(o.date).slice(0, 3)} ${ddmm(o.date)}${o.period ? ` (${PERIODS[o.period]})` : ''}`)
+  const last = parts.pop()
+  return parts.length ? `${parts.join(', ')} ou ${last}` : last
+}
+
+/** A recording waiting for Bruno, as requests.php lists it (start null = a new request, not scheduled yet). */
+export function requestSummary(r) {
+  return {
+    id: r.id, brand: r.client, title: r.title, status: RECORDING_STATUS_CODE[r.status] ?? null,
+    start: r.start ?? null, allDay: r.start != null && isAllDay(r.start),
+  }
+}
+
+/** GET requests.php: dated first (soonest first), then the new ones (newest first). */
+export function buildRequests(clientId) {
+  const acc = accountIds(clientId)
+  const items = RECORDINGS.filter((r) => acc.has(r.client) && PENDING.includes(r.status))
+    .sort((a, b) => ((a.start == null) - (b.start == null)) || cmp(a.start ?? '', b.start ?? '')
+      || cmp(b.createdAt ?? '', a.createdAt ?? '') || cmp(a.id, b.id))
+    .map(requestSummary)
+  return { items, meta: meta() }
+}
+
+/**
+ * POST requests.php ("Sugerir gravação") → { status, body }. body: { brand?, note, options }. `apply` adds the new
+ * recording to RECORDINGS (the mock does; the fixture generator doesn't). It has NO date until Bruno confirms.
+ */
+export function buildRequest(clientId, body, { apply = false, now = '2026-12-08T10:05:00-03:00', today = MOCK_TODAY, newId = id('cf01') } = {}) {
+  const brand = body?.brand ?? clientId
+  if (typeof brand !== 'string' || !/^[0-9a-f]{32}$/.test(brand)) return { status: 400, body: ERRORS[400] }
+  const note = cleanNote(body.note, REQUEST_TEXT_MAX)
+  if (!note) return { status: 422, body: { ...ERRORS[422], field: 'text' } }
+  const options = cleanOptions(body.options, today)
+  if (!options) return { status: 422, body: { ...ERRORS[422], field: 'date' } }
+  if (!accountIds(clientId).has(brand)) return { status: 403, body: ERRORS['403-permissao'] }
+  const r = { id: newId, client: brand, title: `Pedido de gravação · ${optionsShort(options)}`, start: null, end: null,
+    status: 'Solicitada pelo cliente', address: null, checklist: '', posts: [], createdAt: now }
+  if (apply) RECORDINGS.push(r)
+  return { status: 200, body: { message: REQUEST_MESSAGE, item: requestSummary(r) } }
+}
+
+/** ok | ja_pedido | nao_remarcavel (reschedule.php painel_reschedule_state). */
+function rescheduleState(r, today, now) {
+  if (r.status === 'Pedido de remarcação') return 'ja_pedido'
+  if (!['Confirmada', 'A confirmar'].includes(r.status) || !r.start) return 'nao_remarcavel'
+  const started = isAllDay(r.start) ? r.start < today : new Date(r.start) <= new Date(now)
+  return started ? 'nao_remarcavel' : 'ok'
+}
+
+/**
+ * POST reschedule.php ("Pedir remarcação") → { status, body }. body: { id, reason, options }. The date never changes:
+ * only the status becomes pedido_remarcacao. `apply` changes RECORDINGS (the mock does).
+ */
+export function buildReschedule(clientId, body, { apply = false, now = '2026-12-08T10:05:00-03:00', today = MOCK_TODAY } = {}) {
+  const reason = cleanNote(body?.reason, REQUEST_TEXT_MAX)
+  if (!reason) return { status: 422, body: { ...ERRORS[422], field: 'text' } }
+  if (!cleanOptions(body.options, today)) return { status: 422, body: { ...ERRORS[422], field: 'date' } }
+  if (typeof body.id !== 'string' || !/^[0-9a-f]{32}$/.test(body.id)) return { status: 400, body: ERRORS[400] }
+  const acc = accountIds(clientId)
+  const r = RECORDINGS.find((x) => x.id === body.id && acc.has(x.client))
+  if (!r) return { status: 403, body: ERRORS['403-permissao'] }
+  const result = rescheduleState(r, today, now)
+  const q = result === 'ok' ? Object.assign(apply ? r : { ...r }, { status: 'Pedido de remarcação' }) : r
+  return { status: 200, body: { result, message: RESCHEDULE_MESSAGES[result], item: q.start ? recordingSummary(q) : null } }
 }
 
 // ── errors (same body shape everywhere) ─────────────────────────────────────
