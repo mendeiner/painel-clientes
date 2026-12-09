@@ -910,7 +910,9 @@ Subscriptions are stored per client. A test push arrives on an installed iPhone 
   endpoints outside the known push services / bad keys → 400; a test push reaches only that login's phones, decrypts with
   RFC 8291 and carries a valid VAPID JWT; **410 removes the subscription by itself**; max 10 phones per login; no VAPID → off.
 - [x] VAPID keys generated into the local `private/secrets.json` (`tools/configurar_fase3.py chaves`, never shown).
-- [ ] A test push arrives on an installed iPhone and on Android (Bruno, guide Passo 6). Deploy + secrets done 2026-12-09:
+- [ ] A test push arrives on an installed iPhone and on Android (Bruno, guide Passo 6). **Android ✓ (2026-12-09):** in-app
+  test arrived; server test (`check_live.py --teste-push`, `Urgency: high`) at 16:01 → sent 2 (PC + phone), shown on the PC
+  only; Bruno changed the phone's settings; 16:03 → arrived on the **locked** Android phone. iPhone still to test. Deploy + secrets done 2026-12-09:
   the server reports `push: True` (the Conta card itself not checked yet: needs a login on a phone).
 
 ## Step 3.4 — Notification rules
