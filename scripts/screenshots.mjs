@@ -5,7 +5,7 @@ import { spawn, execSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
-import { ERRORS, MOCK_LINK_TOKEN, MOCK_LINK_TOKEN_CAFE, MOCK_PIN } from './fixtures-data.mjs'
+import { ERRORS, MOCK_ICS_TOKEN, MOCK_LINK_TOKEN, MOCK_LINK_TOKEN_CAFE, MOCK_PIN } from './fixtures-data.mjs'
 
 const STEP = process.argv[2] || '1.5'
 const OUT = join('docs', 'screens', STEP)
@@ -17,8 +17,10 @@ const CHROME = [
 ].find((p) => { try { execSync(`if exist "${p}" (exit 0) else (exit 1)`, { shell: 'cmd.exe' }); return true } catch { return false } })
 
 const DEVICES = [
-  { name: 'iphone', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 },
-  { name: 'android', viewport: { width: 412, height: 915 }, deviceScaleFactor: 2 },
+  { name: 'iphone', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2,
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' },
+  { name: 'android', viewport: { width: 412, height: 915 }, deviceScaleFactor: 2,
+    userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36' },
 ]
 
 mkdirSync(OUT, { recursive: true })
@@ -48,7 +50,7 @@ try {
   await waitServer()
   const browser = await chromium.launch({ executablePath: CHROME, headless: true })
   for (const dev of DEVICES) {
-    const ctx = await browser.newContext({ viewport: dev.viewport, deviceScaleFactor: dev.deviceScaleFactor, isMobile: true, hasTouch: true, locale: 'pt-BR', permissions: ['clipboard-read', 'clipboard-write'] })
+    const ctx = await browser.newContext({ viewport: dev.viewport, deviceScaleFactor: dev.deviceScaleFactor, userAgent: dev.userAgent, isMobile: true, hasTouch: true, locale: 'pt-BR', permissions: ['clipboard-read', 'clipboard-write'] })
     contexts.push(ctx)
     const page = await ctx.newPage()
     page.on('pageerror', (e) => console.error('  [erro na página]', e.message))
@@ -107,6 +109,16 @@ try {
     await page.getByRole('button', { name: 'Próximo mês' }).click()
     await page.getByRole('heading', { name: 'Janeiro', exact: true }).waitFor()
     await shot(page, dev, '07c-mes-seguinte')
+
+    // 1.7 calendar card at the end of the week (this device = phone → one button)
+    await page.goto(`${BASE}/semana`)
+    await page.getByText('Gravações no seu calendário').scrollIntoViewIfNeeded()
+    await shot(page, dev, '07d-calendario')
+    const calHref = await page.getByRole('link', { name: 'Adicionar ao meu calendário' }).getAttribute('href')
+    const wantCal = dev.name === 'iphone' ? 'webcal://brunoedita.com.br/painel/api/ics.php?t=' + MOCK_ICS_TOKEN
+      : 'https://calendar.google.com/calendar/render?cid=' + encodeURIComponent('webcal://brunoedita.com.br/painel/api/ics.php?t=' + MOCK_ICS_TOKEN)
+    if (calHref !== wantCal) throw new Error(`botão do calendário errado em ${dev.name}: ${calHref}`)
+    console.log(`  ✓ ${dev.name}: "Adicionar ao meu calendário" → ${dev.name === 'iphone' ? 'webcal://' : 'Google Agenda (cid=webcal)'}`)
 
     // 1.6 detail pages. Reached by tapping in the week list (so "Voltar" goes back there).
     await page.goto(`${BASE}/semana`)
@@ -168,7 +180,7 @@ try {
     await page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).last().click()
 
     // Teste Café's own login: one brand → no chips, no brand lines (looks like 1.5)
-    const ctxC = await browser.newContext({ viewport: dev.viewport, deviceScaleFactor: dev.deviceScaleFactor, isMobile: true, hasTouch: true, locale: 'pt-BR' })
+    const ctxC = await browser.newContext({ viewport: dev.viewport, deviceScaleFactor: dev.deviceScaleFactor, userAgent: dev.userAgent, isMobile: true, hasTouch: true, locale: 'pt-BR' })
     contexts.push(ctxC)
     const pc = await ctxC.newPage()
     await pc.goto(`${BASE}/c/${MOCK_LINK_TOKEN_CAFE}`)

@@ -11,6 +11,7 @@ Uso:  python tools/test_endpoints.py
     * liga o post do Teste B à gravação do Teste
 """
 import json
+import re
 import os
 import shutil
 import subprocess
@@ -85,6 +86,16 @@ def lixeira(page_id):
         ta.notion("PATCH", f"/pages/{page_id}", {"archived": True})
 
 
+def norm_ics(raw):
+    """ids → <id>, DTSTAMP (= when the data was read) dropped."""
+    raw = re.sub(r"UID:[0-9a-f]{32}@", "UID:<id>@", raw)
+    return "\r\n".join(l for l in raw.split("\r\n") if not l.startswith("DTSTAMP:"))
+
+
+def ics(token, metodo="GET"):
+    return ta.req(metodo, f"ics.php?t={token}")
+
+
 def marcas_de(sess):
     return {b["key"]: b["name"] for b in sess["brands"]}
 
@@ -112,6 +123,11 @@ def main():
                             "-S", f"127.0.0.1:{ta.PORTA}", "-t", os.path.join(RAIZ, "public")],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(1)
+
+    def salvar_txt(rel, text):
+        p = os.path.join(saida, rel)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, "w", encoding="utf-8", newline="").write(text)
 
     def salvar(rel, data):
         p = os.path.join(saida, rel)
@@ -267,7 +283,39 @@ def main():
         ta.limpar("cache")
         _, it = get(f"item.php?id={id_st}", ck)
         ok(it["item"]["stories"] is None, "Stories vazio → stories = null (vira um post comum)")
+
+        print("5b. Calendário (ics.php), sem cookie")
+        st, raw, _, _, hd = ics(T["ics"])
+        salvar_txt("ics/teste.ics", raw)
+        fx_ics = open(os.path.join(FIX, "ics", "teste.ics"), encoding="utf-8", newline="").read()
+        ok(st == 200 and hd.get("Content-Type", "").startswith("text/calendar"), "ICS do Teste → 200 text/calendar", f"{st} {hd.get('Content-Type')}")
+        ok(norm_ics(raw) == norm_ics(fx_ics), "ICS do Teste = fixture (ids e DTSTAMP ignorados)")
+        ok("SUMMARY:Teste Loja · Gravação na loja" in raw and "DTEND;VALUE=DATE:20261217" in raw, "gravação da Teste Loja: prefixo da marca + dia inteiro (DTEND exclusivo)")
+        ok(not any(t in raw for t in posts) and "Teste B" not in raw and "Teste C" not in raw, "ICS do Teste sem posts e sem Teste B / Teste C")
+        st, raw_c, *_ = ics(CAFE["ics"])
+        salvar_txt("ics/teste-cafe.ics", raw_c)
+        ok(st == 200 and norm_ics(raw_c) == norm_ics(open(os.path.join(FIX, "ics", "teste-cafe.ics"), encoding="utf-8", newline="").read()),
+           "ICS do login Teste Café = fixture (só ela: calendário vazio, válido)")
+        st, raw_b, *_ = ics(TB["ics"])
+        ok(st == 200 and "Teste:" not in raw_b and "Teste Loja" not in raw_b, "ICS do Teste B sem nada da conta do Teste")
+        r404 = [ics("X" * 32)[:2], ics("curto")[:2], ics("")[:2]]
+        ok(all(x == (404, "Not found\n") for x in r404), "token desconhecido / formato errado / vazio → 404 texto igual", str(r404))
+        st, _, _, _, hd = ics(T["ics"], "POST")
+        ok(st == 405 and "GET" in hd.get("Allow", ""), "POST ics.php → 405")
+        ta.set_ativo(CAFE["page"], False)
+        ta.limpar("cache")
+        ok(ics(CAFE["ics"])[:2] == (404, "Not found\n"), "cliente inativo → o mesmo 404 de token desconhecido")
+        ta.set_ativo(CAFE["page"], True)
+        page_virada = gravs["Teste: virada"]
+        ta.notion("PATCH", f"/pages/{page_virada}", {"properties": {"Endereço": {"rich_text": [{"text": {"content": "Rua Editada; 789, Teste"}}]}}})
+        ta.limpar("cache")
+        _, raw2, *_ = ics(T["ics"])
+        ok(r"LOCATION:Rua Editada\; 789\, Teste" in raw2, "edição no Notion aparece no ICS (com ; e , escapados)")
     finally:
+        if "page_virada" in locals():
+            ta.notion("PATCH", f"/pages/{page_virada}", {"properties": {"Endereço": {"rich_text": [{"text": {"content": "Av. Exemplo, 456 - Vila Velha - ES"}}]}}})
+        if "CAFE" in locals() and not ta.clientes()["Teste Café"]["ativo"]:
+            ta.set_ativo(CAFE["page"], True)
         if "page_st" in locals():
             ta.notion("PATCH", f"/pages/{page_st}", {"properties": {"Stories": {"number": 2}, "Stories postados": {"number": 1}}})
         if temp_post:

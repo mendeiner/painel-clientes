@@ -48,7 +48,7 @@ def clientes():
     for pg in notion("POST", f"/data_sources/{ds}/query", {"page_size": 100})["results"]:
         pr = notion("GET", f"/pages/{pg['id']}")["properties"]
         out[texto(pr["Nome"])] = {"page": pg["id"], "id": pg["id"].replace("-", ""), "token": texto(pr["Token"]),
-                                  "pin": texto(pr["PIN"]), "ativo": pr["Ativo"]["checkbox"]}
+                                  "pin": texto(pr["PIN"]), "ics": texto(pr["ICS Token"]), "ativo": pr["Ativo"]["checkbox"]}
     return out
 
 

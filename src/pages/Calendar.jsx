@@ -13,6 +13,7 @@ import { api } from '../lib/api'
 import { useApi } from '../lib/useApi'
 import { addDays, addMonths, DIAS_CURTOS, dayLong, dayNum, monthGrid, monthTitle, weekRange } from '../lib/dates'
 import ItemRow, { StoriesRow } from '../components/ItemRow'
+import CalendarCard from '../components/CalendarCard'
 import { collapseStories, groupByBrand, useBrands } from '../lib/brands'
 
 const MAX_BARS = 2
@@ -289,6 +290,7 @@ export function Semana() {
           ))
           : <p className="px-5 py-8 text-sm text-navy/50 text-center">Nenhum post ou gravação nesta semana.</p>
       )}
+      {data && <CalendarCard />}
       <div className="h-4" />
     </>
   )

@@ -197,7 +197,11 @@ account (same rule as `week.php`).
 
 - `200`, `Content-Type: text/calendar; charset=utf-8` ([fixture](../src/fixtures/ics/teste.ics)).
 - `404` with a plain-text body for an unknown token **or an inactive client** (the same response for both).
-- Calendar: `PRODID:-//brunoedita//painel//PT-BR`, `X-WR-CALNAME:brunoedita · gravações`, refresh hint 1 h.
+- Calendar: `PRODID:-//brunoedita//painel//PT-BR`, `X-WR-CALNAME:brunoedita · gravações`, refresh hint 1 h, and a fixed
+  `VTIMEZONE` for America/Sao_Paulo (-03:00, no DST), which also keeps a calendar with no recordings valid.
+- Events sorted by start. With several brands, `SUMMARY` = `<brand> · <title>` unless the title already starts with the brand name.
+- `GET` and `HEAD` only (`405` otherwise). Notion down → `503` plain text with `Retry-After: 300` (the 60 s cache and its
+  stale copy are used first). `200` has `Cache-Control: private, max-age=300`.
 - One `VEVENT` per recording: `UID:<id>@brunoedita.com.br`, `DTSTART`/`DTEND` in UTC (`…Z`), or `VALUE=DATE` if
   all-day. With no end: start + 1 h. `SUMMARY` = title, `LOCATION` = address, `DESCRIPTION` = "Checklist:" + one `•` line
   per item, `STATUS` = `CONFIRMED` for "Confirmada", otherwise `TENTATIVE`.

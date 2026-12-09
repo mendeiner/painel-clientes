@@ -8,6 +8,7 @@ Uso:  python tools/seed_teste_marcas.py
   Stories = UMA linha por marca por dia (Stories = 2, Stories postados = 2 / 1 / 0), não uma página por story (Bruno, 2026-12-08).
   As páginas antigas "<marca>: story N" (uma por story) vão para a lixeira.
 - 1 post para "Teste C" e 1 para "Teste B Filial" (nunca podem aparecer para o Teste).
+- Etapa 1.7: gravação "Gravação na loja" (Teste Loja, dia inteiro 15–16/12) para o ICS (prefixo da marca, VALUE=DATE).
 Nunca imprime tokens nem PINs.
 """
 import os
@@ -98,6 +99,15 @@ def main():
             "Data": {"date": {"start": f"{DIA}T{hora}:00-03:00"}},
             "Plataforma": {"multi_select": [{"name": plat}]},
             "Status": {"select": {"name": status}},
+        })
+        criados += 1
+    # 1.7: gravação de dia inteiro (15–16/12) da Teste Loja, sem endereço nem checklist, título sem o nome da marca
+    if "Gravação na loja" not in titulos("Gravações"):
+        criar("Gravações", {
+            "Título": {"title": [{"text": {"content": "Gravação na loja"}}]},
+            "Cliente": {"relation": [{"id": cli["Teste Loja"]}]},
+            "Data": {"date": {"start": "2026-12-15", "end": "2026-12-16"}},
+            "Status": {"select": {"name": "A confirmar"}},
         })
         criados += 1
     print(f"✓ {criados} página(s) criada(s) no Notion (dados fictícios). O resto já existia.")

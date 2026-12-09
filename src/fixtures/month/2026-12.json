@@ -238,6 +238,38 @@
           "address": "Av. Exemplo, 456 - Vila Velha - ES"
         }
       ]
+    },
+    {
+      "date": "2026-12-15",
+      "items": [
+        {
+          "kind": "recording",
+          "id": "0000000000000000000000000000c201",
+          "brand": "0000000000000000000000000000d103",
+          "title": "Gravação na loja",
+          "start": "2026-12-15",
+          "end": "2026-12-16",
+          "allDay": true,
+          "status": "a_confirmar",
+          "address": null
+        }
+      ]
+    },
+    {
+      "date": "2026-12-16",
+      "items": [
+        {
+          "kind": "recording",
+          "id": "0000000000000000000000000000c201",
+          "brand": "0000000000000000000000000000d103",
+          "title": "Gravação na loja",
+          "start": "2026-12-15",
+          "end": "2026-12-16",
+          "allDay": true,
+          "status": "a_confirmar",
+          "address": null
+        }
+      ]
     }
   ],
   "meta": {

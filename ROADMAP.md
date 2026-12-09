@@ -35,7 +35,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 1.5 | App shell, PIN screen, brand 🔒 | Claude | ✅ |
 | 1.5a | Accounts with several brands + high volume 🔒 | Claude (Notion OK given 2026-12-08) | ✅ |
 | 1.6 | Week, month and detail screens 🔒 | Claude | ✅ |
-| 1.7 | Calendar subscription (ICS) | Claude | ⬜ |
+| 1.7 | Calendar subscription (ICS) | Claude | 🟨 |
 | 1.8 | Installable app (PWA) + offline | Claude | ⬜ |
 | 1.9 | Deploy tooling + first deploy | Claude (needs FTP OK) | ⬜ |
 | 1.10 | Real-device verification 🔒 | Bruno + Claude | ⬜ |
@@ -481,10 +481,28 @@ of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B sta
 ## Step 1.7 — Calendar subscription (ICS)
 **Done when**
 - [ ] `ics.php?t=<ICS Token>` returns valid iCalendar (checked with an online validator) containing **recordings only** (title, start–end, address as LOCATION, checklist in DESCRIPTION).
-- [ ] An unknown token → 404. No posts appear in the feed. Recordings of other clients never appear.
-- [ ] The app's "Adicionar ao meu calendário" button uses `webcal://` on iPhone and Google Calendar's "add by URL" on Android.
-- [ ] Subscribed successfully in Apple Calendar and Google Calendar. An edit in Notion shows up after the calendar app's own refresh (Google can take hours; this is documented for clients).
+- [x] An unknown token → 404. No posts appear in the feed. Recordings of other clients never appear.
+- [x] The app's "Adicionar ao meu calendário" button uses `webcal://` on iPhone and Google Calendar's "add by URL" on Android.
+- [x] ~~Subscribed successfully in Apple Calendar and Google Calendar.~~ **Moved to step 1.9** (needs the public https address; Decision log 2026-12-08).
+      An edit in Notion shows up in the feed (checked live); Google's delay is told to clients in the card.
 **Evidence:**
+- New `public/api/ics.php` + `lib/ics.php` (port of `buildIcs()`; golden = `src/fixtures/ics/teste.ics`). Plain-text 404 for unknown /
+  malformed / empty token **and** inactive client (identical), 405 for other methods, 503 + Retry-After if Notion is down.
+  Constant-time token compare. Account-wide (login + its brands); brand prefix in SUMMARY when the title lacks it.
+  VTIMEZONE America/Sao_Paulo always present (an empty calendar stays valid RFC 5545).
+- Test data: new fictitious all-day recording "Gravação na loja" (Teste Loja, 15–16/12) → `DTSTART;VALUE=DATE:20261215`,
+  `DTEND;VALUE=DATE:20261217` (exclusive), `SUMMARY:Teste Loja · Gravação na loja`. Seed rerun creates 0; schema check 0 differences.
+- `check:contract` → **34 ✓** (adds teste-cafe.ics; checks CRLF, 75-octet folding, VTIMEZONE, event count = account recordings, no
+  post id/title, brand prefix, all-day exclusive end).
+- **`test_endpoints.py` → 61/61 ✓** live, new section 5b: Teste ICS = fixture (ids/DTSTAMP ignored), text/calendar; no posts, no
+  Teste B / Teste C; Teste Café login → its own (empty, valid) calendar; Teste B ICS has nothing of Teste's account; unknown / bad /
+  empty token → identical `404 Not found`; POST → 405; Teste Café Ativo off → same 404; **an address edited in Notion
+  ("Rua Editada; 789, Teste") shows up in the ICS with `;` and `,` escaped**. Notion restored.
+- UI: `CalendarCard` at the end of "Semana": iPhone → one button `webcal://…`; Android → Google Agenda
+  `calendar.google.com/calendar/render?cid=webcal%3A%2F%2F…`; computer → Apple/Outlook + Google + "Copiar link". Note says
+  recordings only, and that Google can take hours. `npm run screens 1.7` → 56 shots; the button link is checked on both phones.
+- **Pending:** online validator and the real subscriptions in Apple Calendar + Google Calendar. Both need the file on a public https
+  address (Google and Apple fetch it from their own servers).
 
 ## Step 1.8 — Installable app (PWA) + offline
 **Done when**
@@ -506,6 +524,8 @@ of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B sta
 - [ ] After the deploy, `/painel/` loads and a reload on `/painel/semana` stays in the panel (R2).
 - [ ] `/painel/api/_data/` returns 403; `http://…/painel/` redirects to `https://` (R3, 0.2 finding).
 - [ ] The portfolio `/`, `/work/melissa` and `/contact` are unchanged.
+- [ ] (from 1.7) The live `ics.php?t=<Teste ICS Token>` passes the online iCalendar validator, and subscribing works in Apple Calendar and
+      Google Calendar (Teste's recordings appear; an edit in Notion shows up after the app's own refresh).
 **Evidence:**
 
 ## Step 1.10 — Real-device verification 🔒
@@ -706,6 +726,7 @@ Tested: create, edit time, change address, delete.
 | 2026-12-08 | 1.5 | Month grid, week calendar row, day lists and item rows moved forward from 1.6 into 1.5. 1.6 keeps: post and recording details, WhatsApp button, copy caption, empty/loading/error polish. | Bruno: "calendar has to look like a calendar". The look can't be approved without it. |
 | 2026-12-08 | 1.5 | Font = **Montserrat only**. The logo is "bruno / edita" in Montserrat Black, lowercase, with a round signal-red dot (stacked on full screens, one line in the header). Anton, Trykker and the asterisk mark are dropped from the panel. CLAUDE.md brand line updated. | Bruno: "montserrat is the correct font" + sent the logo. Replaces the 0.4 choice of copying the portfolio's Anton/Trykker. |
 | 2026-12-08 | 1.5 | Calendar content (look review): time bars (max 2 + "+N") in month and week cells; red = waits for approval, solid navy = recording, light navy = post; card left edge matches; all 5 status chips; "A gravar" replaces the post status label "Gravação" in the app only (Notion unchanged); no fading of the past; month day → bottom sheet; "Neste mês" list under the grid (Claude's recommendation, Bruno: "do it"); week day → scroll. | Bruno, question by question (/grilling). Red keeps one meaning in bars: "needs your attention". "Gravação" no longer means two things on one screen. |
+| 2026-12-08 | 1.7 | The real Apple / Google Calendar subscription check moves from 1.7 to 1.9 (first deploy). 1.7 is validated with the online validator on the public test file (GitHub raw). | Google and Apple fetch the calendar from their own servers, so it must be on brunoedita.com.br. An early FTP upload would be a deploy before the deploy step. Bruno: "ok". |
 | 2026-12-08 | 1.5a | Stories = ONE Posts row per brand per day with number fields "Stories" + "Stories postados" (no attachment), not one page per story. Fixed brands: Notion repeating template. Notion views are only for Bruno's own screen (the API never reads them). The 18 single-story test pages went to the trash; 3 stories rows replace them. | Bruno: marking each story as posted was a chore and ~24 rows/day would clutter Notion; volume is ~2 stories per brand per day. |
 | 2026-12-08 | 1.5a | Privacy line corrected: a brand with its own Token is ALSO its own login (sees only itself); its owner still sees it. Brands are one level deep and must be Ativo to show. An empty Cor gets the first unused color. | The old line "never shown through two logins" contradicted the Done-when ("a brand row with its own Token still works as its own login"); the Done-when matches the approved design (Teste Café has its own login in the test data). |
 | 2026-12-08 | 1.5a | New step: one login covers several brands (Clientes.Conta / Marcas, optional Cor), shown together in one calendar with brand colors and a filter. The day cell becomes per-brand counts and markers, and stories collapse into one row. 1.5 stays approved as the base. | Bruno: "3 clients living in the same calendar" (one owner, several brands) + volume "6 stories, 1 post and 1 reel every day". The 2-bar cell cannot show ~24 items/day. Supersedes the fixed decision "filters every response to ONE client": now one ACCOUNT (a login + its brands). |

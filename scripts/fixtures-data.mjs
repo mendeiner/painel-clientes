@@ -106,6 +106,9 @@ export const RECORDINGS = [
   { id: id('c102'), client: T, title: 'Teste: virada', start: '2026-12-11T22:00:00-03:00',
     end: '2026-12-12T01:00:00-03:00', status: 'A confirmar', address: 'Av. Exemplo, 456 - Vila Velha - ES',
     checklist: '', posts: [] },
+  // 1.7: an all-day, two-day recording of another brand, with a title that does not name the brand
+  { id: id('c201'), client: LOJA, title: 'Gravação na loja', start: '2026-12-15', end: '2026-12-16', status: 'A confirmar',
+    address: null, checklist: '', posts: [] },
 ]
 
 // ── date helpers (all dates are São Paulo local, offset -03:00) ─────────────
@@ -260,13 +263,21 @@ function fold(line) {
 export function buildIcs(icsToken) {
   const c = CLIENTS.find((x) => x.icsToken && x.icsToken === icsToken && x.active)
   if (!c) return null
-  const acc = accountIds(c.id)
+  const brands = accountBrands(c.id)
+  const acc = new Set(brands.map((b) => b.key))
+  const nameOf = Object.fromEntries(brands.map((b) => [b.key, b.name]))
+  const multi = brands.length > 1
   const L = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//brunoedita//painel//PT-BR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     'X-WR-CALNAME:brunoedita · gravações', 'X-WR-TIMEZONE:America/Sao_Paulo', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H',
     'X-PUBLISHED-TTL:PT1H',
+    // São Paulo has no DST since 2019. Events use UTC; this block also keeps a calendar with no events valid
+    // (RFC 5545 needs at least one component).
+    'BEGIN:VTIMEZONE', 'TZID:America/Sao_Paulo', 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:-0300', 'TZOFFSETTO:-0300', 'TZNAME:-03', 'END:STANDARD', 'END:VTIMEZONE',
   ]
-  for (const r of RECORDINGS.filter((x) => acc.has(x.client) && x.start)) {
+  const recs = RECORDINGS.filter((x) => acc.has(x.client) && x.start)
+    .sort((a, b) => cmp(a.start, b.start) || cmp(a.id, b.id))
+  for (const r of recs) {
     const all = isAllDay(r.start)
     const checklist = (r.checklist || '').split('\n').map((s) => s.trim()).filter(Boolean)
     L.push('BEGIN:VEVENT', `UID:${r.id}@brunoedita.com.br`, `DTSTAMP:${icsUtc(MOCK_UPDATED_AT)}`)
@@ -277,7 +288,9 @@ export function buildIcs(icsToken) {
       L.push(`DTSTART:${icsUtc(r.start)}`)
       L.push(`DTEND:${icsUtc(r.end || new Date(new Date(r.start).getTime() + 3600e3).toISOString())}`)
     }
-    L.push(`SUMMARY:${icsEsc(r.title)}`)
+    // Several brands: "<brand> · <title>", unless the title already starts with the brand's name.
+    const brand = nameOf[r.client] || ''
+    L.push(`SUMMARY:${icsEsc(multi && brand && !r.title.startsWith(brand) ? `${brand} · ${r.title}` : r.title)}`)
     if (nn(r.address)) L.push(`LOCATION:${icsEsc(r.address)}`)
     if (checklist.length) L.push(`DESCRIPTION:${icsEsc('Checklist:\n' + checklist.map((x) => '• ' + x).join('\n'))}`)
     L.push(`STATUS:${r.status === 'Confirmada' ? 'CONFIRMED' : 'TENTATIVE'}`, 'END:VEVENT')

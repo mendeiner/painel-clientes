@@ -47,6 +47,7 @@ write('teste-cafe/week/2026-12-07.json', buildWeek(CAFE.id, '2026-12-07'))
 
 for (const [k, v] of Object.entries(ERRORS)) write(`errors/${k}.json`, v)
 write('ics/teste.ics', buildIcs(MOCK_ICS_TOKEN))
+write('ics/teste-cafe.ics', buildIcs(CLIENTS.find((c) => c.name === 'Teste Café').icsToken)) // own login, 1 brand, no recordings
 
 const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]))
 for (const f of walk(OUT)) if (!files.includes(relative(OUT, f).split(sep).join('/'))) rmSync(f)

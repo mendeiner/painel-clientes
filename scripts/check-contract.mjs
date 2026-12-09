@@ -141,12 +141,16 @@ function checkIcs(f, raw) {
   if (/[^\r]\n/.test(raw)) fail(f, 'quebra de linha sem CR (precisa ser CRLF)')
   raw.split('\r\n').forEach((l, i) => { if (Buffer.byteLength(l, 'utf8') > 75) fail(f, `linha ${i + 1} > 75 bytes (sem dobra)`) })
   const unfolded = raw.replace(/\r\n /g, '')
-  for (const k of ['VERSION:2.0', 'PRODID:']) if (!unfolded.includes(k)) fail(f, `falta ${k}`)
+  for (const k of ['VERSION:2.0', 'PRODID:', 'BEGIN:VTIMEZONE', 'TZID:America/Sao_Paulo']) if (!unfolded.includes(k)) fail(f, `falta ${k}`)
   const events = unfolded.split('BEGIN:VEVENT').length - 1
   const acc = accountOf(f.includes('cafe') ? CAFE : T)
   const expected = RECORDINGS.filter((r) => acc.has(r.client)).length
   if (events !== expected) fail(f, `${events} eventos, esperado ${expected} (só gravações da conta)`)
   for (const p of POSTS) if (unfolded.includes(p.id) || unfolded.includes(p.title)) fail(f, `contém um POST ("${p.title}"): o ICS é só gravações`)
+  if (!f.includes('cafe')) {
+    for (const want of ['SUMMARY:Teste Loja · Gravação na loja', 'DTSTART;VALUE=DATE:20261215', 'DTEND;VALUE=DATE:20261217', 'SUMMARY:Teste: virada'])
+      if (!unfolded.includes(want)) fail(f, `falta "${want}" (prefixo da marca / dia inteiro com DTEND exclusivo / título que já tem a marca)`)
+  }
   for (const block of unfolded.split('BEGIN:VEVENT').slice(1)) {
     for (const k of ['UID:', 'DTSTAMP:', 'DTSTART', 'DTEND', 'SUMMARY:']) if (!block.includes(k)) fail(f, `VEVENT sem ${k}`)
   }
