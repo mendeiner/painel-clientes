@@ -6,7 +6,7 @@
 //
 // How it is sent: the alert is written to data/outbox/ (private folder) and sent right AFTER the client already got
 // its answer (fastcgi_finish_request), so a slow mail server never slows the panel. If sending fails, the file stays
-// in the outbox and the cron job "email" tries again every 5 min (up to PAINEL_MAIL_MAX_TRIES, then outbox/falhou/).
+// in the outbox and the cron job "email" tries again every minute (up to PAINEL_MAIL_MAX_TRIES, then outbox/falhou/).
 //
 // Settings: secrets.json "alert_email" (no settings = alerts off, nothing queued):
 //   {"to": "<Bruno's address>", "from": "<a mailbox of brunoedita.com.br>", "from_name": "Painel brunoedita",
@@ -21,7 +21,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_co
 
 require_once __DIR__ . '/jobs.php';
 
-const PAINEL_MAIL_MAX_TRIES = 60;          // × 5 min of cron ≈ 5 hours
+const PAINEL_MAIL_MAX_TRIES = 300;         // × 1 min of cron ≈ 5 hours
 const PAINEL_MAIL_CLAIM_STALE = 600;       // a send that crashed: its file goes back to the queue after 10 min
 
 function painel_alert_config(): ?array {

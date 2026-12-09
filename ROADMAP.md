@@ -80,7 +80,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | Conversation | WhatsApp only: a pre-filled wa.me button on each item (`5554996863991`). |
 | Notifications | Bruno: email on every client action. Clients: web push only (installed app) for approval needed, recording reminder, Monday summary. |
 | Look | Same brand as the portfolio: navy `#01224D`, paper `#FFFEFE`, signal `#FE214D`, Anton / Montserrat / Trykker. Cleaner and app-like. |
-| Scheduler (Phase 3) | **cron-job.org** (free) calls a secret panel URL every **5 min** (was 15; changed 2026-12-09), plus a Notion webhook (3.9). Only Phase 3 needs it: reminders, Monday summary, Google Calendar sync. |
+| Scheduler (Phase 3) | **cron-job.org** (free) calls a secret panel URL every **minute** (was 15, then 5; changed 2026-12-09), plus a Notion webhook (3.9). Only Phase 3 needs it: reminders, Monday summary, Google Calendar sync. |
 | Language / time | PT-BR. Timezone America/Sao_Paulo. Weeks start on Monday. |
 | Portfolio change | Only an "Área do cliente" link to `/painel/`, added after the pilot (step 1.12). |
 | First release | Read-only calendar: week + month + recordings (Phase 1). |
@@ -855,13 +855,13 @@ the email lands in the inbox and not spam (SPF/DKIM checked), and links straight
 
 ## Step 3.2 — Scheduler (cron-job.org)
 **What it is:** cron-job.org is a free website that "visits" a web address on a timer. The panel can't wake itself up,
-because PHP only runs when someone opens a page. So cron-job.org opens one hidden panel address every 5 minutes (15 until 2026-12-09), and
+because PHP only runs when someone opens a page. So cron-job.org opens one hidden panel address every minute (15, then 5, until 2026-12-09), and
 that visit runs the timed jobs: recording reminders, the Monday summary and the Google Calendar sync.
 Phases 1 and 2 do **not** depend on it. If it stops, the panel keeps working, and only the timed jobs pause.
 
 **How it is set up**
 - Bruno creates a free account at cron-job.org himself (his email, his password; Claude never holds this login).
-- One job: every 5 min → `https://brunoedita.com.br/painel/api/cron.php`, method GET, with header `X-Cron-Key: <secret>`.
+- One job: every minute → `https://brunoedita.com.br/painel/api/cron.php`, method GET, with header `X-Cron-Key: <secret>`.
   The secret is a long random key stored only in `/painel_private/secrets.json` (above the web root) and in the cron-job.org job.
   It goes in a header, not the URL, so it doesn't end up in logs.
 - `cron.php` without the right key → 404, as if nothing were there.
@@ -876,7 +876,7 @@ Phases 1 and 2 do **not** depend on it. If it stops, the panel keeps working, an
 GitHub Action doing an HTTP call; KingHost only blocks FTP from GitHub, not web requests). Nothing in the panel changes.
 
 **Done when**
-- [ ] The cron-job.org job is created (done: job 9043938) and shows successful runs every 5 min for 24 h.
+- [ ] The cron-job.org job is created (done: job 9043938) and shows successful runs every minute for 24 h.
 - [x] Call without the key → 404. Call with a wrong key → 404.
 - [x] Two calls at the same moment → the second one exits immediately (lock), with no duplicate work.
 - [ ] `cron_last.json` updates on every run.
@@ -1008,7 +1008,7 @@ and disappears once he answers.
 
 ## Step 3.9 — Notion webhook: alerts ~1 min after Bruno edits
 **What it is:** Notion calls `webhook.php` when a page changes. The panel notes "Bruno is editing page X" and marks its
-cache to be read again, and answers at once. The cron (**every minute**, pending Bruno's OK; every 5 min until then) sends
+cache to be read again, and answers at once. The cron (**every minute**, Bruno OK 2026-12-09) sends
 "Para aprovar" and "Gravação marcada / remarcada" once that page had no event for 60 s ("settling"), so alerts arrive
 ~1–2 min after Bruno stops editing and a half-filled recording is never announced.
 **How:** the verification token is accepted only inside a 30-min window opened with the cron key
@@ -1144,3 +1144,4 @@ gcal / admin still pass. Bruno's test recordings couldn't alert anyway: "rec" ha
 | 2026-12-09 | 3.9 | New step: **Notion webhook** (`webhook.php`) triggers the push rules + Google sync ~1 min after Bruno stops editing; cron every 5 min stays as backup. Settling = no alert for a page with a Notion event in the last 60 s. The token is received only in a 30-min window opened with the cron key. | Bruno: "I do a recording on Notion, and instantly appears?" Notion sends the first edit at once and groups later ones ~1 min after, so without settling a half-filled recording would be announced. |
 | 2026-12-09 | 3.4 | The "agendada" first look no longer silences recordings created in the last 30 min. | Bruno's live test: he created a recording 4 min before the deploy, and the anti-flood baseline swallowed it ("I didn't get the notification"). |
 | 2026-12-09 | 3.9 | Webhook no longer waits/runs jobs in its request; it only records the event (+ cache expiry). Sending moves to the cron, proposed **every minute** (cron-job.org free allows it; change needs Bruno's OK). | Live: a 65-s wait per event blocked KingHost's PHP processes (health 35 s, a cron run timed out). |
+| 2026-12-09 | 3.2 / 3.9 | cron-job.org job 9043938 switched to **every minute** (`cronjob_org.py criar --min 1`); mail retries 60 → 300 (still ≈ 5 h). | Bruno: "yes, switch to every minute". The webhook only marks pages as being edited, so the cron does the sending; each run takes ~3–5 s. |

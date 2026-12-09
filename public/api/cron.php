@@ -1,6 +1,6 @@
 <?php
 // GET /painel/api/cron.php with header "X-Cron-Key: <secrets.json cron_key>" (step 3.2).
-// cron-job.org calls it every 5 minutes (job 9043938, tools/cronjob_org.py); that visit runs the timed jobs:
+// cron-job.org calls it every minute (job 9043938, tools/cronjob_org.py); that visit runs the timed jobs:
 //   email   — alerts to Bruno that couldn't be sent right away (3.1)
 //   avisos  — push rules to clients: post waiting for approval, recording in 2 days, Monday summary (3.4)
 //   agenda  — recordings → Bruno's Google Calendar (3.5)

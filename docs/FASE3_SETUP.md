@@ -9,7 +9,7 @@ no chat: tudo fica no `private/secrets.json` (no seu PC) e no `/painel_private/`
 | Parte | O que faz | Precisa de |
 |---|---|---|
 | E-mail de avisos (3.1) | Você recebe um e-mail quando um cliente aprova, pede ajuste, sugere, pede gravação ou remarcação | Uma caixa de e-mail na KingHost |
-| Cron (3.2) | Um site gratuito visita o painel a cada 5 min e roda os trabalhos com hora marcada | Conta sua no cron-job.org (feito: job 9043938) |
+| Cron (3.2) | Um site gratuito visita o painel a cada minuto e roda os trabalhos com hora marcada | Conta sua no cron-job.org (feito: job 9043938) |
 | Avisos no celular (3.3, 3.4) | O cliente recebe "Tem post esperando sua aprovação", "Gravação em 2 dias", "Sua semana" | Nada (as chaves já foram criadas). Os avisos automáticos dependem do cron |
 | Agenda do Google (3.5) | Toda gravação com data vira um evento na sua agenda | Conta de serviço do Google (grátis). Depende do cron |
 | Sua página de pedidos (3.6, 3.7, 3.8) | Você vê e responde os pedidos de gravação no celular, recebe um aviso a cada pedido novo, e as datas que o cliente ofereceu aparecem em cinza na agenda | Um PIN seu. Os avisos dependem dos avisos no celular; as datas na agenda, da Agenda do Google |
@@ -88,7 +88,7 @@ Sempre que mudar algo com o `configurar_fase3.py`, repita **Enviar segredos**.
 ## Passo 5: Cron (etapa 3.2)
 
 **Já feito (2026-12-09):** o job "Painel de Clientes (cron.php)" (id 9043938) foi criado pela API com
-`python tools/cronjob_org.py criar --min 5` e roda **a cada 5 min**. Ver as últimas execuções:
+`python tools/cronjob_org.py criar --min 1` e roda **a cada minuto**. Ver as últimas execuções:
 `python tools/cronjob_org.py historico`. A chave da API fica só em `private/cronjob_api_key.txt`; depois de criado o job,
 você pode apagar a chave no cron-job.org (Settings → API) e criar outra só quando precisar mudar o job.
 Os passos abaixo são o jeito manual, caso precise refazer pelo site.
@@ -99,7 +99,7 @@ O cron-job.org é um site gratuito que "visita" um endereço num horário. A con
 2. **Create cronjob**:
    - Title: `Painel`
    - URL: `https://brunoedita.com.br/painel/api/cron.php`
-   - Execution schedule: **Every 5 minutes**
+   - Execution schedule: **Every minute**
    - Aba **Advanced** → Headers → adicione: Key `X-Cron-Key`, Value = a chave. Para copiar a chave sem ela aparecer:
      ```
      python tools/configurar_fase3.py copiar-cron-key
@@ -116,7 +116,7 @@ O cron-job.org é um site gratuito que "visita" um endereço num horário. A con
    ```
 5. **Teste de falha** (exigido pelo ROADMAP): mude o Value do cabeçalho para `errado`, espere o cron-job.org mandar o
    e-mail de falha (algumas execuções seguidas), depois cole a chave certa de volta e confira que voltou a dar 200.
-6. Depois de **24 h**, o histórico (History) deve mostrar execuções certinhas a cada 5 min.
+6. Depois de **24 h**, o histórico (History) deve mostrar execuções certinhas a cada minuto.
 
 Se o cron parar, o painel continua funcionando. Só os avisos automáticos e a agenda do Google esperam ele voltar.
 
@@ -128,13 +128,13 @@ Se o cron parar, o painel continua funcionando. Só os avisos automáticos e a a
    **Conta → Ativar avisos** → Permitir → **Enviar um teste**. (No iPhone os avisos só funcionam pelo ícone instalado.)
 3. **Android:** no Chrome, abra o link → PIN → aba **Conta → Ativar avisos** → Permitir → **Enviar um teste**.
 4. As regras (cada uma chega **uma vez só**, nunca entre 21h e 8h):
-   - Um post do Teste em "Para aprovar" → cerca de 1 min depois que você para de editar (com o webhook, Passo 9; sem ele, em até 5 min): "Tem post esperando sua aprovação".
+   - Um post do Teste em "Para aprovar" → cerca de 1 min depois que você para de editar (com o webhook, Passo 9; sem ele, em até 2 min): "Tem post esperando sua aprovação".
    - Você marca uma data numa gravação do Teste ("Confirmada" ou "A confirmar") → cerca de 1 min depois: "Gravação marcada: …"
      com dia, hora e endereço. Mudou a data → "Gravação remarcada: …". (As gravações que já existiam quando o celular
      ativou os avisos não são anunciadas.)
    - Uma gravação do Teste "Confirmada" daqui a 2 dias → "Gravação em 2 dias: …" com dia, endereço e "veja o checklist".
    - Segunda-feira de manhã → "Sua semana: N posts e M gravações até domingo." (não chega se a semana estiver vazia)
-5. Agenda do Google: crie uma gravação do Teste com data → em 1 a 5 min aparece na agenda. Mude o horário, mude o
+5. Agenda do Google: crie uma gravação do Teste com data → em 1 a 2 min aparece na agenda. Mude o horário, mude o
    endereço, apague a data (ou a página) → a agenda acompanha. O Notion ganha o "Google Event ID" sozinho.
 6. Em cada celular, **Conta → Desativar** no fim. Depois: `python tools/seed_teste.py --remover`.
 
@@ -181,8 +181,7 @@ segredos**. **Não troque as chaves `vapid`** sem motivo: com chaves novas, todo
 ## Passo 9: Webhook do Notion: avisos ~1 min depois que você edita (etapa 3.9)
 
 Com o webhook, o Notion avisa o painel quando uma página muda. O painel sabe que você ainda está editando, e o cron
-manda o aviso depois de **1 min sem edição** naquela página (nunca uma gravação pela metade). Com o cron a cada minuto,
-o aviso chega ~1–2 min depois que você para de editar.
+manda o aviso depois de **1 min sem edição** naquela página (nunca uma gravação pela metade). Com o cron a cada minuto, o aviso chega ~1–2 min depois que você para de editar.
 
 1. O código novo precisa estar publicado (Passo 1).
 2. No terminal: `python tools/notion_webhook.py abrir` (abre 30 min para receber o código de verificação do Notion).
@@ -198,11 +197,11 @@ o aviso chega ~1–2 min depois que você para de editar.
    → o celular (com avisos ativados no link desse cliente) recebe "Gravação remarcada". Sem Cliente ou sem Status, não há
    aviso. Para ver o último evento recebido: `python tools/notion_webhook.py estado`.
 
-O cron continua a cada 5 min como reserva: se o Notion atrasar ou perder um evento, o aviso sai mesmo assim.
+Sem o webhook (ou se o Notion perder um evento) o cron manda do mesmo jeito; só não sabe se você ainda está editando.
 
 ## Onde ver o que aconteceu (no servidor, pasta `/painel_private/data/`)
 
 - `cron_last.json`: hora e resultado da última visita do cron.
 - `webhook.json`: último evento do Notion e a última rodada disparada por ele (o código de verificação também fica aqui).
-- `outbox/`: e-mails esperando nova tentativa; `outbox/falhou/`: desistiu depois de 60 tentativas (≈ 5 h).
+- `outbox/`: e-mails esperando nova tentativa; `outbox/falhou/`: desistiu depois de 300 tentativas (≈ 5 h).
 - `painel.log`: erros (sem senhas e sem dados de clientes).

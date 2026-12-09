@@ -1,5 +1,5 @@
 <?php
-// Step 3.4, push rules (cron job "avisos", every 5 min, and the Notion webhook of 3.9). Only logins with at least one phone subscribed are looked at.
+// Step 3.4, push rules (cron job "avisos", every minute, and the Notion webhook of 3.9). Only logins with at least one phone subscribed are looked at.
 //   aprovar   — a post of the account is "Para aprovar" and not answered yet (today or later) → "Tem post esperando sua
 //               aprovação". Once per post; again only if Bruno asks again (Aprovação back to Pendente after an answer).
 //   lembrete  — a recording (Confirmada / A confirmar) starts in 2 days → time, address, "veja o checklist".
