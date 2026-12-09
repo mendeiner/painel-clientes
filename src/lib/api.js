@@ -1,6 +1,8 @@
 // Thin client for the panel API (contract: docs/API.md).
 // Every failure becomes an ApiError with the contract's code + PT-BR message.
 
+import { setOfflineSince } from './pwa'
+
 const BASE = `${import.meta.env.BASE_URL}api/`
 
 export class ApiError extends Error {
@@ -29,6 +31,7 @@ async function call(path, { method = 'GET', body } = {}) {
   let data = null
   try { data = await res.json() } catch { /* empty or not JSON */ }
   if (!res.ok) throw new ApiError(res.status, data || {})
+  if (method === 'GET') setOfflineSince(res.headers.get('X-Painel-Offline')) // set by public/sw.js when offline
   return data
 }
 

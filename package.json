@@ -14,7 +14,9 @@
     "fixtures": "node scripts/build-fixtures.mjs",
     "check:contract": "node scripts/check-contract.mjs",
     "screens": "node scripts/screenshots.mjs",
-    "test:detail": "node scripts/test-detail.mjs"
+    "test:detail": "node scripts/test-detail.mjs",
+    "icons": "node scripts/make-icons.mjs",
+    "test:pwa": "node scripts/test-pwa.mjs"
   },
   "dependencies": {
     "react": "^19.2.6",

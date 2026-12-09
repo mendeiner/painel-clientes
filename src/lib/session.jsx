@@ -4,13 +4,16 @@
 // session goes back to THEIR PIN screen and the installed app can find its way (R1).
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { api, ApiError } from './api'
+import { clearApiCache, pointManifest } from './pwa'
 
 const Ctx = createContext(null)
 const LINK_KEY = 'painel_link'
 
-export const rememberLink = (token) => { try { localStorage.setItem(LINK_KEY, token) } catch { /* private mode */ } }
+export const rememberLink = (token) => { try { localStorage.setItem(LINK_KEY, token) } catch { /* private mode */ } pointManifest(token) }
 export const savedLink = () => { try { return localStorage.getItem(LINK_KEY) } catch { return null } }
-const forgetLink = () => { try { localStorage.removeItem(LINK_KEY) } catch { /* ignore */ } }
+const forgetLink = () => { try { localStorage.removeItem(LINK_KEY) } catch { /* ignore */ } pointManifest(null) }
+
+pointManifest(savedLink()) // app start: this phone already knows the client's link
 
 export function SessionProvider({ children }) {
   const [state, setState] = useState({ status: 'loading', session: null })
@@ -30,6 +33,7 @@ export function SessionProvider({ children }) {
 
   const login = useCallback(async (token, pin) => {
     const session = await api.login(token, pin) // throws ApiError (401 / 429 / …)
+    await clearApiCache() // another client may have used this phone before
     rememberLink(token)
     setState({ status: 'in', session })
     return session
@@ -38,6 +42,7 @@ export function SessionProvider({ children }) {
   const logout = useCallback(async () => {
     try { await api.logout() } catch { /* the cookie is cleared server-side anyway */ }
     forgetLink()
+    await clearApiCache()
     setState({ status: 'out', session: null })
   }, [])
 

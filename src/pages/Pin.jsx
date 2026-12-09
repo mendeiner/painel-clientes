@@ -1,10 +1,13 @@
 // /c/:token: the client's private link. Asks the 4-digit PIN, then goes to /semana.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router'
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useSession } from '../lib/session'
 import { waLink } from '../lib/whatsapp'
 import Wordmark from '../components/Wordmark'
 import Splash from '../components/Splash'
+import Install from './Install'
+import { isStandalone } from '../lib/device'
+import { pointManifest } from '../lib/pwa'
 
 const LEN = 4
 const lockKey = (t) => `painel_lock_${t.slice(0, 8)}`
@@ -20,6 +23,7 @@ function fmtWait(ms) {
 export default function Pin() {
   const { token = '' } = useParams()
   const { status, login } = useSession()
+  const [params] = useSearchParams()
   const navigate = useNavigate()
   const [pin, setPin] = useState('')
   const [busy, setBusy] = useState(false)
@@ -78,6 +82,8 @@ export default function Pin() {
 
   const back = useCallback(() => { if (!busy && !locked) setPin((p) => p.slice(0, -1)) }, [busy, locked])
 
+  useEffect(() => { pointManifest(token) }, [token]) // installing from here keeps this link (R1)
+
   // Physical keyboard (computer) works too.
   useEffect(() => {
     const onKey = (e) => {
@@ -89,7 +95,8 @@ export default function Pin() {
   }, [press, back])
 
   if (status === 'loading') return <Splash />
-  if (status === 'in') return <Navigate to="/semana" replace />
+  // ?instalar=1: the install help, shown ON this address so the installed icon keeps the client's link (R1)
+  if (status === 'in') return params.has('instalar') && !isStandalone() ? <Install /> : <Navigate to="/semana" replace />
   if (!/^[A-Za-z0-9]{1,64}$/.test(token)) return <Navigate to="/" replace />
 
   return (

@@ -4,6 +4,7 @@
 //   Link:  http://localhost:5173/painel/c/MockLinkTokenTeste00000000000000   PIN 1234  (Teste: 3 brands)
 //          http://localhost:5173/painel/c/MockLinkTokenTesteCafe0000000000   PIN 1234  (Teste Café: 1 brand)
 //   Force a state on any endpoint:  ?_mock=400|401|403|404|429|500|502|stale|slow
+import { readFileSync } from 'node:fs'
 import {
   CLIENTS, ERRORS, MOCK_LINK_TOKEN, MOCK_LINK_TOKEN_CAFE, MOCK_PIN, MOCK_TODAY,
   buildWeek, buildMonth, buildItem, buildSession, buildIcs, isMonday, mondayOf,
@@ -38,7 +39,7 @@ async function readJson(req) {
 }
 
 export default function mockApi() {
-  return {
+  const plugin = {
     name: 'painel-mock-api',
     configureServer(server) {
       server.middlewares.use('/painel/api', async (req, res, next) => {
@@ -49,6 +50,14 @@ export default function mockApi() {
         if (force && ERRORS[force]) return err(res, force, force === '429' ? { 'Retry-After': '900' } : {})
         if (force === '401-pin') return err(res, '401-pin')
 
+        if (ep === 'manifest.php') { // same as public/api/manifest.php
+          const t = url.searchParams.get('t') || ''
+          if (!/^[A-Za-z0-9]{1,64}$/.test(t)) { res.statusCode = 404; return res.end('Not found\n') }
+          const m = JSON.parse(readFileSync(new URL('../public/manifest.webmanifest', import.meta.url), 'utf8'))
+          Object.assign(m, { start_url: `../c/${t}`, scope: '../', icons: m.icons.map((i) => ({ ...i, src: `../${i.src}` })) })
+          res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8')
+          return res.end(JSON.stringify(m))
+        }
         if (ep === 'health.php') return send(res, 200, { ok: true, php: 'mock', config: true })
 
         if (ep === 'ics.php') {
@@ -105,4 +114,7 @@ export default function mockApi() {
       })
     },
   }
+  // `vite preview --mode mock` (the built app + service worker, step 1.8) answers the same fake API
+  plugin.configurePreviewServer = plugin.configureServer
+  return plugin
 }

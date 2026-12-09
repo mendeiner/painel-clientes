@@ -5,12 +5,8 @@
 // Recordings only (never posts). Calendar apps refresh on their own schedule (Google can take hours).
 import { useState } from 'react'
 import { useSession } from '../lib/session'
+import { platformOf } from '../lib/device'
 
-export function platformOf(ua = navigator.userAgent, touch = navigator.maxTouchPoints || 0) {
-  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touch > 1)) return 'ios'
-  if (/Android/.test(ua)) return 'android'
-  return 'desktop'
-}
 export const googleUrl = (webcalUrl) => `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcalUrl)}`
 
 const btn = 'w-full inline-flex items-center justify-center gap-2 rounded-full h-12 px-5 text-[12px] font-semibold uppercase tracking-[0.12em] active:scale-[0.98] transition'

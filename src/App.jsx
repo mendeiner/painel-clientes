@@ -9,6 +9,7 @@ import { SessionProvider } from './lib/session'
 import Pin from './pages/Pin'
 import { Home, NotFound, RequireSession } from './pages/Guards'
 import Detail from './pages/Detail'
+import Conta from './pages/Conta'
 import { Mes, Semana } from './pages/Calendar'
 
 export default function App() {
@@ -20,6 +21,7 @@ export default function App() {
         <Route element={<RequireSession />}>
           <Route path="/semana" element={<Semana />} />
           <Route path="/mes" element={<Mes />} />
+          <Route path="/conta" element={<Conta />} />
           <Route path="/post/:id" element={<Detail />} />
           <Route path="/gravacao/:id" element={<Detail />} />
         </Route>

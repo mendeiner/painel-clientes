@@ -207,6 +207,13 @@ account (same rule as `week.php`).
   per item, `STATUS` = `CONFIRMED` for "Confirmada", otherwise `TENTATIVE`.
 - CRLF line endings, lines folded at 75 bytes, `,` `;` `\` and line breaks escaped (RFC 5545).
 
+### `GET manifest.php?t=<link token>` — the client's own app manifest (step 1.8)
+
+No cookie, no lookup: a well-formed token (`[A-Za-z0-9]{1,64}`) gets `manifest.webmanifest` back with
+`start_url = ../c/<token>` and `scope = ../` (paths relative to `/painel/api/`), `Content-Type: application/manifest+json`.
+Anything else (bad token, other method) → `404` plain text. The app points `<link rel="manifest">` here once it knows the
+client's link, so the installed icon opens that link (R1). The static `manifest.webmanifest` (`start_url: "./"`) is the fallback.
+
 ## Mock mode (`npm run dev:mock`)
 
 Vite answers `/painel/api/*` from [`scripts/fixtures-data.mjs`](../scripts/fixtures-data.mjs), following this document, with no PHP and no Notion.

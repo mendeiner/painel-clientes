@@ -111,9 +111,9 @@ try {
     await shot(page, dev, '07c-mes-seguinte')
 
     // 1.7 calendar card at the end of the week (this device = phone → one button)
-    await page.goto(`${BASE}/semana`)
-    await page.getByText('Gravações no seu calendário').scrollIntoViewIfNeeded()
-    await shot(page, dev, '07d-calendario')
+    await page.getByRole('link', { name: 'Conta' }).click()
+    await page.getByText('Gravações no seu calendário').waitFor()
+    await shot(page, dev, '07d-conta')
     const calHref = await page.getByRole('link', { name: 'Adicionar ao meu calendário' }).getAttribute('href')
     const wantCal = dev.name === 'iphone' ? 'webcal://brunoedita.com.br/painel/api/ics.php?t=' + MOCK_ICS_TOKEN
       : 'https://calendar.google.com/calendar/render?cid=' + encodeURIComponent('webcal://brunoedita.com.br/painel/api/ics.php?t=' + MOCK_ICS_TOKEN)

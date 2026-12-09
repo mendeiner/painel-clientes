@@ -36,7 +36,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 1.5a | Accounts with several brands + high volume 🔒 | Claude (Notion OK given 2026-12-08) | ✅ |
 | 1.6 | Week, month and detail screens 🔒 | Claude | ✅ |
 | 1.7 | Calendar subscription (ICS) | Claude | ✅ |
-| 1.8 | Installable app (PWA) + offline | Claude | ⬜ |
+| 1.8 | Installable app (PWA) + offline | Claude | ✅ |
 | 1.9 | Deploy tooling + first deploy | Claude (needs FTP OK) | ⬜ |
 | 1.10 | Real-device verification 🔒 | Bruno + Claude | ⬜ |
 | 1.11 | Pilot with the 3 pilot clients 🔒 | Bruno | ⬜ |
@@ -508,11 +508,42 @@ of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B sta
 
 ## Step 1.8 — Installable app (PWA) + offline
 **Done when**
-- [ ] The manifest has the name "brunoedita · painel", brand colors, icons (192, 512, maskable, Apple touch icon), and **no fixed `start_url`**, so the installed app opens the client's own `/c/<token>` link (R1).
-- [ ] The service worker caches the app shell and the last API responses. Offline shows the last data with a "sem conexão — dados de <hora>" banner.
-- [ ] An install hint appears on iPhone Safari (Compartilhar → Adicionar à Tela de Início). Android uses the native prompt.
-- [ ] Lighthouse reports the app as installable.
+- [x] The manifest has the name "brunoedita · painel", brand colors, icons (192, 512, maskable, Apple touch icon), and **no fixed `start_url`**, so the installed app opens the client's own `/c/<token>` link (R1).
+      *(Changed 2026-12-08: Chrome refuses to install without a start_url, so the start_url is per client — see Decision log.)*
+- [x] The service worker caches the app shell and the last API responses. Offline shows the last data with a "sem conexão — dados de <hora>" banner.
+- [x] An install hint appears on iPhone Safari (Compartilhar → Adicionar à Tela de Início). Android uses the native prompt.
+- [x] Lighthouse reports the app as installable. *(Checked with Chrome's own installability check, which Lighthouse used; see Decision log.)*
+- [x] Bruno approves the look (icon, offline bar, install hint and screen).
 **Evidence:**
+- **Icons** (`npm run icons`, rendered from the logo with Chrome): icon-192/512 (any), maskable-512 (logo inside the 80 % safe zone),
+  apple-touch-icon 180, favicon 32/16 ("b●").
+- **Manifest:** name "brunoedita · painel", short "painel", id/scope `/painel/`, standalone, portrait, navy #01224D, lang pt-BR.
+  Generic `manifest.webmanifest` has `start_url: "./"`; new `api/manifest.php?t=<link token>` (and the mock) serves the same with
+  `start_url = /painel/c/<token>`. The app switches `<link rel="manifest">` to it on the PIN page, at login and on app start
+  (saved link); logout switches back. index.html: manifest, favicons, apple-touch-icon, apple-mobile-web-app-* tags.
+- **Service worker** (`public/sw.js`, built app only): app shell (index + this build's /assets + icons + Google fonts) cached on install;
+  pages network-first → cached index offline; API reads (session/week/month/item) network-first 6 s → last good answer, marked
+  `X-Painel-Offline` → red bar "Sem conexão · dados de hoje, 23:49 · Atualizar". Never cached: ics, health, manifest.php, POSTs.
+  The API copy is deleted on login, on logout and on any 401/403 (shared phone: no other client's data).
+- **Install help:** bar "Instale o painel no celular →" (phone browsers only, not inside the installed app, "×" hides it for good) →
+  `/c/<token>?instalar=1`: iPhone = 3 steps (Compartilhar → Adicionar à Tela de Início → Adicionar, PIN once); Android = native
+  "Instalar" button when Chrome offers it, else the ⋮ menu steps; computer = "Abra este link no celular". Installing FROM that page
+  keeps the client's link on iPhone too (whose installed app has its own empty storage).
+- **`npm run test:pwa` → 24/24 ✓** on the built app (vite preview + mock, Chrome, normal profile): manifest fields; service worker
+  controls the page; **Chrome `Page.getInstallabilityErrors` → 0 errors**; Chrome reads the client's manifest with 0 errors and resolves
+  start_url to `/painel/c/<token>`, one app id `/painel/`; **server stopped** → week, month and a seen detail open with the bar; an unseen
+  detail shows the error (no endless loading); server back → bar gone; logout: 4 saved answers → 0; install bar + screen on iPhone and
+  Android, "×" persists; installed app (standalone): 1st open asks the PIN of its own link, then straight to the week, no install bar.
+- Real PHP: `manifest.php?t=AbcDEF123` → 200 `application/manifest+json`, start_url `../c/AbcDEF123`; bad token / POST → 404.
+- **Conta page** (Bruno, 2026-12-08: the calendar card belongs in an account page): third tab "Conta" with the client's name and
+  brands, the calendar subscription card (moved from the end of "Semana"), "Instalar o painel no celular", "Falar com o Bruno no
+  WhatsApp" and "Sair deste celular" (moved from the header). The install bar is not shown on Conta. Screen: iphone-07d-conta.
+- Regression: `npm run screens 1.8` 56 ✓ (all earlier checks), `check:contract` 34 ✓, `test:detail` ✓, prepush clean.
+- Screens: docs/screens/1.8 → android-20-offline-semana, android-21-offline-detalhe, iphone/android-22-dica-instalar, -23-instalar;
+  icons in public/icons.
+- OK Bruno — 2026-12-09 (look approved, including the Conta page).
+- Known limit: on iPhone, adding to the home screen from Safari's menu on any OTHER page (not via the hint) saves that page; if the
+  session then is missing, the client sees "Use o link que você recebeu". The hint avoids this; real-device check in 1.10.
 
 ## Step 1.9 — Deploy tooling + first deploy
 **Needs:** Bruno's OK for the first deploy.
@@ -728,6 +759,9 @@ Tested: create, edit time, change address, delete.
 | 2026-12-08 | 1.5 | Month grid, week calendar row, day lists and item rows moved forward from 1.6 into 1.5. 1.6 keeps: post and recording details, WhatsApp button, copy caption, empty/loading/error polish. | Bruno: "calendar has to look like a calendar". The look can't be approved without it. |
 | 2026-12-08 | 1.5 | Font = **Montserrat only**. The logo is "bruno / edita" in Montserrat Black, lowercase, with a round signal-red dot (stacked on full screens, one line in the header). Anton, Trykker and the asterisk mark are dropped from the panel. CLAUDE.md brand line updated. | Bruno: "montserrat is the correct font" + sent the logo. Replaces the 0.4 choice of copying the portfolio's Anton/Trykker. |
 | 2026-12-08 | 1.5 | Calendar content (look review): time bars (max 2 + "+N") in month and week cells; red = waits for approval, solid navy = recording, light navy = post; card left edge matches; all 5 status chips; "A gravar" replaces the post status label "Gravação" in the app only (Notion unchanged); no fading of the past; month day → bottom sheet; "Neste mês" list under the grid (Claude's recommendation, Bruno: "do it"); week day → scroll. | Bruno, question by question (/grilling). Red keeps one meaning in bars: "needs your attention". "Gravação" no longer means two things on one screen. |
+| 2026-12-08 | 1.8 | New "Conta" tab/page: calendar subscription, install, WhatsApp and Sair live there; Sair leaves the header. | Bruno: the calendar card "should be in a config page or account page". |
+| 2026-12-08 | 1.8 | The manifest gets a start_url after all: "./" in the static file, and a per-client manifest (`api/manifest.php?t=<link token>`, start_url = /painel/c/<token>) that the app links once it knows the client's link. | Tested: Chrome reports "start-url-not-valid" and will not install without one. The goal of R1 (the icon opens the client's own link) is kept. |
+| 2026-12-08 | 1.8 | "Lighthouse installable" is checked with Chrome's own installability check (`Page.getInstallabilityErrors`, the check Lighthouse ran), automated in `npm run test:pwa`. | Lighthouse 12 removed the PWA category; installing new tools was also blocked in this environment. |
 | 2026-12-08 | 1.7 | The real Apple / Google Calendar subscription check moves from 1.7 to 1.9 (first deploy). 1.7 is validated with the online validator on the public test file (GitHub raw). | Google and Apple fetch the calendar from their own servers, so it must be on brunoedita.com.br. An early FTP upload would be a deploy before the deploy step. Bruno: "ok". |
 | 2026-12-08 | 1.5a | Stories = ONE Posts row per brand per day with number fields "Stories" + "Stories postados" (no attachment), not one page per story. Fixed brands: Notion repeating template. Notion views are only for Bruno's own screen (the API never reads them). The 18 single-story test pages went to the trash; 3 stories rows replace them. | Bruno: marking each story as posted was a chore and ~24 rows/day would clutter Notion; volume is ~2 stories per brand per day. |
 | 2026-12-08 | 1.5a | Privacy line corrected: a brand with its own Token is ALSO its own login (sees only itself); its owner still sees it. Brands are one level deep and must be Ativo to show. An empty Cor gets the first unused color. | The old line "never shown through two logins" contradicted the Done-when ("a brand row with its own Token still works as its own login"); the Done-when matches the approved design (Teste Café has its own login in the test data). |
