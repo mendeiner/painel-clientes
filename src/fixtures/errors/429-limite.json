@@ -1,0 +1,5 @@
+{
+  "error": "limite_acoes",
+  "message": "Muitas ações em pouco tempo. Tente de novo mais tarde.",
+  "retryAfter": 1800
+}

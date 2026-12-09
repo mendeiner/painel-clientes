@@ -11,6 +11,9 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_co
 
 /** The private folder OUTSIDE the web root: secrets.json and runtime data (cache, log). */
 function painel_private_dir(): ?string {
+    // Test hook, ONLY under PHP's built-in dev server (tools/test_write.py points it at a temp folder).
+    // Never used on KingHost (Apache / FPM), where PHP_SAPI is not 'cli-server'.
+    if (PHP_SAPI === 'cli-server' && ($t = getenv('PAINEL_TEST_PRIVATE')) && is_file("$t/secrets.json")) return $t;
     foreach ([dirname(__DIR__, 4) . '/painel_private', dirname(__DIR__, 3) . '/private'] as $dir) {
         if (is_file("$dir/secrets.json")) return $dir;
     }

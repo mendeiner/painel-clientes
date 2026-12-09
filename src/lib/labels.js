@@ -3,7 +3,10 @@ export const POST_STATUS = {
   // short label for chips; `long` is used on the post detail page (Bruno, look review)
   gravacao: { label: 'A gravar', long: 'Aguardando gravação', cls: 'bg-navy/[0.06] text-navy/70' },
   em_producao: { label: 'Em produção', cls: 'bg-navy/10 text-navy' },
-  para_aprovar: { label: 'Para aprovar', cls: 'bg-signal text-paper' },
+  para_aprovar: { label: 'Para aprovar', long: 'Esperando sua aprovação', cls: 'bg-signal text-paper' },
+  // 2.2: "Para aprovar" in Notion, already answered by the client (Bruno moves the post on)
+  aprovado: { label: 'Aprovado ✓', long: 'Aprovado por você ✓', cls: 'bg-navy/10 text-navy' },
+  ajuste_pedido: { label: 'Ajuste pedido', long: 'Você pediu ajuste', cls: 'border border-signal text-signal' },
   agendado: { label: 'Agendado', cls: 'bg-navy text-paper' },
   publicado: { label: 'Publicado ✓', cls: 'border border-navy/30 text-navy' },
 }

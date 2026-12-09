@@ -63,6 +63,9 @@ O tipo aparece em português no Notion. O nome em inglês está entre parêntese
 | `Gravação` | Relação (*Relation*) → **Gravações** | **Ative "Mostrar em Gravações"** e dê o nome `Posts` à coluna do outro lado. |
 | `Stories` | Número (*Number*) | Só na linha "stories do dia": quantos stories a marca posta naquele dia (ex.: 2). Vazio = post comum. |
 | `Stories postados` | Número (*Number*) | Quantos desses já foram postados (0, 1, 2…). É o único campo que você muda durante o dia. |
+| `Aprovação` | **Selecionar** (*Select*) | `Pendente`, `Aprovado`, `Ajuste pedido`. Etapa 2.0. O **cliente** responde pelo painel (Fase 2); você não precisa mexer. |
+| `Comentário do cliente` | Texto (*Text*) | O painel preenche quando o cliente pede ajuste. |
+| `Respondido em` | Data (*Date*) | O painel preenche com a hora da resposta do cliente. |
 
 > ⚠ **Status:** o Notion tem um tipo chamado "Status" e outro chamado "Selecionar". Use **Selecionar** (*Select*).
 > O tipo "Status" tem grupos fixos e não funciona com este painel.
@@ -83,7 +86,21 @@ O tipo aparece em português no Notion. O nome em inglês está entre parêntese
 
 ### 2.4 Sugestões
 
-Só crie o banco com o nome `Sugestões`. As propriedades entram na etapa 2.0.
+Criado na etapa 2.0. O **cliente** cria as sugestões pelo painel (Fase 2); você só muda o `Status`.
+
+| Nome da propriedade | Tipo | Opções / observação |
+|---|---|---|
+| `Título` | Título "Aa" (*Title*) | O painel preenche (resumo do link ou da ideia). |
+| `Cliente` | Relação (*Relation*) → **Clientes** | O painel preenche. |
+| `Link` | URL | Instagram, TikTok, YouTube, Pinterest ou Drive. Pode ficar vazio (ideia só em texto). |
+| `Tipo` | **Selecionar** (*Select*) | `Reel`, `Trend/Áudio`, `Estilo`, `Ideia` |
+| `Nota` | Texto (*Text*) | O que o cliente escreveu. |
+| `Status` | **Selecionar** (*Select*) | `Recebida`, `Em análise`, `Vai virar post`, `Não desta vez`. O cliente vê este status. |
+| `Post gerado` | Relação (*Relation*) → **Posts** | Quando a sugestão virar post, ligue aqui o post criado. |
+| `Criado em` | Hora de criação (*Created time*) | Automático. |
+
+**Transformar uma sugestão em post:** crie o post em **Posts** (com Cliente e Data), volte na sugestão, ligue o post em
+`Post gerado` e mude o `Status` para `Vai virar post`.
 
 ## Passo 3: Criar a conexão (a "chave" do painel)
 

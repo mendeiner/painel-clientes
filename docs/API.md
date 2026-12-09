@@ -22,7 +22,7 @@ Base URL: `https://brunoedita.com.br/painel/api/` (dev: `http://localhost:5173/p
 | Empty values | An empty optional text or URL is `null`, never `""`. A list is `[]`, never `null`. |
 | No internals | Responses never contain: the link Token, the PIN, the Notion token, raw Notion properties, Notion option labels, the client's own WhatsApp, `Ativo`, `Google Event ID`, `Pedido do cliente`, or anything of another client. The contract is **strict**: a field not listed here makes `check:contract` fail. |
 | Visibility | A client sees only items whose **Cliente** is that client. Items with no Cliente, or no **Data**, are not shown anywhere (they are treated as drafts). |
-| Writes (POST) | Need the header `X-Painel: 1` and, on the server, a same-origin `Origin`. Otherwise `403 origem_invalida`. |
+| Writes (POST) | Need the header `X-Painel: 1` and, on the server, a same-origin `Origin`. Otherwise `403 origem_invalida`. Phase 2 writes (`lib/write.php`, step 2.1) **require** the `Origin` header, a valid session, ownership of the item checked live in Notion, valid input, and stay under 30 per hour per login. Each one is written to `audit.log` (ids only). |
 
 ## Shared objects
 
@@ -36,7 +36,7 @@ Base URL: `https://brunoedita.com.br/painel/api/` (dev: `http://localhost:5173/p
 | `title` | string | no | `"Teste: em produção"` | Notion "Título" |
 | `start` | datetime or date | no | `"2026-12-10T18:00:00-03:00"` · `"2026-12-12"` | Notion "Data". A date only if `allDay`. |
 | `allDay` | boolean | no | `false` | `true` when the post has a day but no time |
-| `status` | enum or null | yes | `"em_producao"` | `gravacao` · `em_producao` · `para_aprovar` · `agendado` · `publicado`. `null` if not set in Notion. |
+| `status` | enum or null | yes | `"em_producao"` | `gravacao` · `em_producao` · `para_aprovar` · `aprovado` · `ajuste_pedido` · `agendado` · `publicado`. `null` if not set in Notion. `aprovado` / `ajuste_pedido` (step 2.2) = Notion Status "Para aprovar" **and** Notion "Aprovação" = Aprovado / Ajuste pedido (the client answered; Bruno hasn't moved the post on yet). "Pendente" or empty "Aprovação" = still `para_aprovar`. |
 | `platforms` | enum[] | `[]` | `["ig_feed","tiktok"]` | `ig_reel` · `ig_feed` · `ig_story` · `tiktok` |
 | `stories` | `{total, posted}` or null | yes | `{"total":2,"posted":1}` | A "stories of the day" row (step 1.5a): Notion "Stories" ≥ 1 → `total`; "Stories postados" → `posted`, clamped to 0…`total` (decimals rounded down). `null` = a normal post. |
 
@@ -79,7 +79,8 @@ One that ends exactly at 00:00 does not occupy the next day.
 | `error` | enum | no | `"sem_sessao"` | Code for the app's logic (table below) |
 | `message` | string | no | `"Sua sessão expirou. …"` | PT-BR, safe to show as is |
 | `triesLeft` | integer 1–4 | only on `pin_invalido` | `3` | |
-| `retryAfter` | integer (seconds) | only on `bloqueado` | `900` | Also sent as the `Retry-After` header |
+| `retryAfter` | integer (seconds) | only on `bloqueado` and `limite_acoes` | `900` | Also sent as the `Retry-After` header |
+| `field` | `"text"` \| `"link"` | only on `entrada_invalida` (optional) | `"link"` | Which input was refused |
 
 | HTTP | `error` | When | App does |
 |---|---|---|---|
@@ -88,9 +89,12 @@ One that ends exactly at 00:00 does not occupy the next day.
 | 401 | `pin_invalido` | Login: wrong PIN, unknown token or inactive client. **All three are identical** (reveal nothing). | Shows `triesLeft` |
 | 403 | `acesso_suspenso` | Valid cookie, but "Ativo" is now unticked. The cookie is cleared. | Message + WhatsApp button |
 | 403 | `origem_invalida` | POST without `X-Painel: 1` or from another origin | — (bug) |
+| 403 | `sem_permissao` | **Writes (Phase 2):** the item isn't this account's, doesn't exist, is in the trash or is of another kind. **All look the same.** Checked against Notion at the moment of the write, not the cache. | "Você não pode alterar este item" |
 | 404 | `nao_encontrado` | `item.php`: unknown id, another client's item, or an item with no Cliente. **All look the same.** | "Não encontramos este item" |
 | 405 | `metodo_invalido` | Wrong HTTP method (`Allow` header lists the right ones) | — (bug) |
+| 422 | `entrada_invalida` | **Writes:** empty or too long text, or a link that isn't https on instagram.com, tiktok.com, youtube.com / youtu.be, pinterest.com / pin.it or drive.google.com | Shows the message next to the field |
 | 429 | `bloqueado` | 5 wrong PINs for that token within 15 min. Even the right PIN gets 429 until it ends. | Lockout message with the time left |
+| 429 | `limite_acoes` | **Writes:** more than 30 actions in the last hour by this login | Message with the time left |
 | 500 | `erro_interno` | Missing config, unexpected PHP error (details only in the server log) | Retry button |
 | 502 | `notion_indisponivel` | Notion failed **and** there is no cached copy | Retry button |
 
@@ -179,6 +183,7 @@ Errors: as `week.php`.
 | `driveUrl` | https URL or null | yes | `"https://drive.google.com/file/d/…/view"` | "Ver vídeo" |
 | `publishedUrl` | https URL or null | yes | `"https://www.instagram.com/p/…/"` | "Ver post" |
 | `recording` | `RecordingSummary` or null | yes | | Only if it belongs to the same client |
+| `answer` | `{comment, at}` or null | yes | `{"comment":"Trocar a música","at":"2026-12-08T09:30:00-03:00"}` | Step 2.2, only when `status` is `aprovado` / `ajuste_pedido`. `comment` = Notion "Comentário do cliente" (or null), `at` = "Respondido em" (or null) |
 
 **Recording** ([fixture](../src/fixtures/item/0000000000000000000000000000c101.json)): `{"kind":"recording","item":{…},"meta":{…}}`, where `item` is a `RecordingSummary` plus:
 
@@ -189,6 +194,27 @@ Errors: as `week.php`.
 | `posts` | `PostSummary`[] | `[]` | | Linked posts **of the same client only**, in day order |
 
 Errors: `400` (malformed id), `401`, `403 acesso_suspenso`, `404 nao_encontrado`, `405`, `500`, `502`.
+
+### `POST approve.php` — the client answers a post "Para aprovar" (step 2.2)
+
+Body: `{"id":"<32 hex>","decision":"aprovar"|"ajuste","comment":"…"}`. `comment`: optional for `aprovar`, **required** for
+`ajuste`; trimmed, 1–1000 characters. Goes through the Phase 2 write rules (`X-Painel: 1`, Origin required, session, item owned
+by the account read live from Notion, 30 writes per hour per login, `audit.log`).
+
+`200` → `{"result","message","item"}` ([fixtures](../src/fixtures/approve/)):
+
+| `result` | When | Written to Notion |
+|---|---|---|
+| `ok` | The post is "Para aprovar" and "Aprovação" is Pendente or empty | "Aprovação" = Aprovado / Ajuste pedido, "Comentário do cliente" = comment (or emptied), "Respondido em" = now. **"Status" never changes**: Bruno moves the post on. |
+| `ja_respondido` | Already answered (Aprovado / Ajuste pedido) | nothing |
+| `fora_de_aprovacao` | Status is not "Para aprovar" any more | nothing |
+
+`message` is PT-BR, shown as is. `item` = the post's `PostSummary` as it is now (null if it has no Data). The account's cache
+is cleared on `ok`, so week / month / item show the answer at once. To ask again (new version), Bruno sets "Aprovação" back
+to Pendente (or empties it).
+
+Errors: `400` (bad id or decision), `401`, `403 origem_invalida`, `403 sem_permissao` (not this account's post: all cases
+identical), `403 acesso_suspenso`, `405`, `422 entrada_invalida` (`field: "text"`), `429 limite_acoes`, `500`, `502`.
 
 ### `GET ics.php?t=<ICS Token>` — calendar subscription
 
@@ -221,3 +247,4 @@ Vite answers `/painel/api/*` from [`scripts/fixtures-data.mjs`](../scripts/fixtu
 - Link: `http://localhost:5173/painel/c/MockLinkTokenTeste00000000000000` · PIN `1234`. "Today" is fixed at 2026-12-08.
 - `?_mock=400|401|403|404|429|500|502` forces that error on any endpoint. `?_mock=stale` sets `meta.stale`. `?_mock=slow` waits 2 s (for loading states).
 - 5 wrong PINs lock it until the dev server restarts.
+- `approve.php` changes the fake data in memory until the dev server restarts.

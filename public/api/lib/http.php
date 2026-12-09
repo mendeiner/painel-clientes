@@ -15,9 +15,12 @@ const PAINEL_ERRORS = [
     'pin_invalido' => [401, 'Link ou PIN incorreto.'],
     'acesso_suspenso' => [403, 'Este acesso está desativado. Fale com o Bruno no WhatsApp.'],
     'origem_invalida' => [403, 'Pedido recusado.'],
+    'sem_permissao' => [403, 'Você não pode alterar este item.'],
     'nao_encontrado' => [404, 'Não encontramos este item.'],
     'metodo_invalido' => [405, 'Método não permitido.'],
+    'entrada_invalida' => [422, 'Confira o que você escreveu e tente de novo.'],
     'bloqueado' => [429, 'Muitas tentativas. Tente de novo em 15 minutos.'],
+    'limite_acoes' => [429, 'Muitas ações em pouco tempo. Tente de novo mais tarde.'],
     'erro_interno' => [500, 'Algo deu errado do nosso lado. Tente de novo em instantes.'],
     'notion_indisponivel' => [502, 'Não foi possível carregar os dados agora. Tente de novo em instantes.'],
 ];
@@ -46,6 +49,12 @@ function painel_require_same_origin(): void {
         $host = ($o['host'] ?? '') . (isset($o['port']) ? ':' . $o['port'] : '');
         if (strcasecmp($host, $_SERVER['HTTP_HOST'] ?? '') !== 0) painel_error('origem_invalida');
     }
+}
+
+/** Writes to Notion (Phase 2): like painel_require_same_origin, but the Origin header is REQUIRED. */
+function painel_require_write_origin(): void {
+    if (($_SERVER['HTTP_ORIGIN'] ?? '') === '') painel_error('origem_invalida');
+    painel_require_same_origin();
 }
 
 function painel_json_body(): ?array {

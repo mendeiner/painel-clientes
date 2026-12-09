@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs'
 import {
   CLIENTS, ERRORS, MOCK_LINK_TOKEN, MOCK_LINK_TOKEN_CAFE, MOCK_PIN, MOCK_TODAY,
-  buildWeek, buildMonth, buildItem, buildSession, buildIcs, isMonday, mondayOf,
+  buildWeek, buildMonth, buildItem, buildSession, buildIcs, buildApprove, isMonday, mondayOf,
 } from './fixtures-data.mjs'
 
 const COOKIE = 'painel_s'
@@ -90,6 +90,21 @@ export default function mockApi() {
           if (req.method !== 'POST') return err(res, 405, { Allow: 'POST' })
           if (req.headers['x-painel'] !== '1') return err(res, '403-origem')
           return send(res, 200, { ok: true }, { 'Set-Cookie': `${COOKIE}=; Path=/painel/; HttpOnly; SameSite=Lax; Max-Age=0` })
+        }
+
+        if (ep === 'approve.php') { // 2.2, same rules as public/api/approve.php (changes the fake data until restart)
+          if (req.method !== 'POST') return err(res, 405, { Allow: 'POST' })
+          if (req.headers['x-painel'] !== '1') return err(res, '403-origem')
+          const who = sessionOf(req)
+          if (!who) return err(res, 401)
+          const body = await readJson(req)
+          if (!body || !['aprovar', 'ajuste'].includes(body.decision) || !/^[0-9a-f]{32}$/.test(body.id ?? '')) return err(res, 400)
+          if (body.comment != null && typeof body.comment !== 'string') return send(res, 422, { ...ERRORS[422], field: 'text' })
+          const comment = (body.comment ?? '').trim()
+          if ((body.decision === 'ajuste' && !comment) || [...comment].length > 1000) return send(res, 422, { ...ERRORS[422], field: 'text' })
+          const now = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 19) + '-03:00'
+          const out = buildApprove(who, body.id, body.decision, comment, { apply: true, now })
+          return out ? send(res, 200, out) : err(res, '403-permissao')
         }
 
         if (!['week.php', 'month.php', 'item.php'].includes(ep)) return next()

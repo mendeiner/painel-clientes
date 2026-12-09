@@ -23,7 +23,8 @@ const PLATFORM_CODE = ['IG Reel' => 'ig_reel', 'IG Feed' => 'ig_feed', 'IG Story
 
 const PROPS = [
     'Clientes' => ['Nome', 'Token', 'PIN', 'ICS Token', 'Logo', 'Ativo', 'Conta', 'Cor'],
-    'Posts' => ['Título', 'Cliente', 'Data', 'Plataforma', 'Status', 'Legenda', 'Hashtags', 'Link Drive', 'Link publicado', 'Gravação', 'Stories', 'Stories postados'],
+    'Posts' => ['Título', 'Cliente', 'Data', 'Plataforma', 'Status', 'Legenda', 'Hashtags', 'Link Drive', 'Link publicado', 'Gravação', 'Stories', 'Stories postados',
+        'Aprovação', 'Comentário do cliente', 'Respondido em'],
     'Gravações' => ['Título', 'Cliente', 'Data', 'Endereço', 'Checklist', 'Status'],
 ];
 
@@ -111,6 +112,9 @@ function painel_posts(array $client): array {
                 'recording' => $rec[0] ?? null,
                 'storiesTotal' => prop($pg, 'Stories', 'number', 'Posts'),
                 'storiesPosted' => prop($pg, 'Stories postados', 'number', 'Posts'),
+                'approval' => prop($pg, 'Aprovação', 'select', 'Posts')['name'] ?? null,
+                'clientComment' => txt($pg, 'Comentário do cliente', 'rich_text', 'Posts'),
+                'answeredAt' => painel_local(prop($pg, 'Respondido em', 'date', 'Posts')['start'] ?? null),
             ];
         }
         return $out;
@@ -184,6 +188,18 @@ function painel_client_data(array $login): array {
 }
 
 // ── contract shapes ─────────────────────────────────────────────────────────
+/** 2.2: a "Para aprovar" post the client answered shows the answer as its status (same as fixtures-data.mjs postStatus). */
+function painel_post_status(array $p): ?string {
+    $code = POST_STATUS_CODE[$p['status'] ?? ''] ?? null;
+    if ($code !== 'para_aprovar') return $code;
+    return match ($p['approval'] ?? null) { 'Aprovado' => 'aprovado', 'Ajuste pedido' => 'ajuste_pedido', default => $code };
+}
+/** The client's own answer, only while answered (aprovado / ajuste_pedido). */
+function painel_post_answer(array $p): ?array {
+    if (!in_array(painel_post_status($p), ['aprovado', 'ajuste_pedido'], true)) return null;
+    $at = $p['answeredAt'] ?? null;
+    return ['comment' => $p['clientComment'] ?? null, 'at' => ($at !== null && strlen($at) > 10) ? $at : null];
+}
 function painel_post_summary(array $p): array {
     $platforms = [];
     foreach ($p['platforms'] as $label) {
@@ -193,7 +209,7 @@ function painel_post_summary(array $p): array {
     return [
         'kind' => 'post', 'id' => $p['id'], 'brand' => $p['brand'], 'title' => $p['title'], 'start' => $p['date'],
         'allDay' => strlen($p['date']) === 10,
-        'status' => POST_STATUS_CODE[$p['status'] ?? ''] ?? null, 'platforms' => $platforms,
+        'status' => painel_post_status($p), 'platforms' => $platforms,
         'stories' => painel_stories($p),
     ];
 }
@@ -290,6 +306,7 @@ function painel_build_item(array $data, string $id): ?array {
             'item' => painel_post_summary($p) + [
                 'caption' => $p['caption'], 'hashtags' => $p['hashtags'], 'driveUrl' => $p['driveUrl'],
                 'publishedUrl' => $p['publishedUrl'], 'recording' => $rec,
+                'answer' => painel_post_answer($p),
             ],
             'meta' => $data['meta'],
         ];

@@ -53,6 +53,7 @@ function schemaFor(f, data) {
   if (f.startsWith('errors/')) return SCHEMAS.error
   if (f.endsWith('session.json')) return SCHEMAS.session
   if (f === 'logout.json') return SCHEMAS.logout
+  if (f.startsWith('approve/')) return SCHEMAS.approve
   if (f.includes('week/')) return SCHEMAS.week
   if (f.startsWith('month/')) return SCHEMAS.month
   if (f.startsWith('item/')) return data.kind === 'post' ? SCHEMAS.itemPost : SCHEMAS.itemRecording
@@ -92,7 +93,8 @@ for (const f of files) {
     if (data.brands[0]?.name !== data.client.name) fail(f, 'brands[0] deveria ser o próprio login')
   }
   if (schema === SCHEMAS.error && ((data.error === 'pin_invalido') !== ('triesLeft' in data))) fail(f, 'triesLeft só (e sempre) em pin_invalido')
-  if (schema === SCHEMAS.error && ((data.error === 'bloqueado') !== ('retryAfter' in data))) fail(f, 'retryAfter só (e sempre) em bloqueado')
+  if (schema === SCHEMAS.error && ((['bloqueado', 'limite_acoes'].includes(data.error)) !== ('retryAfter' in data))) fail(f, 'retryAfter só (e sempre) em bloqueado / limite_acoes')
+  if (schema === SCHEMAS.error && 'field' in data && data.error !== 'entrada_invalida') fail(f, 'field só em entrada_invalida')
 
   if (schema === SCHEMAS.week) {
     if (!isMonday(data.start)) fail(f, 'start não é segunda-feira')
@@ -116,8 +118,8 @@ const titlesOn = (w, date) => w.days.find((d) => d.date === date).items.map((x) 
 const w = read('week/2026-12-07.json')
 const expect = (ok, msg) => { if (!ok) fail('week/2026-12-07.json', msg) }
 const wPosts = w.days.flatMap((d) => d.items).filter((x) => x.kind === 'post')
-expect(wPosts.filter((x) => x.brand === T.id).length === 4 + 3, 'deveria ter 4 + 3 (dia cheio) posts do Teste na semana')
-expect(wPosts.length === 4 + 3 * 3, 'deveria ter 13 posts na semana (Teste + Teste Loja + Teste Café)')
+expect(wPosts.filter((x) => x.brand === T.id).length === 4 + 2 + 3, 'deveria ter 4 + 2 (aprovações 2.2) + 3 (dia cheio) posts do Teste na semana')
+expect(wPosts.length === 6 + 3 * 3, 'deveria ter 15 posts na semana (Teste + Teste Loja + Teste Café)')
 const heavy = w.days.find((d) => d.date === '2026-12-10').items
 const st = heavy.filter((x) => x.stories).map((x) => `${x.stories.posted}/${x.stories.total}`).sort().join()
 expect(st === '0/2,1/2,2/2', `dia cheio: 3 linhas de stories 0/2, 1/2, 2/2 (veio ${st})`)

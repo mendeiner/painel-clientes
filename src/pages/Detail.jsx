@@ -1,4 +1,5 @@
-// Post and recording detail (step 1.6). Read-only; the only action is talking to Bruno on WhatsApp.
+// Post and recording detail (step 1.6). Actions: talking to Bruno on WhatsApp; on posts "Para aprovar",
+// Aprovar / Pedir ajuste (step 2.2, POST approve.php).
 //   Post:      when, platforms, status (long label), brand, stories count, caption + hashtags (copy), Drive / published links,
 //              the recording it comes from.
 //   Recording: when, duration, address + Google Maps, checklist, the posts it feeds.
@@ -7,7 +8,8 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../lib/api'
 import { useApi } from '../lib/useApi'
 import { useBrands } from '../lib/brands'
-import { duration, mapsUrl, postWhen, recordingWhen, whatsappText } from '../lib/detail'
+import { answerText, commentLeft, duration, mapsUrl, postWhen, recordingWhen, whatsappText } from '../lib/detail'
+import { useSession } from '../lib/session'
 import { PLATFORM, POST_STATUS, RECORDING_STATUS } from '../lib/labels'
 import { waLink } from '../lib/whatsapp'
 import ItemRow from '../components/ItemRow'
@@ -155,8 +157,111 @@ function StoriesFact({ stories }) {
   )
 }
 
+// ── approval (step 2.2) ─────────────────────────────────────────────────────
+/** Only on posts "Para aprovar": Aprovar (comment optional) / Pedir ajuste (comment required). */
+function ApprovalBox({ p, onAnswered }) {
+  const { lost } = useSession()
+  const [mode, setMode] = useState(null) // null | 'aprovar' | 'ajuste'
+  const [comment, setComment] = useState('')
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState(null)
+  const area = useRef(null)
+  useEffect(() => { if (mode) area.current?.focus() }, [mode])
+
+  const left = commentLeft(comment)
+  const needsText = mode === 'ajuste' && comment.trim() === ''
+  const send = async () => {
+    if (needsText) { setError('Escreva o que precisa mudar.'); return }
+    if (left < 0) { setError('O comentário passou do limite.'); return }
+    setSending(true)
+    setError(null)
+    try {
+      const res = await api.approve(p.id, mode, comment.trim() || undefined)
+      onAnswered(res)
+    } catch (e) {
+      lost(e)
+      setError(e.code === 'limite_acoes' ? 'Muitas ações em pouco tempo. Tente de novo daqui a pouco.' : e.message)
+      setSending(false)
+    }
+  }
+
+  if (!mode) {
+    return (
+      <section className="mx-5 mt-5 rounded-2xl bg-signal/[0.07] border border-signal/25 px-4 py-4">
+        <h2 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-signal">Sua aprovação</h2>
+        <p className="text-[15px] leading-snug mt-1.5">O Bruno está esperando sua resposta para seguir com este post.</p>
+        <div className="flex gap-2.5 mt-4">
+          <button type="button" onClick={() => setMode('aprovar')}
+            className="flex-1 rounded-full h-12 bg-signal text-paper text-[13px] font-semibold uppercase tracking-[0.12em] active:scale-[0.98] transition">
+            Aprovar
+          </button>
+          <button type="button" onClick={() => setMode('ajuste')}
+            className="flex-1 rounded-full h-12 border border-navy/25 text-navy text-[13px] font-semibold uppercase tracking-[0.12em] active:scale-[0.98] transition">
+            Pedir ajuste
+          </button>
+        </div>
+      </section>
+    )
+  }
+  const ajuste = mode === 'ajuste'
+  return (
+    <section className="mx-5 mt-5 rounded-2xl bg-signal/[0.07] border border-signal/25 px-4 py-4">
+      <h2 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-signal">{ajuste ? 'Pedir ajuste' : 'Aprovar este post'}</h2>
+      <label htmlFor="approval-comment" className="block text-[15px] leading-snug mt-1.5">
+        {ajuste ? 'O que precisa mudar?' : 'Quer deixar um recado? (opcional)'}
+      </label>
+      <textarea id="approval-comment" ref={area} value={comment} rows={4} disabled={sending}
+        onChange={(e) => { setComment(e.target.value); setError(null) }}
+        placeholder={ajuste ? 'Ex.: trocar a música do começo' : 'Ex.: ficou ótimo!'}
+        aria-invalid={Boolean(error)} aria-describedby="approval-help"
+        className={`mt-2.5 w-full rounded-xl bg-paper border px-3.5 py-3 text-[16px] leading-snug outline-none focus:border-navy/50 ${
+          error ? 'border-signal' : 'border-navy/20'}`} />
+      <p id="approval-help" aria-live="polite" className={`text-[12px] mt-1 flex justify-between gap-3 ${error ? 'text-signal' : 'text-navy/50'}`}>
+        <span>{error || (ajuste ? 'O Bruno recebe seu pedido e manda uma nova versão.' : '')}</span>
+        {left < 100 && <span className={`shrink-0 tabular-nums ${left < 0 ? 'text-signal' : ''}`}>{left}</span>}
+      </p>
+      <div className="flex gap-2.5 mt-3">
+        <button type="button" onClick={send} disabled={sending}
+          className="flex-1 rounded-full h-12 bg-signal text-paper text-[13px] font-semibold uppercase tracking-[0.12em] active:scale-[0.98] transition disabled:opacity-60">
+          {sending ? 'Enviando…' : ajuste ? 'Enviar pedido' : 'Confirmar aprovação'}
+        </button>
+        <button type="button" onClick={() => { setMode(null); setComment(''); setError(null) }} disabled={sending}
+          className="rounded-full h-12 px-5 border border-navy/20 text-navy text-[13px] font-semibold uppercase tracking-[0.12em] disabled:opacity-60">
+          Cancelar
+        </button>
+      </div>
+    </section>
+  )
+}
+
+/** The client's answer, once given (aprovado / ajuste_pedido). */
+function AnswerBox({ p, notice }) {
+  const ajuste = p.status === 'ajuste_pedido'
+  return (
+    <section className="mx-5 mt-5 rounded-2xl border border-navy/10 px-4 py-4" aria-live="polite">
+      {notice && <p className="text-[15px] font-semibold leading-snug pb-3 mb-3 border-b border-navy/10">{notice}</p>}
+      <h2 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-navy/50">Sua resposta</h2>
+      <p className="text-[15px] font-semibold leading-snug mt-1.5">{answerText(p.status, p.answer)}</p>
+      {p.answer?.comment && (
+        <p className="mt-2.5 rounded-xl bg-navy/[0.04] px-3.5 py-3 text-[15px] leading-relaxed whitespace-pre-line">{p.answer.comment}</p>
+      )}
+      <p className="text-[13px] text-navy/55 mt-2.5 leading-snug">
+        {ajuste ? 'O Bruno vai ajustar e te mandar uma nova versão para aprovar.' : 'Obrigado! O Bruno segue com a publicação.'}
+      </p>
+    </section>
+  )
+}
+
 // ── pages ───────────────────────────────────────────────────────────────────
-function PostDetail({ p, brand }) {
+function PostDetail({ p: initial, brand }) {
+  const [p, setP] = useState(initial)
+  const [notice, setNotice] = useState(null)
+  useEffect(() => { setP(initial); setNotice(null) }, [initial])
+  const answered = async (res) => {
+    setNotice(res.message)
+    // Fresh copy (the server cleared the cache), so the answer and its time show at once.
+    try { setP((await api.item(p.id)).item) } catch { if (res.item) setP((cur) => ({ ...cur, ...res.item })) }
+  }
   const st = POST_STATUS[p.status]
   const kicker = p.platforms.map((x) => PLATFORM[x]).join(' · ') || 'Post'
   return (
@@ -166,6 +271,11 @@ function PostDetail({ p, brand }) {
         <Fact icon={ICON.when}>{postWhen(p)}</Fact>
         {p.stories && <StoriesFact stories={p.stories} />}
       </div>
+      {p.status === 'para_aprovar' && !notice && <ApprovalBox p={p} onAnswered={answered} />}
+      {(p.status === 'aprovado' || p.status === 'ajuste_pedido') && <AnswerBox p={p} notice={notice} />}
+      {notice && p.status !== 'aprovado' && p.status !== 'ajuste_pedido' && (
+        <p className="mx-5 mt-5 rounded-2xl border border-navy/10 px-4 py-4 text-[15px] font-semibold leading-snug" aria-live="polite">{notice}</p>
+      )}
       {(p.caption || p.hashtags) && <Caption caption={p.caption} hashtags={p.hashtags} />}
       {(p.driveUrl || p.publishedUrl) && (
         <div className="px-5 pt-5 flex gap-2.5">

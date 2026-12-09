@@ -27,7 +27,8 @@
       "allDay": false,
       "status": "confirmada",
       "address": "Rua Exemplo, 123 - Centro, Farroupilha - RS"
-    }
+    },
+    "answer": null
   },
   "meta": {
     "updatedAt": "2026-12-08T10:00:00-03:00",

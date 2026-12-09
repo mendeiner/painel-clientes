@@ -70,6 +70,13 @@ export const POSTS = [
     platforms: ['TikTok'], caption: null, hashtags: null, driveUrl: null, publishedUrl: null, recording: null },
   { id: id('a105'), client: T, title: 'Teste: antigo', date: '2026-06-10T18:00:00-03:00', status: 'Publicado',
     platforms: ['IG Reel'], caption: null, hashtags: null, driveUrl: null, publishedUrl: null, recording: null },
+  // 2.2: answered approvals (Notion Status stays "Para aprovar"; "Aprovação" holds the client's answer)
+  { id: id('a107'), client: T, title: 'Teste: aprovado', date: '2026-12-13T10:00:00-03:00', status: 'Para aprovar',
+    approval: 'Aprovado', clientComment: null, answeredAt: '2026-12-08T09:12:00-03:00',
+    platforms: ['IG Reel'], caption: null, hashtags: null, driveUrl: null, publishedUrl: null, recording: null },
+  { id: id('a108'), client: T, title: 'Teste: ajuste pedido', date: '2026-12-13T16:00:00-03:00', status: 'Para aprovar',
+    approval: 'Ajuste pedido', clientComment: 'Trocar a música do começo, por favor.', answeredAt: '2026-12-08T09:30:00-03:00',
+    platforms: ['IG Reel'], caption: null, hashtags: null, driveUrl: null, publishedUrl: null, recording: null },
   { id: id('a106'), client: T, title: 'Teste: mês que vem', date: '2027-01-15T18:00:00-03:00', status: 'Gravação',
     platforms: ['IG Reel'], caption: null, hashtags: null, driveUrl: null, publishedUrl: null, recording: null },
   // must NEVER appear anywhere (no Cliente)
@@ -135,10 +142,17 @@ function daysOf(start, end) {
 // ── mapping to the contract ─────────────────────────────────────────────────
 const nn = (v) => (v == null || String(v).trim() === '' ? null : v)
 
+// 2.2: a "Para aprovar" post the client already answered shows the answer as its status.
+// "Pendente" or empty = still waiting. Bruno sets it back to Pendente (or empty) when he sends a new version.
+export function postStatus(p) {
+  const code = POST_STATUS_CODE[p.status] ?? null
+  if (code !== 'para_aprovar') return code
+  return p.approval === 'Aprovado' ? 'aprovado' : p.approval === 'Ajuste pedido' ? 'ajuste_pedido' : code
+}
 export function postSummary(p) {
   return {
     kind: 'post', id: p.id, brand: p.client, title: p.title, start: p.date, allDay: isAllDay(p.date),
-    status: POST_STATUS_CODE[p.status] ?? null, platforms: p.platforms.map((x) => PLATFORM_CODE[x]),
+    status: postStatus(p), platforms: p.platforms.map((x) => PLATFORM_CODE[x]),
     stories: storiesOf(p),
   }
 }
@@ -185,6 +199,13 @@ export function buildMonth(clientId, ym, today = MOCK_TODAY) {
   return { month: ym, today, days, meta: meta() }
 }
 
+/** The client's own answer (2.2), only while the post is answered (aprovado / ajuste_pedido). */
+export function postAnswer(p) {
+  const s = postStatus(p)
+  if (s !== 'aprovado' && s !== 'ajuste_pedido') return null
+  return { comment: nn(p.clientComment), at: p.answeredAt ?? null }
+}
+
 // null = 404 (unknown id, no Cliente, or another client's item: all look the same)
 export function buildItem(clientId, itemId) {
   const acc = accountIds(clientId)
@@ -196,6 +217,7 @@ export function buildItem(clientId, itemId) {
       item: {
         ...postSummary(p), caption: nn(p.caption), hashtags: nn(p.hashtags), driveUrl: nn(p.driveUrl),
         publishedUrl: nn(p.publishedUrl), recording: r ? recordingSummary(r) : null,
+        answer: postAnswer(p),
       },
       meta: meta(),
     }
@@ -228,6 +250,32 @@ export function buildSession(clientId) {
   }
 }
 
+// ── POST approve.php (2.2) ─────────────────────────────────────────────────
+// Same texts as public/api/approve.php.
+export const APPROVE_MESSAGES = {
+  aprovar: 'Aprovado! O Bruno já recebeu sua resposta.',
+  ajuste: 'Pedido de ajuste enviado ao Bruno.',
+  ja_respondido: 'Este post já foi respondido.',
+  fora_de_aprovacao: 'Este post não está mais esperando aprovação.',
+}
+/**
+ * Answer a post. null = 403 sem_permissao (not this account's). `apply` writes into POSTS (the mock does;
+ * the fixture generator works on a copy). decision: 'aprovar' | 'ajuste'.
+ */
+export function buildApprove(clientId, postId, decision, comment, { apply = false, now = '2026-12-08T10:05:00-03:00' } = {}) {
+  const acc = accountIds(clientId)
+  const p = POSTS.find((x) => x.id === postId && acc.has(x.client))
+  if (!p) return null
+  const out = (result, q) => ({ result, message: APPROVE_MESSAGES[result === 'ok' ? decision : result], item: q.date ? postSummary(q) : null })
+  if (p.status !== 'Para aprovar') return out('fora_de_aprovacao', p)
+  if (p.approval === 'Aprovado' || p.approval === 'Ajuste pedido') return out('ja_respondido', p)
+  const q = apply ? p : { ...p }
+  q.approval = decision === 'aprovar' ? 'Aprovado' : 'Ajuste pedido'
+  q.clientComment = comment || null
+  q.answeredAt = now
+  return out('ok', q)
+}
+
 // ── errors (same body shape everywhere) ─────────────────────────────────────
 export const ERRORS = {
   400: { error: 'parametro_invalido', message: 'Pedido inválido. Confira a data e tente de novo.' },
@@ -235,9 +283,12 @@ export const ERRORS = {
   '401-pin': { error: 'pin_invalido', message: 'Link ou PIN incorreto.', triesLeft: 3 },
   403: { error: 'acesso_suspenso', message: 'Este acesso está desativado. Fale com o Bruno no WhatsApp.' },
   '403-origem': { error: 'origem_invalida', message: 'Pedido recusado.' },
+  '403-permissao': { error: 'sem_permissao', message: 'Você não pode alterar este item.' },
   404: { error: 'nao_encontrado', message: 'Não encontramos este item.' },
   405: { error: 'metodo_invalido', message: 'Método não permitido.' },
+  422: { error: 'entrada_invalida', message: 'Confira o que você escreveu e tente de novo.', field: 'link' },
   429: { error: 'bloqueado', message: 'Muitas tentativas. Tente de novo em 15 minutos.', retryAfter: 900 },
+  '429-limite': { error: 'limite_acoes', message: 'Muitas ações em pouco tempo. Tente de novo mais tarde.', retryAfter: 1800 },
   500: { error: 'erro_interno', message: 'Algo deu errado do nosso lado. Tente de novo em instantes.' },
   502: { error: 'notion_indisponivel', message: 'Não foi possível carregar os dados agora. Tente de novo em instantes.' },
 }

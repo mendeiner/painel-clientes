@@ -12,6 +12,7 @@ export class ApiError extends Error {
     this.code = body.error || (status === 0 ? 'sem_conexao' : 'erro_interno')
     this.triesLeft = body.triesLeft
     this.retryAfter = body.retryAfter
+    this.field = body.field
   }
 }
 
@@ -42,4 +43,6 @@ export const api = {
   week: (start) => call(`week.php${start ? `?start=${start}` : ''}`),
   month: (ym) => call(`month.php${ym ? `?ym=${ym}` : ''}`),
   item: (id) => call(`item.php?id=${encodeURIComponent(id)}`),
+  // 2.2 decision: 'aprovar' | 'ajuste' (ajuste needs a comment)
+  approve: (id, decision, comment) => call('approve.php', { method: 'POST', body: { id, decision, comment } }),
 }

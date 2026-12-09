@@ -31,3 +31,13 @@ export function recordingWhen(r) {
 
 export const whatsappText = (item) => `Oi Bruno, sobre ${item.title} (${ddmm(item.start)}): `
 export const mapsUrl = (address) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
+
+/** Step 2.2, the client's own answer: "Você aprovou em 08/12 às 09:12" · "Você pediu ajuste em 08/12 às 09:30". */
+export function answerText(status, answer) {
+  const verb = status === 'aprovado' ? 'Você aprovou' : 'Você pediu ajuste'
+  return answer?.at ? `${verb} em ${ddmm(answer.at)} às ${hhmm(answer.at)}` : verb
+}
+
+/** Characters left for a comment (the server allows 1000, counted after trimming). */
+export const COMMENT_MAX = 1000
+export const commentLeft = (s) => COMMENT_MAX - [...s.trim()].length

@@ -11,6 +11,7 @@ Options -Indexes
 
   # Runtime data and libraries are never public
   RewriteRule ^api/(_data|lib)(/|$) - [F,L]
+  RewriteRule ^painel_deploy_manifest\.json$ - [F,L]
 
   # Single-page app: unknown paths load the panel
   RewriteCond %{REQUEST_FILENAME} !-f

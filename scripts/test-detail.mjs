@@ -1,6 +1,6 @@
 // npm run test:detail → the text rules of the detail pages (step 1.6), with the fixtures' items.
 import { readFileSync } from 'node:fs'
-import { duration, mapsUrl, postWhen, recordingWhen, whatsappText } from '../src/lib/detail.js'
+import { answerText, commentLeft, duration, mapsUrl, postWhen, recordingWhen, whatsappText } from '../src/lib/detail.js'
 
 let fails = 0
 const eq = (got, want, name) => {
@@ -27,6 +27,18 @@ eq(recordingWhen({ ...gravSemana, end: null }), 'Quarta, 9 de dezembro · 14:00'
 eq(recordingWhen({ ...gravSemana, allDay: true, start: '2026-12-09', end: null }), 'Quarta, 9 de dezembro · dia todo', 'gravação dia todo')
 eq(whatsappText(paraAprovar), 'Oi Bruno, sobre Teste: para aprovar (11/12): ', 'texto do WhatsApp')
 eq(mapsUrl('Rua Exemplo, 123 - Centro'), 'https://www.google.com/maps/search/?api=1&query=Rua%20Exemplo%2C%20123%20-%20Centro', 'link do Google Maps')
+
+// 2.2 approvals
+const aprovado = fx('a107')
+const ajuste = fx('a108')
+eq(aprovado.status, 'aprovado', '(a107 é o post aprovado)')
+eq(answerText(aprovado.status, aprovado.answer), 'Você aprovou em 08/12 às 09:12', 'resposta: aprovado com hora')
+eq(answerText(ajuste.status, ajuste.answer), 'Você pediu ajuste em 08/12 às 09:30', 'resposta: ajuste com hora')
+eq(ajuste.answer.comment, 'Trocar a música do começo, por favor.', 'ajuste traz o comentário')
+eq(answerText('aprovado', { comment: null, at: null }), 'Você aprovou', 'resposta sem hora')
+eq(paraAprovar.answer, null, 'post ainda para aprovar → answer null')
+eq(commentLeft('  ' + 'a'.repeat(998) + '  '), 2, 'contador ignora espaços nas pontas')
+eq(commentLeft('😀'.repeat(1000)), 0, 'contador conta emoji como 1 (igual ao mb_strlen do PHP)')
 
 console.log(fails ? `\n${fails} falha(s).` : '\n✓ Textos dos detalhes ok.')
 process.exit(fails ? 1 : 0)

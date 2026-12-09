@@ -86,7 +86,8 @@ export default function ItemRow({ item, day, brand = null }) {
 const shortTime = (iso) => { const h = String(Number(iso.slice(11, 13))); const m = iso.slice(14, 16); return m === '00' ? `${h}h` : `${h}h${m}` }
 
 // "2 publicados · 4 agendados" (status words that agree in number)
-const COUNT_LABEL = { gravacao: ['a gravar', 'a gravar'], em_producao: ['em produção', 'em produção'], agendado: ['agendado', 'agendados'], publicado: ['publicado', 'publicados'] }
+const COUNT_LABEL = { gravacao: ['a gravar', 'a gravar'], em_producao: ['em produção', 'em produção'], agendado: ['agendado', 'agendados'], publicado: ['publicado', 'publicados'],
+  aprovado: ['aprovado', 'aprovados'], ajuste_pedido: ['com ajuste pedido', 'com ajuste pedido'] }
 const countLabel = (k, n) => COUNT_LABEL[k]?.[n === 1 ? 0 : 1] ?? k
 
 /** "6 stories · 9h–21h": one row for a day's stories; tap to open the list. */

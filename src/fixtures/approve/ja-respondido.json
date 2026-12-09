@@ -1,0 +1,17 @@
+{
+  "result": "ja_respondido",
+  "message": "Este post já foi respondido.",
+  "item": {
+    "kind": "post",
+    "id": "0000000000000000000000000000a107",
+    "brand": "0000000000000000000000000000d101",
+    "title": "Teste: aprovado",
+    "start": "2026-12-13T10:00:00-03:00",
+    "allDay": false,
+    "status": "aprovado",
+    "platforms": [
+      "ig_reel"
+    ],
+    "stories": null
+  }
+}

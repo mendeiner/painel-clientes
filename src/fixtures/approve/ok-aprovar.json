@@ -1,0 +1,18 @@
+{
+  "result": "ok",
+  "message": "Aprovado! O Bruno já recebeu sua resposta.",
+  "item": {
+    "kind": "post",
+    "id": "0000000000000000000000000000a102",
+    "brand": "0000000000000000000000000000d101",
+    "title": "Teste: para aprovar",
+    "start": "2026-12-11T12:00:00-03:00",
+    "allDay": false,
+    "status": "aprovado",
+    "platforms": [
+      "ig_feed",
+      "tiktok"
+    ],
+    "stories": null
+  }
+}

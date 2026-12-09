@@ -1,0 +1,17 @@
+{
+  "result": "fora_de_aprovacao",
+  "message": "Este post não está mais esperando aprovação.",
+  "item": {
+    "kind": "post",
+    "id": "0000000000000000000000000000a101",
+    "brand": "0000000000000000000000000000d101",
+    "title": "Teste: em produção",
+    "start": "2026-12-10T18:00:00-03:00",
+    "allDay": false,
+    "status": "em_producao",
+    "platforms": [
+      "ig_reel"
+    ],
+    "stories": null
+  }
+}

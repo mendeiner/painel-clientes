@@ -17,12 +17,15 @@ export const RE = {
 // Brand colors (Notion Clientes."Cor" → hex), step 1.5a. Order = auto-assign order.
 export const BRAND_COLORS = ['#2F6FED', '#17A673', '#7B4FD6', '#F08A24', '#D9A400', '#0FA3B1']
 
-export const POST_STATUS = ['gravacao', 'em_producao', 'para_aprovar', 'agendado', 'publicado']
+// aprovado / ajuste_pedido (2.2) = "Para aprovar" in Notion, already answered by the client
+export const POST_STATUS = ['gravacao', 'em_producao', 'para_aprovar', 'aprovado', 'ajuste_pedido', 'agendado', 'publicado']
 export const RECORDING_STATUS = ['confirmada', 'a_confirmar', 'solicitada_cliente', 'pedido_remarcacao']
 export const PLATFORMS = ['ig_reel', 'ig_feed', 'ig_story', 'tiktok']
 export const ERROR_CODES = [
   'parametro_invalido', 'sem_sessao', 'pin_invalido', 'acesso_suspenso', 'origem_invalida',
   'nao_encontrado', 'metodo_invalido', 'bloqueado', 'erro_interno', 'notion_indisponivel',
+  // Phase 2 writes (step 2.1)
+  'sem_permissao', 'entrada_invalida', 'limite_acoes',
 ]
 
 // ── tiny schema language ────────────────────────────────────────────────────
@@ -76,6 +79,12 @@ export const SCHEMAS = {
     expiresAt: str({ pattern: RE.datetime }),
   }),
   logout: obj({ ok: bool }),
+  // POST approve.php (2.2). result ok = written; the other two wrote nothing.
+  approve: obj({
+    result: str({ enum: ['ok', 'ja_respondido', 'fora_de_aprovacao'] }),
+    message: str({ min: 1 }),
+    item: nul(obj({ ...postSummary.props })),
+  }),
   week: obj({
     start: str({ pattern: RE.date }),
     end: str({ pattern: RE.date }),
@@ -98,6 +107,8 @@ export const SCHEMAS = {
       driveUrl: nul(str({ pattern: RE.https })),
       publishedUrl: nul(str({ pattern: RE.https })),
       recording: nul(obj({ ...recordingSummary.props })),
+      // 2.2: the client's own answer, only when status is aprovado / ajuste_pedido
+      answer: nul(obj({ comment: nul(str({ min: 1 })), at: nul(str({ pattern: RE.datetime })) })),
     }),
     meta,
   }),
@@ -114,9 +125,10 @@ export const SCHEMAS = {
   error: obj({
     error: str({ enum: ERROR_CODES }),
     message: str({ min: 1 }),
-    // only on pin_invalido / bloqueado:
+    // only on pin_invalido / bloqueado / limite_acoes / entrada_invalida (field):
     triesLeft: { ...int({ min: 1, max: 4 }), optional: true },
     retryAfter: { ...int({ min: 1 }), optional: true },
+    field: { ...str({ enum: ['text', 'link'] }), optional: true },
   }),
 }
 

@@ -37,13 +37,13 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 1.6 | Week, month and detail screens 🔒 | Claude | ✅ |
 | 1.7 | Calendar subscription (ICS) | Claude | ✅ |
 | 1.8 | Installable app (PWA) + offline | Claude | ✅ |
-| 1.9 | Deploy tooling + first deploy | Claude (needs FTP OK) | ⬜ |
+| 1.9 | Deploy tooling + first deploy | Claude (needs FTP OK) | ✅ |
 | 1.10 | Real-device verification 🔒 | Bruno + Claude | ⬜ |
-| 1.11 | Pilot with the 3 pilot clients 🔒 | Bruno | ⬜ |
+| 1.11 | Pilot with the 3 pilot clients 🔒 | Bruno | 🟨 |
 | 1.12 | "Área do cliente" link on portfolio | Claude (needs FTP OK) | ⬜ |
-| 2.0 | Notion schema for client actions 🔒 | Bruno | ⬜ |
-| 2.1 | Safe write path (PHP → Notion) | Claude | ⬜ |
-| 2.2 | Post approvals | Claude | ⬜ |
+| 2.0 | Notion schema for client actions 🔒 | Bruno | ✅ |
+| 2.1 | Safe write path (PHP → Notion) | Claude | ✅ |
+| 2.2 | Post approvals | Claude | ✅ |
 | 2.3 | Suggestions | Claude | ⬜ |
 | 2.4 | Recording requests | Claude | ⬜ |
 | 2.5 | Pilot round 2 🔒 | Bruno | ⬜ |
@@ -548,18 +548,48 @@ of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B sta
 ## Step 1.9 — Deploy tooling + first deploy
 **Needs:** Bruno's OK for the first deploy.
 **Tasks**
-- [ ] `deploy_ftp.py` (adapted from portfolio-v3): uploads `dist/` into `painel/` only, with its own manifest `painel/painel_deploy_manifest.json`, has a `--dry-run` flag, and never touches the portfolio, `/painel_private/` or `painel/api/_data/`.
-- [ ] Before uploading, it runs `notion_schema_check.py` and stops if there are differences (R5).
-- [ ] Secrets are uploaded once, by a separate command, to the place decided in 0.2.
-- [ ] `launcher.py` (adapted): Git, Build, Deploy, Schema check.
+- [x] `deploy_ftp.py` (adapted from portfolio-v3): uploads `dist/` into `painel/` only, with its own manifest `painel/painel_deploy_manifest.json`, has a `--dry-run` flag, and never touches the portfolio, `/painel_private/` or `painel/api/_data/`.
+- [x] Before uploading, it runs `notion_schema_check.py` and stops if there are differences (R5).
+- [x] Secrets are uploaded once, by a separate command, to the place decided in 0.2.
+- [x] `launcher.py` (adapted): Git, Build, Deploy, Schema check.
 **Done when**
-- [ ] The dry run lists only paths under `painel/`.
-- [ ] After the deploy, `/painel/` loads and a reload on `/painel/semana` stays in the panel (R2).
-- [ ] `/painel/api/_data/` returns 403; `http://…/painel/` redirects to `https://` (R3, 0.2 finding).
-- [ ] The portfolio `/`, `/work/melissa` and `/contact` are unchanged.
-- [ ] (from 1.7) The live `ics.php?t=<Teste ICS Token>` passes the online iCalendar validator, and subscribing works in Apple Calendar and
+- [x] The dry run lists only paths under `painel/`.
+- [x] After the deploy, `/painel/` loads and a reload on `/painel/semana` stays in the panel (R2).
+- [x] `/painel/api/_data/` returns 403; `http://…/painel/` redirects to `https://` (R3, 0.2 finding).
+- [x] The portfolio `/`, `/work/melissa` and `/contact` are unchanged.
+- [x] (from 1.7) The live `ics.php?t=<Teste ICS Token>` passes the online iCalendar validator, and subscribing works in Apple Calendar and
       Google Calendar (Teste's recordings appear; an edit in Notion shows up after the app's own refresh).
 **Evidence:**
+- **`tools/deploy_ftp.py`** (FTP + TLS, from portfolio-v3): absolute paths; every remote path goes through one guard that refuses
+  anything outside `/www/painel/` and anything in `api/_data`. Its own manifest `/www/painel/painel_deploy_manifest.json` (blocked by
+  `.htaccess`, 403). Order: `.htaccess` first, then api/assets/icons, `manifest.webmanifest`, `sw.js`, `index.html` last. Deletes only files
+  it uploaded before and that left dist/, and only after a complete upload; a failed file stays out of the manifest and goes again next
+  time. Stops if dist/ has secrets.json, a .log, `_data`, fixtures, mock data (`MockLinkToken`) or no index.html, or if `/www` is missing.
+  `--simular` writes nothing (`--offline` = without connecting). Before a real upload it runs `notion_schema_check.py` and stops on any
+  difference (R5). FTP password: `FTP_PASSWORD` (the launcher's field), or `private/ftp_password.txt` (gitignored), or typed; never printed.
+- **Secrets:** `deploy_ftp.py --segredos` uploads `private/secrets.json` to `/painel_private/secrets.json` and creates `/painel_private/data`
+  (0.2). Refuses extra keys (e.g. an FTP password), empty token/IDs or a short hmac_key; content never printed.
+- **`tools/test_deploy.py` → 43/43 ✓** with a fake FTP in memory: path guards (`../`, absolute, `api/_data`, backslash); first deploy
+  only under /www/painel, portfolio + `/painel_private` + server cache untouched; order; 2nd deploy sends nothing; new build sends 4,
+  deletes the 2 old assets after the upload, keeps a file it never sent; mid-upload failure deletes nothing and retries; forbidden files
+  stop it; secrets go only to /painel_private, never printed, bad files refused.
+- **`tools/check_live.py`** (read-only HTTP): `--antes` saves a photo of the portfolio (`/`, `/work/melissa`, `/contact`: 200, 1223 bytes,
+  same SPA index — taken 2026-12-09); after the deploy it checks the panel routes (reload stays in the panel, R2), manifest, sw, health
+  (PHP 8, config found), 401 without login, 403 on `api/_data`, `api/lib`, the deploy manifest, no secrets on any guessable URL,
+  http → 301 https, and the portfolio identical to the photo.
+- **`launcher.py`**: new "4 · Publicar no site" section: FTP password field (only passed to the process), Simular (build + dry run),
+  Publicar (build → portfolio photo → deploy → site check), Conferir site, Enviar segredos (asks first). Window opens (760×820).
+- **Dry run** (`--simular --offline`, fresh build): 29 files, every one under `/www/painel/`; nothing deleted.
+- 2026-12-09 recheck before the first deploy: fresh build → dry run again 29 files, all under `/www/painel/`, 0 deletes;
+  `test_deploy.py` 43/43 ✓; `notion_schema_check.py` ✓ 0 diferenças. Bruno's OK given; he ran it himself from the launcher.
+- **First deploy 2026-12-09** (Bruno, launcher: Enviar segredos + Publicar). `check_live.py` → **21 ok · 0 falhas** (his run, and
+  rerun by Claude): `/painel/` + reloads on semana/mes/conta/c/<x> stay in the panel (R2); manifest, sw 200; health ok, PHP 8, secrets
+  found; session 401 without login; `api/_data`, `api/lib`, `config.php`, deploy manifest → 403; no secrets on guessable URLs;
+  http → 301 https; `/`, `/work/melissa`, `/contact` identical to the photo.
+- **Live ICS** (pilot account, token never printed): `ics.php` → 200 `text/calendar; charset=utf-8`, 2 events (one per brand, 16/12 and
+  17/12, brand prefix in SUMMARY), CRLF only, lines ≤ 75 octets, VTIMEZONE, UID + DTSTAMP on each event. Not sent to the
+  online validator (real client data); same generator as the validated 1.7 files. Google Calendar subscription **works** (Bruno, 2026-12-09: the panel's Google button → "Adicionar agenda" → added, recordings shown).
+  Apple Calendar moved to step 1.10 (no iPhone at hand; see Decision log).
 
 ## Step 1.10 — Real-device verification 🔒
 **Bruno tests on a real iPhone (Safari) and a real Android (Chrome), with the Teste link:**
@@ -569,11 +599,12 @@ of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B sta
 - [ ] Edit a post in Notion → visible in the panel within about a minute.
 - [ ] Airplane mode → last data shown with the offline banner.
 - [ ] "Ver vídeo" opens the Drive file without "access denied" (R8).
-- [ ] Calendar subscription added on both phones.
+- [ ] Calendar subscription added on both phones. **Apple Calendar on the iPhone is the open check carried over from 1.9.** (Google already works.)
 - [ ] Bruno signs off.
 **Evidence:**
 
 ## Step 1.11 — Pilot with the 3 pilot clients 🔒
+**Pilot setup (2026-12-09):** ONE pilot login with its 2 brands, one calendar for all 3; already has Token, PIN, ICS Token, Ativo and a color per brand. Bruno fills the real posts himself. Message: `docs/MENSAGEM_PILOTO.md` (one message + PIN).
 **Tasks**
 - [ ] Bruno creates the 3 pilot clients in Notion (each with its own token and PIN generated by the script) and links their real posts and recordings.
 - [ ] Bruno sends each client their link + PIN on WhatsApp, with a short "how to install" text (written by Claude).
@@ -601,23 +632,68 @@ of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B sta
 - Sugestões: Título · Cliente (relation) · Link (url) · Tipo (select: Reel, Trend/Áudio, Estilo, Ideia) · Nota (text) · Status (select: Recebida, Em análise, Vai virar post, Não desta vez) · Post gerado (relation → Posts) · Criado em (created time).
 - Gravações: the request fields from 0.3 are used from now on.
 **Done when:** the schema check passes with the new spec, and Bruno signs off.
+**Evidence:** 2026-12-09 (Bruno OK to change Notion). `notion_schema_check.py` SPEC extended (Posts: Aprovação, Comentário do cliente,
+Respondido em · Sugestões: 8 properties; new type "created_time"). Before the change → 10 differences. Added through the API with the panel's
+connection (empty columns only, no existing row changed). After → **✓ 0 diferenças**. Relations Sugestões.Cliente / Post gerado are one-way.
+`docs/NOTION_SETUP.md` 2.2 + 2.4 updated, incl. how to turn a suggestion into a post (closes that 2.3 box early).
+OK Bruno — 2026-12-09 ("go on")
 
 ## Step 2.1 — Safe write path (PHP → Notion)
 **Done when**
-- [ ] Every write requires a valid session, a same-origin `Origin` header and a custom header (`X-Painel: 1`).
-- [ ] Every write checks that the target item belongs to the session's client **before** writing.
-- [ ] Inputs are validated: text length limits, URLs only from instagram.com, tiktok.com, youtube.com / youtu.be, pinterest.com / pin.it, drive.google.com.
-- [ ] Limit: 30 writes per hour per client.
-- [ ] Every write is appended to `data/audit.log` in the private folder (time, client, action, item).
-- [ ] Tests: a write to another client's item → 403; a write without the header → 403; a forbidden URL → 422.
-**Evidence:**
+- [x] Every write requires a valid session, a same-origin `Origin` header and a custom header (`X-Painel: 1`).
+- [x] Every write checks that the target item belongs to the session's client **before** writing.
+- [x] Inputs are validated: text length limits, URLs only from instagram.com, tiktok.com, youtube.com / youtu.be, pinterest.com / pin.it, drive.google.com.
+- [x] Limit: 30 writes per hour per client.
+- [x] Every write is appended to `data/audit.log` in the private folder (time, client, action, item).
+- [x] Tests: a write to another client's item → 403; a write without the header → 403; a forbidden URL → 422.
+**Evidence:** 2026-12-09
+- New `public/api/lib/write.php`: `painel_write_begin` (POST, `X-Painel: 1`, **Origin required** and same-origin, session, rate
+  limit, JSON body) → `painel_owned_page` (page read **live** from Notion, not the cache: right database, not in the trash, Cliente ∩ the
+  login's brands) → `painel_valid_text` / `painel_valid_link` → `notion_update_page` / `notion_create_page` → `painel_write_done`
+  (audit line + this account's posts/recordings/suggestions cache cleared). Rate limit 30 per hour per login, sliding window, file
+  named by HMAC, counted before the write. `audit.log` (private folder): time, login id, action, item id, ok/recusada; never the text.
+- New error codes `sem_permissao` 403, `entrada_invalida` 422 (+ `field`), `limite_acoes` 429 (+ `retryAfter`, `Retry-After`):
+  `http.php`, docs/API.md, contract + fixtures (`check:contract` → **37 ✓**).
+- **`python tools/test_write.py` → 54/54 ✓.** It runs the real PHP (built-in server, `tools/write_router.php`, never deployed) against a
+  **fake Notion** inside the test, with fake clients and a temp private folder, so the real Notion is never touched. Checks: no cookie
+  401; no `X-Painel` / no Origin / foreign Origin → 403; GET 405; empty body 400. Own post, a brand's post (Conta) and own recording →
+  200 and the PATCH lands on the right page and property. Another client's post, no-Cliente, trashed, unknown id, another database,
+  post sent as recording → **6 identical 403s**, and B → A's posts 403; none reaches Notion. Malformed id → 400 with no Notion call.
+  10 bad inputs (empty, 501 chars, non-string, evil.com, instagram.com.evil.com, javascript:, user@, port, ftp, space) → 422, nothing
+  written; 500 chars and 7 allowed links → 200, http → https. audit.log and painel.log hold no text, PIN or token. Write clears the
+  account's cache (login + brand), keeps `clientes`. The 31st write in an hour → 429 + Retry-After, nothing sent; another login unaffected.
+- Regression: build ✓ (dist has `lib/write.php`, no router/probe), `test_deploy.py` 43 ✓, `test:detail` ✓, php -l ✓, prepush clean.
+  `test_access.py` / `test_endpoints.py` not run: they need the Teste data, removed on 2026-12-09 (Decision log).
 
 ## Step 2.2 — Post approvals
 **Done when**
-- [ ] Only posts in "Para aprovar" show **Aprovar** / **Pedir ajuste** (a comment is required for ajuste).
-- [ ] Notion updates within seconds. The cache for that client is cleared, so the panel shows the new state right away.
-- [ ] Answering twice, or answering a post that left "Para aprovar", gives a clear message, not an error.
-**Evidence:**
+- [x] Only posts in "Para aprovar" show **Aprovar** / **Pedir ajuste** (a comment is required for ajuste).
+- [x] Notion updates within seconds. The cache for that client is cleared, so the panel shows the new state right away.
+- [x] Answering twice, or answering a post that left "Para aprovar", gives a clear message, not an error.
+**Evidence:** 2026-12-09 (not deployed yet: the live site still runs the 1.9 build)
+- **`public/api/approve.php`** (through `lib/write.php`): `{id, decision: aprovar|ajuste, comment}` → writes Posts "Aprovação"
+  (Aprovado / Ajuste pedido), "Comentário do cliente", "Respondido em" (São Paulo time). **Never changes "Status"**. Already
+  answered → `200 ja_respondido`, Status ≠ "Para aprovar" → `200 fora_de_aprovacao`, both with a PT-BR message and nothing written.
+  The read side shows an answered post as `aprovado` / `ajuste_pedido` + `answer {comment, at}` on item.php. docs/API.md,
+  contract + fixtures (`approve/`, a107 aprovado, a108 ajuste pedido) → `check:contract` **43 ✓**.
+- **App** (`Detail.jsx`): on "Para aprovar" a "Sua aprovação" box with **Aprovar** / **Pedir ajuste**; both open a comment field
+  and need a second tap (Confirmar aprovação / Enviar pedido); ajuste refuses an empty comment, counter from 900 characters,
+  1000 max. After the answer: the server's message, chip "Aprovado por você ✓" / "Você pediu ajuste", "Sua resposta" with day,
+  time and comment. Week/month chips "Aprovado ✓" / "Ajuste pedido"; red stays only for posts still waiting.
+- **`python tools/test_approve.py` → 45/45 ✓** (real PHP, fake Notion that keeps full post pages and applies each PATCH; real
+  Notion never touched): aprovar → exactly 1 PATCH on the right page, Status untouched, week.php right after shows `aprovado`
+  (cache cleared, no 60 s wait), item.php shows the answer; 2nd answer / already Aprovado in Notion / Em produção → 200 with the
+  message, 0 writes; ajuste with no / blank / 1001-char / non-text comment → 422 `field:text`, 0 writes; brand post (Conta) ok;
+  day-only post ok; Bruno sets Pendente again → client can answer again (read live, not from cache); B → A's post and brand
+  → 403, A → B's → 403; bad decision / id → 400; no session 401; no Origin 403; GET 405; audit.log has ids, no comment text.
+- **`npm run test:approve-ui` → 24/24 ✓** (Chrome, mock API, iPhone size): who sees the buttons, focus, empty ajuste blocked
+  with no request sent, Cancelar, 1001 chars blocked, ajuste and aprovar POST bodies, chips and "Sua resposta" update at once,
+  week shows "Ajuste pedido", stale copy → "Este post já foi respondido." and the real answer, 429 → message and the button works
+  again, offline → "Confira sua internet". Screenshots in `docs/screens/2.2/` (gitignored).
+- Regression: `test_write.py` ✓, `test_deploy.py` 43 ✓, `test:detail` ✓ (+8 answer/counter checks), `npm run screens` 56 ✓,
+  `test:pwa` ✓, build ✓ (dist has `approve.php`), php -l ✓, prepush clean.
+- **Not checked yet:** a real answer on the live site against the real Notion. It needs a deploy (FTP OK) and a post of the
+  pilot account in "Para aprovar" (real client data), so it waits for Bruno's OK.
 
 ## Step 2.3 — Suggestions
 **Done when**
@@ -766,3 +842,9 @@ Tested: create, edit time, change address, delete.
 | 2026-12-08 | 1.5a | Stories = ONE Posts row per brand per day with number fields "Stories" + "Stories postados" (no attachment), not one page per story. Fixed brands: Notion repeating template. Notion views are only for Bruno's own screen (the API never reads them). The 18 single-story test pages went to the trash; 3 stories rows replace them. | Bruno: marking each story as posted was a chore and ~24 rows/day would clutter Notion; volume is ~2 stories per brand per day. |
 | 2026-12-08 | 1.5a | Privacy line corrected: a brand with its own Token is ALSO its own login (sees only itself); its owner still sees it. Brands are one level deep and must be Ativo to show. An empty Cor gets the first unused color. | The old line "never shown through two logins" contradicted the Done-when ("a brand row with its own Token still works as its own login"); the Done-when matches the approved design (Teste Café has its own login in the test data). |
 | 2026-12-08 | 1.5a | New step: one login covers several brands (Clientes.Conta / Marcas, optional Cor), shown together in one calendar with brand colors and a filter. The day cell becomes per-brand counts and markers, and stories collapse into one row. 1.5 stays approved as the base. | Bruno: "3 clients living in the same calendar" (one owner, several brands) + volume "6 stories, 1 post and 1 reel every day". The 2-bar cell cannot show ~24 items/day. Supersedes the fixed decision "filters every response to ONE client": now one ACCOUNT (a login + its brands). |
+| 2026-12-09 | 1.9 / 1.10 | All test data removed from Notion (moved to trash, recoverable 30 days): 6 Teste clients, 15 Teste posts + "Ideia interna", 4 test recordings incl. "A". Kept: the pilot account login with brands its 2 brands (and its recording). The 1.9 calendar check and the 1.10 phone test now use the the pilot account link instead of Teste; the Teste-based scripts (`test_access.py`, `test_endpoints.py`, `seed_teste_marcas.py`) need their fixtures re-seeded before they can run again. | Bruno: "remove tests first of notion" |
+| 2026-12-09 | 1.9 → 1.10 | Step 1.9 closed with the Apple Calendar subscription moved to 1.10. Google Calendar subscription confirmed working; live ICS checked locally (format) instead of the online validator. | Bruno has no iPhone at hand now; 1.10 already tests the subscription on a real iPhone. The online validator would receive real client data (pilot account). |
+| 2026-12-09 | 1.11 | Pilot started before 1.10 is signed off (Android/iPhone checks still open). Pilot = ONE login (the pilot account) that sees its 2 brands, not 3 separate clients. Bruno fills the posts. The second brand's Notion name added to `private/pilots.json` for the pre-push scan. | Bruno: "1.11 now"; chose one login. Consequence: isolation between real clients isn't exercised by this pilot (it was tested with Teste / Teste B in 1.3–1.5a). |
+| 2026-12-09 | 2.1 | Writes answer `403 sem_permissao` the same way for another client's item, an unknown id, a trashed page or a page of another database; ownership is read live from Notion (`GET /pages/{id}`), not from the 60 s cache. Writes REQUIRE the Origin header (reads/login only check it when present). | Reveal nothing (R7). A post unlinked from a client a few seconds ago must not still be writable. Browsers always send Origin on fetch POSTs. |
+| 2026-12-09 | 2.1 | Write tests use a fake Notion (in `tools/test_write.py`) and a temp private folder via `PAINEL_TEST_PRIVATE`, honored ONLY under PHP's built-in server (`PHP_SAPI === 'cli-server'`); never on KingHost. | The real Notion now has only real client data; tests must not write to it. |
+| 2026-12-09 | 2.2 | The client's answer goes in "Aprovação" / "Comentário do cliente" / "Respondido em"; the post's **Status is never changed by the panel**. An answered "Para aprovar" post is sent as `aprovado` / `ajuste_pedido` (new codes). To ask again, Bruno sets "Aprovação" back to Pendente. Aprovar also takes an optional comment and a confirm tap. Comment limit 1000 characters. | Bruno stays in control of the workflow (he moves the post to Agendado). A stray tap must not approve a post. The client must see their answer was received even before Bruno acts on it. |

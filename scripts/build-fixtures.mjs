@@ -5,7 +5,7 @@ import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   CLIENTS, POSTS, RECORDINGS, ERRORS, MOCK_ICS_TOKEN,
-  buildWeek, buildMonth, buildItem, buildSession, buildIcs,
+  buildWeek, buildMonth, buildItem, buildSession, buildIcs, buildApprove,
 } from './fixtures-data.mjs'
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'fixtures')
@@ -46,6 +46,12 @@ write('teste-cafe/session.json', buildSession(CAFE.id))
 write('teste-cafe/week/2026-12-07.json', buildWeek(CAFE.id, '2026-12-07'))
 
 for (const [k, v] of Object.entries(ERRORS)) write(`errors/${k}.json`, v)
+// 2.2 approve.php answers (on copies: POSTS is not changed)
+const pid = (title) => POSTS.find((p) => p.title === title).id
+write('approve/ok-aprovar.json', buildApprove(T, pid('Teste: para aprovar'), 'aprovar', ''))
+write('approve/ok-ajuste.json', buildApprove(T, pid('Teste: para aprovar'), 'ajuste', 'Pode cortar os 2 primeiros segundos?'))
+write('approve/ja-respondido.json', buildApprove(T, pid('Teste: aprovado'), 'aprovar', ''))
+write('approve/fora-de-aprovacao.json', buildApprove(T, pid('Teste: em produção'), 'aprovar', ''))
 write('ics/teste.ics', buildIcs(MOCK_ICS_TOKEN))
 write('ics/teste-cafe.ics', buildIcs(CLIENTS.find((c) => c.name === 'Teste Café').icsToken)) // own login, 1 brand, no recordings
 

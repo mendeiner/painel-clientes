@@ -58,6 +58,10 @@ SPEC = {
         "Gravação": {"tipo": "relation", "alvo": "Gravações", "par": "Posts"},
         "Stories": {"tipo": "number"},           # 1.5a: one row per brand per day = how many stories
         "Stories postados": {"tipo": "number"},  # how many of them are already posted
+        # 2.0: aprovação pelo cliente
+        "Aprovação": {"tipo": "select", "opcoes": ["Pendente", "Aprovado", "Ajuste pedido"]},
+        "Comentário do cliente": {"tipo": "rich_text"},
+        "Respondido em": {"tipo": "date"},
     },
     "Gravações": {
         "Título": {"tipo": "title"},
@@ -70,13 +74,23 @@ SPEC = {
         "Pedido do cliente": {"tipo": "rich_text"},
         "Google Event ID": {"tipo": "rich_text"},
     },
-    "Sugestões": {},  # propriedades entram na etapa 2.0
+    "Sugestões": {  # 2.0
+        "Título": {"tipo": "title"},
+        "Cliente": {"tipo": "relation", "alvo": "Clientes"},
+        "Link": {"tipo": "url"},
+        "Tipo": {"tipo": "select", "opcoes": ["Reel", "Trend/Áudio", "Estilo", "Ideia"]},
+        "Nota": {"tipo": "rich_text"},
+        "Status": {"tipo": "select", "opcoes": ["Recebida", "Em análise", "Vai virar post", "Não desta vez"]},
+        "Post gerado": {"tipo": "relation", "alvo": "Posts"},
+        "Criado em": {"tipo": "created_time"},
+    },
 }
 
 NOME_TIPO = {
     "title": 'Título "Aa"', "rich_text": "Texto", "phone_number": "Telefone", "url": "URL",
     "checkbox": "Caixa de seleção", "relation": "Relação", "date": "Data",
     "multi_select": "Seleção múltipla", "select": "Selecionar", "status": "Status", "number": "Número",
+    "created_time": "Hora de criação",
 }
 
 

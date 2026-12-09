@@ -6,7 +6,8 @@ Adapted from portfolio-v3/launcher.py. Open it with "Painel Launcher.bat".
 
 Safety: "Enviar ao GitHub" ALWAYS runs tools/prepush_check.py first and refuses to push
 if it finds a secret, a client token or a client name (the repo is PUBLIC).
-Deploy to KingHost buttons arrive in roadmap step 1.9.
+Deploy to KingHost (step 1.9): tools/deploy_ftp.py; the FTP password is typed here and passed only to that
+process (never saved). "Publicar" = build -> photo of the portfolio -> deploy -> check the live site.
 """
 import os
 import queue
@@ -26,6 +27,7 @@ if sys.platform == "win32":  # sharp text and correct sizes on scaled displays
 
 WORK_DIR = os.path.dirname(os.path.abspath(__file__))
 PY = sys.executable.replace("pythonw.exe", "python.exe")
+NPM = "npm.cmd" if sys.platform == "win32" else "npm"
 
 BG, CARD, INPUT = "#01224D", "#0B2F5E", "#123A6E"
 FG, MUTED = "#FFFEFE", "#9FB0C8"
@@ -82,7 +84,17 @@ class App(tk.Tk):
         self.b_stop.config(state="disabled")
 
         dep = self._card(" 4 · Publicar no site (KingHost) ")
-        tk.Label(dep, text="Chega na etapa 1.9 do ROADMAP.", font=FONT, bg=CARD, fg=MUTED).pack(anchor="w")
+        self._step(dep, "Simular", "Build e lista o que seria enviado/apagado (não grava nada)")
+        self._step(dep, "Publicar", "Confere o Notion → envia só para /www/painel → confere o site")
+        row4 = tk.Frame(dep, bg=CARD); row4.pack(fill="x", pady=(10, 4))
+        tk.Label(row4, text="Senha do FTP:", font=FONT, bg=CARD, fg=FG).pack(side="left")
+        self.pw = tk.Entry(row4, show="•", font=MONO, bg=INPUT, fg=FG, insertbackground=FG, relief="flat", bd=5, width=22)
+        self.pw.pack(side="left", padx=(8, 0))
+        b4 = tk.Frame(dep, bg=CARD); b4.pack(fill="x", pady=(8, 0))
+        self._btn(b4, "Simular", self._deploy_sim, YELLOW).pack(side="left", padx=(0, 6))
+        self._btn(b4, "Conferir site", self._live, YELLOW).pack(side="left", padx=(0, 6))
+        self._btn(b4, "Enviar segredos", self._secrets, YELLOW).pack(side="left", padx=(0, 6))
+        self._btn(b4, "▶  Publicar", self._deploy, GREEN).pack(side="right")
 
         out = tk.LabelFrame(self, text=" Saída ", font=FONT, bg=BG, fg=MUTED, bd=0)
         out.pack(fill="both", expand=True, pady=(8, 0))
@@ -129,11 +141,11 @@ class App(tk.Tk):
             pass
         self.after(50, self._poll)
 
-    def _exec(self, args, label=None):
+    def _exec(self, args, label=None, env=None):
         self._write(f"\n$ {label or ' '.join(args)}\n", "cmd")
         try:
             p = subprocess.Popen(args, cwd=WORK_DIR, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                 text=True, encoding="utf-8", errors="replace",
+                                 text=True, encoding="utf-8", errors="replace", env=env,
                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             for line in p.stdout:
                 self._write(line)
@@ -203,6 +215,53 @@ class App(tk.Tk):
 
     def _acesso(self):
         self._thread(lambda: self._exec([PY, "tools/gerar_acesso.py"], "gerar acesso"))
+
+    def _ftp_env(self):
+        env = os.environ.copy()
+        env["PYTHONIOENCODING"] = "utf-8"
+        pw = self.pw.get().strip()
+        if pw:
+            env["FTP_PASSWORD"] = pw
+        elif not os.path.isfile(os.path.join(WORK_DIR, "private", "ftp_password.txt")):
+            messagebox.showerror("Senha", "Digite a senha do FTP.")
+            return None
+        return env
+
+    def _deploy_sim(self):
+        env = self._ftp_env()
+        if env is None:
+            return
+        self._thread(lambda: self._exec([NPM, "run", "build"], "npm run build")
+                     and self._exec([PY, "tools/deploy_ftp.py", "--simular"], "deploy (simulação)", env))
+
+    def _deploy(self):
+        env = self._ftp_env()
+        if env is None:
+            return
+        if not messagebox.askyesno("Publicar", "Enviar o painel para brunoedita.com.br/painel agora?"):
+            return
+
+        def do():
+            if not self._exec([NPM, "run", "build"], "npm run build"):
+                return
+            if not self._exec([PY, "tools/check_live.py", "--antes"], "foto do portfolio (antes)"):
+                return
+            if not self._exec([PY, "tools/deploy_ftp.py"], "deploy", env):
+                self._write("\nDeploy não terminou. O site antigo continua no ar.\n", "err")
+                return
+            self._exec([PY, "tools/check_live.py"], "conferir site")
+        self._thread(do)
+
+    def _live(self):
+        self._thread(lambda: self._exec([PY, "tools/check_live.py"], "conferir site"))
+
+    def _secrets(self):
+        env = self._ftp_env()
+        if env is None:
+            return
+        if not messagebox.askyesno("Segredos", "Enviar private/secrets.json para /painel_private/ no servidor?"):
+            return
+        self._thread(lambda: self._exec([PY, "tools/deploy_ftp.py", "--segredos"], "enviar segredos", env))
 
     def _dev_start(self):
         if self._dev:
