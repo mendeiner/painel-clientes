@@ -133,7 +133,9 @@ def ftp_password():
         f = os.path.join(PRIVATE, "ftp_password.txt")
         if os.path.isfile(f):
             pw = open(f, encoding="utf-8").read().strip()
-    if not pw and sys.stdin.isatty():
+    # Só pergunta num terminal de verdade. No Windows, entrada vinda de NUL conta como "terminal" e o getpass
+    # ficava esperando para sempre quando rodado por outro programa; com a saída redirecionada, falha na hora.
+    if not pw and sys.stdin.isatty() and sys.stdout.isatty():
         pw = getpass.getpass("Senha do FTP (não aparece): ").strip()
     if not pw:
         raise DeployError("sem senha do FTP (FTP_PASSWORD, private/ftp_password.txt ou digite no terminal).")
@@ -411,7 +413,18 @@ def upload_secrets(remote, simulate=False, log=print, path=None):
     log("Segredos enviados.")
 
 
+OPTIONS = {"--simular", "--offline", "--segredos"}
+
+
 def main(argv):
+    # Opção desconhecida (--help, erro de digitação como --simula) NUNCA vira deploy de verdade.
+    if any(a in ("-h", "--help", "/?") for a in argv):
+        print(__doc__.strip())
+        return 0
+    unknown = [a for a in argv if a not in OPTIONS]
+    if unknown:
+        print(f"✗ opção desconhecida: {' '.join(unknown)} (nada foi feito).\n\n{__doc__.strip()}", file=sys.stderr)
+        return 2
     simulate = "--simular" in argv
     offline = "--offline" in argv
     try:

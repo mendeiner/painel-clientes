@@ -348,6 +348,75 @@ try:
             check(f"recusa {name}", False)
         except D.DeployError:
             check(f"recusa {name}", True)
+
+    print("Linha de comando (opção errada nunca vira deploy)")
+    import contextlib
+    import io as _io
+    calls = []
+    saved = (D.schema_check, D.ftp_password, D.Remote, D.deploy, D.upload_secrets)
+
+    def _track(name):
+        def f(*_a, **_k):
+            calls.append(name)
+            raise AssertionError(f"{name} não devia ser chamado")
+        return f
+    D.schema_check, D.ftp_password, D.Remote = _track("schema_check"), _track("ftp_password"), _track("Remote")
+    D.deploy, D.upload_secrets = _track("deploy"), _track("upload_secrets")
+    try:
+        for args, code in [(["--help"], 0), (["-h"], 0), (["--simula"], 2), (["--simular", "--ofline"], 2),
+                           (["--segredo"], 2), (["--offline"], 2), (["dist"], 2)]:
+            calls.clear()
+            buf_out, buf_err = _io.StringIO(), _io.StringIO()
+            with contextlib.redirect_stdout(buf_out), contextlib.redirect_stderr(buf_err):
+                try:
+                    got = D.main(args)
+                except AssertionError as e:                # código antigo: seguia para o deploy de verdade
+                    got = str(e)
+            check(f"{' '.join(args)} → sai com {code}, sem conectar nem conferir o Notion", got == code and calls == [],
+                  f"{got} {calls}")
+        buf_out, buf_err = _io.StringIO(), _io.StringIO()
+        with contextlib.redirect_stdout(buf_out), contextlib.suppress(AssertionError):
+            D.main(["--help"])
+        check("--help mostra o uso", "--simular" in buf_out.getvalue())
+        with contextlib.redirect_stderr(buf_err), contextlib.suppress(AssertionError):
+            D.main(["--simula"])
+        check("opção errada diz qual e que nada foi feito",
+              "--simula" in buf_err.getvalue() and "nada foi feito" in buf_err.getvalue(), buf_err.getvalue()[:80])
+    finally:
+        D.schema_check, D.ftp_password, D.Remote, D.deploy, D.upload_secrets = saved
+
+    print("Senha do FTP")
+    saved_env, saved_priv = os.environ.pop("FTP_PASSWORD", None), D.PRIVATE
+    saved_in, saved_out, saved_gp = sys.stdin, sys.stdout, D.getpass.getpass
+    asked = []
+
+    class _Tty:
+        def __init__(self, tty):
+            self.tty = tty
+
+        def isatty(self):
+            return self.tty
+
+        def write(self, s):
+            return saved_out.write(s)
+
+        def flush(self):
+            saved_out.flush()
+    try:
+        D.PRIVATE = tmp                                        # sem ftp_password.txt
+        D.getpass.getpass = lambda *_a, **_k: asked.append(1) or "x"
+        sys.stdin, sys.stdout = _Tty(True), _Tty(False)        # ex.: rodado por outro programa, entrada = NUL
+        try:
+            D.ftp_password()
+            check("sem senha e saída redirecionada → falha na hora, sem perguntar", False)
+        except D.DeployError:
+            check("sem senha e saída redirecionada → falha na hora, sem perguntar", asked == [], asked)
+        sys.stdin, sys.stdout = _Tty(True), _Tty(True)
+        check("num terminal de verdade, pergunta", D.ftp_password() == "x" and asked == [1], asked)
+    finally:
+        sys.stdin, sys.stdout, D.getpass.getpass, D.PRIVATE = saved_in, saved_out, saved_gp, saved_priv
+        if saved_env is not None:
+            os.environ["FTP_PASSWORD"] = saved_env
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
