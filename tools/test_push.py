@@ -186,6 +186,7 @@ def main():
         ok(st == 200 and av.get("aprovar") == 2 and av.get("lembrete") == 1 and av.get("semana") == 2,
            "segunda 09:00 → aprovação (A e B), lembrete (A), resumo da semana (A e B)", str(av))
         ok({r["path"] for r in rec} == {"/sub/a1", "/sub/b1"}, "A e B recebem só nos próprios aparelhos", str({r["path"] for r in rec}))
+        ok(av.get("logins") == 2, "resposta do cron diz quantos logins têm celular inscrito (A e B)", str(av))
         msgs_a = [x["payload"] for x in abrir([r for r in rec if r["path"] == "/sub/a1"]) if x["ok"]]
         msgs_b = [x["payload"] for x in abrir([r for r in rec if r["path"] == "/sub/b1"]) if x["ok"]]
         titulos_a = {m["title"]: m for m in msgs_a}
