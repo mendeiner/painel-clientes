@@ -102,7 +102,16 @@ function painel_cache_remove(string $key, string $id): void {
 
 /** After a write with no rows to patch: fetch again next time, keep the old copy as the stale fallback (R9). */
 function painel_cache_expire(string $key): void {
-    painel_cache_locked(painel_cache_file($key), function (?array $cur) {
+    painel_cache_expire_file(painel_cache_file($key));
+}
+
+/** Notion says a page changed (step 3.9 webhook) but not whose it is: every entry is read again, old copies kept as fallback. */
+function painel_cache_expire_all(): void {
+    foreach (glob(painel_data_dir() . '/cache/*.json') ?: [] as $f) painel_cache_expire_file($f);
+}
+
+function painel_cache_expire_file(string $file): void {
+    painel_cache_locked($file, function (?array $cur) {
         $cur ??= [];
         if (!empty($cur['fetchedAt'])) $cur['dataAt'] = $cur['fetchedAt']; // a second expire keeps the first time
         $cur['fetchedAt'] = 0;

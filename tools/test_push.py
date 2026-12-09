@@ -263,12 +263,16 @@ def main():
         print("3.4 Celular novo num login que já tem gravações")
         R_C = R.uid(0x840)
         R.PAGES[R_C] = R.grav(R_C, R.CL_C, "Gravação do C", "Confirmada", R.utc(SEX.isoformat(), "10:00"))
+        R_C_NOVA, R_C_40 = R.uid(0x841), R.uid(0x842)
+        R.PAGES[R_C_NOVA] = R.grav(R_C_NOVA, R.CL_C, "Criada agora", "Confirmada", R.utc(SEX.isoformat(), "11:00"), criado=R.utc(TER.isoformat(), "08:45"))
+        R.PAGES[R_C_40] = R.grav(R_C_40, R.CL_C, "Criada há 40 min", "Confirmada", R.utc(SEX.isoformat(), "12:00"), criado=R.utc(TER.isoformat(), "08:20"))
         E.post("push.php", {"action": "subscribe", "subscription": {**sub("/sub/b1"), "endpoint": f"{origin}/sub/c0"}}, ck_c)
         agora(f"{TER.isoformat()}T09:00:00")
         st, b = cron()
         rec_c = [r for r in recebidos() if r["path"] == "/sub/c0"]
         titulos_c = [x["payload"]["title"] for x in abrir([{**r, "path": "/sub/b1"} for r in rec_c]) if x["ok"]]
-        ok(not any(t.startswith("Gravação") for t in titulos_c), "C ativa os avisos → a gravação que já existia não chega como 'marcada'", str(titulos_c))
+        ok([t for t in titulos_c if t.startswith("Gravação")] == ["Gravação marcada: Criada agora"],
+           "C ativa os avisos → só a gravação criada nos últimos 30 min chega como 'marcada' (a antiga e a de 40 min não)", str(titulos_c))
         R.PAGES[R_C]["properties"]["Data"]["date"] = {"start": R.utc(SEX.isoformat(), "13:00"), "end": None}
         agora(f"{TER.isoformat()}T09:15:00")
         st, b = cron()

@@ -56,6 +56,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 3.6 | Bruno's "Pedidos" page (answer requests) | Claude | 🟨 built + tested locally; deploy + live checks open |
 | 3.7 | Push to Bruno's phone on each request | Claude | 🟨 built + tested locally; deploy + live checks open |
 | 3.8 | Offered dates as tentative events in Bruno's calendar | Claude | 🟨 built + tested locally; deploy + live checks open |
+| 3.9 | Notion webhook: alerts ~1 min after Bruno edits | Claude | 🟨 built + tested locally; deploy + Notion setup open |
 | 4.x | Later: Instagram metrics, store apps | — | ⬜ |
 
 ---
@@ -79,7 +80,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | Conversation | WhatsApp only: a pre-filled wa.me button on each item (`5554996863991`). |
 | Notifications | Bruno: email on every client action. Clients: web push only (installed app) for approval needed, recording reminder, Monday summary. |
 | Look | Same brand as the portfolio: navy `#01224D`, paper `#FFFEFE`, signal `#FE214D`, Anton / Montserrat / Trykker. Cleaner and app-like. |
-| Scheduler (Phase 3) | **cron-job.org** (free) calls a secret panel URL every 15 min. Only Phase 3 needs it: reminders, Monday summary, Google Calendar sync. |
+| Scheduler (Phase 3) | **cron-job.org** (free) calls a secret panel URL every **5 min** (was 15; changed 2026-12-09), plus a Notion webhook (3.9). Only Phase 3 needs it: reminders, Monday summary, Google Calendar sync. |
 | Language / time | PT-BR. Timezone America/Sao_Paulo. Weeks start on Monday. |
 | Portfolio change | Only an "Área do cliente" link to `/painel/`, added after the pilot (step 1.12). |
 | First release | Read-only calendar: week + month + recordings (Phase 1). |
@@ -854,13 +855,13 @@ the email lands in the inbox and not spam (SPF/DKIM checked), and links straight
 
 ## Step 3.2 — Scheduler (cron-job.org)
 **What it is:** cron-job.org is a free website that "visits" a web address on a timer. The panel can't wake itself up,
-because PHP only runs when someone opens a page. So cron-job.org opens one hidden panel address every 15 minutes, and
+because PHP only runs when someone opens a page. So cron-job.org opens one hidden panel address every 5 minutes (15 until 2026-12-09), and
 that visit runs the timed jobs: recording reminders, the Monday summary and the Google Calendar sync.
 Phases 1 and 2 do **not** depend on it. If it stops, the panel keeps working, and only the timed jobs pause.
 
 **How it is set up**
 - Bruno creates a free account at cron-job.org himself (his email, his password; Claude never holds this login).
-- One job: every 15 min → `https://brunoedita.com.br/painel/api/cron.php`, method GET, with header `X-Cron-Key: <secret>`.
+- One job: every 5 min → `https://brunoedita.com.br/painel/api/cron.php`, method GET, with header `X-Cron-Key: <secret>`.
   The secret is a long random key stored only in `/painel_private/secrets.json` (above the web root) and in the cron-job.org job.
   It goes in a header, not the URL, so it doesn't end up in logs.
 - `cron.php` without the right key → 404, as if nothing were there.
@@ -875,7 +876,7 @@ Phases 1 and 2 do **not** depend on it. If it stops, the panel keeps working, an
 GitHub Action doing an HTTP call; KingHost only blocks FTP from GitHub, not web requests). Nothing in the panel changes.
 
 **Done when**
-- [ ] The cron-job.org job is created by Bruno and shows successful runs every 15 min for 24 h.
+- [ ] The cron-job.org job is created (done: job 9043938) and shows successful runs every 5 min for 24 h.
 - [x] Call without the key → 404. Call with a wrong key → 404.
 - [x] Two calls at the same moment → the second one exits immediately (lock), with no duplicate work.
 - [ ] `cron_last.json` updates on every run.
@@ -891,6 +892,11 @@ secrets. `check_live.py` → 28 ok, server settings `cron: True, push: True, ema
 `{"email":"desligado","avisos":{all 0},"agenda":"desligado"}` in 12 ms, numbers only; two visits at the same moment → one
 answered `em_andamento` (lock). Still open: the cron-job.org job (24 h of runs, failure email) and `cron_last.json` on the
 server (private folder, not readable over HTTP).
+**cron-job.org job (2026-12-09):** Bruno created the account and gave an API key (kept only in the gitignored
+`private/cronjob_api_key.txt`). `tools/cronjob_org.py criar` created job 9043938: GET `…/painel/api/cron.php`, header
+`X-Cron-Key` read from `secrets.json` (never printed), minutes 0/15/30/45 São Paulo, failure email on, responses saved.
+`tools/cronjob_org.py historico` shows its runs. First live run: HTTP 200 in 7 s. Same day, at Bruno's request, switched to
+**every 5 min** (`criar --min 5` → minutes 0, 5, …, 55). Still open: 24 h of successful runs and the failure-email test.
 
 ## Step 3.3 — Web push to clients
 **Done when:** the app asks for permission only after a tap on "Ativar avisos" (never on load; iOS requires this, and only in the installed app).
@@ -928,6 +934,10 @@ recordings); a new Confirmada recording → "Gravação marcada: <title>" with "
 only to that client's phones, once; past recordings and requests without a date → nothing; a request that gets a date →
 "marcada"; a new time → "Gravação remarcada". `test_notify` / `test_gcal` / `test_fase3_setup` still pass. Expiry checked
 directly: keys of recordings still ahead and `base:` keys are not dropped after 120 days.
+**Live (2026-12-09):** after Bruno's deploy, cron runs from 13:40 reply with `agendada` (new code). Bruno's test recording
+was created at 13:36, so the 13:40 first look recorded it silently and no alert went out. Fix: the first look still
+announces recordings **created in the last 30 min** (`PAINEL_FRESH_MINUTES`). `test_push.py`: a phone turned on for a login
+with one old recording, one created 15 min ago and one 40 min ago → only the 15-min one arrives as "marcada" (46 ✓).
 
 ## Step 3.5 — Recordings → Bruno's Google Calendar
 **Done when:** a Google service account (free) has write access to Bruno's calendar. Every 15 min, new or changed Gravações
@@ -995,6 +1005,29 @@ and disappears once he answers.
   answered or trashed request → its option events removed; the confirmed recording becomes the normal event; Bruno's
   other events untouched.
 - [ ] Live with Teste once the Google service account exists (guide Passo 3 + Passo 8).
+
+## Step 3.9 — Notion webhook: alerts ~1 min after Bruno edits
+**What it is:** Notion calls `webhook.php` when a page changes, so "Para aprovar" and "Gravação marcada / remarcada" go out
+about a minute after Bruno stops editing, not at the next cron visit. cron (every 5 min) stays as the backup and for the
+timed alerts (2-day reminder, Monday summary).
+**How:** the verification token is accepted only inside a 30-min window opened with the cron key
+(`tools/notion_webhook.py abrir`) and copied to Bruno's clipboard by `tools/notion_webhook.py token` (never printed). Every
+event needs `X-Notion-Signature` = HMAC-SHA256(raw body, token). A `page.*` event records the page's event time, marks the
+cache to be read again, answers 200, then waits 65 s and runs the push rules + Google Calendar, unless a newer event for the
+same page came. The rules skip a post / recording with an event in the last 60 s ("settling"), so a half-filled recording is
+never announced; if the host cuts the wait, cron sends it.
+**Done when**
+- [x] Tests: `python tools/test_webhook.py` (below).
+- [ ] Deployed; subscription created and verified in Notion by Bruno (guide Passo 9); `notion_webhook.py estado` shows events.
+- [ ] Live with Teste: a recording given a date → "Gravação marcada" on the phone within ~2 min; several quick edits → one alert.
+**Evidence (2026-12-09, local, `python tools/test_webhook.py` → 29 ✓):** GET without / with a wrong cron key → empty 404;
+verification token outside the window → 404, nothing stored; inside → stored, window closes, `estado` never shows it, a
+second token → 404; events without / with a wrong / made-up signature → 404, PUT → 404, `comment.created` → 200 ignored;
+a valid event → 200 at once; a cron run right after → the recording "esperando" (and the cache already re-read); after the
+wait → "Gravação marcada" once; two quick edits → the first wait sees a newer event and does nothing, the last sends one
+alert; a post set to "Para aprovar" → cron waits during the edit, then sends once and the webhook's own wait doesn't repeat
+it; `webhook.json` / `webhook_pages.json` hold no client text. All other suites still pass (push, notify, gcal, admin,
+requests, approve, suggest, write, fase3_setup, deploy 86).
 
 ---
 
@@ -1102,3 +1135,6 @@ and disappears once he answers.
 | 2026-12-09 | 3.6 | "Recusar" (new requests only) moves the Notion page to the **trash** (recoverable 30 days) and removes it from the client's cached list at once; reschedules can only be confirmed with a new date or kept. Bruno tells the client by WhatsApp. | No new status needed in Notion; a declined reschedule = keep the date. |
 | 2026-12-09 | 3.8 | Requests now DO reach the calendar, but only as tentative, free, grey "?" events per offered date (ids `painel<id>o1..o3`), removed once answered. Period hours: manhã 08–12, tarde 13–18, noite 18–22. This amends the 3.5 row "requests are not on the calendar". | Bruno sees the offered dates next to his real schedule without blocking it. |
 | 2026-12-09 | 1.1 / 3.6 | `check-contract.mjs`: fixtures under `admin/` are exempt only from the client-isolation rules (other clients' ids, brand, `notionUrl`), because Bruno's page lists every client by design. All other checks still apply. | Isolation rules exist to protect clients from each other, not from Bruno. |
+| 2026-12-09 | 3.2 | cron-job.org job **created through its API** (`tools/cronjob_org.py`, API key only in `private/cronjob_api_key.txt`) and set to **every 5 min** instead of 15. Mail retries raised from 20 to 60 tries so the retry window stays ≈ 5 h. | Bruno asked Claude to create the job and for faster alerts ("why 15 minutes?"). Each run is small (a few Notion reads); the 60-s cache makes anything under 1 min useless. |
+| 2026-12-09 | 3.9 | New step: **Notion webhook** (`webhook.php`) triggers the push rules + Google sync ~1 min after Bruno stops editing; cron every 5 min stays as backup. Settling = no alert for a page with a Notion event in the last 60 s. The token is received only in a 30-min window opened with the cron key. | Bruno: "I do a recording on Notion, and instantly appears?" Notion sends the first edit at once and groups later ones ~1 min after, so without settling a half-filled recording would be announced. |
+| 2026-12-09 | 3.4 | The "agendada" first look no longer silences recordings created in the last 30 min. | Bruno's live test: he created a recording 4 min before the deploy, and the anti-flood baseline swallowed it ("I didn't get the notification"). |

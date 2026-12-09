@@ -1,5 +1,5 @@
 <?php
-// Step 3.5: recordings → Bruno's Google Calendar (cron job "agenda", every 15 min).
+// Step 3.5: recordings → Bruno's Google Calendar (cron job "agenda", every 5 min, and the Notion webhook of 3.9).
 //
 // A Google service account (free) that Bruno shared his calendar with ("Fazer alterações nos eventos") writes the events.
 // Settings: secrets.json "google": {"client_email": "…@….iam.gserviceaccount.com", "private_key": "-----BEGIN PRIVATE KEY…",

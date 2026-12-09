@@ -1,13 +1,15 @@
 <?php
-// Step 3.4, push rules (cron job "avisos", every 15 min). Only logins with at least one phone subscribed are looked at.
+// Step 3.4, push rules (cron job "avisos", every 5 min, and the Notion webhook of 3.9). Only logins with at least one phone subscribed are looked at.
 //   aprovar   — a post of the account is "Para aprovar" and not answered yet (today or later) → "Tem post esperando sua
 //               aprovação". Once per post; again only if Bruno asks again (Aprovação back to Pendente after an answer).
 //   lembrete  — a recording (Confirmada / A confirmar) starts in 2 days → time, address, "veja o checklist".
 //               Once per recording and start: if Bruno moves the date, the new date gets its own reminder.
 //   agendada  — Bruno gives a recording (Confirmada / A confirmar) a date today or later → "Gravação marcada: …" with day,
 //               time and address; a new date for one already announced → "Gravação remarcada: …". Once per recording
-//               and start. The first time a login is looked at, what already exists is recorded silently (no flood).
+//               and start. The first time a login is looked at, what already exists is recorded silently (no flood),
+//               except recordings created in the last 30 min.
 //   semana    — Monday, from 08:00: "Sua semana" with the number of posts and recordings (nothing if the week is empty).
+// Settling (3.9): "aprovar" and "agendada" wait while the post / recording had a Notion event in the last minute.
 // Quiet hours: nothing is sent between 21:00 and 08:00 (São Paulo); what is due goes out on the first run after 08:00.
 // Every message is recorded in data/sent.json BEFORE it goes out (painel_sent_once), so it is sent exactly once even
 // if cron-job.org calls twice. If no phone got it (all failed), the key is forgotten and the next run tries again.
@@ -18,9 +20,11 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_co
 
 require_once __DIR__ . '/webpush.php';
 require_once __DIR__ . '/requests.php';   // painel_when_text, weekday names
+require_once __DIR__ . '/webhook.php';    // painel_webhook_recent: pages Bruno is still editing (3.9)
 
 const PAINEL_QUIET_FROM = 21;   // 21:00
 const PAINEL_QUIET_UNTIL = 8;   // 08:00
+const PAINEL_FRESH_MINUTES = 30; // "agendada" first look: recordings created this recently are still announced
 
 function painel_job_rules(): array|string {
     if (painel_vapid() === null) return 'desligado';
@@ -31,21 +35,33 @@ function painel_job_rules(): array|string {
     $logins = painel_push_logins();
     if (!$logins) return $out;
     $sent = painel_sent_keys();
+    $editing = painel_webhook_recent();   // a Notion event in the last minute: wait until Bruno stops editing
     $byId = [];
     foreach (painel_clients()['data'] as $c) $byId[$c['id']] = $c;
     foreach ($logins as $loginId) {
         if (painel_job_time_left() < 3) { $out['adiado'] = true; break; }
         $login = $byId[$loginId] ?? null;
         if ($login === null || !$login['active']) continue;    // deactivated client: no more messages
-        $msgs = painel_rules_messages($login, painel_client_data($login), $now, $sent);
+        $data = painel_client_data($login);
+        $msgs = painel_rules_messages($login, $data, $now, $sent);
         $base = "base:agendada:$loginId";
-        if (!isset($sent[$base])) {   // first look at this login: today's recordings are not news
-            $keys = [$base];
-            foreach ($msgs as [$rule, $key]) if ($rule === 'agendada') $keys[] = $key;
-            painel_sent_mark($keys);
-            $msgs = array_values(array_filter($msgs, fn ($m) => $m[0] !== 'agendada'));
+        if (!isset($sent[$base])) {
+            // First look at this login: recordings that already existed are not news, except ones created in the last
+            // PAINEL_FRESH_MINUTES (Bruno just made them, e.g. right before a deploy or before the phone was turned on).
+            $fresh = [];
+            foreach ($data['recordings'] as $r) {
+                $c = isset($r['createdAt']) ? strtotime((string) $r['createdAt']) : false;
+                if ($c !== false && $c >= $now->getTimestamp() - PAINEL_FRESH_MINUTES * 60) $fresh[$r['id']] = true;
+            }
+            $old = fn ($m) => $m[0] === 'agendada' && !isset($fresh[explode(':', $m[1])[1]]);
+            painel_sent_mark(array_merge([$base], array_map(fn ($m) => $m[1], array_filter($msgs, $old))));
+            $msgs = array_values(array_filter($msgs, fn ($m) => !$old($m)));
         }
         foreach ($msgs as [$rule, $key, $msg]) {
+            if (($rule === 'aprovar' || $rule === 'agendada') && isset($editing[explode(':', $key)[1]])) {
+                $out['esperando'] = ($out['esperando'] ?? 0) + 1;
+                continue;
+            }
             if (!painel_sent_once($key)) continue;
             $r = painel_push_to_login($loginId, $msg);
             if ($r['sent'] === 0 && $r['failed'] > 0) { painel_sent_forget($key); continue; }   // try again next run
