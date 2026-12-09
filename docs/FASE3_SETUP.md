@@ -166,7 +166,7 @@ ele precisa do seu OK, porque é o portfolio.)
    gravação**. O Teste vê a gravação confirmada na hora.
 6. Com o cron e a Agenda do Google ligados: as datas que o cliente ofereceu aparecem na sua agenda **em cinza, como
    "livre"**, com "?" no título ("Pedido de gravação? Teste (opção 1 de 2)"). Quando você responde, elas somem em até
-   15 min e fica só o evento da data confirmada.
+   1–2 min e fica só o evento da data confirmada.
 7. As três respostas: **data do cliente** (ou **Outra data**) → confirmar; **Manter a data** (só remarcação: fica a data
    que já estava); **Recusar** (só pedido novo: a página vai para a lixeira do Notion, dá para recuperar por 30 dias;
    avise o cliente pelo WhatsApp). A visão "Pedidos dos clientes" no Notion continua mostrando os mesmos pedidos.
