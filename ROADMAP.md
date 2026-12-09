@@ -873,8 +873,8 @@ GitHub Action doing an HTTP call; KingHost only blocks FTP from GitHub, not web 
 
 **Done when**
 - [ ] The cron-job.org job is created by Bruno and shows successful runs every 15 min for 24 h.
-- [ ] Call without the key → 404. Call with a wrong key → 404.
-- [ ] Two calls at the same moment → the second one exits immediately (lock), with no duplicate work.
+- [x] Call without the key → 404. Call with a wrong key → 404.
+- [x] Two calls at the same moment → the second one exits immediately (lock), with no duplicate work.
 - [ ] `cron_last.json` updates on every run.
 - [ ] A failure test (temporarily break the job) triggers cron-job.org's failure email to Bruno.
 **Evidence (2026-12-09, local, `tools/test_notify.py` part 3.2):** no key / wrong key / POST → empty 404; a second call while
@@ -882,6 +882,12 @@ one runs → `{"ok":true,"skipped":"em_andamento"}` at once; `cron_last.json` wr
 ok / jobs / ms; a job without settings says `desligado`; a failed job → 500. `cron_key` generated into the local
 `private/secrets.json` (never shown). `tools/check_live.py --cron` tested against the local server (404 with a wrong key,
 200 with the right one). The boxes above need the live job: Bruno creates it (guide Passo 5).
+**Live (2026-12-09):** Bruno published the Phase 3 code (live `index-BXBA3NVk.js` = the local build, `sw.js` v2) and sent the
+secrets. `check_live.py` → 28 ok, server settings `cron: True, push: True, email: False, agenda: False`.
+`check_live.py --cron` → 4 ok: no key and a wrong key → empty 404; right key → 200
+`{"email":"desligado","avisos":{all 0},"agenda":"desligado"}` in 12 ms, numbers only; two visits at the same moment → one
+answered `em_andamento` (lock). Still open: the cron-job.org job (24 h of runs, failure email) and `cron_last.json` on the
+server (private folder, not readable over HTTP).
 
 ## Step 3.3 — Web push to clients
 **Done when:** the app asks for permission only after a tap on "Ativar avisos" (never on load; iOS requires this, and only in the installed app).
@@ -895,7 +901,8 @@ Subscriptions are stored per client. A test push arrives on an installed iPhone 
   endpoints outside the known push services / bad keys → 400; a test push reaches only that login's phones, decrypts with
   RFC 8291 and carries a valid VAPID JWT; **410 removes the subscription by itself**; max 10 phones per login; no VAPID → off.
 - [x] VAPID keys generated into the local `private/secrets.json` (`tools/configurar_fase3.py chaves`, never shown).
-- [ ] A test push arrives on an installed iPhone and on Android (Bruno, guide Passo 6, after the deploy + "Enviar segredos").
+- [ ] A test push arrives on an installed iPhone and on Android (Bruno, guide Passo 6). Deploy + secrets done 2026-12-09:
+  the server reports `push: True`; the card shows in Conta.
 
 ## Step 3.4 — Notification rules
 **Done when** each rule is tested with Teste:
