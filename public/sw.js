@@ -5,7 +5,7 @@
 //   Never cached: ics.php, health.php, any POST. The page empties the API cache on login and logout,
 //   and a 401/403 empties it too, so one client's data never shows for another on a shared phone.
 // No "start_url" in the manifest (R1): an installed app opens the page it was installed from (/c/<token>).
-const VERSION = 'v2' // v2: push notifications (step 3.3)
+const VERSION = 'v3' // v2: push notifications (step 3.3); v3: renotify (a replaced alert rings again)
 const SHELL = `painel-shell-${VERSION}`
 const API = 'painel-api'
 const BASE = new URL('./', self.location).pathname // "/painel/"
@@ -103,6 +103,9 @@ self.addEventListener('push', (event) => {
     icon: `${BASE}icons/icon-192.png`,
     badge: `${BASE}icons/favicon-32.png`,
     tag: d.tag || undefined,
+    // Same tag = the newer alert about the same post / recording replaces the old one. Without renotify, Android
+    // replaces it SILENTLY (no sound, no pop-up): seen live 2026-12-09 with "Gravação remarcada".
+    renotify: Boolean(d.tag),
     data: { url: d.url || BASE },
   }))
 })
