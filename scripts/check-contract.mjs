@@ -60,6 +60,8 @@ function schemaFor(f, data) {
   if (f.endsWith('requests.json')) return SCHEMAS.requests
   if (f.startsWith('requests/')) return SCHEMAS.request
   if (f.startsWith('reschedule/')) return SCHEMAS.reschedule
+  if (f === 'admin/admin.json') return SCHEMAS.admin
+  if (f.startsWith('admin/')) return SCHEMAS.adminAnswer
   if (f === 'push/status.json' || f === 'push/off.json') return SCHEMAS.pushStatus
   if (f.startsWith('push/test')) return SCHEMAS.pushTest
   if (f.startsWith('push/')) return SCHEMAS.pushOk
@@ -78,7 +80,10 @@ for (const f of files) {
   for (const id of NO_CLIENT) if (raw.includes(id)) fail(f, 'contém o post SEM Cliente')
   const login = loginOf(f)
   const acc = accountOf(login)
-  for (const other of CLIENTS.filter((c) => !acc.has(c.id))) {
+  // admin/ = Bruno's own page (3.6): it lists EVERY client's requests by name, with the Notion link, by design. Only
+  // the client-isolation rules are skipped there; secrets, tokens, PINs and the schema are still checked.
+  const isAdmin = f.startsWith('admin/')
+  for (const other of isAdmin ? [] : CLIENTS.filter((c) => !acc.has(c.id))) {
     for (const id of idsOf(other.id)) if (raw.includes(id)) fail(f, `contém item de "${other.name}" (fora da conta)`)
     if (raw.includes(other.id)) fail(f, `contém o id de "${other.name}" (fora da conta)`)
   }
@@ -91,9 +96,9 @@ for (const f of files) {
   if (!schema) { fail(f, 'arquivo sem schema no contrato'); continue }
   for (const e of validate(data, schema)) fail(f, e)
   for (const e of checkTimes(data)) fail(f, e)
-  for (const k of keys(data)) if (FORBIDDEN_KEYS.test(k)) fail(f, `campo proibido "${k}"`)
+  for (const k of keys(data)) if (FORBIDDEN_KEYS.test(k) && !(isAdmin && k === 'notionUrl')) fail(f, `campo proibido "${k}"`)
   for (const st of storiesIn(data)) if (st.posted > st.total) fail(f, `stories.posted ${st.posted} > total ${st.total}`)
-  if (!LIVE) for (const b of brandsIn(data)) if (!acc.has(b)) fail(f, `brand ${b} fora da conta`)
+  if (!LIVE && !isAdmin) for (const b of brandsIn(data)) if (!acc.has(b)) fail(f, `brand ${b} fora da conta`)
   if (schema === SCHEMAS.session) {
     const ks = data.brands.map((b) => b.key)
     if (!ks.length) fail(f, 'brands vazio (a própria conta é sempre a 1ª)')

@@ -34,11 +34,12 @@ export async function runInstallPrompt() {
  * Points <link rel="manifest"> at this client's own manifest (start_url = /c/<token>), so installing the app
  * from any page keeps the client's link (R1). null → back to the generic manifest (start_url "./").
  */
-export function pointManifest(token) {
+export function pointManifest(token, admin = false) {
   const link = document.querySelector('link[rel="manifest"]')
   if (!link) return
   const generic = `${import.meta.env.BASE_URL}manifest.webmanifest`
-  link.setAttribute('href', token && /^[A-Za-z0-9]{1,64}$/.test(token) ? `${import.meta.env.BASE_URL}api/manifest.php?t=${token}` : generic)
+  link.setAttribute('href', token && /^[A-Za-z0-9]{1,64}$/.test(token)
+    ? `${import.meta.env.BASE_URL}api/manifest.php?t=${token}${admin ? '&a=1' : ''}` : generic)
 }
 
 /** The saved API answers belong to whoever is logged in: forget them on login and logout. */

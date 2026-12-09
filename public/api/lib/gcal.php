@@ -21,6 +21,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_co
 
 require_once __DIR__ . '/write.php';     // notion_update_page, notion_rich_text
 require_once __DIR__ . '/jobs.php';
+require_once __DIR__ . '/requests.php';   // painel_parse_options (3.8)
 
 const PAINEL_GCAL_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
 
@@ -104,6 +105,55 @@ function painel_gcal_event(array $r): ?array {
         'status' => 'confirmed'];
 }
 
+// Step 3.8: the 1–3 dates a client OFFERED in a request ("Solicitada pelo cliente" or "Pedido de remarcação") become
+// tentative, "free" events in grey, ids "<recording event id>o1".."o3", so Bruno sees them next to his week. They go away
+// as soon as the request is answered (Status changes), the page is trashed or the client's dates change.
+const PAINEL_GCAL_PERIOD_HOURS = ['manha' => ['08:00', '12:00'], 'tarde' => ['13:00', '18:00'], 'noite' => ['18:00', '22:00']];
+
+/** @return list<array> the option events for a recording, in the client's order (empty when it isn't an open request) */
+function painel_gcal_option_events(array $r, ?string $requestText): array {
+    if (!in_array($r['status'], ['Solicitada pelo cliente', 'Pedido de remarcação'], true)) return [];
+    $opts = painel_parse_options($requestText);
+    $n = count($opts);
+    $out = [];
+    foreach ($opts as $i => $o) {
+        $label = $r['status'] === 'Pedido de remarcação'
+            ? "Remarcação? {$r['brandName']} · {$r['title']}" : "Pedido de gravação? {$r['brandName']}";
+        if ($o['period'] === null) {
+            $start = ['date' => $o['date']];
+            $end = ['date' => painel_add_days($o['date'], 1)];
+        } else {
+            [$a, $b] = PAINEL_GCAL_PERIOD_HOURS[$o['period']];
+            $start = ['dateTime' => "{$o['date']}T$a:00-03:00", 'timeZone' => PAINEL_TZ];
+            $end = ['dateTime' => "{$o['date']}T$b:00-03:00", 'timeZone' => PAINEL_TZ];
+        }
+        $out[] = [
+            'summary' => trim($label) . ($n > 1 ? ' (opção ' . ($i + 1) . " de $n)" : ''),
+            'description' => "Data que o cliente OFERECEU, ainda não confirmada.\n\n" . ($requestText ?? '')
+                . "\n\nResponder: https://brunoedita.com.br/painel/admin\nNotion: " . painel_notion_url($r['id'])
+                . "\n(criado pelo painel de clientes; some quando o pedido for respondido)",
+            'start' => $start, 'end' => $end,
+            'status' => 'tentative', 'transparency' => 'transparent', 'colorId' => '8',
+        ];
+    }
+    return $out;
+}
+
+/** Puts / updates / removes the option events of one recording. Changes $state["<id>#o"] and $out. */
+function painel_gcal_sync_options(string $cal, string $token, string $id, array $opts, array &$state, array &$out): void {
+    $key = "$id#o";
+    $prev = $state[$key] ?? null;
+    $eid = painel_gcal_event_id($id);
+    $hash = sha1(json_encode($opts));
+    if ($opts && ($prev['h'] ?? null) === $hash) return;
+    if (!$opts && $prev === null) return;
+    foreach ($opts as $i => $ev) painel_gcal_put($cal, $eid . 'o' . ($i + 1), $ev, $token);
+    for ($i = count($opts) + 1; $i <= (int) ($prev['n'] ?? 0); $i++) painel_gcal_delete($cal, $eid . "o$i", $token);
+    if ($opts) { $state[$key] = ['h' => $hash, 'n' => count($opts)]; $out['opcoes']++; }
+    else { unset($state[$key]); $out['opcoes_removidas']++; }
+    painel_gcal_state($state);
+}
+
 function painel_gcal_state(?array $set = null): array {
     $file = painel_data_dir() . '/gcal_state.json';
     if ($set !== null) { file_put_contents($file, json_encode($set), LOCK_EX); return $set; }
@@ -115,11 +165,11 @@ function painel_gcal_state(?array $set = null): array {
 function painel_job_gcal(): array|string {
     $g = painel_gcal_config();
     if ($g === null) return 'desligado';
-    $out = ['criados' => 0, 'atualizados' => 0, 'removidos' => 0, 'iguais' => 0];
+    $out = ['criados' => 0, 'atualizados' => 0, 'removidos' => 0, 'iguais' => 0, 'opcoes' => 0, 'opcoes_removidas' => 0];
     $names = [];
     foreach (painel_clients()['data'] as $c) $names[$c['id']] = $c['name'];
     // Live from Notion (not the 60 s cache): every recording of every client, with its Google Event ID.
-    $pages = notion_query_all('Gravações', null, array_map('P', [...PROPS['Gravações'], 'Google Event ID']));
+    $pages = notion_query_all('Gravações', null, array_map('P', [...PROPS['Gravações'], 'Google Event ID', 'Pedido do cliente']));
     $token = painel_gcal_token($g);
     $cal = painel_google_base('calendar') . '/calendars/' . rawurlencode($g['calendar_id']) . '/events';
     $state = painel_gcal_state();
@@ -133,6 +183,7 @@ function painel_job_gcal(): array|string {
         $eid = painel_gcal_event_id($r['id']);
         $noted = txt($pg, 'Google Event ID', 'rich_text', 'Gravações');
         if (painel_job_time_left() < 3) { $out['adiado'] = true; break; }
+        painel_gcal_sync_options($cal, $token, $r['id'], painel_gcal_option_events($r, txt($pg, 'Pedido do cliente', 'rich_text', 'Gravações')), $state, $out);
         if ($want === null) {
             if (isset($state[$r['id']]) || $noted !== null) {
                 painel_gcal_delete($cal, $eid, $token);
@@ -151,9 +202,14 @@ function painel_job_gcal(): array|string {
         $out[$created ? 'criados' : 'atualizados']++;
     }
     if (empty($out['adiado'])) {
-        foreach (array_keys($state) as $id) {                                // trashed or deleted in Notion
+        foreach (array_keys($state) as $key) {                               // trashed or deleted in Notion
+            $id = explode('#', (string) $key)[0];
             if (isset($seen[$id])) continue;
             if (painel_job_time_left() < 2) { $out['adiado'] = true; break; }
+            if (str_ends_with((string) $key, '#o')) {
+                painel_gcal_sync_options($cal, $token, $id, [], $state, $out);
+                continue;
+            }
             painel_gcal_delete($cal, painel_gcal_event_id($id), $token);
             unset($state[$id]);
             $out['removidos']++;

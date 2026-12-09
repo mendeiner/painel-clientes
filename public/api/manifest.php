@@ -13,7 +13,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' || !is_string($t) || !preg_m
 }
 $m = json_decode((string) file_get_contents(__DIR__ . '/../manifest.webmanifest'), true);
 // Paths relative to THIS file (/painel/api/): "../" = /painel/
-$m['start_url'] = "../c/$t";
+// ?a=1: Bruno's own link (step 3.6), the installed icon opens his "Pedidos" page
+$admin = ($_GET['a'] ?? '') === '1';
+$m['start_url'] = $admin ? "../a/$t" : "../c/$t";
+if ($admin) { $m['name'] = 'Pedidos · brunoedita'; $m['short_name'] = 'Pedidos'; }
 $m['scope'] = '../';
 foreach ($m['icons'] as &$i) $i['src'] = '../' . $i['src'];
 unset($i);

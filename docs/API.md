@@ -371,6 +371,7 @@ No cookie, no lookup: a well-formed token (`[A-Za-z0-9]{1,64}`) gets `manifest.w
 `start_url = ../c/<token>` and `scope = ../` (paths relative to `/painel/api/`), `Content-Type: application/manifest+json`.
 Anything else (bad token, other method) → `404` plain text. The app points `<link rel="manifest">` here once it knows the
 client's link, so the installed icon opens that link (R1). The static `manifest.webmanifest` (`start_url: "./"`) is the fallback.
+`?t=<token>&a=1` (Bruno's own link, step 3.6) → `start_url = ../a/<token>`, name "Pedidos · brunoedita", short name "Pedidos".
 
 ## Phase 3 — alerts, phone notifications, scheduler, Google Calendar
 
@@ -446,6 +447,47 @@ id = `painel` + the Notion id (fixed, so a re-run never duplicates). Summary "<b
 " (remarcação pedida)"; description = status, checklist, Notion link. Changed recordings are updated, recordings that lost
 their Data or were deleted in Notion lose their event. The event id is written to the recording's "Google Event ID".
 
+**Requested dates in the calendar (3.8)**: a recording "Solicitada pelo cliente" or "Pedido de remarcação" also gets one
+event per date the client offered (read from the last "Datas possíveis:" block of "Pedido do cliente"), ids
+`painel<id>o1`…`o3`, status *tentative*, *free* (doesn't block the calendar), grey. Period → time: manhã 08–12, tarde
+13–18, noite 18–22; no period → all day. Summary "Pedido de gravação? <brand>" or "Remarcação? <brand> · <title>", plus
+" (opção i de n)"; description = "not confirmed" + link to `/painel/admin`. When Bruno answers (or the page leaves those
+statuses) they are removed on the next run. Counts `opcoes`, `opcoes_removidas`.
+
+### Bruno's "Pedidos" page — `admin.php` (steps 3.6, 3.7)
+
+Off until `secrets.json` has `"admin": {"token": "<32–64 letters/digits>", "pin": "<4 digits>"}` (written by
+`tools/configurar_fase3.py admin`): without it every call → `404 nao_encontrado`. Bruno's link is `/painel/a/<token>`.
+Its session is a **separate cookie** `painel_a` (HMAC over `"adm|" + payload`, 90 days, bound to token + PIN: changing
+either logs him out). A client cookie never opens `admin.php`, and `painel_a` never opens the client endpoints.
+
+`GET admin.php` → `{"requests": [AdminRequest…], "push": {"enabled", "publicKey"}, "expiresAt"}`
+([fixtures](../src/fixtures/admin/)). Live from Notion (no cache): every recording, of every client, whose Status is
+"Solicitada pelo cliente" or "Pedido de remarcação", oldest request first.
+
+`AdminRequest` = `{id, kind: "nova"|"remarcacao", brand, title, start|null, end|null, address|null, request|null,
+options: [{date, period: "manha"|"tarde"|"noite"|null}], createdAt, notionUrl}`. `options` is parsed from the request text.
+
+`POST admin.php` (`X-Painel: 1` + same-origin `Origin`, 30 writes per hour, audit log `admin_<action>` with ids only):
+
+| Body | `200` |
+|---|---|
+| `{"action":"login","token","pin"}` | `{"ok":true}` + `Set-Cookie: painel_a=…`. Wrong token or PIN → `401 pin_invalido` with `triesLeft`; 5 misses → `429` for 15 min (same rules as the client login). |
+| `{"action":"logout"}` | `{"ok":true}`, cookie cleared. |
+| `{"action":"confirmar","id","date","time"?,"minutes"?,"address"?}` | Status → Confirmada, Data = `date` (all day) or `date`T`time` São Paulo with end = start + `minutes` (15–720), Endereço if given. |
+| `{"action":"manter","id"}` | Reschedules only: Status → Confirmada, Data unchanged. |
+| `{"action":"recusar","id"}` | New requests only: the page goes to Notion's trash (recoverable for 30 days) and leaves the client's list at once. |
+| `{"action":"push_subscribe"…}` / `push_unsubscribe` / `push_test` | Same bodies and answers as `push.php`. Bruno's phones are stored under the id `000…0` (32 zeros), which no client has. |
+
+Answers to `confirmar` / `manter` / `recusar`: `{"result": "ok"|"ja_respondido", "message", "requests"}` (the list without
+that request). `ja_respondido` = the page is no longer an open request of that kind (already answered, wrong kind,
+deleted, not a recording): nothing is written. Errors: `400 parametro_invalido`, `401 sem_sessao`, `403 origem_invalida`,
+`404`, `405`, `422 entrada_invalida` (`field`: `date` or `time`), `429`.
+
+**Push to Bruno (3.7)**: after a client's `POST requests.php` → "Pedido de gravação: <brand>", and after a `reschedule.php`
+that worked → "Remarcação pedida: <brand>"; body = the offered dates, tap opens `/painel/admin`. Sent after the response
+(the client never waits), only if `admin` and `vapid` are configured and Bruno subscribed a phone. Night hours don't apply.
+
 ## Mock mode (`npm run dev:mock`)
 
 Vite answers `/painel/api/*` from [`scripts/fixtures-data.mjs`](../scripts/fixtures-data.mjs), following this document, with no PHP and no Notion.
@@ -457,3 +499,5 @@ Vite answers `/painel/api/*` from [`scripts/fixtures-data.mjs`](../scripts/fixtu
   server restarts. "Started" (reschedule) is judged at 2026-12-08 10:05.
 - `push.php` answers like the server with push on (fake VAPID public key, phones kept in memory; `test` returns the number
   of phones subscribed in the mock, nothing is really sent). `?_mock=push-off` answers as if push were off on the server.
+- Bruno's page: `http://localhost:5173/painel/a/MockAdminTokenBruno0000000000000` · PIN `1234` → `/admin`. Answers change the
+  fake data until restart (`?_mock=push-off` works there too).

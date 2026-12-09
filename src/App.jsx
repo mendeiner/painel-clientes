@@ -1,5 +1,6 @@
 // Routes (basename /painel):
 //   /c/:token        private link → PIN → /semana
+//   /a/:token → PIN → /admin   Bruno's own link and his "Pedidos" page (3.6)
 //   /semana /mes /sugestoes /conta   logged in (shell)
 //   /post/:id  /gravacao/:id  /gravacao/nova (2.4 "Sugerir gravação")
 //   /                session → /semana; else the saved link; else "use o link que você recebeu"
@@ -13,6 +14,7 @@ import Conta from './pages/Conta'
 import Sugestoes from './pages/Sugestoes'
 import PedirGravacao from './pages/PedirGravacao'
 import { Mes, Semana } from './pages/Calendar'
+import Admin from './pages/Admin'
 
 export default function App() {
   return (
@@ -20,6 +22,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/c/:token" element={<Pin />} />
+        <Route path="/a/:token" element={<Pin admin />} />
+        <Route path="/admin" element={<Admin />} />
         <Route element={<RequireSession />}>
           <Route path="/semana" element={<Semana />} />
           <Route path="/mes" element={<Mes />} />

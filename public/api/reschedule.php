@@ -8,6 +8,7 @@
 declare(strict_types=1);
 require __DIR__ . '/lib/requests.php';
 require __DIR__ . '/lib/mail.php';
+require __DIR__ . '/lib/admin.php';
 
 const RESCHEDULE_MESSAGES = [
     'ok' => 'Pedido de remarcação enviado ao Bruno. A data só muda quando ele confirmar.',
@@ -46,6 +47,8 @@ painel_run(function () {
         if (painel_alerts_on()) {   // 3.1
             painel_alert('remarcacao', ['brand' => painel_page_brand($page, $w['client']), 'title' => $row['title'], 'text' => $text, 'id' => $id]);
         }
+        painel_admin_notify(['title' => 'Remarcação pedida: ' . painel_page_brand($page, $w['client']),
+            'body' => $row['title'] . ' · ' . painel_options_short($options)]);   // 3.7
     } else {
         painel_audit($w['client'], 'remarcacao', $id, $result);
         painel_cache_sync_recording($page); // the live page differs from what the client saw: show it now

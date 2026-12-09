@@ -6,18 +6,26 @@ import { pushSupport, permission, currentSubscription, enablePush, disablePush }
 
 const btn = 'inline-flex items-center justify-center rounded-full h-11 px-5 text-[12px] font-semibold uppercase tracking-[0.12em] whitespace-nowrap active:scale-[0.98] transition disabled:opacity-50'
 
-export default function PushCard() {
-  const [server, setServer] = useState(null)      // {enabled, publicKey} | null while loading
+const CLIENT_TEXT = 'Post esperando sua aprovação, lembrete 2 dias antes de cada gravação e o resumo da semana na segunda.'
+
+// Bruno's "Pedidos" page (3.7) passes his own status and API calls; the client's Conta page uses the defaults.
+export default function PushCard({
+  status = null, text = CLIENT_TEXT,
+  subscribe = api.pushSubscribe, unsubscribe = api.pushUnsubscribe, test = api.pushTest,
+}) {
+  const [fetched, setServer] = useState(null)     // {enabled, publicKey} | null while loading (client page only)
+  const server = status ?? fetched
   const [sub, setSub] = useState(undefined)       // PushSubscription | null | undefined (checking)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
   const support = pushSupport()
 
   useEffect(() => {
+    if (status) return undefined
     let alive = true
     api.pushStatus().then((s) => alive && setServer(s)).catch(() => alive && setServer({ enabled: false }))
     return () => { alive = false }
-  }, [])
+  }, [status])
   useEffect(() => {
     if (!server?.enabled || support !== 'ok') return
     let alive = true
@@ -36,19 +44,17 @@ export default function PushCard() {
           : e.message || 'Não foi possível agora. Tente de novo.')
     } finally { setBusy(false) }
   }
-  const ativar = () => run(async () => setSub(await enablePush(server.publicKey)))
-  const desativar = () => run(async () => { await disablePush(sub); setSub(null); setNote('Avisos desativados neste celular.') })
+  const ativar = () => run(async () => setSub(await enablePush(server.publicKey, subscribe)))
+  const desativar = () => run(async () => { await disablePush(sub, unsubscribe); setSub(null); setNote('Avisos desativados neste celular.') })
   const testar = () => run(async () => {
-    const r = await api.pushTest()
+    const r = await test()
     setNote(r.sent ? 'Aviso de teste enviado. Deve chegar em alguns segundos.' : 'Nenhum aparelho recebeu. Desative e ative de novo.')
   })
 
   return (
     <section className="mx-5 mt-5 rounded-2xl border border-navy/10 px-5 py-5" aria-label="Avisos no celular">
       <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-navy/50">Avisos no celular</p>
-      <p className="text-[15px] font-semibold leading-snug mt-1.5">
-        Post esperando sua aprovação, lembrete 2 dias antes de cada gravação e o resumo da semana na segunda.
-      </p>
+      <p className="text-[15px] font-semibold leading-snug mt-1.5">{text}</p>
       {support === 'ios_instalar' && (
         <p className="text-[13px] text-navy/70 leading-relaxed mt-3">
           No iPhone, os avisos só funcionam com o painel instalado: toque em Compartilhar → "Adicionar à Tela de Início" e abra o painel por lá.

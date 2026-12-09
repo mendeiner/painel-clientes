@@ -172,6 +172,8 @@ class FakeNotion(BaseHTTPRequestHandler):
         WRITES.append(("PATCH", path, corpo))
         pid = path.split("/")[2].replace("-", "")
         with LOCK:
+            if "in_trash" in corpo:   # 3.6: Bruno declines a new request → the page goes to the trash
+                PAGES[pid]["in_trash"] = bool(corpo["in_trash"])
             for k, v in corpo.get("properties", {}).items():
                 PAGES[pid]["properties"][k] = ler_valor(v)
             if SEM_PROPS:

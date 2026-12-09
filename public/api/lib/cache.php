@@ -88,6 +88,18 @@ function painel_cache_patch(string $key, array $rows): void {
     });
 }
 
+/** Step 3.6: a page Bruno just trashed → out of the cached list $key AND out of the rows kept over fresh fetches. */
+function painel_cache_remove(string $key, string $id): void {
+    painel_cache_locked(painel_cache_file($key), function (?array $cur) use ($id) {
+        if ($cur === null) return null;
+        if (isset($cur['patched']) && is_array($cur['patched'])) unset($cur['patched'][$id]);
+        if (isset($cur['data']) && is_array($cur['data'])) {
+            $cur['data'] = array_values(array_filter($cur['data'], fn ($r) => !is_array($r) || ($r['id'] ?? null) !== $id));
+        }
+        return $cur;
+    });
+}
+
 /** After a write with no rows to patch: fetch again next time, keep the old copy as the stale fallback (R9). */
 function painel_cache_expire(string $key): void {
     painel_cache_locked(painel_cache_file($key), function (?array $cur) {

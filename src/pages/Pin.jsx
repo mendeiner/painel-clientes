@@ -1,4 +1,5 @@
 // /c/:token: the client's private link. Asks the 4-digit PIN, then goes to /semana.
+// /a/:token (admin): Bruno's own link (step 3.6): same screen, logs in to admin.php, then goes to /admin.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useSession } from '../lib/session'
@@ -8,6 +9,7 @@ import Splash from '../components/Splash'
 import Install from './Install'
 import { isStandalone } from '../lib/device'
 import { pointManifest } from '../lib/pwa'
+import { api } from '../lib/api'
 
 const LEN = 4
 const lockKey = (t) => `painel_lock_${t.slice(0, 8)}`
@@ -20,7 +22,7 @@ function fmtWait(ms) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-export default function Pin() {
+export default function Pin({ admin = false }) {
   const { token = '' } = useParams()
   const { status, login } = useSession()
   const [params] = useSearchParams()
@@ -49,8 +51,13 @@ export default function Pin() {
     setBusy(true)
     setError(null)
     try {
-      await login(token, value)
-      navigate('/semana', { replace: true })
+      if (admin) {
+        await api.adminLogin(token, value)
+        navigate('/admin', { replace: true })
+      } else {
+        await login(token, value)
+        navigate('/semana', { replace: true })
+      }
     } catch (e) {
       setPin('')
       setShake((n) => n + 1)
@@ -69,7 +76,7 @@ export default function Pin() {
       submitting.current = false
       setBusy(false)
     }
-  }, [login, navigate, token])
+  }, [admin, login, navigate, token])
 
   const press = useCallback((d) => {
     if (busy || locked) return
@@ -82,7 +89,16 @@ export default function Pin() {
 
   const back = useCallback(() => { if (!busy && !locked) setPin((p) => p.slice(0, -1)) }, [busy, locked])
 
-  useEffect(() => { pointManifest(token) }, [token]) // installing from here keeps this link (R1)
+  useEffect(() => { pointManifest(token, admin) }, [token, admin]) // installing from here keeps this link (R1)
+
+  // Bruno's installed icon opens /a/<token>: already logged in → straight to the Pedidos page.
+  const [adminChecked, setAdminChecked] = useState(!admin)
+  useEffect(() => {
+    if (!admin) return undefined
+    let alive = true
+    api.admin().then(() => alive && navigate('/admin', { replace: true })).catch(() => alive && setAdminChecked(true))
+    return () => { alive = false }
+  }, [admin, navigate])
 
   // Physical keyboard (computer) works too.
   useEffect(() => {
@@ -94,9 +110,10 @@ export default function Pin() {
     return () => window.removeEventListener('keydown', onKey)
   }, [press, back])
 
-  if (status === 'loading') return <Splash />
-  // ?instalar=1: the install help, shown ON this address so the installed icon keeps the client's link (R1)
-  if (status === 'in') return params.has('instalar') && !isStandalone() ? <Install /> : <Navigate to="/semana" replace />
+  if (admin ? !adminChecked : status === 'loading') return <Splash />
+  // ?instalar=1: the install help, shown ON this address so the installed icon keeps the client's link (R1).
+  // Bruno's link (admin) ignores the client session.
+  if (!admin && status === 'in') return params.has('instalar') && !isStandalone() ? <Install /> : <Navigate to="/semana" replace />
   if (!/^[A-Za-z0-9]{1,64}$/.test(token)) return <Navigate to="/" replace />
 
   return (
@@ -104,7 +121,7 @@ export default function Pin() {
       <Wordmark size={40} className="mt-2" />
 
       <section className="flex-1 flex flex-col items-center justify-center w-full max-w-xs">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-paper/60">Área do cliente</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-paper/60">{admin ? 'Pedidos dos clientes' : 'Área do cliente'}</p>
         <h1 className="font-body font-extrabold text-[30px] leading-tight tracking-tight mt-3">Digite seu PIN</h1>
 
         <div
@@ -154,12 +171,12 @@ export default function Pin() {
         </div>
       </section>
 
-      <a
+      {!admin && <a
         href={waLink('Oi Bruno, preciso de ajuda para entrar no painel.')}
         className="text-xs uppercase tracking-[0.18em] text-paper/60 hover:text-paper py-3"
       >
         Esqueceu o PIN? <span className="text-paper underline underline-offset-4 decoration-signal">Fale com o Bruno</span>
-      </a>
+      </a>}
     </main>
   )
 }

@@ -8,6 +8,9 @@
   python tools/configurar_fase3.py google CHAVE.json ID_DA_AGENDA
                                                      # lê a chave da conta de serviço, cria e apaga um evento de teste, salva
   python tools/configurar_fase3.py copiar-cron-key   # copia a chave do cron (para colar no cron-job.org)
+  python tools/configurar_fase3.py admin             # sua página "Pedidos": pede um PIN de 4 dígitos, cria o seu link
+                                                     # (se ainda não existe) e o copia. --novo-link troca o link
+  python tools/configurar_fase3.py copiar-link-admin # copia o seu link de novo (para abrir no celular)
 
   --sem-teste   salva sem o teste online (email / google)
 
@@ -30,6 +33,8 @@ SECRETS = os.environ.get("PAINEL_SECRETS_FILE") or os.path.join(ROOT, "private",
 PHP = [os.path.join(ROOT, "tools", "php", "php.exe"), "-c", os.path.join(ROOT, "tools", "php", "php.ini")]
 SMTP_HOST = "smtp-vip.kinghost.net"   # smtp.brunoedita.com.br é um apelido dele; o certificado só vale para *.kinghost.net
 SITE = "https://brunoedita.com.br/painel/api/cron.php"
+ADMIN_URL = "https://brunoedita.com.br/painel/a/"
+WEAK_PINS = {"1234", "4321", "0123", "3210", "1212", "2580", "1122", "1004", "2000", "2026", "2027"}
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import deploy_ftp  # noqa: E402  (valida o secrets.json do mesmo jeito que o deploy)
@@ -92,6 +97,7 @@ def cmd_status(args):
         ("E-mail de avisos para você (3.1)", bool(ae.get("to") and ae.get("from") and (ae.get("smtp_pass") or ae.get("transport") == "mail"))),
         ("Avisos no celular / VAPID (3.3, 3.4)", bool((d.get("vapid") or {}).get("private"))),
         ("Google Agenda (3.5)", bool((d.get("google") or {}).get("private_key"))),
+        ("Sua página de pedidos, link + PIN (3.6)", bool((d.get("admin") or {}).get("token"))),
     ]
     for name, ok in rows:
         print(f"  {'✓' if ok else '·'} {name}: {'sim' if ok else 'não'}")
@@ -225,8 +231,54 @@ def cmd_copiar(args):
     print("    Cabeçalho: X-Cron-Key = (colar)")
 
 
+def ask_pin():
+    if sys.stdin.isatty():
+        a = getpass.getpass("PIN da sua página de pedidos, 4 dígitos (não aparece na tela): ")
+        b = getpass.getpass("Repita o PIN: ")
+        if a != b:
+            fail("os dois PINs não batem (nada foi feito)")
+        return a
+    return sys.stdin.readline().strip()
+
+
+def copy_admin_link(token):
+    subprocess.run(["clip"], input=(ADMIN_URL + token).encode("ascii"), check=True)
+    print("✓ Seu link foi copiado (não mostrado). Mande para você mesmo (ex.: WhatsApp \"Eu\") e abra no celular.")
+    print("  Ele termina em /a/… Não mande para clientes: com ele + o PIN, alguém vê os pedidos de todos.")
+
+
+def cmd_admin(args):
+    new = "--novo-link" in args
+    nocopy = "--sem-copiar" in args   # só nos testes (não mexe na área de transferência)
+    args = [a for a in args if a not in ("--novo-link", "--sem-copiar")]
+    if args:
+        fail(f"opção desconhecida: {args[0]} (nada foi feito)")
+    d = load()
+    pin = ask_pin()
+    if not (len(pin) == 4 and pin.isdigit() and pin.isascii()):
+        fail("o PIN precisa ter 4 dígitos (nada foi feito)")
+    if len(set(pin)) == 1 or pin in WEAK_PINS:
+        fail("PIN fácil demais (repetido, sequência ou ano). Escolha outro (nada foi feito)")
+    old = (d.get("admin") or {}).get("token") or ""
+    token = old if old and not new else "".join(rnd.choice("ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789")
+                                                  for _ in range(40))
+    d["admin"] = {"token": token, "pin": pin}
+    save(d)
+    print("✓ Salvo em private/secrets.json" + (" (link novo: o antigo para de funcionar)" if old and new else "")
+          + ". Agora: Launcher → \"Enviar segredos\".")
+    if not nocopy:
+        copy_admin_link(token)
+
+
+def cmd_copiar_admin(args):
+    token = (load().get("admin") or {}).get("token") or ""
+    if not token:
+        fail("ainda não há link. Rode antes: python tools/configurar_fase3.py admin")
+    copy_admin_link(token)
+
+
 COMMANDS = {"status": cmd_status, "chaves": cmd_chaves, "email": cmd_email, "google": cmd_google,
-            "copiar-cron-key": cmd_copiar}
+            "copiar-cron-key": cmd_copiar, "admin": cmd_admin, "copiar-link-admin": cmd_copiar_admin}
 
 if __name__ == "__main__":
     a = sys.argv[1:]

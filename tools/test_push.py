@@ -199,6 +199,7 @@ def main():
         ok(re.fullmatch(r"\d+ posts? e \d+ grava(ção|ções) até domingo\.", sm.get("body", "")) is not None and sm.get("url") == "/painel/semana",
            "resumo da semana: 'N posts e M gravações até domingo.'", str(sm))
         ok(len(msgs_a) == 3, "A recebeu exatamente 3 (nada do post já respondido nem do post passado)", str([m["title"] for m in msgs_a]))
+        ok(av.get("agendada") == 0, "1ª vez de cada login: gravações que já existiam não viram 'marcada' (sem enxurrada)", str(av))
         aprov_b = [m for m in msgs_b if m["title"] == "Tem post esperando sua aprovação"]
         ok(sorted(m["title"] for m in msgs_b) == ["Sua semana", "Tem post esperando sua aprovação"]
            and len(aprov_b) == 1 and aprov_b[0]["body"].startswith("Post do B"), "B recebeu o post dele e o resumo dele (nada do A)", str(msgs_b))
@@ -214,7 +215,35 @@ def main():
         st, b = cron()
         av = b["jobs"]["avisos"]
         ok(av.get("aprovar") == 1 and av.get("lembrete") == 1 and av.get("semana") == 0, "Bruno pede de novo + muda a hora → avisa de novo (resumo não)", str(av))
-        recebidos()
+        rem = [x["payload"] for x in abrir([r for r in recebidos() if r["path"] == "/sub/a1"]) if x["ok"]]
+        rem = [m for m in rem if m["title"].startswith("Gravação remarcada")]
+        ok(av.get("agendada") == 1 and len(rem) == 1 and rem[0]["title"] == "Gravação remarcada: Gravação na loja"
+           and rem[0]["body"] == f"qua {ddmm(QUA)} às 16:00 · Rua Exemplo, 1", "nova hora → 'Gravação remarcada' com dia, hora e endereço", str(rem))
+
+        print("3.4 Gravação marcada")
+        SEX = SEG + datetime.timedelta(days=4)
+        R_NOVA, R_PASSADA, R_PEDIDO = R.uid(0x830), R.uid(0x831), R.uid(0x832)
+        R.PAGES[R_NOVA] = R.grav(R_NOVA, R.CL_A, "Gravação nova", "Confirmada", R.utc(SEX.isoformat(), "09:30"), R.utc(SEX.isoformat(), "11:00"))
+        R.PAGES[R_PASSADA] = R.grav(R_PASSADA, R.CL_A, "Gravação antiga", "Confirmada", R.utc((SEG - datetime.timedelta(days=2)).isoformat(), "09:30"))
+        R.PAGES[R_PEDIDO] = R.grav(R_PEDIDO, R.CL_A, "Pedido sem data", "A confirmar")
+        agora(f"{SEG.isoformat()}T10:05:00")
+        st, b = cron()
+        av = b["jobs"]["avisos"]
+        rec = recebidos()
+        msgs = [x["payload"] for x in abrir([r for r in rec if r["path"] == "/sub/a1"]) if x["ok"]]
+        ok(av.get("agendada") == 1 and [m["title"] for m in msgs] == ["Gravação marcada: Gravação nova"],
+           "Bruno marca uma gravação → 'Gravação marcada' (nada da passada nem do pedido sem data)", str(av))
+        ok(msgs and msgs[0]["body"] == f"sex {ddmm(SEX)} às 09:30 · Rua Exemplo, 1" and msgs[0]["url"] == f"/painel/gravacao/{R_NOVA}",
+           "marcada: dia, hora, endereço e link para a gravação", str(msgs))
+        ok({r["path"] for r in rec} == {"/sub/a1"}, "só os aparelhos do cliente dela", str({r["path"] for r in rec}))
+        st, b = cron()
+        ok(b["jobs"]["avisos"].get("agendada") == 0 and recebidos() == [], "rodar de novo → não repete", str(b["jobs"]["avisos"]))
+        R.PAGES[R_PEDIDO]["properties"]["Data"]["date"] = {"start": R.utc(SEX.isoformat(), "15:00"), "end": None}
+        agora(f"{SEG.isoformat()}T10:10:00")
+        st, b = cron()
+        msgs = [x["payload"] for x in abrir(recebidos()) if x["ok"]]
+        ok(b["jobs"]["avisos"].get("agendada") == 1 and [m["title"] for m in msgs] == ["Gravação marcada: Pedido sem data"],
+           "pedido do cliente ganha data → 'Gravação marcada'", str(msgs))
 
         print("3.4 Falha no envio: tenta de novo no próximo cron")
         P_NOVO = R.uid(0x820)
@@ -231,6 +260,21 @@ def main():
         R.PAGES[R.uid(0x821)] = post(R.uid(0x821), R.CL_A, "Post da noite", "Para aprovar", data=R.utc(TER.isoformat(), "18:00"))
         st, b = cron()
         ok(b["jobs"]["avisos"].get("silencio") is True and recebidos() == [], "21:30 → silêncio", str(b["jobs"]["avisos"]))
+        print("3.4 Celular novo num login que já tem gravações")
+        R_C = R.uid(0x840)
+        R.PAGES[R_C] = R.grav(R_C, R.CL_C, "Gravação do C", "Confirmada", R.utc(SEX.isoformat(), "10:00"))
+        E.post("push.php", {"action": "subscribe", "subscription": {**sub("/sub/b1"), "endpoint": f"{origin}/sub/c0"}}, ck_c)
+        agora(f"{TER.isoformat()}T09:00:00")
+        st, b = cron()
+        rec_c = [r for r in recebidos() if r["path"] == "/sub/c0"]
+        titulos_c = [x["payload"]["title"] for x in abrir([{**r, "path": "/sub/b1"} for r in rec_c]) if x["ok"]]
+        ok(not any(t.startswith("Gravação") for t in titulos_c), "C ativa os avisos → a gravação que já existia não chega como 'marcada'", str(titulos_c))
+        R.PAGES[R_C]["properties"]["Data"]["date"] = {"start": R.utc(SEX.isoformat(), "13:00"), "end": None}
+        agora(f"{TER.isoformat()}T09:15:00")
+        st, b = cron()
+        rec_c = [r for r in recebidos() if r["path"] == "/sub/c0"]
+        titulos_c = [x["payload"]["title"] for x in abrir([{**r, "path": "/sub/b1"} for r in rec_c]) if x["ok"]]
+        ok(titulos_c == ["Gravação remarcada: Gravação do C"], "…mas uma mudança depois chega ('remarcada')", str(titulos_c))
         sent = open(E.data("sent.json"), encoding="utf-8").read()
         ok("Reel da coleção" not in sent and "Rua Exemplo" not in sent, "sent.json só guarda chaves (ids e datas), nenhum texto")
     finally:

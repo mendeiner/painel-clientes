@@ -51,7 +51,7 @@ def main():
 
     print("status / chaves")
     rc, out = run(sec, "status")
-    ok("status: tudo da Fase 3 'não' num arquivo novo", rc == 0 and out.count(": não") == 4, out)
+    ok("status: tudo da Fase 3 'não' num arquivo novo", rc == 0 and out.count(": não") == 5, out)
     rc, out = run(sec, "chaves")
     d = json.load(open(sec, encoding="utf-8"))
     ok("chaves: cria cron_key (32+) e vapid", rc == 0 and len(d.get("cron_key", "")) >= 32
@@ -138,6 +138,28 @@ def main():
     json.dump(base, open(nokey, "w", encoding="utf-8"))
     rc, out = run(nokey, "copiar-cron-key")
     ok("copiar-cron-key sem chave: avisa e não copia", rc != 0 and "chaves" in out, out)
+
+    print("admin (3.6)")
+    rc, out = run(nokey, "copiar-link-admin")
+    ok("copiar-link-admin sem link: avisa e não copia", rc != 0 and "admin" in out, out)
+    for bad, why in [("12a4", "não numérico"), ("123", "3 dígitos"), ("7777", "repetido"), ("1234", "sequência")]:
+        h = digest(nokey)
+        rc, out = run(nokey, "admin", "--sem-copiar", stdin=bad + "\n")
+        ok(f"admin recusa PIN {why}: nada muda", rc != 0 and "nada foi feito" in out and digest(nokey) == h, out)
+    rc, out = run(nokey, "admin", "--sem-copiar", stdin="8351\n")
+    d = json.load(open(nokey, encoding="utf-8"))
+    tok = (d.get("admin") or {}).get("token", "")
+    ok("admin: cria token de 40 letras/números e salva o PIN", rc == 0 and len(tok) == 40 and tok.isalnum()
+       and d["admin"]["pin"] == "8351", out)
+    ok("admin: nem o token nem o PIN aparecem na saída", tok not in out and "8351" not in out, out)
+    rc, out = run(nokey, "admin", "--sem-copiar", stdin="9462\n")
+    d = json.load(open(nokey, encoding="utf-8"))
+    ok("admin de novo: troca só o PIN, o link continua", rc == 0 and d["admin"]["token"] == tok and d["admin"]["pin"] == "9462", out)
+    rc, out = run(nokey, "admin", "--novo-link", "--sem-copiar", stdin="9462\n")
+    d = json.load(open(nokey, encoding="utf-8"))
+    ok("admin --novo-link: link novo, avisa que o antigo para", rc == 0 and d["admin"]["token"] != tok and "antigo" in out, out)
+    rc, out = run(nokey, "status")
+    ok("status mostra a página de pedidos 'sim'", rc == 0 and "pedidos, link + PIN (3.6): sim" in out, out)
 
     ok("o private/secrets.json real não foi tocado", digest(REAL) == real_before)
     print(f"\n{'OK' if not FALHAS else 'FALHOU'}: {len(FALHAS)} falha(s)")

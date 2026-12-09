@@ -91,6 +91,21 @@ const recordingRequest = obj({
   allDay: bool,
 })
 
+// 3.6: one open request as Bruno's "Pedidos" page shows it (admin.php). Never sent to a client.
+const adminRequest = obj({
+  id: str({ pattern: RE.id }),
+  kind: str({ enum: ['nova', 'remarcacao'] }),
+  brand: str({ min: 1 }),
+  title: str({ min: 1 }),
+  start: nul(str({ pattern: /./ })),
+  end: nul(str({ pattern: /./ })),
+  address: nul(str({ min: 1 })),
+  request: nul(str({ min: 1 })),
+  options: arr(obj({ date: str({ pattern: RE.date }), period: nul(str({ enum: ['manha', 'tarde', 'noite'] })) })),
+  createdAt: nul(str({ pattern: RE.datetime })),
+  notionUrl: str({ pattern: /^https:\/\/www\.notion\.so\/[0-9a-f]{32}$/ }),
+})
+
 const anySummary = { oneOf: { post: postSummary, recording: recordingSummary } }
 const day = obj({ date: str({ pattern: RE.date }), items: arr(anySummary) })
 
@@ -126,6 +141,13 @@ export const SCHEMAS = {
   pushStatus: obj({ enabled: bool, publicKey: nul(str({ pattern: /^[A-Za-z0-9_-]{87}$/ })) }),
   pushOk: obj({ ok: bool }),
   pushTest: obj({ sent: int({ min: 0 }) }),
+  // 3.6 admin.php (Bruno only): GET the open requests + his push status; POST confirmar / manter / recusar
+  admin: obj({
+    requests: arr(adminRequest),
+    push: obj({ enabled: bool, publicKey: nul(str({ pattern: /^[A-Za-z0-9_-]{87}$/ })) }),
+    expiresAt: str({ pattern: RE.datetime }),
+  }),
+  adminAnswer: obj({ result: str({ enum: ['ok', 'ja_respondido'] }), message: str({ min: 1 }), requests: arr(adminRequest) }),
   reschedule: obj({
     result: str({ enum: ['ok', 'ja_pedido', 'nao_remarcavel'] }),
     message: str({ min: 1 }),

@@ -53,6 +53,9 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 3.3 | Web push to clients | Claude | 🟨 built + tested locally; live checks open |
 | 3.4 | Notification rules | Claude | 🟨 built + tested locally; live checks open |
 | 3.5 | Recordings → Bruno's Google Calendar | Claude | 🟨 built + tested locally; live checks open |
+| 3.6 | Bruno's "Pedidos" page (answer requests) | Claude | 🟨 built + tested locally; deploy + live checks open |
+| 3.7 | Push to Bruno's phone on each request | Claude | 🟨 built + tested locally; deploy + live checks open |
+| 3.8 | Offered dates as tentative events in Bruno's calendar | Claude | 🟨 built + tested locally; deploy + live checks open |
 | 4.x | Later: Instagram metrics, store apps | — | ⬜ |
 
 ---
@@ -908,6 +911,8 @@ Subscriptions are stored per client. A test push arrives on an installed iPhone 
 **Done when** each rule is tested with Teste:
 - [ ] Post moves to "Para aprovar" → push "Tem post esperando sua aprovação" (detected by cron comparing with the last snapshot).
 - [ ] Recording in 2 days → push with the time, the address and "veja o checklist".
+- [ ] Bruno gives a recording a date → "Gravação marcada: …" (day, time, address); a new date → "Gravação remarcada: …".
+  Added 2026-12-09 at Bruno's request (Decision log).
 - [ ] Monday 08:00 → "Sua semana": number of posts and recordings.
 - [ ] Each one is sent exactly once.
 **Evidence (2026-12-09, local, `tools/test_push.py` part 3.4, clock set with `now.txt`, fake push service):** Monday 07:30 →
@@ -917,6 +922,12 @@ nothing; a second run sends nothing again; Bruno re-sending a post for approval 
 messages (the weekly one not); push service error → not counted, sent on the next run; `sent.json` holds only ids and dates.
 The 4 boxes stay open until tested live with Teste on real phones (guide Passo 6). Note: "Para aprovar" is detected with
 an exactly-once key per post, not by comparing snapshots (Decision log).
+**Evidence "marcada" (2026-12-09, local, `tools/test_push.py`, 46 ✓ in total, +9 new):** a login's first look records the
+recordings that already exist without sending (also when a phone is turned on later for a login that already has
+recordings); a new Confirmada recording → "Gravação marcada: <title>" with "sex dd/mm às 09:30 · <address>" and a link,
+only to that client's phones, once; past recordings and requests without a date → nothing; a request that gets a date →
+"marcada"; a new time → "Gravação remarcada". `test_notify` / `test_gcal` / `test_fase3_setup` still pass. Expiry checked
+directly: keys of recordings still ahead and `base:` keys are not dropped after 120 days.
 
 ## Step 3.5 — Recordings → Bruno's Google Calendar
 **Done when:** a Google service account (free) has write access to Bruno's calendar. Every 15 min, new or changed Gravações
@@ -930,6 +941,60 @@ Data-less recordings lose their event (and the Notion id is cleared); an event B
 never duplicates (fixed id). Bruno's other events are never touched. `tools/configurar_fase3.py google …` checks the real
 access by creating and deleting a test event. **Open:** the service account (Bruno, guide Passo 3) and the live test with
 Teste: create, edit time, change address, delete.
+
+## Step 3.6 — Bruno's "Pedidos" page
+Added 2026-12-09 at Bruno's request ("I will need to see those on my end as well", Decision log).
+**Done when:** Bruno opens his own link (`/painel/a/<token>`) + PIN on his phone and sees every client's open request
+(new recordings and reschedules) with the dates the client offered. From there he can confirm a date (time, duration,
+address), keep the current date (reschedule) or decline (new request). The client sees the answer right away. A client
+login never opens the page, and his login never opens a client's data.
+**Evidence (2026-12-09, local):**
+- [x] `python tools/test_admin.py` (fake Notion, temp private folder) → 45 ✓: off (404) without `admin` in `secrets.json`;
+  login, wrong PIN / wrong token → same 401, 5 misses → 429 even with the right PIN; separate `painel_a` cookie: a client
+  cookie, or a client cookie renamed to `painel_a`, → 401, and the admin cookie doesn't open `week.php`; PIN changed in
+  `secrets.json` → session drops; list = exactly the open requests of every client; confirm writes Status + Data
+  (São Paulo, end = start + duration) + Endereço and the client's `requests.php` drops it at once; answering twice,
+  declining a reschedule, "manter" on a new request, a Confirmada recording, an unknown id → `ja_respondido`, nothing
+  written; decline → Notion trash and gone for the client; bad id / date / time / duration / action → 400 / 422, nothing
+  written; audit.log has the actions with ids only, no text and no token; the 5 real PHP answers pass
+  `check-contract.mjs --dir`.
+- [x] `npm run test:admin-ui` (Chrome, mock API) → 30 ✓: PIN screen without
+  the client WhatsApp help; wrong PIN stays; list of 3; tap "Sexta, 18 de dezembro · Tarde" → form prefilled 18/12 14:00 →
+  confirm sends date, time, duration, address; "Manter a data"; "Recusar" only after the confirm dialog (cancel sends
+  nothing); empty state; "já respondido" message; push off → no card; "Sair" → link needed again; already logged in → the
+  link skips the PIN; a client session doesn't open `/admin`; 320 px with the form open: no sideways scroll (date and time
+  stack below 360 px, found by this test). Screenshots: `docs/screens/3.6/`.
+- [x] `tools/configurar_fase3.py admin` (creates a 40-character link, asks a 4-digit PIN, refuses easy PINs, copies the
+  link without printing it; `--novo-link`; `copiar-link-admin`) → `test_fase3_setup.py` all ✓. Deploy accepts `admin` only
+  with that shape (`test_deploy.py`).
+- [x] Regression (2026-12-09): build, fixtures, contract, all 8 UI suites, `php -l` on every API file, and the local PHP
+  suites write / approve / suggest / requests / deploy / notify / push / gcal / setup / admin all pass; `prepush_check` clean.
+  `test_access` / `test_endpoints` not re-run: they need the Teste clients seeded in the real Notion (removed after the
+  last live run) and these steps don't touch their endpoints.
+- [ ] Bruno runs `configurar_fase3.py admin`, deploys, sends secrets, opens his link on the phone and answers a Teste
+  request (guide Passo 8).
+
+## Step 3.7 — Push to Bruno's phone on each request
+**Done when:** a client's "Sugerir gravação" or "Pedir remarcação" sends Bruno a phone notification with the client and the
+offered dates; tapping it opens his "Pedidos" page. The client never waits for it.
+**Evidence (2026-12-09, local, `tools/test_admin.py` part 3.7, fake push service, messages decrypted per RFC 8291):**
+- [x] Bruno subscribes from his page (`admin.php push_subscribe`, phones stored under the all-zeros id no client has);
+  a request → "Pedido de gravação: <brand>" with the dates; a reschedule → "Remarcação pedida: <brand>"; only his phones,
+  never the client's; the message carries brand + dates only, not the client's text; the clients' cron job ignores his
+  file; after "Desativar" nothing reaches his phone. Not tested: `sw.js` re-subscribing on `pushsubscriptionchange` (now
+  posts to both `push.php` and `admin.php`; a browser can't trigger that event on demand).
+- [ ] A real request from Teste reaches Bruno's phone (guide Passo 8).
+
+## Step 3.8 — Offered dates as tentative events in Bruno's calendar
+**Done when:** each date a client offered appears in Bruno's Google Calendar as a tentative, "free", grey event marked "?",
+and disappears once he answers.
+**Evidence (2026-12-09, local, `python tools/test_gcal.py` part 3.8 → 12 ✓, 35 ✓ in total):**
+- [x] one event per offered date; tarde → 13:00–18:00, manhã → 08:00, "qualquer horário" → all day (São Paulo);
+  tentative + transparent + grey; title and description say "not confirmed"; reschedule uses only the LAST block of dates
+  and sits next to the still-dated recording; nothing called when nothing changed; changed dates update / remove the extra;
+  answered or trashed request → its option events removed; the confirmed recording becomes the normal event; Bruno's
+  other events untouched.
+- [ ] Live with Teste once the Google service account exists (guide Passo 3 + Passo 8).
 
 ---
 
@@ -1028,6 +1093,12 @@ Teste: create, edit time, change address, delete.
 | 2026-12-09 | 3.2 | `cron.php` answers **500** when a job throws, and the run is visible in `data/cron_last.json`. `?job=…` runs one job; `?job=email&teste=1` sends a test email. `tools/check_live.py --cron` / `--teste-email` make one real visit (key read from `secrets.json`, never shown). | cron-job.org only counts non-2xx as failures, so its failure email needs a 500. |
 | 2026-12-09 | 3.3 | Push subscriptions only to known push services (FCM, Mozilla, Apple, Windows; https only), max 10 phones per login, 404/410 removes a phone. The service worker opens only `/painel/` URLs. | No SSRF through a fake "endpoint"; no open redirect from a notification. |
 | 2026-12-09 | 3.4 | Push quiet hours **21:00–08:00** (São Paulo): messages wait for 08:00. "Sua semana" is not sent for an empty week. "Para aprovar" is detected by an exactly-once key per post and answer (`data/sent.json`), not by a snapshot diff. A message no phone received is retried on the next run. | Nobody gets a push at night; one key file is simpler than snapshots and also covers "sent exactly once". |
+| 2026-12-09 | 3.4 | New push rule **"agendada"**: when Bruno gives a recording (Confirmada / A confirmar) a date today or later, the client gets "Gravação marcada: …"; a new date → "Gravação remarcada: …". Key `agendada:<id>:<start>`. The first time a login is looked at (`base:agendada:<login>`), existing recordings are marked as sent without sending. These keys don't expire while the recording is still ahead. Same tag as the 2-day reminder, so the phone keeps only the newest of the two. | Bruno: "I will also need to send notifications when I schedule a Recording". The baseline stops a flood when this goes live or when a client turns alerts on. |
 | 2026-12-09 | 3.5 | Google event id is **fixed** per recording (`painel` + Notion id): a crashed run can't duplicate, and only the panel's own events are ever touched. Recordings without Data (requests) are not on the calendar. | Idempotent sync without a database. |
 | 2026-12-09 | 3.x tooling | Optional secrets `cron_key`, `alert_email`, `vapid`, `google` are accepted by the deploy with a shape check. `tools/configurar_fase3.py` writes them (tests the email / Google access first, never prints a secret, restores the file if the result would fail the deploy check). `cron_key` and the VAPID keys were generated into the local `private/secrets.json`. Test hooks `PAINEL_TEST_SMTP_CA`, `PAINEL_TEST_PUSH_ORIGIN`, `PAINEL_TEST_GOOGLE` and `<private>/now.txt` work only under PHP's built-in server, like `PAINEL_TEST_PRIVATE`. | Bruno sets up Phase 3 without hand-editing JSON (a Google private key is multi-line). |
 | 2026-12-09 | tooling | `prepush_check.py` "chave privada" now needs key **content** after the PEM header (a line break, real or written as `\n` in JSON, then 40+ base64 characters). Tested: real RSA and EC keys, CRLF, keys inside JSON are still blocked. | The header alone was flagged in code that builds a PEM (`lib/webpush.php`) and in a fake test key (`AAAA`); neither is a secret. |
+| 2026-12-09 | 3.6–3.8 | New steps at Bruno's request: he answered "Notification on my phone, Admin page in the panel, Suggested dates in my Google Calendar" to "where will I see the events clients want to schedule?". A Notion view "Pedidos dos clientes" (Gravações filtered by the two request statuses, sorted by Data) was also created. | Before this, requests were visible only in Notion and by email. |
+| 2026-12-09 | 3.6 | Bruno's login = his own link `/painel/a/<40 chars>` + PIN in `secrets.json` (`admin`), **separate cookie** `painel_a` signed with a different prefix (`adm|`), same rate limit and lockout as clients. His phones live under the id `000…0` (push files accept only hex ids). | A client session can never become an admin one (or the reverse), and the page stays off until configured. |
+| 2026-12-09 | 3.6 | "Recusar" (new requests only) moves the Notion page to the **trash** (recoverable 30 days) and removes it from the client's cached list at once; reschedules can only be confirmed with a new date or kept. Bruno tells the client by WhatsApp. | No new status needed in Notion; a declined reschedule = keep the date. |
+| 2026-12-09 | 3.8 | Requests now DO reach the calendar, but only as tentative, free, grey "?" events per offered date (ids `painel<id>o1..o3`), removed once answered. Period hours: manhã 08–12, tarde 13–18, noite 18–22. This amends the 3.5 row "requests are not on the calendar". | Bruno sees the offered dates next to his real schedule without blocking it. |
+| 2026-12-09 | 1.1 / 3.6 | `check-contract.mjs`: fixtures under `admin/` are exempt only from the client-isolation rules (other clients' ids, brand, `notionUrl`), because Bruno's page lists every client by design. All other checks still apply. | Isolation rules exist to protect clients from each other, not from Bruno. |

@@ -22,6 +22,7 @@ import getpass
 import hashlib
 import io
 import json
+import re
 import os
 import posixpath
 import socket
@@ -57,6 +58,7 @@ OPTIONAL_SECRETS = {
                     "smtp_user", "smtp_pass"},                                     # 3.1
     "vapid": {"public", "private", "subject"},                                     # 3.3
     "google": {"client_email", "private_key", "calendar_id"},                      # 3.5
+    "admin": {"token", "pin"},                                                     # 3.6: link + PIN do Bruno
 }
 
 # Enviados por último, nesta ordem: quando index.html muda, tudo que ele referencia já está lá.
@@ -410,6 +412,10 @@ def secrets_payload(path=None):
             raise DeployError(f"{key} precisa ser um objeto {{...}}.")
         if set(v) - fields:
             raise DeployError(f"{key} tem campos inesperados: {sorted(set(v) - fields)}. Só vão {sorted(fields)}.")
+    adm = data.get("admin")
+    if adm is not None and not (re.fullmatch(r"[A-Za-z0-9]{32,64}", str(adm.get("token", "")))
+                                and re.fullmatch(r"[0-9]{4}", str(adm.get("pin", "")))):
+        raise DeployError("admin precisa de token (32 a 64 letras/números) e pin (4 dígitos).")
     missing = [k for k in SECRET_KEYS if not data.get(k)]
     ds = data.get("data_sources") or {}
     missing += [f"data_sources.{k}" for k in ("Clientes", "Posts", "Gravações") if not ds.get(k)]

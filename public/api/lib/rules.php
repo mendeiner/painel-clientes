@@ -4,6 +4,9 @@
 //               aprovação". Once per post; again only if Bruno asks again (Aprovação back to Pendente after an answer).
 //   lembrete  — a recording (Confirmada / A confirmar) starts in 2 days → time, address, "veja o checklist".
 //               Once per recording and start: if Bruno moves the date, the new date gets its own reminder.
+//   agendada  — Bruno gives a recording (Confirmada / A confirmar) a date today or later → "Gravação marcada: …" with day,
+//               time and address; a new date for one already announced → "Gravação remarcada: …". Once per recording
+//               and start. The first time a login is looked at, what already exists is recorded silently (no flood).
 //   semana    — Monday, from 08:00: "Sua semana" with the number of posts and recordings (nothing if the week is empty).
 // Quiet hours: nothing is sent between 21:00 and 08:00 (São Paulo); what is due goes out on the first run after 08:00.
 // Every message is recorded in data/sent.json BEFORE it goes out (painel_sent_once), so it is sent exactly once even
@@ -21,19 +24,28 @@ const PAINEL_QUIET_UNTIL = 8;   // 08:00
 
 function painel_job_rules(): array|string {
     if (painel_vapid() === null) return 'desligado';
-    $out = ['aprovar' => 0, 'lembrete' => 0, 'semana' => 0, 'enviados' => 0];
+    $out = ['aprovar' => 0, 'agendada' => 0, 'lembrete' => 0, 'semana' => 0, 'enviados' => 0];
     $now = painel_now();
     $hour = (int) $now->format('G');
     if ($hour >= PAINEL_QUIET_FROM || $hour < PAINEL_QUIET_UNTIL) return $out + ['silencio' => true];
     $logins = painel_push_logins();
     if (!$logins) return $out;
+    $sent = painel_sent_keys();
     $byId = [];
     foreach (painel_clients()['data'] as $c) $byId[$c['id']] = $c;
     foreach ($logins as $loginId) {
         if (painel_job_time_left() < 3) { $out['adiado'] = true; break; }
         $login = $byId[$loginId] ?? null;
         if ($login === null || !$login['active']) continue;    // deactivated client: no more messages
-        foreach (painel_rules_messages($login, painel_client_data($login), $now) as [$rule, $key, $msg]) {
+        $msgs = painel_rules_messages($login, painel_client_data($login), $now, $sent);
+        $base = "base:agendada:$loginId";
+        if (!isset($sent[$base])) {   // first look at this login: today's recordings are not news
+            $keys = [$base];
+            foreach ($msgs as [$rule, $key]) if ($rule === 'agendada') $keys[] = $key;
+            painel_sent_mark($keys);
+            $msgs = array_values(array_filter($msgs, fn ($m) => $m[0] !== 'agendada'));
+        }
+        foreach ($msgs as [$rule, $key, $msg]) {
             if (!painel_sent_once($key)) continue;
             $r = painel_push_to_login($loginId, $msg);
             if ($r['sent'] === 0 && $r['failed'] > 0) { painel_sent_forget($key); continue; }   // try again next run
@@ -48,7 +60,7 @@ function painel_job_rules(): array|string {
  * The messages one login should get now, before the "sent" check: [[rule, key, message], …]. Pure: easy to test.
  * @param array $data painel_client_data($login)
  */
-function painel_rules_messages(array $login, array $data, DateTimeImmutable $now): array {
+function painel_rules_messages(array $login, array $data, DateTimeImmutable $now, array $sent = []): array {
     $today = $now->format('Y-m-d');
     $msgs = [];
 
@@ -60,6 +72,21 @@ function painel_rules_messages(array $login, array $data, DateTimeImmutable $now
             'title' => 'Tem post esperando sua aprovação',
             'body' => $p['title'] . ($p['date'] ? ' · ' . painel_rules_day($p['date']) : ''),
             'url' => "/painel/post/{$p['id']}", 'tag' => "aprovar-{$p['id']}",
+        ]];
+    }
+
+    // agendada: a recording got a date (or a new one). Same tag as the reminder: on the phone the newest one stays.
+    foreach ($data['recordings'] as $r) {
+        if ($r['start'] === null || substr($r['start'], 0, 10) < $today) continue;
+        if (!in_array($r['status'], ['Confirmada', 'A confirmar'], true)) continue;
+        $before = false;
+        foreach ($sent as $k => $_) if (str_starts_with((string) $k, "agendada:{$r['id']}:")) { $before = true; break; }
+        $parts = [painel_rules_day($r['start'])];
+        if ($r['address']) $parts[] = $r['address'];
+        $msgs[] = ['agendada', "agendada:{$r['id']}:{$r['start']}", [
+            'title' => ($before ? 'Gravação remarcada: ' : 'Gravação marcada: ') . $r['title'],
+            'body' => implode(' · ', $parts),
+            'url' => "/painel/gravacao/{$r['id']}", 'tag' => "gravacao-{$r['id']}",
         ]];
     }
 

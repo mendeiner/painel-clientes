@@ -341,18 +341,22 @@ try:
     check("nunca imprime o token", not any("ntn_" in line or "kkkk" in line for line in out))
     fase3 = {**good, "cron_key": "c" * 40, "alert_email": {"to": "a@b.c", "from": "p@b.c", "smtp_host": "h", "smtp_port": 587,
              "smtp_user": "p@b.c", "smtp_pass": "x"}, "vapid": {"public": "p", "private": "q", "subject": "mailto:a@b.c"},
-             "google": {"client_email": "s@x.iam.gserviceaccount.com", "private_key": "k", "calendar_id": "c"}}
+             "google": {"client_email": "s@x.iam.gserviceaccount.com", "private_key": "k", "calendar_id": "c"},
+             "admin": {"token": "A" * 40, "pin": "4321"}}
     json.dump(fase3, open(sec, "w", encoding="utf-8"))
     try:
         D.upload_secrets(FakeRemote(), simulate=True, log=quiet, path=sec)
-        check("aceita as chaves opcionais da Fase 3 (cron_key, alert_email, vapid, google)", True)
+        check("aceita as chaves opcionais da Fase 3 (cron_key, alert_email, vapid, google, admin)", True)
     except D.DeployError as e:
-        check("aceita as chaves opcionais da Fase 3 (cron_key, alert_email, vapid, google)", False, str(e))
+        check("aceita as chaves opcionais da Fase 3 (cron_key, alert_email, vapid, google, admin)", False, str(e))
     for name, bad in [("token vazio", {**good, "notion_token": ""}), ("hmac curta", {**good, "hmac_key": "k" * 10}),
                       ("chave extra (ex.: senha do FTP)", {**good, "ftp_password": "x"}),
                       ("senha do FTP escondida no alert_email", {**good, "alert_email": {"to": "a@b.c", "ftp_password": "x"}}),
                       ("cron_key curta", {**good, "cron_key": "curta"}),
                       ("vapid que não é objeto", {**good, "vapid": "texto"}),
+                      ("admin com token curto", {**good, "admin": {"token": "curto", "pin": "4321"}}),
+                      ("admin com PIN de 6 dígitos", {**good, "admin": {"token": "A" * 40, "pin": "123456"}}),
+                      ("admin com campo extra", {**good, "admin": {"token": "A" * 40, "pin": "4321", "senha": "x"}}),
                       ("sem Posts", {**good, "data_sources": {"Clientes": "a", "Gravações": "c"}})]:
         json.dump(bad, open(sec, "w", encoding="utf-8"))
         try:

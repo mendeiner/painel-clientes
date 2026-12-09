@@ -122,11 +122,14 @@ export const RECORDINGS = [
   // createdAt = Notion's created_time (only used to order the requests without a date).
   { id: id('c103'), client: T, title: 'Teste: estúdio', start: '2026-12-17T09:00:00-03:00', end: '2026-12-17T11:00:00-03:00',
     status: 'Pedido de remarcação', address: 'Rua Exemplo, 123 - Centro, Farroupilha - RS', checklist: '', posts: [],
-    createdAt: '2026-11-30T10:00:00-03:00' },
+    createdAt: '2026-11-30T10:00:00-03:00',
+    request: 'Remarcação pedida pelo cliente em 30/11/2026 às 10:00.\nData marcada: quinta, 17/12/2026 às 09:00\nMotivo: Viagem marcada nesse dia.\nDatas possíveis:\n• segunda, 14/12/2026 – tarde\n• sexta, 18/12/2026 – qualquer horário' },
   { id: id('c104'), client: T, title: 'Pedido de gravação · sex 18/12 (tarde) ou seg 21/12', start: null, end: null,
-    status: 'Solicitada pelo cliente', address: null, checklist: '', posts: [], createdAt: '2026-12-07T16:20:00-03:00' },
+    status: 'Solicitada pelo cliente', address: null, checklist: '', posts: [], createdAt: '2026-12-07T16:20:00-03:00',
+    request: 'Gravação pedida pelo cliente em 07/12/2026 às 16:20.\nO que gravar: Lançamento da coleção de verão.\nDatas possíveis:\n• sexta, 18/12/2026 – tarde\n• segunda, 21/12/2026 – qualquer horário' },
   { id: id('c301'), client: TB, title: 'Pedido de gravação · qua 16/12', start: null, end: null,
-    status: 'Solicitada pelo cliente', address: null, checklist: '', posts: [], createdAt: '2026-12-06T11:00:00-03:00' },
+    status: 'Solicitada pelo cliente', address: null, checklist: '', posts: [], createdAt: '2026-12-06T11:00:00-03:00',
+    request: 'Gravação pedida pelo cliente em 06/12/2026 às 11:00.\nO que gravar: Vitrine de Natal.\nDatas possíveis:\n• quarta, 16/12/2026 – manhã' },
 ]
 
 // 2.3: Sugestões (Notion labels; createdAt = "Criado em" already in São Paulo time)
@@ -473,7 +476,8 @@ export function buildRequest(clientId, body, { apply = false, now = '2026-12-08T
   if (!options) return { status: 422, body: { ...ERRORS[422], field: 'date' } }
   if (!accountIds(clientId).has(brand)) return { status: 403, body: ERRORS['403-permissao'] }
   const r = { id: newId, client: brand, title: `Pedido de gravação · ${optionsShort(options)}`, start: null, end: null,
-    status: 'Solicitada pelo cliente', address: null, checklist: '', posts: [], createdAt: now }
+    status: 'Solicitada pelo cliente', address: null, checklist: '', posts: [], createdAt: now,
+    request: `Gravação pedida pelo cliente.\nO que gravar: ${note}\n${optionsBlock(options)}` }   // 3.6 (internal, never sent to the client)
   if (apply) RECORDINGS.push(r)
   return { status: 200, body: { message: REQUEST_MESSAGE, item: requestSummary(r) } }
 }
@@ -499,7 +503,8 @@ export function buildReschedule(clientId, body, { apply = false, now = '2026-12-
   const r = RECORDINGS.find((x) => x.id === body.id && acc.has(x.client))
   if (!r) return { status: 403, body: ERRORS['403-permissao'] }
   const result = rescheduleState(r, today, now)
-  const q = result === 'ok' ? Object.assign(apply ? r : { ...r }, { status: 'Pedido de remarcação' }) : r
+  const q = result === 'ok' ? Object.assign(apply ? r : { ...r }, { status: 'Pedido de remarcação',
+    request: `Remarcação pedida pelo cliente.\nMotivo: ${reason}\n${optionsBlock(cleanOptions(body.options, today))}` }) : r
   return { status: 200, body: { result, message: RESCHEDULE_MESSAGES[result], item: q.start ? recordingSummary(q) : null } }
 }
 
@@ -575,4 +580,84 @@ export function buildIcs(icsToken) {
   }
   L.push('END:VCALENDAR')
   return L.map(fold).join('\r\n') + '\r\n'
+}
+
+// ── 3.6 Bruno's "Pedidos" page (admin.php). Same rules as public/api/lib/admin.php and requests.php. ─────────────────
+const LONG_DAY = (s) => weekday(s)
+/** painel_options_block: "Datas possíveis:\n• sexta, 18/12/2026 – tarde" */
+export function optionsBlock(options) {
+  return 'Datas possíveis:\n' + options.map((o) => `• ${LONG_DAY(o.date)}, ${ddmm(o.date)}/${o.date.slice(0, 4)} – ${o.period ? PERIODS[o.period] : 'qualquer horário'}`).join('\n')
+}
+const PERIOD_FROM_LABEL = { 'manhã': 'manha', tarde: 'tarde', noite: 'noite', 'qualquer horário': null }
+/** painel_parse_options: the dates of the LAST "Datas possíveis:" block. */
+export function parseOptions(text) {
+  if (!text) return []
+  const at = text.lastIndexOf('Datas possíveis:')
+  if (at < 0) return []
+  const out = new Map()
+  for (const line of text.slice(at).split(/\r?\n/)) {
+    const m = /^•\s*\S+,\s*(\d{2})\/(\d{2})\/(\d{4})\s*[–-]\s*(manhã|tarde|noite|qualquer horário)\s*$/u.exec(line.trim())
+    if (!m) continue
+    const date = `${m[3]}-${m[2]}-${m[1]}`
+    if (validDate(date)) out.set(`${date}|${m[4]}`, { date, period: PERIOD_FROM_LABEL[m[4]] })
+  }
+  return [...out.values()]
+}
+
+export const ADMIN_MESSAGES = {
+  confirmar: 'Gravação confirmada. O cliente já vê a data no painel.',
+  manter: 'Data mantida. O cliente já vê a gravação confirmada.',
+  recusar: 'Pedido recusado e movido para a lixeira do Notion. Avise o cliente pelo WhatsApp.',
+  ja_respondido: 'Este pedido já foi respondido (ou não existe mais).',
+}
+
+function adminRequest(r) {
+  const brand = CLIENTS.find((c) => c.id === r.client)?.name ?? 'Sem cliente'
+  return {
+    id: r.id, kind: r.status === 'Pedido de remarcação' ? 'remarcacao' : 'nova', brand, title: r.title,
+    start: r.start ?? null, end: r.end ?? null, address: r.address ?? null, request: r.request ?? null,
+    options: parseOptions(r.request), createdAt: r.createdAt ?? null, notionUrl: `https://www.notion.so/${r.id}`,
+  }
+}
+
+/** GET admin.php: every open request of every client, oldest first. */
+export function buildAdmin({ publicKey = MOCK_VAPID_PUBLIC, expiresAt = '2027-03-08T10:05:00-03:00' } = {}) {
+  const requests = RECORDINGS.filter((r) => PENDING.includes(r.status))
+    .sort((a, b) => cmp(a.createdAt ?? '', b.createdAt ?? ''))
+    .map(adminRequest)
+  return { requests, push: { enabled: publicKey != null, publicKey }, expiresAt }
+}
+
+/** POST admin.php confirmar / manter / recusar → { status, body }. `apply` changes RECORDINGS (the mock does). */
+export function buildAdminAnswer(body, { apply = false } = {}) {
+  const action = body?.action
+  if (!['confirmar', 'manter', 'recusar'].includes(action)) return { status: 400, body: ERRORS[400] }
+  let data = null
+  if (action === 'confirmar') {
+    if (typeof body.date !== 'string' || !validDate(body.date)) return { status: 422, body: { ...ERRORS[422], field: 'date' } }
+    const time = body.time ?? null
+    if (time === null || time === '') data = { start: body.date, end: null }
+    else {
+      if (typeof time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { status: 422, body: { ...ERRORS[422], field: 'time' } }
+      const m = body.minutes ?? null
+      if (m !== null && (!Number.isInteger(m) || m < 15 || m > 720)) return { status: 422, body: { ...ERRORS[422], field: 'time' } }
+      const start = `${body.date}T${time}:00-03:00`
+      const end = m ? new Date(new Date(start).getTime() + m * 60e3 - 3 * 3600e3).toISOString().slice(0, 19) + '-03:00' : null
+      data = { start, end }
+    }
+  }
+  if (typeof body.id !== 'string' || !/^[0-9a-f]{32}$/.test(body.id)) return { status: 400, body: ERRORS[400] }
+  const r = RECORDINGS.find((x) => x.id === body.id && PENDING.includes(x.status))
+  const fits = r && (action === 'confirmar' || (action === 'manter' ? r.status === 'Pedido de remarcação' : r.status === 'Solicitada pelo cliente'))
+  const rest = () => buildAdmin().requests.filter((x) => x.id !== body.id)
+  if (!fits) return { status: 200, body: { result: 'ja_respondido', message: ADMIN_MESSAGES.ja_respondido, requests: rest() } }
+  if (apply) {
+    if (action === 'recusar') RECORDINGS.splice(RECORDINGS.indexOf(r), 1)
+    else {
+      r.status = 'Confirmada'
+      if (data) Object.assign(r, data)
+      if (action === 'confirmar' && body.address != null) r.address = String(body.address).trim() || null
+    }
+  }
+  return { status: 200, body: { result: 'ok', message: ADMIN_MESSAGES[action], requests: rest() } }
 }

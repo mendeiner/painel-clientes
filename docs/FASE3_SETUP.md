@@ -1,6 +1,6 @@
 # Ligar a Fase 3: avisos por e-mail, avisos no celular, agenda do Google
 
-Guia para o Bruno (etapas 3.0 a 3.5 e 1.12 do ROADMAP). Tempo estimado: 1 h, mais 24 h esperando o cron rodar.
+Guia para o Bruno (etapas 3.0 a 3.8 e 1.12 do ROADMAP). Tempo estimado: 1 h, mais 24 h esperando o cron rodar.
 
 O código da Fase 3 já está pronto e testado no PC. **Cada parte fica desligada até a configuração dela existir no
 servidor**, então dá para ligar uma de cada vez, na ordem que quiser. Nenhuma senha ou chave aparece na tela, no Git ou
@@ -12,6 +12,7 @@ no chat: tudo fica no `private/secrets.json` (no seu PC) e no `/painel_private/`
 | Cron (3.2) | Um site gratuito visita o painel a cada 15 min e roda os trabalhos com hora marcada | Conta sua no cron-job.org |
 | Avisos no celular (3.3, 3.4) | O cliente recebe "Tem post esperando sua aprovação", "Gravação em 2 dias", "Sua semana" | Nada (as chaves já foram criadas). Os avisos automáticos dependem do cron |
 | Agenda do Google (3.5) | Toda gravação com data vira um evento na sua agenda | Conta de serviço do Google (grátis). Depende do cron |
+| Sua página de pedidos (3.6, 3.7, 3.8) | Você vê e responde os pedidos de gravação no celular, recebe um aviso a cada pedido novo, e as datas que o cliente ofereceu aparecem em cinza na agenda | Um PIN seu. Os avisos dependem dos avisos no celular; as datas na agenda, da Agenda do Google |
 
 Comandos: no terminal, dentro de `G:\Bruno\CLAUDE\_PAINEL_CLIENTES`. Para ver o que já está configurado no seu PC:
 
@@ -122,6 +123,9 @@ Se o cron parar, o painel continua funcionando. Só os avisos automáticos e a a
 3. **Android:** no Chrome, abra o link → PIN → aba **Conta → Ativar avisos** → Permitir → **Enviar um teste**.
 4. As regras (cada uma chega **uma vez só**, nunca entre 21h e 8h):
    - Um post do Teste em "Para aprovar" → em até 15 min: "Tem post esperando sua aprovação".
+   - Você marca uma data numa gravação do Teste ("Confirmada" ou "A confirmar") → em até 15 min: "Gravação marcada: …"
+     com dia, hora e endereço. Mudou a data → "Gravação remarcada: …". (As gravações que já existiam quando o celular
+     ativou os avisos não são anunciadas.)
    - Uma gravação do Teste "Confirmada" daqui a 2 dias → "Gravação em 2 dias: …" com dia, endereço e "veja o checklist".
    - Segunda-feira de manhã → "Sua semana: N posts e M gravações até domingo." (não chega se a semana estiver vazia)
 5. Agenda do Google: crie uma gravação do Teste com data → em até 15 min aparece na agenda. Mude o horário, mude o
@@ -141,11 +145,31 @@ git apply G:\Bruno\CLAUDE\_PAINEL_CLIENTES\docs\portfolio-1.12.patch
 Confira no `npm run dev` do portfolio, depois publique com o launcher do portfolio. (Ou peça ao Claude para aplicar:
 ele precisa do seu OK, porque é o portfolio.)
 
+## Passo 8: Sua página de pedidos (etapas 3.6, 3.7 e 3.8)
+
+1. No terminal: `python tools/configurar_fase3.py admin`. Ele pede um PIN de 4 dígitos (duas vezes, não aparece na
+   tela; sequências como 1234 e anos são recusados), cria o seu link e **copia** o link (não mostra).
+2. Launcher → **Enviar segredos**.
+3. Cole o link numa conversa com você mesmo (WhatsApp "Eu") e abra no celular. Ele termina em `/a/…`. **Não mande para
+   clientes.** Se perder: `python tools/configurar_fase3.py copiar-link-admin`. Se vazar: `admin --novo-link` e Enviar
+   segredos (o link antigo para na hora).
+4. Digite o PIN → aparece **Pedidos dos clientes**. Instale como app (iPhone: Compartilhar → Adicionar à Tela de Início).
+   No fim da página: **Ativar avisos** → Permitir → Enviar um teste.
+5. Teste com o cliente Teste: no link do Teste, **Agenda → Sugerir gravação** com 2 datas. Em segundos chega no seu
+   celular "Pedido de gravação: Teste". Na sua página: toque numa das datas → horário, duração, endereço → **Confirmar
+   gravação**. O Teste vê a gravação confirmada na hora.
+6. Com o cron e a Agenda do Google ligados: as datas que o cliente ofereceu aparecem na sua agenda **em cinza, como
+   "livre"**, com "?" no título ("Pedido de gravação? Teste (opção 1 de 2)"). Quando você responde, elas somem em até
+   15 min e fica só o evento da data confirmada.
+7. As três respostas: **data do cliente** (ou **Outra data**) → confirmar; **Manter a data** (só remarcação: fica a data
+   que já estava); **Recusar** (só pedido novo: a página vai para a lixeira do Notion, dá para recuperar por 30 dias;
+   avise o cliente pelo WhatsApp). A visão "Pedidos dos clientes" no Notion continua mostrando os mesmos pedidos.
+
 ---
 
 ## Desligar uma parte
 
-Apague o bloco dela no `private/secrets.json` (`alert_email`, `vapid`, `google` ou `cron_key`) e clique **Enviar
+Apague o bloco dela no `private/secrets.json` (`alert_email`, `vapid`, `google`, `cron_key` ou `admin`) e clique **Enviar
 segredos**. **Não troque as chaves `vapid`** sem motivo: com chaves novas, todos os celulares precisam "Ativar avisos" de novo.
 
 ## Onde ver o que aconteceu (no servidor, pasta `/painel_private/data/`)

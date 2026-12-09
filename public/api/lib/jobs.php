@@ -24,13 +24,54 @@ function painel_sent_once(string $key): bool {
         $d = is_array($d) ? $d : [];
         if (isset($d[$key])) return false;
         $now = time();
-        $d = array_filter($d, fn ($t) => is_int($t) && $t > $now - PAINEL_SENT_KEEP_DAYS * 86400);
+        $d = painel_sent_prune($d, $now);
         $d[$key] = $now;
         ftruncate($fh, 0);
         rewind($fh);
         fwrite($fh, json_encode($d));
         fflush($fh);
         return true;
+    } finally {
+        flock($fh, LOCK_UN);
+        fclose($fh);
+    }
+}
+
+/**
+ * Drops keys older than PAINEL_SENT_KEEP_DAYS, except "base:…" keys (a login's first look, step 3.4 "agendada") and
+ * "agendada:<id>:<start>" keys whose recording is still ahead: dropping those would announce an old recording again.
+ */
+function painel_sent_prune(array $d, int $now): array {
+    $today = painel_now()->format('Y-m-d');
+    return array_filter($d, function ($t, $k) use ($now, $today) {
+        if (!is_int($t)) return false;
+        if ($t > $now - PAINEL_SENT_KEEP_DAYS * 86400 || str_starts_with((string) $k, 'base:')) return true;
+        $p = explode(':', (string) $k, 3);
+        return $p[0] === 'agendada' && isset($p[2]) && substr($p[2], 0, 10) >= $today;
+    }, ARRAY_FILTER_USE_BOTH);
+}
+
+/** Every key in data/sent.json (key => unix time). Read once per run. */
+function painel_sent_keys(): array {
+    $f = painel_data_dir() . '/sent.json';
+    $d = is_file($f) ? json_decode((string) file_get_contents($f), true) : null;
+    return is_array($d) ? $d : [];
+}
+
+/** Records $keys as sent WITHOUT sending anything (a login's first look: what already exists is not news). */
+function painel_sent_mark(array $keys): void {
+    if (!$keys) return;
+    $fh = fopen(painel_data_dir() . '/sent.json', 'c+');
+    flock($fh, LOCK_EX);
+    try {
+        $d = json_decode((string) stream_get_contents($fh), true);
+        $now = time();
+        $d = painel_sent_prune(is_array($d) ? $d : [], $now);
+        foreach ($keys as $k) $d[$k] ??= $now;
+        ftruncate($fh, 0);
+        rewind($fh);
+        fwrite($fh, json_encode($d));
+        fflush($fh);
     } finally {
         flock($fh, LOCK_UN);
         fclose($fh);

@@ -11,6 +11,7 @@
 declare(strict_types=1);
 require __DIR__ . '/lib/requests.php';
 require __DIR__ . '/lib/mail.php';
+require __DIR__ . '/lib/admin.php';
 
 const REQUEST_MESSAGE = 'Pedido enviado! O Bruno vai confirmar a data com você.';
 
@@ -37,6 +38,8 @@ function painel_request_recording(): never {
         painel_alert('pedido_gravacao', ['brand' => painel_client_name($brand) ?: $w['client']['name'], 'text' => $text, 'id' => $id]);
     }
 
+    painel_admin_notify(['title' => 'Pedido de gravação: ' . (painel_client_name($brand) ?: $w['client']['name']),
+        'body' => painel_options_short($options)]);   // 3.7
     // The new request as the panel lists it. It IS created: if Notion's answer can't be read as a row, item = null.
     $item = null;
     try {

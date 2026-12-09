@@ -69,3 +69,22 @@ function painel_when_text(string $start): string {
     $d = painel_weekday($start) . ', ' . painel_ddmm($start) . '/' . substr($start, 0, 4);
     return strlen($start) === 10 ? "$d (dia todo)" : "$d às " . substr($start, 11, 5);
 }
+
+// ── the date options a client offered, read back from "Pedido do cliente" ──────────────────────────────────────────
+// The text is the panel's own (lib/requests.php painel_options_block): "• sexta, 12/12/2026 – tarde". Only the LAST
+// "Datas possíveis:" block counts (a later request replaces the earlier one).
+const PAINEL_PERIOD_FROM_LABEL = ['manhã' => 'manha', 'tarde' => 'tarde', 'noite' => 'noite', 'qualquer horário' => null];
+
+/** @return list<array{date: string, period: ?string}> */
+function painel_parse_options(?string $text): array {
+    if ($text === null) return [];
+    $pos = mb_strrpos($text, 'Datas possíveis:');
+    if ($pos === false) return [];
+    $out = [];
+    foreach (preg_split('/\R/u', mb_substr($text, $pos)) as $line) {
+        if (!preg_match('/^•\s*\S+,\s*(\d{2})\/(\d{2})\/(\d{4})\s*[–-]\s*(manhã|tarde|noite|qualquer horário)\s*$/u', trim($line), $m)) continue;
+        $date = "$m[3]-$m[2]-$m[1]";
+        if (painel_valid_date($date)) $out["$date|$m[4]"] = ['date' => $date, 'period' => PAINEL_PERIOD_FROM_LABEL[$m[4]]];
+    }
+    return array_values($out);
+}

@@ -3,13 +3,18 @@
 //
 //   Link:  http://localhost:5173/painel/c/MockLinkTokenTeste00000000000000   PIN 1234  (Teste: 3 brands)
 //          http://localhost:5173/painel/c/MockLinkTokenTesteCafe0000000000   PIN 1234  (Teste Café: 1 brand)
+//   Bruno:  http://localhost:5173/painel/a/MockAdminTokenBruno0000000000000   PIN 1234  ("Pedidos", step 3.6)
 //   Force a state on any endpoint:  ?_mock=400|401|403|404|429|500|502|stale|slow
 import { readFileSync } from 'node:fs'
 import { MOCK_VAPID_PUBLIC,
   CLIENTS, ERRORS, MOCK_LINK_TOKEN, MOCK_LINK_TOKEN_CAFE, MOCK_PIN, MOCK_TODAY,
   buildWeek, buildMonth, buildItem, buildSession, buildIcs, buildApprove, buildSuggestions, buildSuggest, isMonday, mondayOf,
-  buildRequests, buildRequest, buildReschedule,
+  buildRequests, buildRequest, buildReschedule, buildAdmin, buildAdminAnswer,
 } from './fixtures-data.mjs'
+
+const ADMIN_COOKIE = 'painel_a'
+const MOCK_ADMIN_TOKEN = 'MockAdminTokenBruno0000000000000'
+const adminIn = (req) => new RegExp(`(?:^|;\\s*)${ADMIN_COOKIE}=mock-admin(?:;|$)`).test(req.headers.cookie || '')
 
 const COOKIE = 'painel_s'
 // cookie value → login. The mock cookie just names who logged in (the real one is signed).
@@ -91,6 +96,33 @@ export default function mockApi() {
           triesLeft--
           if (triesLeft <= 0) return err(res, 429, { 'Retry-After': '900' })
           return send(res, 401, { ...ERRORS['401-pin'], triesLeft })
+        }
+
+        if (ep === 'admin.php') { // 3.6 / 3.7, same answers as public/api/admin.php (?_mock=push-off → push off)
+          if (req.method !== 'GET' && req.method !== 'POST') return err(res, 405, { Allow: 'GET, POST' })
+          if (req.method === 'GET') return adminIn(req) ? send(res, 200, buildAdmin({ publicKey: force === 'push-off' ? null : MOCK_VAPID_PUBLIC })) : err(res, 401)
+          if (req.headers['x-painel'] !== '1') return err(res, '403-origem')
+          const body = await readJson(req)
+          if (body?.action === 'login') {
+            if (typeof body.token !== 'string' || !/^\d{4}$/.test(body.pin ?? '')) return err(res, 400)
+            if (body.token === MOCK_ADMIN_TOKEN && body.pin === MOCK_PIN) {
+              return send(res, 200, { ok: true }, { 'Set-Cookie': `${ADMIN_COOKIE}=mock-admin; Path=/painel/; HttpOnly; SameSite=Lax; Max-Age=7776000` })
+            }
+            return send(res, 401, { ...ERRORS['401-pin'], triesLeft: 4 })
+          }
+          if (body?.action === 'logout') return send(res, 200, { ok: true }, { 'Set-Cookie': `${ADMIN_COOKIE}=; Path=/painel/; HttpOnly; SameSite=Lax; Max-Age=0` })
+          if (!adminIn(req)) return err(res, 401)
+          const mine = pushPhones.get('admin') ?? new Set()
+          pushPhones.set('admin', mine)
+          if (body?.action === 'push_subscribe') {
+            if (typeof body.subscription?.endpoint !== 'string' || !body.subscription.endpoint.startsWith('https://')) return err(res, 400)
+            mine.add(body.subscription.endpoint)
+            return send(res, 200, { ok: true })
+          }
+          if (body?.action === 'push_unsubscribe') { mine.delete(body.endpoint); return send(res, 200, { ok: true }) }
+          if (body?.action === 'push_test') return send(res, 200, { sent: mine.size })
+          const r = buildAdminAnswer(body, { apply: true })
+          return send(res, r.status, r.body)
         }
 
         if (ep === 'logout.php') {

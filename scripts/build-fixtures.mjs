@@ -3,7 +3,7 @@
 import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { MOCK_VAPID_PUBLIC,
+import { MOCK_VAPID_PUBLIC, buildAdmin, buildAdminAnswer,
   CLIENTS, POSTS, RECORDINGS, ERRORS, MOCK_ICS_TOKEN,
   buildWeek, buildMonth, buildItem, buildSession, buildIcs, buildApprove, buildSuggestions, buildSuggest,
   buildRequests, buildRequest, buildReschedule,
@@ -79,6 +79,16 @@ write('push/off.json', { enabled: false, publicKey: null })
 write('push/subscribe.json', { ok: true })
 write('push/unsubscribe.json', { ok: true })
 write('push/test.json', { sent: 1 })
+
+// 3.6 admin.php (Bruno's "Pedidos" page): every open request; answers computed on copies (RECORDINGS is not changed)
+const adm = buildAdmin()
+write('admin/admin.json', adm)
+const novo1 = adm.requests.find((r) => r.kind === 'nova')
+const remarc = adm.requests.find((r) => r.kind === 'remarcacao')
+write('admin/confirmar.json', buildAdminAnswer({ action: 'confirmar', id: novo1.id, date: '2026-12-18', time: '14:00', minutes: 120, address: 'Rua Exemplo, 9' }).body)
+write('admin/manter.json', buildAdminAnswer({ action: 'manter', id: remarc.id }).body)
+write('admin/recusar.json', buildAdminAnswer({ action: 'recusar', id: novo1.id }).body)
+write('admin/ja-respondido.json', buildAdminAnswer({ action: 'manter', id: novo1.id }).body)
 write('ics/teste.ics', buildIcs(MOCK_ICS_TOKEN))
 write('ics/teste-cafe.ics', buildIcs(CLIENTS.find((c) => c.name === 'Teste Café').icsToken)) // own login, 1 brand, no recordings
 

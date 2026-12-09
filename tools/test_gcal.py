@@ -143,7 +143,7 @@ def main():
         E.write_secrets({"cron_key": CRON_KEY, "google": google})
         print("3.5 1ª sincronização")
         st, a = cron()
-        ok(st == 200 and a == {"criados": len(datadas), "atualizados": 0, "removidos": 0, "iguais": 0},
+        ok(st == 200 and a == {"criados": len(datadas), "atualizados": 0, "removidos": 0, "iguais": 0, "opcoes": 0, "opcoes_removidas": 0},
            f"cria 1 evento por gravação com data ({len(datadas)}), de todos os clientes", f"{st} {a}")
         ok(all(eid(i) in EVENTS for i in datadas) and not any(eid(i) in EVENTS for i in sem_data),
            "pedidos sem data não viram evento")
@@ -175,7 +175,7 @@ console.log(JSON.stringify({ okSig, head: JSON.parse(Buffer.from(h, 'base64url')
         print("3.5 Sem mudanças → nada a fazer")
         CALLS.clear()
         st, a = cron()
-        ok(a == {"criados": 0, "atualizados": 0, "removidos": 0, "iguais": len(datadas)} and CALLS == [] and len(TOKENS) == 1,
+        ok(a == {"criados": 0, "atualizados": 0, "removidos": 0, "iguais": len(datadas), "opcoes": 0, "opcoes_removidas": 0} and CALLS == [] and len(TOKENS) == 1,
            "2ª rodada: nenhuma chamada ao Google, token reaproveitado", f"{a} {CALLS}")
 
         print("3.5 Mudanças no Notion")
@@ -212,6 +212,51 @@ console.log(JSON.stringify({ okSig, head: JSON.parse(Buffer.from(h, 'base64url')
         ok(set(EVENTS) == antes and a.get("criados") == 0, "sem o estado local e sem o id no Notion → atualiza os mesmos eventos (id fixo), nenhum duplicado", f"{a}")
         ok(all(eid(i) in EVENTS for i in datadas if not R.PAGES[i].get("in_trash") and R.PAGES[i]["properties"]["Data"]["date"]),
            "todos os eventos certos continuam lá")
+        print("3.8 Datas oferecidas pelo cliente → eventos provisórios")
+        DIAS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
+
+        def linha(n, periodo):
+            d = HOJE + datetime.timedelta(days=n)
+            return f"• {DIAS[d.weekday()]}, {d:%d/%m/%Y} – {periodo}"
+        R.PAGES[R.R_SOLIC]["properties"]["Pedido do cliente"] = R.rt(
+            "Gravação pedida pelo cliente em 09/12/2026 às 10:00.\nO que gravar: vitrine nova\nDatas possíveis:\n"
+            + linha(5, "tarde") + "\n" + linha(6, "qualquer horário"))
+        R.PAGES[R.R_PEDIDO]["properties"]["Pedido do cliente"] = R.rt(
+            "Remarcação pedida pelo cliente em 01/12/2026 às 10:00.\nMotivo: antigo\nDatas possíveis:\n" + linha(3, "noite")
+            + "\n\nRemarcação pedida de novo.\nDatas possíveis:\n" + linha(9, "manhã"))
+        CALLS.clear()
+        st, a = cron()
+        o1, o2 = EVENTS.get(eid(R.R_SOLIC) + "o1"), EVENTS.get(eid(R.R_SOLIC) + "o2")
+        ok(a.get("opcoes") == 2 and o1 and o2 and eid(R.R_SOLIC) + "o3" not in EVENTS, "pedido novo: 1 evento por data oferecida (2)", f"{a}")
+        ok(o1 and o1["start"].get("dateTime") == f"{dia(5)}T13:00:00-03:00" and o1["end"].get("dateTime") == f"{dia(5)}T18:00:00-03:00",
+           "'tarde' → 13:00–18:00 em São Paulo", f"{o1 and o1['start']}")
+        ok(o2 and o2["start"] == {"date": dia(6)} and o2["end"] == {"date": dia(7)}, "'qualquer horário' → dia inteiro")
+        ok(o1 and o1["status"] == "tentative" and o1["transparency"] == "transparent" and o1["colorId"] == "8",
+           "provisório, não ocupa a agenda (livre), cinza")
+        ok(o1 and o1["summary"].startswith("Pedido de gravação?") and "(opção 1 de 2)" in o1["summary"]
+           and "ainda não confirmada" in o1["description"] and "/painel/admin" in o1["description"], "título e descrição dizem que não está confirmado")
+        r1 = EVENTS.get(eid(R.R_PEDIDO) + "o1")
+        ok(r1 and r1["start"].get("dateTime") == f"{dia(9)}T08:00:00-03:00" and eid(R.R_PEDIDO) + "o2" not in EVENTS
+           and r1["summary"].startswith("Remarcação?") and "(opção" not in r1["summary"],
+           "remarcação: só as datas do ÚLTIMO pedido ('manhã' → 08:00), sem '(opção…)' quando é uma só")
+        ok(eid(R.R_PEDIDO) in EVENTS, "a gravação com data continua no calendário ao lado das opções")
+        CALLS.clear()
+        st, a = cron()
+        ok(a.get("opcoes") == 0 and not [c for c in CALLS if (c[1] or "").startswith((eid(R.R_SOLIC) + "o", eid(R.R_PEDIDO) + "o"))], "sem mudança → nenhuma chamada para as opções", f"{a} {CALLS}")
+        R.PAGES[R.R_SOLIC]["properties"]["Pedido do cliente"] = R.rt("O que gravar: x\nDatas possíveis:\n" + linha(12, "manhã"))
+        st, a = cron()
+        ok(eid(R.R_SOLIC) + "o1" in EVENTS and eid(R.R_SOLIC) + "o2" not in EVENTS
+           and EVENTS[eid(R.R_SOLIC) + "o1"]["start"].get("dateTime") == f"{dia(12)}T08:00:00-03:00",
+           "cliente mudou as datas → atualiza a 1ª e apaga a que sobrou")
+        R.PAGES[R.R_SOLIC]["properties"]["Status"] = R.sel("Confirmada")
+        R.PAGES[R.R_SOLIC]["properties"]["Data"]["date"] = {"start": R.utc(dia(12), "09:00"), "end": R.utc(dia(12), "11:00")}
+        R.PAGES[R.R_PEDIDO]["in_trash"] = True
+        st, a = cron()
+        ok(not any(k.startswith(eid(R.R_SOLIC) + "o") or k.startswith(eid(R.R_PEDIDO) + "o") for k in EVENTS)
+           and a.get("opcoes_removidas") == 2, "pedido respondido (Confirmada) e pedido na lixeira → opções apagadas", f"{a}")
+        ok(eid(R.R_SOLIC) in EVENTS and EVENTS[eid(R.R_SOLIC)]["start"].get("dateTime") == f"{dia(12)}T09:00:00-03:00",
+           "o pedido confirmado vira o evento normal, com a data escolhida")
+        ok("outro-evento-do-bruno" in EVENTS, "o resto da agenda continua intocado")
     finally:
         E.close()
         fake.shutdown()

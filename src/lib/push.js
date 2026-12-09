@@ -33,18 +33,18 @@ export async function currentSubscription(publicKey) {
 }
 
 /** Asks permission, subscribes and tells the server. Throws Error with .code 'denied' | 'default' | ApiError. */
-export async function enablePush(publicKey) {
+export async function enablePush(publicKey, subscribe = api.pushSubscribe) {
   const perm = await Notification.requestPermission()
   if (perm !== 'granted') throw Object.assign(new Error(perm), { code: perm })
   const reg = await navigator.serviceWorker.ready
   let sub = await reg.pushManager.getSubscription()
   if (sub && !sameKey(sub, publicKey)) { await sub.unsubscribe(); sub = null }   // the server key changed
   sub ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) })
-  await api.pushSubscribe(sub.toJSON())
+  await subscribe(sub.toJSON())
   return sub
 }
 
-export async function disablePush(sub) {
+export async function disablePush(sub, unsubscribe = api.pushUnsubscribe) {
   if (!sub) return
-  try { await api.pushUnsubscribe(sub.endpoint) } finally { await sub.unsubscribe() }
+  try { await unsubscribe(sub.endpoint) } finally { await sub.unsubscribe() }
 }

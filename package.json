@@ -21,7 +21,8 @@
     "test:suggest-ui": "node scripts/test-suggest-ui.mjs",
     "test:requests-ui": "node scripts/test-requests-ui.mjs",
     "test:labels": "node scripts/test-labels.mjs",
-    "test:push-ui": "node scripts/test-push-ui.mjs"
+    "test:push-ui": "node scripts/test-push-ui.mjs",
+    "test:admin-ui": "node scripts/test-admin-ui.mjs"
   },
   "dependencies": {
     "react": "^19.2.6",

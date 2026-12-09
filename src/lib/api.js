@@ -57,4 +57,12 @@ export const api = {
   pushSubscribe: (subscription) => call('push.php', { method: 'POST', body: { action: 'subscribe', subscription } }),
   pushUnsubscribe: (endpoint) => call('push.php', { method: 'POST', body: { action: 'unsubscribe', endpoint } }),
   pushTest: () => call('push.php', { method: 'POST', body: { action: 'test' } }),
+  // 3.6 / 3.7 Bruno's "Pedidos" page: {requests, push:{enabled, publicKey}, expiresAt}, login, answers, his phone's avisos
+  admin: () => call('admin.php'),
+  adminLogin: (token, pin) => call('admin.php', { method: 'POST', body: { action: 'login', token, pin } }),
+  adminLogout: () => call('admin.php', { method: 'POST', body: { action: 'logout' } }),
+  adminAnswer: (action, id, extra = {}) => call('admin.php', { method: 'POST', body: { action, id, ...extra } }),
+  adminPushSubscribe: (subscription) => call('admin.php', { method: 'POST', body: { action: 'push_subscribe', subscription } }),
+  adminPushUnsubscribe: (endpoint) => call('admin.php', { method: 'POST', body: { action: 'push_unsubscribe', endpoint } }),
+  adminPushTest: () => call('admin.php', { method: 'POST', body: { action: 'push_test' } }),
 }

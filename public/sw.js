@@ -129,10 +129,12 @@ self.addEventListener('pushsubscriptionchange', (event) => {
     const key = event.oldSubscription?.options?.applicationServerKey
     if (!key) return
     const sub = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
-    await fetch(`${BASE}api/push.php`, {
+    const send = (path, action) => fetch(`${BASE}api/${path}`, {
       method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'X-Painel': '1' },
-      body: JSON.stringify({ action: 'subscribe', subscription: sub.toJSON() }),
-    })
+      body: JSON.stringify({ action, subscription: sub.toJSON() }),
+    }).catch(() => null)
+    // the client's login and/or Bruno's (3.7); whichever has no session here just answers 401/404
+    await Promise.all([send('push.php', 'subscribe'), send('admin.php', 'push_subscribe')])
   })())
 })

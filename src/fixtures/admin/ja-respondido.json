@@ -1,0 +1,50 @@
+{
+  "result": "ja_respondido",
+  "message": "Este pedido já foi respondido (ou não existe mais).",
+  "requests": [
+    {
+      "id": "0000000000000000000000000000c103",
+      "kind": "remarcacao",
+      "brand": "Teste",
+      "title": "Teste: estúdio",
+      "start": "2026-12-17T09:00:00-03:00",
+      "end": "2026-12-17T11:00:00-03:00",
+      "address": "Rua Exemplo, 123 - Centro, Farroupilha - RS",
+      "request": "Remarcação pedida pelo cliente em 30/11/2026 às 10:00.\nData marcada: quinta, 17/12/2026 às 09:00\nMotivo: Viagem marcada nesse dia.\nDatas possíveis:\n• segunda, 14/12/2026 – tarde\n• sexta, 18/12/2026 – qualquer horário",
+      "options": [
+        {
+          "date": "2026-12-14",
+          "period": "tarde"
+        },
+        {
+          "date": "2026-12-18",
+          "period": null
+        }
+      ],
+      "createdAt": "2026-11-30T10:00:00-03:00",
+      "notionUrl": "https://www.notion.so/0000000000000000000000000000c103"
+    },
+    {
+      "id": "0000000000000000000000000000c104",
+      "kind": "nova",
+      "brand": "Teste",
+      "title": "Pedido de gravação · sex 18/12 (tarde) ou seg 21/12",
+      "start": null,
+      "end": null,
+      "address": null,
+      "request": "Gravação pedida pelo cliente em 07/12/2026 às 16:20.\nO que gravar: Lançamento da coleção de verão.\nDatas possíveis:\n• sexta, 18/12/2026 – tarde\n• segunda, 21/12/2026 – qualquer horário",
+      "options": [
+        {
+          "date": "2026-12-18",
+          "period": "tarde"
+        },
+        {
+          "date": "2026-12-21",
+          "period": null
+        }
+      ],
+      "createdAt": "2026-12-07T16:20:00-03:00",
+      "notionUrl": "https://www.notion.so/0000000000000000000000000000c104"
+    }
+  ]
+}

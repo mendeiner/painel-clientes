@@ -1,0 +1,46 @@
+{
+  "result": "ok",
+  "message": "Data mantida. O cliente já vê a gravação confirmada.",
+  "requests": [
+    {
+      "id": "0000000000000000000000000000c301",
+      "kind": "nova",
+      "brand": "Teste B",
+      "title": "Pedido de gravação · qua 16/12",
+      "start": null,
+      "end": null,
+      "address": null,
+      "request": "Gravação pedida pelo cliente em 06/12/2026 às 11:00.\nO que gravar: Vitrine de Natal.\nDatas possíveis:\n• quarta, 16/12/2026 – manhã",
+      "options": [
+        {
+          "date": "2026-12-16",
+          "period": "manha"
+        }
+      ],
+      "createdAt": "2026-12-06T11:00:00-03:00",
+      "notionUrl": "https://www.notion.so/0000000000000000000000000000c301"
+    },
+    {
+      "id": "0000000000000000000000000000c104",
+      "kind": "nova",
+      "brand": "Teste",
+      "title": "Pedido de gravação · sex 18/12 (tarde) ou seg 21/12",
+      "start": null,
+      "end": null,
+      "address": null,
+      "request": "Gravação pedida pelo cliente em 07/12/2026 às 16:20.\nO que gravar: Lançamento da coleção de verão.\nDatas possíveis:\n• sexta, 18/12/2026 – tarde\n• segunda, 21/12/2026 – qualquer horário",
+      "options": [
+        {
+          "date": "2026-12-18",
+          "period": "tarde"
+        },
+        {
+          "date": "2026-12-21",
+          "period": null
+        }
+      ],
+      "createdAt": "2026-12-07T16:20:00-03:00",
+      "notionUrl": "https://www.notion.so/0000000000000000000000000000c104"
+    }
+  ]
+}
