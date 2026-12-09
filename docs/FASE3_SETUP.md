@@ -180,8 +180,9 @@ segredos**. **Não troque as chaves `vapid`** sem motivo: com chaves novas, todo
 
 ## Passo 9: Webhook do Notion: avisos ~1 min depois que você edita (etapa 3.9)
 
-Sem isso, os avisos saem na próxima visita do cron (até 5 min). Com o webhook, o Notion avisa o painel na hora em que
-uma página muda; o painel espera você **parar de editar por 1 min** (para não mandar uma gravação pela metade) e envia.
+Com o webhook, o Notion avisa o painel quando uma página muda. O painel sabe que você ainda está editando, e o cron
+manda o aviso depois de **1 min sem edição** naquela página (nunca uma gravação pela metade). Com o cron a cada minuto,
+o aviso chega ~1–2 min depois que você para de editar.
 
 1. O código novo precisa estar publicado (Passo 1).
 2. No terminal: `python tools/notion_webhook.py abrir` (abre 30 min para receber o código de verificação do Notion).
@@ -193,8 +194,9 @@ uma página muda; o painel espera você **parar de editar por 1 min** (para não
 4. No terminal: `python tools/notion_webhook.py token` → o código fica copiado (não aparece na tela).
    No Notion: **⚠️ Verify** (canto de baixo) → cole (Ctrl+V) → **Verify subscription**.
    Se disser que não chegou: no Notion, **Resend token**, e rode `abrir` e `token` de novo.
-5. Teste: marque uma data numa gravação do Teste, espere ~1–2 min → o celular recebe "Gravação marcada". Para ver o que o
-   painel recebeu: `python tools/notion_webhook.py estado` (só horários e números).
+5. Teste: numa gravação com **Cliente**, **Status** (Confirmada ou A confirmar) e **Data**, mude a data, espere ~1–2 min
+   → o celular (com avisos ativados no link desse cliente) recebe "Gravação remarcada". Sem Cliente ou sem Status, não há
+   aviso. Para ver o último evento recebido: `python tools/notion_webhook.py estado`.
 
 O cron continua a cada 5 min como reserva: se o Notion atrasar ou perder um evento, o aviso sai mesmo assim.
 

@@ -1007,15 +1007,13 @@ and disappears once he answers.
 - [ ] Live with Teste once the Google service account exists (guide Passo 3 + Passo 8).
 
 ## Step 3.9 — Notion webhook: alerts ~1 min after Bruno edits
-**What it is:** Notion calls `webhook.php` when a page changes, so "Para aprovar" and "Gravação marcada / remarcada" go out
-about a minute after Bruno stops editing, not at the next cron visit. cron (every 5 min) stays as the backup and for the
-timed alerts (2-day reminder, Monday summary).
+**What it is:** Notion calls `webhook.php` when a page changes. The panel notes "Bruno is editing page X" and marks its
+cache to be read again, and answers at once. The cron (**every minute**, pending Bruno's OK; every 5 min until then) sends
+"Para aprovar" and "Gravação marcada / remarcada" once that page had no event for 60 s ("settling"), so alerts arrive
+~1–2 min after Bruno stops editing and a half-filled recording is never announced.
 **How:** the verification token is accepted only inside a 30-min window opened with the cron key
 (`tools/notion_webhook.py abrir`) and copied to Bruno's clipboard by `tools/notion_webhook.py token` (never printed). Every
-event needs `X-Notion-Signature` = HMAC-SHA256(raw body, token). A `page.*` event records the page's event time, marks the
-cache to be read again, answers 200, then waits 65 s and runs the push rules + Google Calendar, unless a newer event for the
-same page came. The rules skip a post / recording with an event in the last 60 s ("settling"), so a half-filled recording is
-never announced; if the host cuts the wait, cron sends it.
+event needs `X-Notion-Signature` = HMAC-SHA256(raw body, token). No work runs inside the webhook request (see Live below).
 **Done when**
 - [x] Tests: `python tools/test_webhook.py` (below).
 - [ ] Deployed; subscription created and verified in Notion by Bruno (guide Passo 9); `notion_webhook.py estado` shows events.
@@ -1028,6 +1026,13 @@ wait → "Gravação marcada" once; two quick edits → the first wait sees a ne
 alert; a post set to "Para aprovar" → cron waits during the edit, then sends once and the webhook's own wait doesn't repeat
 it; `webhook.json` / `webhook_pages.json` hold no client text. All other suites still pass (push, notify, gcal, admin,
 requests, approve, suggest, write, fase3_setup, deploy 86).
+**Live (2026-12-09):** subscription created and verified by Bruno (token arrived in the window; `estado` → configurado).
+Events arrive (`page.properties_updated` 14:15:59) and the run after the wait worked, **but** the 65-s wait inside the
+webhook request held one of KingHost's few PHP processes: `health.php` took 35 s and the cron-job.org run at ~14:15 failed
+(no answer in 30 s). Fix: no waiting on the server; the webhook only records the event and expires the cache, and the cron
+does the sending after the settle time. `test_webhook.py` rewritten (the event answers in < 1.5 s, cron waits during edits,
+two edits 1.2 s apart → one alert with the final time, without events the cron sends as before) → all ✓; push / notify /
+gcal / admin still pass. Bruno's test recordings couldn't alert anyway: "rec" had no Status, "teste gravação" no Cliente.
 
 ---
 
@@ -1138,3 +1143,4 @@ requests, approve, suggest, write, fase3_setup, deploy 86).
 | 2026-12-09 | 3.2 | cron-job.org job **created through its API** (`tools/cronjob_org.py`, API key only in `private/cronjob_api_key.txt`) and set to **every 5 min** instead of 15. Mail retries raised from 20 to 60 tries so the retry window stays ≈ 5 h. | Bruno asked Claude to create the job and for faster alerts ("why 15 minutes?"). Each run is small (a few Notion reads); the 60-s cache makes anything under 1 min useless. |
 | 2026-12-09 | 3.9 | New step: **Notion webhook** (`webhook.php`) triggers the push rules + Google sync ~1 min after Bruno stops editing; cron every 5 min stays as backup. Settling = no alert for a page with a Notion event in the last 60 s. The token is received only in a 30-min window opened with the cron key. | Bruno: "I do a recording on Notion, and instantly appears?" Notion sends the first edit at once and groups later ones ~1 min after, so without settling a half-filled recording would be announced. |
 | 2026-12-09 | 3.4 | The "agendada" first look no longer silences recordings created in the last 30 min. | Bruno's live test: he created a recording 4 min before the deploy, and the anti-flood baseline swallowed it ("I didn't get the notification"). |
+| 2026-12-09 | 3.9 | Webhook no longer waits/runs jobs in its request; it only records the event (+ cache expiry). Sending moves to the cron, proposed **every minute** (cron-job.org free allows it; change needs Bruno's OK). | Live: a 65-s wait per event blocked KingHost's PHP processes (health 35 s, a cron run timed out). |

@@ -2,9 +2,9 @@
 
   python tools/test_webhook.py
 
-PHP's built-in server + the fake Notion of test_requests.py + a fake push service. The built-in server can't answer
-and keep working, so PAINEL_TEST_WEBHOOK_DEFER makes webhook.php skip the wait and the test calls the "after" step
-(?acao=depois) itself; PAINEL_TEST_SETTLE=2 shortens the settle time. Fake data only.
+PHP's built-in server + the fake Notion of test_requests.py + a fake push service. The webhook only records "Bruno is
+editing page X"; the cron sends once the page had no event for the settle time (PAINEL_TEST_SETTLE=2 here, 60 s live).
+Fake data only.
 """
 import datetime
 import hashlib
@@ -40,7 +40,7 @@ def main():
     threading.Thread(target=fake.serve_forever, daemon=True).start()
     origin = f"http://127.0.0.1:{fake.server_address[1]}"
     E = H.Env({"cron_key": CRON_KEY, "vapid": {"public": vapid["public"], "private": vapid["d"], "subject": "mailto:painel@teste.invalid"}},
-              env={"PAINEL_TEST_PUSH_ORIGIN": origin, "PAINEL_TEST_WEBHOOK_DEFER": "1", "PAINEL_TEST_SETTLE": str(SETTLE)})
+              env={"PAINEL_TEST_PUSH_ORIGIN": origin, "PAINEL_TEST_SETTLE": str(SETTLE)})
     KEY = {"X-Cron-Key": CRON_KEY}
 
     def get(acao, extra=""):
@@ -55,10 +55,15 @@ def main():
         st, b, _ = E.req("POST", "webhook.php", corpo, headers={"X-Notion-Signature": s})
         return st, b
 
-    def titulos():
+    def titulos(corpo=False):
         rec = list(TP.RECEBIDOS)
         TP.RECEBIDOS.clear()
-        return [x["payload"]["title"] for x in TP.node("check", stdin=json.dumps({"vapidPublic": vapid["public"], "phones": phones, "received": rec})) if x["ok"]]
+        out = [x["payload"] for x in TP.node("check", stdin=json.dumps({"vapidPublic": vapid["public"], "phones": phones, "received": rec})) if x["ok"]]
+        return out if corpo else [m["title"] for m in out]
+
+    def cron():
+        st, b, _ = E.req("GET", "cron.php?job=avisos", headers=KEY)
+        return b["jobs"]["avisos"]
 
     def agora(dt):
         open(os.path.join(E.priv, "now.txt"), "w").write(dt)
@@ -95,75 +100,78 @@ def main():
         st, b = evento("comment.created", page)
         ok(st == 200 and b.get("ignorado") is True, "evento que não é de página → 200, ignorado", str(b))
 
-        print("3.9 Gravação marcada pelo webhook")
+        print("3.9 Gravação marcada: webhook marca 'editando', o cron manda depois de 1 min sem edição")
         agora(f"{TER.isoformat()}T10:00:00")
         ck = E.login(R.TOK_A, "1357")
         st, b = E.post("push.php", {"action": "subscribe", "subscription": {"endpoint": origin + "/sub/w1",
                                     "keys": {"p256dh": phone["public"], "auth": phone["auth"]}}}, ck)
         ok(st == 200, "celular do A inscrito", str(st))
-        st, b, _ = E.req("GET", "cron.php?job=avisos", headers=KEY)
+        cron()
         titulos()   # first look (baseline) + whatever the fixtures already owe
         R_W = R.uid(0x910)
         R.PAGES[R_W] = R.grav(R_W, R.CL_A, "Gravação via webhook", "Confirmada", R.utc(SEX.isoformat(), "09:30"), R.utc(SEX.isoformat(), "11:00"))
+        t0 = time.time()
         st, b = evento("page.created", R_W)
-        ok(st == 200 and b.get("ok") is True and isinstance(b.get("evento"), float), "evento válido → 200 na hora", str(b))
-        st, b, _ = E.req("GET", "cron.php?job=avisos", headers=KEY)
-        av = b["jobs"]["avisos"]
+        ok(st == 200 and b == {"ok": True} and time.time() - t0 < 1.5, "evento válido → 200 na hora, sem esperar no servidor", f"{b} {time.time() - t0:.1f}s")
+        av = cron()
         ok(av.get("agendada") == 0 and av.get("esperando") == 1 and titulos() == [],
            "cron logo depois: a gravação ainda está sendo editada → espera (cache relido: ela já aparece)", str(av))
         time.sleep(SETTLE + 0.3)
-        st, r = get("depois", f"&id={R_W}&evento={evento_t(E, R_W)}")
+        av = cron()
         t = titulos()
-        ok(r == {"resultado": "rodou"} and t == ["Gravação marcada: Gravação via webhook"], "depois do tempo de espera → 'Gravação marcada'", f"{r} {t}")
+        ok(av.get("agendada") == 1 and t == ["Gravação marcada: Gravação via webhook"], "cron depois de 1 min sem edição → 'Gravação marcada'", f"{av} {t}")
         est = get("estado")[1]
-        ok(est["ultimoEvento"]["type"] == "page.created" and est["ultimaRodada"]["result"]["avisos"]["agendada"] == 1,
-           "estado: último evento e última rodada (só números)", str(est))
-        st, r = get("depois", f"&id={R_W}&evento={evento_t(E, R_W)}")
-        ok(titulos() == [], "rodar de novo → não repete")
+        ok(est["ultimoEvento"]["type"] == "page.created" and set(est) == {"configurado", "janelaAberta", "ultimoEvento"},
+           "estado: último evento (sem dados de cliente)", str(est))
+        cron()
+        ok(titulos() == [], "cron de novo → não repete")
 
         print("3.9 Várias edições seguidas: um aviso só, com o valor final")
         R_E = R.uid(0x911)
         R.PAGES[R_E] = R.grav(R_E, R.CL_A, "Gravação editada", "Confirmada", R.utc(SEX.isoformat(), "14:00"))
-        st, b1 = evento("page.created", R_E)
-        time.sleep(0.05)
+        evento("page.created", R_E)
+        time.sleep(SETTLE * 0.6)
         R.PAGES[R_E]["properties"]["Data"]["date"] = {"start": R.utc(SEX.isoformat(), "15:00"), "end": None}
-        st, b2 = evento("page.properties_updated", R_E)
-        time.sleep(SETTLE + 0.3)
-        st, r1 = get("depois", f"&id={R_E}&evento={b1['evento']}")
-        ok(r1 == {"resultado": "substituido"} and titulos() == [], "a espera do 1º evento vê que veio outro → não faz nada", str(r1))
-        st, r2 = get("depois", f"&id={R_E}&evento={b2['evento']}")
-        t = titulos()
-        ok(r2 == {"resultado": "rodou"} and t == ["Gravação marcada: Gravação editada"], "a do último evento manda um aviso só", f"{r2} {t}")
+        evento("page.properties_updated", R_E)
+        time.sleep(SETTLE * 0.6)
+        av = cron()
+        ok(av.get("esperando") == 1 and titulos() == [], "a 2ª edição reinicia a espera (1º evento já passou do tempo, o 2º não)", str(av))
+        time.sleep(SETTLE * 0.5)
+        cron()
+        msgs = titulos(corpo=True)
+        ok([m["title"] for m in msgs] == ["Gravação marcada: Gravação editada"] and "às 15:00" in msgs[0]["body"],
+           "um aviso só, com a hora final (15:00)", str(msgs))
 
-        print("3.9 Post para aprovar pelo webhook")
+        print("3.9 Post para aprovar")
         P_W = R.uid(0x920)
         R.PAGES[P_W] = TP.post(P_W, R.CL_A, "Post via webhook", "Para aprovar", data=R.utc(SEX.isoformat(), "10:00"))
-        st, b = evento("page.properties_updated", P_W)
-        st, c, _ = E.req("GET", "cron.php?job=avisos", headers=KEY)
-        ok(c["jobs"]["avisos"].get("esperando") == 1 and titulos() == [], "cron durante a edição → espera", str(c["jobs"]["avisos"]))
+        evento("page.properties_updated", P_W)
+        av = cron()
+        ok(av.get("esperando") == 1 and titulos() == [], "cron durante a edição → espera", str(av))
         time.sleep(SETTLE + 0.3)
-        st, c, _ = E.req("GET", "cron.php?job=avisos", headers=KEY)
-        ok(titulos() == ["Tem post esperando sua aprovação"], "passou a espera: o cron (reserva) também manda, uma vez", str(c["jobs"]["avisos"]))
-        st, r = get("depois", f"&id={P_W}&evento={b['evento']}")
-        ok(titulos() == [], "…e a espera do webhook não repete")
+        cron()
+        ok(titulos() == ["Tem post esperando sua aprovação"], "depois → enviado uma vez")
+
+        print("3.9 Sem webhook o cron segue normal")
+        R_S = R.uid(0x930)
+        R.PAGES[R_S] = R.grav(R_S, R.CL_A, "Sem evento", "Confirmada", R.utc(SEX.isoformat(), "16:00"))
+        for f in os.listdir(E.data("cache")):   # without an event, the cache (60 s) expires by itself
+            os.remove(os.path.join(E.data("cache"), f))
+        cron()
+        ok(titulos() == ["Gravação marcada: Sem evento"], "gravação sem evento do Notion → o cron manda quando o cache vence (≤ 60 s)")
 
         print("3.9 Arquivos")
         for nome in ("webhook.json", "webhook_pages.json"):
             txt = open(E.data(nome), encoding="utf-8").read()
             ok("Gravação" not in txt and "Post via" not in txt and "Rua Exemplo" not in txt, f"{nome}: sem texto de cliente")
-        st, b, _ = E.req("GET", "webhook.php?acao=depois&id=x&evento=0", headers={"X-Cron-Key": "x" * 40})
-        ok(st == 404, "?acao=depois sem a chave → 404", str(st))
+        st, b = get("depois", "&id=x&evento=0")
+        ok(st == 404, "?acao=depois não existe mais → 404", str(st))
     finally:
         E.close()
         fake.shutdown()
         shutil.rmtree(E.priv, ignore_errors=True)
     print(f"\n{'✓ Todos os testes do webhook passaram.' if not H.FALHAS else f'✗ {len(H.FALHAS)} falha(s).'}")
     return 1 if H.FALHAS else 0
-
-
-def evento_t(E, page_id):
-    """The time webhook.php recorded for the page's last event (what its 'after' step compares)."""
-    return json.load(open(E.data("webhook_pages.json")))[page_id]
 
 
 if __name__ == "__main__":
