@@ -259,7 +259,7 @@ function PostDetail({ p: initial, brand }) {
   useEffect(() => { setP(initial); setNotice(null) }, [initial])
   const answered = async (res) => {
     setNotice(res.message)
-    // Fresh copy (the server cleared the cache), so the answer and its time show at once.
+    // Fresh copy (the server put the answer into its cache), so the answer and its time show at once.
     try { setP((await api.item(p.id)).item) } catch { if (res.item) setP((cur) => ({ ...cur, ...res.item })) }
   }
   const st = POST_STATUS[p.status]

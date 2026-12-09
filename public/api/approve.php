@@ -32,22 +32,28 @@ painel_run(function () {
         : (in_array($answer, ['Aprovado', 'Ajuste pedido'], true) ? 'ja_respondido' : 'ok');
 
     if ($result === 'ok') {
-        notion_update_page($id, [
+        $updated = notion_update_page($id, [
             P('Aprovação') => ['select' => ['name' => $decision === 'aprovar' ? 'Aprovado' : 'Ajuste pedido']],
             P('Comentário do cliente') => ['rich_text' => notion_rich_text($comment)],
             P('Respondido em') => ['date' => ['start' => painel_now()->format('Y-m-d\TH:i:sP')]],
         ]);
         $w['action'] = $decision === 'aprovar' ? 'aprovar' : 'ajuste';
-        painel_write_done($w, $id);
+        // Notion answers the PATCH with the whole page: that goes into the cache as is.
+        painel_write_done($w, $id, isset($updated['properties']) ? $updated : null);
     } else {
         painel_audit($w['client'], 'aprovacao', $id, $result);
+        // The live page differs from what the client saw (answered elsewhere, or Bruno moved it on): show it now.
+        painel_cache_sync_post($page);
     }
 
-    // The post as the client now sees it (fresh: the write cleared this account's cache).
-    $data = painel_client_data($w['client']);
+    // The post as the client now sees it. The write already happened: if Notion fails here, item = null, not 502.
     $item = null;
-    foreach ($data['posts'] as $p) {
-        if ($p['id'] === $id && $p['date']) $item = painel_post_summary($p);
+    try {
+        foreach (painel_client_data($w['client'])['posts'] as $p) {
+            if ($p['id'] === $id && $p['date']) $item = painel_post_summary($p);
+        }
+    } catch (NotionError $e) {
+        painel_log('warn', "aprovação: resposta gravada, mas a releitura falhou ({$e->kind}); item = null");
     }
     painel_json(200, ['result' => $result, 'message' => APPROVE_MESSAGES[$result === 'ok' ? $decision : $result], 'item' => $item]);
 });

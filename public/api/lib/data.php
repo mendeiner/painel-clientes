@@ -96,29 +96,34 @@ function painel_posts(array $client): array {
         foreach (notion_query_all('Posts', $filter, array_map('P', PROPS['Posts'])) as $pg) {
             $clients = ids_of(prop($pg, 'Cliente', 'relation', 'Posts'));
             if (!in_array($client['id'], $clients, true)) continue; // belt and braces: the filter already did this
-            $date = prop($pg, 'Data', 'date', 'Posts');
-            $status = prop($pg, 'Status', 'select', 'Posts');
-            $rec = ids_of(prop($pg, 'Gravação', 'relation', 'Posts'));
-            $out[] = [
-                'id' => painel_id($pg['id']),
-                'title' => txt($pg, 'Título', 'title', 'Posts') ?? '(sem título)',
-                'date' => painel_local($date['start'] ?? null),
-                'status' => $status['name'] ?? null,
-                'platforms' => array_map(fn ($o) => $o['name'], prop($pg, 'Plataforma', 'multi_select', 'Posts')),
-                'caption' => txt($pg, 'Legenda', 'rich_text', 'Posts'),
-                'hashtags' => txt($pg, 'Hashtags', 'rich_text', 'Posts'),
-                'driveUrl' => https_or_null(txt($pg, 'Link Drive', 'url', 'Posts')),
-                'publishedUrl' => https_or_null(txt($pg, 'Link publicado', 'url', 'Posts')),
-                'recording' => $rec[0] ?? null,
-                'storiesTotal' => prop($pg, 'Stories', 'number', 'Posts'),
-                'storiesPosted' => prop($pg, 'Stories postados', 'number', 'Posts'),
-                'approval' => prop($pg, 'Aprovação', 'select', 'Posts')['name'] ?? null,
-                'clientComment' => txt($pg, 'Comentário do cliente', 'rich_text', 'Posts'),
-                'answeredAt' => painel_local(prop($pg, 'Respondido em', 'date', 'Posts')['start'] ?? null),
-            ];
+            $out[] = painel_post_row($pg);
         }
         return $out;
     });
+}
+
+/** One Posts page (from a query, GET or PATCH response) → the cached internal row. */
+function painel_post_row(array $pg): array {
+    $date = prop($pg, 'Data', 'date', 'Posts');
+    $status = prop($pg, 'Status', 'select', 'Posts');
+    $rec = ids_of(prop($pg, 'Gravação', 'relation', 'Posts'));
+    return [
+        'id' => painel_id($pg['id']),
+        'title' => txt($pg, 'Título', 'title', 'Posts') ?? '(sem título)',
+        'date' => painel_local($date['start'] ?? null),
+        'status' => $status['name'] ?? null,
+        'platforms' => array_map(fn ($o) => $o['name'], prop($pg, 'Plataforma', 'multi_select', 'Posts')),
+        'caption' => txt($pg, 'Legenda', 'rich_text', 'Posts'),
+        'hashtags' => txt($pg, 'Hashtags', 'rich_text', 'Posts'),
+        'driveUrl' => https_or_null(txt($pg, 'Link Drive', 'url', 'Posts')),
+        'publishedUrl' => https_or_null(txt($pg, 'Link publicado', 'url', 'Posts')),
+        'recording' => $rec[0] ?? null,
+        'storiesTotal' => prop($pg, 'Stories', 'number', 'Posts'),
+        'storiesPosted' => prop($pg, 'Stories postados', 'number', 'Posts'),
+        'approval' => prop($pg, 'Aprovação', 'select', 'Posts')['name'] ?? null,
+        'clientComment' => txt($pg, 'Comentário do cliente', 'rich_text', 'Posts'),
+        'answeredAt' => painel_local(prop($pg, 'Respondido em', 'date', 'Posts')['start'] ?? null),
+    ];
 }
 
 /** One client's recordings, internal shape. Linked posts come from Posts.Gravação (no 25-item relation limit). */

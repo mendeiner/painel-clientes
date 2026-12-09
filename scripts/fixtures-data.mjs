@@ -203,7 +203,8 @@ export function buildMonth(clientId, ym, today = MOCK_TODAY) {
 export function postAnswer(p) {
   const s = postStatus(p)
   if (s !== 'aprovado' && s !== 'ajuste_pedido') return null
-  return { comment: nn(p.clientComment), at: p.answeredAt ?? null }
+  // Same rule as data.php painel_post_answer: a date-only value (no time) is not a datetime → null
+  return { comment: nn(p.clientComment), at: p.answeredAt && p.answeredAt.length > 10 ? p.answeredAt : null }
 }
 
 // null = 404 (unknown id, no Cliente, or another client's item: all look the same)

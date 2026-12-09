@@ -26,6 +26,7 @@ from test_write import DS, TOK_A, TOK_B, cliente, dashed, porta_livre, rel, rt, 
 
 CL_A, CL_A2, CL_B = uid(0xA1), uid(0xA2), uid(0xB1)
 P_OK, P_VAZIO, P_A2, P_RESP, P_PROD, P_B, P_SEMHORA = (uid(0x200 + i) for i in range(7))
+P_MOV, P_LAG, P_FALHA, P_SEMCOPIA = (uid(0x210 + i) for i in range(4))  # review fixes (#4, #5, #7)
 
 
 def sel(nome):
@@ -53,7 +54,13 @@ PAGES = {
     P_PROD: post(P_PROD, CL_A, "Reel em produção", "Em produção"),
     P_B: post(P_B, CL_B, "Reel de B", "Para aprovar"),
     P_SEMHORA: post(P_SEMHORA, CL_A, "Post só com dia", "Para aprovar", data="2026-12-12"),
+    P_MOV: post(P_MOV, CL_A, "Reel que o Bruno vai agendar", "Para aprovar"),
+    P_LAG: post(P_LAG, CL_A, "Reel com atraso do Notion", "Para aprovar"),
+    P_FALHA: post(P_FALHA, CL_A, "Reel com Notion fora depois", "Para aprovar"),
+    P_SEMCOPIA: post(P_SEMCOPIA, CL_A, "Reel sem cópia no cache", "Para aprovar"),
 }
+FALHA_CONSULTA = []   # non-empty: Posts / Gravações queries answer 503 (Notion down right after a write)
+ATRASO = {}           # post id → page as it was: queries keep returning it (Notion's query index lagging)
 WRITES = []  # (method, path, body)
 LOCK = threading.Lock()
 
@@ -88,8 +95,11 @@ class FakeNotion(BaseHTTPRequestHandler):
             ds = path.split("/")[2].replace("-", "")
             corpo = self.body() or {}
             quem = ((corpo.get("filter") or {}).get("relation") or {}).get("contains", "").replace("-", "")
+            if FALHA_CONSULTA and ds in (DS["Posts"], DS["Gravações"]):
+                return self.send(503, {"code": "service_unavailable", "message": "fora do ar (teste)"})
             with LOCK:
-                res = [p for p in PAGES.values() if p["parent"]["data_source_id"].replace("-", "") == ds and not p.get("in_trash")]
+                res = [ATRASO.get(k, p) for k, p in PAGES.items()
+                       if p["parent"]["data_source_id"].replace("-", "") == ds and not p.get("in_trash")]
                 if ds == DS["Posts"]:
                     res = [p for p in res if any(r["id"].replace("-", "") == quem for r in p["properties"]["Cliente"]["relation"])]
                 elif ds != DS["Clientes"]:
@@ -114,7 +124,8 @@ class FakeNotion(BaseHTTPRequestHandler):
         with LOCK:
             for k, v in corpo.get("properties", {}).items():
                 PAGES[pid]["properties"][k] = ler_valor(v)
-        return self.send(200, {"id": pid})
+            # like the real API: the PATCH answer is the whole page
+            return self.send(200, json.loads(json.dumps(PAGES[pid])))
 
 
 FALHAS = []
@@ -273,6 +284,64 @@ def main():
         ok(st == 405, "GET → 405")
         ok(len(WRITES) == n3, "nenhuma recusa escreveu no Notion")
         ok(prop(P_B, "Aprovação") is None, "o post de B continua sem resposta")
+
+        print("Revisão: Bruno moveu o post e o cache ainda mostra 'Para aprovar' (#7)")
+        st, wk = req("GET", "week.php?start=2026-12-07", cookie=ck_a)     # cache da conta com P_MOV = para_aprovar
+        with LOCK:
+            PAGES[P_MOV]["properties"]["Status"] = sel("Agendado")
+        n4 = len(WRITES)
+        st, b = responder(ck_a, {"id": P_MOV, "decision": "aprovar"})
+        ok(st == 200 and b.get("result") == "fora_de_aprovacao" and (b.get("item") or {}).get("status") == "agendado"
+           and len(WRITES) == n4, "aprovar → 'não está mais esperando aprovação', e a resposta já mostra 'agendado'")
+        st, it = req("GET", f"item.php?id={P_MOV}", cookie=ck_a)
+        ok(it.get("item", {}).get("status") == "agendado", "item.php logo depois: 'agendado' (sem esperar 60 s, sem botões de novo)")
+
+        print("Revisão: Notion ainda devolve o post antigo logo depois da escrita (#5)")
+        with LOCK:
+            ATRASO[P_LAG] = json.loads(json.dumps(PAGES[P_LAG]))           # as consultas vão continuar vendo 'sem resposta'
+        st, b = responder(ck_a, {"id": P_LAG, "decision": "aprovar"})
+        ok(st == 200 and b["item"]["status"] == "aprovado", "aprovar → resposta 'aprovado'")
+        cache = os.path.join(priv, "data", "cache")
+        for nome in os.listdir(cache):                                     # força todas as leituras a irem ao Notion
+            if nome.startswith(("posts_", "gravacoes_")):
+                f = os.path.join(cache, nome)
+                e = json.load(open(f, encoding="utf-8"))
+                e["fetchedAt"] = 0
+                json.dump(e, open(f, "w", encoding="utf-8"))
+        st, wk = req("GET", "week.php?start=2026-12-07", cookie=ck_a)
+        st_of = {i["id"]: i["status"] for d in wk.get("days", []) for i in d["items"]}
+        ok(st == 200 and st_of.get(P_LAG) == "aprovado", "semana relida do Notion (que ainda tem o antigo) → continua 'aprovado'")
+        with LOCK:
+            ATRASO.clear()
+
+        print("Revisão: Notion cai logo depois de gravar (#4)")
+        for nome in os.listdir(cache):                                     # cópia velha, mas existe
+            if nome.startswith(("posts_", "gravacoes_")):
+                f = os.path.join(cache, nome)
+                e = json.load(open(f, encoding="utf-8"))
+                e["fetchedAt"] = 0
+                json.dump(e, open(f, "w", encoding="utf-8"))
+        FALHA_CONSULTA.append(1)
+        try:
+            st, b = responder(ck_a, {"id": P_FALHA, "decision": "ajuste", "comment": "Mais curto"})
+            ok(st == 200 and b.get("result") == "ok" and (b.get("item") or {}).get("status") == "ajuste_pedido",
+               "resposta gravada → 200 ok com o post 'ajuste_pedido' (da cópia velha + o que foi escrito), não 502")
+            st, wk = req("GET", "week.php?start=2026-12-07", cookie=ck_a)
+            st_of = {i["id"]: i["status"] for d in wk.get("days", []) for i in d["items"]}
+            ok(st == 200 and wk.get("meta", {}).get("stale") is True and st_of.get(P_FALHA) == "ajuste_pedido",
+               "semana com o Notion fora → 200 da cópia (stale), já com a resposta")
+            st, it = req("GET", f"item.php?id={P_FALHA}", cookie=ck_a)
+            ok(st == 200 and it["item"]["status"] == "ajuste_pedido", "item.php com o Notion fora → 200 da cópia")
+            for nome in os.listdir(cache):                                 # agora sem cópia nenhuma
+                if nome.startswith(("posts_", "gravacoes_")):
+                    os.remove(os.path.join(cache, nome))
+            st, b = responder(ck_a, {"id": P_SEMCOPIA, "decision": "aprovar"})
+            ok(st == 200 and b.get("result") == "ok" and b.get("item") is None and prop(P_SEMCOPIA, "Aprovação")["name"] == "Aprovado",
+               "sem cópia e Notion fora → 200 ok com item null (gravou; não diz 'erro' para algo que deu certo)")
+            st, b = responder(ck_a, {"id": P_SEMCOPIA, "decision": "aprovar"})
+            ok(st == 200 and b.get("result") == "ja_respondido", "tentar de novo → 'já foi respondido' (não grava 2 vezes)")
+        finally:
+            FALHA_CONSULTA.clear()
 
         print("Auditoria")
         audit = open(os.path.join(priv, "data", "audit.log"), encoding="utf-8").read()

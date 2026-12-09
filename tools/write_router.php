@@ -28,6 +28,32 @@ if ($path === '/painel/api/_probe.php') {
     });
     exit;
 }
+if ($path === '/painel/api/_cache_race.php') {
+    // A write that lands WHILE a read is fetching from Notion (the read started first, saves last).
+    require $api . '/lib/cache.php';
+    $out = [];
+    // 1) write without rows (expire) mid-fetch: the pre-write copy is served once but NOT kept
+    $r = painel_cache('race_expire', function () { painel_cache_expire('race_expire'); return ['antes']; });
+    $out['expire_served'] = $r['data'];
+    $out['expire_kept'] = painel_cache_read(painel_cache_file('race_expire'))['data'] ?? null;
+    $r = painel_cache('race_expire', fn () => ['depois']);
+    $out['expire_next'] = $r['data'];
+    // 2) write with rows (patch) mid-fetch: the written row wins, in the answer and in the file
+    $r = painel_cache('race_patch', function () {
+        painel_cache_patch('race_patch', [['id' => 'a', 'v' => 'escrito']]);
+        return [['id' => 'a', 'v' => 'antigo'], ['id' => 'b', 'v' => 'outro']];
+    });
+    $out['patch_served'] = $r['data'];
+    $out['patch_kept'] = painel_cache_read(painel_cache_file('race_patch'))['data'] ?? null;
+    // 3) Notion lag: the next fetch still returns the old row → the patch is laid over it again
+    $f = painel_cache_file('race_patch');
+    $e = painel_cache_read($f); $e['fetchedAt'] = 0; file_put_contents($f, json_encode($e));
+    $r = painel_cache('race_patch', fn () => [['id' => 'a', 'v' => 'antigo'], ['id' => 'b', 'v' => 'novo']]);
+    $out['lag_served'] = $r['data'];
+    header('Content-Type: application/json');
+    echo json_encode($out);
+    exit;
+}
 if (preg_match('~^/painel/api/([a-z]+\.php)$~', $path, $m) && is_file("$api/{$m[1]}")) {
     require "$api/{$m[1]}";
     exit;

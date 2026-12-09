@@ -209,12 +209,20 @@ by the account read live from Notion, 30 writes per hour per login, `audit.log`)
 | `ja_respondido` | Already answered (Aprovado / Ajuste pedido) | nothing |
 | `fora_de_aprovacao` | Status is not "Para aprovar" any more | nothing |
 
-`message` is PT-BR, shown as is. `item` = the post's `PostSummary` as it is now (null if it has no Data). The account's cache
-is cleared on `ok`, so week / month / item show the answer at once. To ask again (new version), Bruno sets "Aprovação" back
-to Pendente (or empties it).
+`message` is PT-BR, shown as is. `item` = the post's `PostSummary` as it is now. It is null if the post has no Data, or if
+Notion failed while the post was being re-read after a successful write (the answer IS saved, so this is still `200`).
+The server puts the post as Notion now holds it into its cache, on `ok` and also on `ja_respondido` /
+`fora_de_aprovacao` (the live post differs from what the client saw). So week / month / item show it at once, even while
+Notion's own query results still lag. The cache is never deleted, so the stale copy stays available (R9). To ask again (new
+version), Bruno sets "Aprovação" back to Pendente (or empties it).
+
+Ownership is read live from Notion: the post, and for a brand's post the brand row (`Ativo`, `Conta`). A brand deactivated or
+moved to another account a moment ago can't be written to any more. Body ≤ 16 KB. A larger body means the comment is too long:
+`422 entrada_invalida` with `field: "text"`.
 
 Errors: `400` (bad id or decision), `401`, `403 origem_invalida`, `403 sem_permissao` (not this account's post: all cases
-identical), `403 acesso_suspenso`, `405`, `422 entrada_invalida` (`field: "text"`), `429 limite_acoes`, `500`, `502`.
+identical), `403 acesso_suspenso`, `405`, `422 entrada_invalida` (`field: "text"`), `429 limite_acoes`, `500`, `502`
+(only before anything was written).
 
 ### `GET ics.php?t=<ICS Token>` — calendar subscription
 

@@ -268,10 +268,11 @@ def conferir_dados(api, ids):
     posts_b = api.consultar(ids["Posts"], {"property": "Cliente", "relation": {"contains": teste_b}})
     sem_cliente = api.consultar(ids["Posts"], {"property": "Cliente", "relation": {"is_empty": True}})
     grav_t = api.consultar(ids["Gravações"], {"property": "Cliente", "relation": {"contains": teste}})
-    print(f"  Posts do Teste: {len(posts_t)} (esperado 9) · Teste B: {len(posts_b)} (esperado 1) · "
+    print(f"  Posts do Teste: {len(posts_t)} (esperado 11) · Teste B: {len(posts_b)} (esperado 1) · "
           f"sem Cliente: {len(sem_cliente)} (esperado ≥1) · Gravações do Teste: {len(grav_t)} (esperado 2)")
-    if len(posts_t) != 9:
-        erros.append(f"Teste deveria ter 9 posts: 6 da etapa 0.3 + 3 do dia cheio (stories, post, reel) (tem {len(posts_t)}).")
+    if len(posts_t) != 11:
+        erros.append(f"Teste deveria ter 11 posts: 6 da etapa 0.3 + 3 do dia cheio (stories, post, reel) "
+                     f"+ 2 já respondidos da etapa 2.2 (aprovado, ajuste pedido) (tem {len(posts_t)}).")
     for marca, conta, n_posts in (("Teste Loja", teste, 3), ("Teste Café", teste, 3), ("Teste C", None, 1), ("Teste B Filial", teste_b, 1)):
         pg = por_nome[marca]
         rel = [r["id"] for r in (pg["properties"].get("Conta") or {}).get("relation") or []]

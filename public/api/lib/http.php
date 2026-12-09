@@ -57,9 +57,9 @@ function painel_require_write_origin(): void {
     painel_require_same_origin();
 }
 
-function painel_json_body(): ?array {
+function painel_json_body(int $max = 4096): ?array {
     $raw = file_get_contents('php://input');
-    if ($raw === false || strlen($raw) > 4096) return null;
+    if ($raw === false || strlen($raw) > $max) return null;
     $d = json_decode($raw, true);
     return is_array($d) ? $d : null;
 }

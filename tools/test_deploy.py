@@ -162,6 +162,145 @@ try:
     check("arquivo que falhou fica fora do manifesto (vai de novo)", "sw.js" not in man)
     check("antigos ficam no manifesto (apagados depois)", "assets/index-bbb.js" in man)
 
+    print("Falha num asset: index.html / sw.js / manifest NÃO vão (o index antigo continua valendo)")
+
+    class FailAsset(FakeRemote):
+        def write(self, p, data):
+            if p.endswith("assets/index-bbb.js"):
+                raise OSError("552 sem espaço")
+            super().write(p, data)
+
+    make_dist(dist, BASE)
+    fa = FailAsset()
+    D.deploy(fa, dist=dist, log=quiet)            # servidor no v1
+    old_man = json.loads(fa.files["/www/painel/" + D.MANIFEST])
+    make_dist(dist, nb)                           # novo build: index.html v2 aponta para assets/index-bbb.js
+    fa.log.clear()
+    out = []
+    res = D.deploy(fa, dist=dist, log=out.append)
+    sent = [p for (op, p) in fa.log if op == "write" and not p.endswith(D.MANIFEST)]
+    check("informa o erro do asset", res["errors"] == ["assets/index-bbb.js"], res["errors"])
+    check("index.html NÃO foi enviado", "/www/painel/index.html" not in sent, sent)
+    check("index.html no servidor continua o v1", fa.files["/www/painel/index.html"] == b"<html>v1</html>")
+    check("sw.js e manifest.webmanifest só iriam depois: pulados se mudaram",
+          all(x not in res["skipped"] or "/www/painel/" + x not in sent for x in D.LAST))
+    check("index.html listado como pulado", "index.html" in res["skipped"], res["skipped"])
+    check("os outros arquivos foram (CSS, PHP)", "/www/painel/assets/index-bbb.css" in sent and "/www/painel/api/week.php" in sent)
+    check("resultado marcado como parcial", res["partial"] is True)
+    check("o log diz que é parcial e que o index antigo vale", any("PARCIAL" in line and "index.html antigo" in line for line in out))
+    man = json.loads(fa.files["/www/painel/" + D.MANIFEST])
+    check("manifesto mantém o hash antigo do index.html (vai de novo no próximo deploy)", man.get("index.html") == old_man["index.html"])
+    check("não apaga os assets antigos", "/www/painel/assets/index-aaa.js" in fa.files)
+    fa.__class__ = FakeRemote                     # o problema foi resolvido
+    fa.log.clear()
+    res = D.deploy(fa, dist=dist, log=quiet)
+    sent = [p for (op, p) in fa.log if op == "write" and not p.endswith(D.MANIFEST)]
+    check("próximo deploy envia o asset e o index.html, index por último",
+          not res["errors"] and sent[-1] == "/www/painel/index.html" and "/www/painel/assets/index-bbb.js" in sent, sent)
+
+    print("Leitura do manifesto: queda no meio e nova tentativa")
+
+    class HalfFTP:
+        def __init__(self):
+            self.calls = 0
+
+        def retrbinary(self, cmd, cb):
+            self.calls += 1
+            cb(b'{"index.html": ')
+            if self.calls == 1:
+                raise OSError("conexão caiu no meio")
+            cb(b'"abc"}')
+
+        def close(self):
+            pass
+
+    rem = object.__new__(D.Remote)
+    rem.ftp = HalfFTP()
+    rem._connect = lambda: rem.ftp
+    raw = rem.read("/www/painel/" + D.MANIFEST)
+    check("a 2ª tentativa não soma os bytes da 1ª", raw == b'{"index.html": "abc"}', raw)
+    check("manifesto lido normalmente", D.read_manifest(type("R", (), {"read": lambda s, p: raw})()) == {"index.html": "abc"})
+
+    print("TLS do FTP: certificado conferido antes da senha")
+    import ssl as _ssl
+    check("nome real = alvo do CNAME (*.kinghost.net)",
+          D.ftp_server_name(lambda h: ("web150.kinghost.net", [h], ["1.2.3.4"])) == "web150.kinghost.net")
+    for nome, canon in [("outro domínio", "evil.example.com"), ("kinghost.net.evil.com", "kinghost.net.evil.com"),
+                        ("sufixo sem ponto", "evilkinghost.net"), ("subdomínio de outro nível", "a.b.kinghost.net"),
+                        ("o próprio nome (sem CNAME)", "ftp.brunoedita.com.br")]:
+        try:
+            D.ftp_server_name(lambda h, c=canon: (c, [], ["1.2.3.4"]))
+            check(f"recusa CNAME para {nome}", False)
+        except D.DeployError:
+            check(f"recusa CNAME para {nome}", True)
+    ctx = D.tls_context()
+    check("contexto verifica certificado e nome", ctx.verify_mode == _ssl.CERT_REQUIRED and ctx.check_hostname is True)
+    check("cadeia parcial desligada (só raízes do sistema são âncora)",
+          not ctx.verify_flags & getattr(_ssl, "VERIFY_X509_PARTIAL_CHAIN", 0))
+    check("deploy_ftp.py não desliga a verificação no login",
+          "CERT_NONE" not in open(D.__file__, encoding="utf-8").read().split("def fetch_intermediate")[0])
+
+    def cert_err(code, msg):
+        e = _ssl.SSLCertVerificationError(1, msg)
+        e.verify_code, e.verify_message = code, msg
+        return e
+
+    class FakeTLS:
+        made = []
+        fail = []                       # erros a lançar no auth(), em ordem
+
+        def __init__(self, context=None, timeout=None):
+            self.context, self.logged = context, False
+            FakeTLS.made.append(self)
+
+        def connect(self, host, port):
+            self.host = host
+
+        def auth(self):
+            if FakeTLS.fail:
+                raise FakeTLS.fail.pop(0)
+
+        def login(self, user, pw):
+            self.logged = True
+
+        def prot_p(self):
+            pass
+
+        def set_pasv(self, v):
+            pass
+
+        def close(self):
+            pass
+
+    saved = D.FTP_TLS, D.ftp_server_name, D.fetch_intermediate, D.read_ca_cache
+    try:
+        D.FTP_TLS = FakeTLS
+        D.ftp_server_name = lambda: "web150.kinghost.net"
+        D.read_ca_cache = lambda: None
+        fetched = []
+        D.fetch_intermediate = lambda host: fetched.append(host) or None
+        FakeTLS.made, FakeTLS.fail = [], [cert_err(62, "Hostname mismatch")]
+        try:
+            D.Remote("senha-de-teste")
+            check("certificado com nome errado → para", False)
+        except D.DeployError as e:
+            check("certificado com nome errado → para, sem enviar a senha",
+                  not any(t.logged for t in FakeTLS.made) and "NÃO foi enviada" in str(e) and not fetched, str(e))
+        FakeTLS.made, FakeTLS.fail = [], [cert_err(20, "unable to get local issuer certificate"),
+                                          cert_err(20, "unable to get local issuer certificate")]
+        try:
+            D.Remote("senha-de-teste")
+            check("intermediário baixado e mesmo assim não fecha → para", False)
+        except D.DeployError:
+            check("intermediário baixado e mesmo assim não fecha → para, sem login",
+                  fetched == ["web150.kinghost.net"] and not any(t.logged for t in FakeTLS.made))
+        FakeTLS.made, FakeTLS.fail = [], [cert_err(20, "unable to get local issuer certificate")]
+        r_ok = D.Remote("senha-de-teste")
+        check("sem intermediário em cache → baixa pelo AIA, confere e só então faz login",
+              len(FakeTLS.made) == 2 and not FakeTLS.made[0].logged and FakeTLS.made[1].logged and r_ok.ftp.host == "web150.kinghost.net")
+    finally:
+        D.FTP_TLS, D.ftp_server_name, D.fetch_intermediate, D.read_ca_cache = saved
+
     print("dist/ com coisas proibidas")
     for name, extra in [("secrets.json", {"api/secrets.json": "{}"}), ("log", {"api/painel.log": "x"}),
                         ("_data", {"api/_data/c.json": "{}"}), ("mock", {"assets/m.js": "MockLinkTokenTeste"})]:

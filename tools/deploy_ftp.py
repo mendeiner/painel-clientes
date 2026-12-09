@@ -12,6 +12,11 @@ Regras (ROADMAP 1.9):
 - Só apaga arquivos que ELE MESMO enviou antes (listados no manifesto antigo) e que sumiram do dist/.
 - Antes de enviar, roda tools/notion_schema_check.py e para se houver diferenças (R5).
 - Senha do FTP: variável FTP_PASSWORD, ou private/ftp_password.txt (gitignored), ou pergunta no terminal. Nunca é impressa.
+- TLS verificado antes do login: ftp.brunoedita.com.br é um CNAME para um servidor *.kinghost.net, e o certificado é
+  desse nome. O servidor não envia o certificado intermediário: ele vem do endereço AIA do próprio certificado e fica
+  em private/ftp_ca.pem. Só raízes do Windows valem como âncora (cadeia parcial desligada), então um intermediário
+  falso não passa.
+- Se um arquivo falha, index.html / sw.js / manifest.webmanifest NÃO são enviados: o site continua no index antigo.
 """
 import getpass
 import hashlib
@@ -19,9 +24,12 @@ import io
 import json
 import os
 import posixpath
+import socket
 import ssl
 import subprocess
 import sys
+import tempfile
+import urllib.request
 from ftplib import FTP_TLS, error_perm
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -32,6 +40,8 @@ DIST = os.path.join(ROOT, "dist")
 PRIVATE = os.path.join(ROOT, "private")
 
 FTP_HOST = "ftp.brunoedita.com.br"
+FTP_CERT_DOMAIN = ".kinghost.net"       # o certificado do FTP é *.kinghost.net (o nome real do servidor)
+CA_CACHE = os.path.join(PRIVATE, "ftp_ca.pem")
 FTP_USER = "brunoedita"
 WEB_ROOT = "/www"                       # portfolio (NUNCA escrever aqui fora de /www/painel)
 REMOTE_WEB = "/www/painel"
@@ -130,6 +140,74 @@ def ftp_password():
     return pw
 
 
+def ftp_server_name(resolve=None):
+    """O nome real do servidor (alvo do CNAME), que é o nome no certificado. Só aceita *.kinghost.net."""
+    resolve = resolve or socket.gethostbyname_ex
+    try:
+        canon = resolve(FTP_HOST)[0].lower().rstrip(".")
+    except OSError as e:
+        raise DeployError(f"sem conexão com {FTP_HOST}: {e} (nada foi enviado)")
+    if not canon.endswith(FTP_CERT_DOMAIN) or not canon[:-len(FTP_CERT_DOMAIN)].replace("-", "").isalnum():
+        raise DeployError(f"{FTP_HOST} aponta para {canon!r}, não para um servidor KingHost. Nada foi enviado.")
+    return canon
+
+
+def tls_context(intermediate_pem=None):
+    """Verificação completa: certificado + nome. Âncoras = só as raízes do sistema (sem cadeia parcial)."""
+    ctx = ssl.create_default_context()
+    ctx.verify_flags &= ~getattr(ssl, "VERIFY_X509_PARTIAL_CHAIN", 0)
+    if intermediate_pem:
+        ctx.load_verify_locations(cadata=intermediate_pem)
+    return ctx
+
+
+def tls_handshake(host, ctx):
+    """Conecta e faz AUTH TLS (verificando o certificado). Ainda sem login."""
+    ftp = FTP_TLS(context=ctx, timeout=60)
+    ftp.connect(host, 21)
+    try:
+        ftp.auth()
+    except Exception:
+        ftp.close()
+        raise
+    return ftp
+
+
+def read_ca_cache():
+    try:
+        with open(CA_CACHE, encoding="ascii") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def fetch_intermediate(host):
+    """Baixa o intermediário indicado no próprio certificado (AIA). Seguro: ele ainda precisa fechar a cadeia
+    até uma raiz do sistema, e a cadeia parcial está desligada. Guarda em private/ftp_ca.pem."""
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE   # só para LER o certificado; nenhuma senha passa por esta conexão
+    ftp = tls_handshake(host, ctx)
+    der = ftp.sock.getpeercert(binary_form=True)
+    ftp.close()
+    fd, tmp = tempfile.mkstemp(suffix=".pem")
+    try:
+        with os.fdopen(fd, "w", encoding="ascii") as f:
+            f.write(ssl.DER_cert_to_PEM_cert(der))
+        urls = ssl._ssl._test_decode_cert(tmp).get("caIssuers") or ()
+    finally:
+        os.remove(tmp)
+    url = next((u for u in urls if u.startswith(("http://", "https://"))), None)
+    if not url:
+        raise DeployError("o certificado do FTP não indica o intermediário (AIA). Nada foi enviado.")
+    raw = urllib.request.urlopen(url, timeout=30).read(65536)
+    pem = raw.decode("ascii") if raw.startswith(b"-----BEGIN") else ssl.DER_cert_to_PEM_cert(raw)
+    os.makedirs(PRIVATE, exist_ok=True)
+    with open(CA_CACHE, "w", encoding="ascii") as f:
+        f.write(pem)
+    return pem
+
+
 class Remote:
     """FTP com TLS, caminhos absolutos, reconecta uma vez se a conexão cair."""
 
@@ -141,6 +219,8 @@ class Remote:
     def _connect(self):
         try:
             return self._open()
+        except ssl.SSLCertVerificationError as e:
+            raise DeployError(f"o certificado do FTP não confere ({e.verify_message}). A senha NÃO foi enviada (nada foi enviado).")
         except error_perm as e:
             code = str(e)[:3]
             if code in ("530", "430"):
@@ -150,11 +230,14 @@ class Remote:
             raise DeployError(f"sem conexão com {FTP_HOST}: {e} (nada foi enviado)")
 
     def _open(self):
-        ctx = ssl.create_default_context()
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE
-        ftp = FTP_TLS(context=ctx, timeout=60)
-        ftp.connect(FTP_HOST, 21)
+        host = ftp_server_name()
+        try:
+            ftp = tls_handshake(host, tls_context(read_ca_cache()))
+        except ssl.SSLCertVerificationError as e:
+            if e.verify_code != 20:   # 20 = falta o intermediário; qualquer outro erro (nome, validade…) para aqui
+                raise
+            ftp = tls_handshake(host, tls_context(fetch_intermediate(host)))
+        # Só depois do certificado conferido:
         ftp.login(FTP_USER, self._pw)
         ftp.prot_p()
         ftp.set_pasv(True)
@@ -184,12 +267,14 @@ class Remote:
             self.ftp.cwd(cur)
 
     def read(self, path):
-        buf = io.BytesIO()
+        def get():
+            buf = io.BytesIO()   # novo a cada tentativa: um RETR que caiu no meio não deixa bytes pela metade
+            self.ftp.retrbinary(f"RETR {path}", buf.write)
+            return buf.getvalue()
         try:
-            self._retry(lambda: self.ftp.retrbinary(f"RETR {path}", buf.write))
+            return self._retry(get)
         except error_perm:
             return None
-        return buf.getvalue()
 
     def mkdirs(self, d):
         parts = [p for p in d.split("/") if p]
@@ -258,11 +343,17 @@ def deploy(remote, dist=DIST, simulate=False, log=print):
     log(f"Enviar: {len(uploads)} · apagar: {len(deletes)} · iguais: {len(local) - len(uploads)}")
     if simulate:
         log("(simulação: nada foi gravado)")
-        return {"uploads": uploads, "deletes": deletes, "errors": []}
+        return {"uploads": uploads, "deletes": deletes, "errors": [], "skipped": [], "partial": False}
 
     done = {r: h for r, h in old.items() if r in local}   # o que já estava lá e continua
-    errors = []
+    errors, skipped = [], []
     for r in uploads:
+        if errors and r in LAST:
+            # index.html / sw.js / manifest só vão quando tudo que eles referenciam chegou. Ficam com o hash antigo
+            # no manifesto (ou fora dele): o próximo deploy envia de novo.
+            skipped.append(r)
+            log(f"  PULADO  {r} (um arquivo antes falhou: o site continua com o {r} antigo)")
+            continue
         try:
             with open(os.path.join(dist, r), "rb") as f:
                 remote.write(web_path(r), f.read())
@@ -280,8 +371,12 @@ def deploy(remote, dist=DIST, simulate=False, log=print):
         for r in deletes:
             done[r] = old[r]   # ficam no manifesto, apagados no próximo deploy completo
     remote.write(f"{REMOTE_WEB}/{MANIFEST}", json.dumps(done, indent=0, sort_keys=True).encode("utf-8"))
-    log(f"Enviados: {len(uploads) - len(errors)} · apagados: {0 if errors else len(deletes)} · erros: {len(errors)}")
-    return {"uploads": uploads, "deletes": deletes, "errors": errors}
+    sent = len(uploads) - len(errors) - len(skipped)
+    log(f"Enviados: {sent} · apagados: {0 if errors else len(deletes)} · erros: {len(errors)} · pulados: {len(skipped)}")
+    if errors:
+        log("Deploy PARCIAL: " + (f"{sent} arquivo(s) novo(s) já estão no ar, mas " if sent else "")
+            + "o index.html antigo continua valendo. Rode o deploy de novo.")
+    return {"uploads": uploads, "deletes": deletes, "errors": errors, "skipped": skipped, "partial": bool(errors) and sent > 0}
 
 
 def secrets_payload(path=None):

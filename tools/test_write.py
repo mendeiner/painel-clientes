@@ -267,9 +267,59 @@ def main():
         cache = os.path.join(priv, "data", "cache")
         tinha = os.path.exists(os.path.join(cache, f"posts_{CL_A}.json"))
         escrever(ck_a, {"id": P_A, "text": "de novo"})
-        ok(tinha and not os.path.exists(os.path.join(cache, f"posts_{CL_A}.json"))
-           and not os.path.exists(os.path.join(cache, f"posts_{CL_A2}.json")), "escrita apaga o cache da conta (A e A2)")
-        ok(os.path.exists(os.path.join(cache, "clientes.json")), "…e mantém o cache de clientes")
+
+        def entrada(nome):
+            try:
+                return json.load(open(os.path.join(cache, nome), encoding="utf-8"))
+            except (OSError, ValueError):
+                return None
+        ea, ea2 = entrada(f"posts_{CL_A}.json"), entrada(f"posts_{CL_A2}.json")
+        ok(tinha and ea and ea2 and ea["fetchedAt"] == 0 and ea2["fetchedAt"] == 0 and ea.get("expiredAt", 0) > 0,
+           "escrita marca o cache da conta (A e A2) para ler de novo")
+        ok(ea is not None and "data" in ea, "…sem apagar a cópia antiga (é o reserva se o Notion falhar, R9)")
+        ok((entrada("clientes.json") or {}).get("fetchedAt", 0) > 0, "…e não mexe no cache de clientes")
+
+        print("Revisão: marca da conta conferida na hora no Notion (não do cache de 60 s)")
+        st, _, _ = req("GET", "week.php?start=2026-12-07", cookie=ck_a)  # cache de clientes quente, A2 ativa e da conta A
+        PAGES[CL_A2]["properties"]["Ativo"] = {"type": "checkbox", "checkbox": False}
+        n4 = len(WRITES)
+        st, b, _ = escrever(ck_a, {"id": P_A2, "text": "x"})
+        ok(st == 403 and b.get("error") == "sem_permissao" and len(WRITES) == n4, "marca A2 desativada agora → A não escreve mais nela (403)")
+        PAGES[CL_A2]["properties"]["Ativo"] = {"type": "checkbox", "checkbox": True}
+        PAGES[CL_A2]["properties"]["Conta"] = rel(CL_B)
+        st, b, _ = escrever(ck_a, {"id": P_A2, "text": "x"})
+        ok(st == 403 and len(WRITES) == n4, "marca A2 movida para a conta B → A recebe 403 na hora")
+        st, b, _ = escrever(ck_b, {"id": P_A2, "text": "x"})
+        ok(st == 200, "…e B (a nova conta) já pode escrever nela")
+        PAGES[CL_A2]["properties"]["Conta"] = rel(CL_A)
+
+        print("Revisão: links com barra invertida, id com quebra de linha, corpo grande")
+        n5 = len(WRITES)
+        for nome, link in [("barra invertida", "https://evil.com\\.instagram.com/reel/1"),
+                           ("barra invertida no caminho", "https://www.instagram.com\\@evil.com/x"),
+                           ("host com %5C", "https://evil.com%5C.instagram.com/x")]:
+            st, b, _ = escrever(ck_b, {"id": P_B, "text": "x", "link": link})
+            ok(st == 422 and b.get("field") == "link", f"link com {nome} → 422")
+        st, b, _ = escrever(ck_b, {"id": P_B + "\n", "text": "x"})
+        ok(st == 400 and b.get("error") == "parametro_invalido", "id com quebra de linha no fim → 400 (não 502)")
+        ok(len(WRITES) == n5, "nenhum deles escreveu no Notion")
+        st, b, _ = req("GET", f"item.php?id={P_B}%0A", cookie=ck_b)
+        ok(st == 400, "item.php com id + quebra de linha → 400")
+        longo = "😀" * 400 + "\u000b" * 400   # > 4 KB de JSON (\u000b = 6 bytes), 400 caracteres depois de limpar
+        st, b, _ = escrever(ck_b, {"id": P_B, "text": longo})
+        ok(st == 200 and WRITES[-1][2]["properties"]["Comentário do cliente"]["rich_text"][0]["text"]["content"] == "😀" * 400,
+           "comentário com emoji + caracteres de controle colados (corpo > 4 KB) → 200, controles removidos")
+        st, b, _ = escrever(ck_b, {"id": P_B, "text": "a" * 17000})
+        ok(st == 422 and b.get("error") == "entrada_invalida" and b.get("field") == "text", "corpo > 16 KB → 422 texto (não 400 'confira a data')")
+
+        print("Revisão: escrita que chega durante uma leitura do Notion")
+        st, race, _ = req("GET", "_cache_race.php")
+        ok(race.get("expire_kept") is None and race.get("expire_next") == ["depois"],
+           "leitura que começou antes da escrita NÃO fica no cache; a próxima lê de novo")
+        ok(race.get("patch_served") == race.get("patch_kept") == [{"id": "a", "v": "escrito"}, {"id": "b", "v": "outro"}],
+           "linha escrita durante a leitura vence (na resposta e no arquivo)")
+        ok(race.get("lag_served") == [{"id": "a", "v": "escrito"}, {"id": "b", "v": "novo"}],
+           "Notion ainda devolve a linha antiga (atraso) → a escrita continua por cima, o resto atualiza")
 
         print("Limite: 30 escritas por hora por login")
         st = 200
@@ -279,8 +329,8 @@ def main():
             feitas += 1
         ok(st == 429 and b.get("error") == "limite_acoes" and int(h.get("Retry-After", 0)) > 0 and b.get("retryAfter", 0) > 0,
            "A passa de 30 → 429 limite_acoes + Retry-After")
-        # A had 12 counted attempts before this loop (1 empty body, 3 ok, 6 refused, 1 bad id, 1 cache test)
-        ok(feitas == 19, f"o 429 vem exatamente na 31ª tentativa (12 antes + {feitas - 1} aqui)")
+        # A had 14 counted attempts before this loop (1 empty body, 3 ok, 6 refused, 1 bad id, 1 cache test, 2 live-brand)
+        ok(feitas == 17, f"o 429 vem exatamente na 31ª tentativa (14 antes + {feitas - 1} aqui)")
         n3 = len(WRITES)
         st, b, _ = escrever(ck_a, {"id": P_A, "text": "x"})
         ok(st == 429 and len(WRITES) == n3, "bloqueado: nada chega ao Notion")

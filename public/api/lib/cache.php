@@ -19,6 +19,16 @@ function painel_cache_file(string $key): string {
     return "$dir/$safe.json";
 }
 
+/**
+ * An entry: ['fetchedAt' => unix ts, 'data' => …] plus, after a client write (Phase 2):
+ *   'patched'   => [rowId => row]  rows the panel itself just wrote (or read live); laid over every fresh fetch for
+ *                                   PAINEL_CACHE_TTL seconds, so neither Notion's query lag nor a read that started
+ *                                   before the write can bring the old row back.
+ *   'patchedAt' => float           when the last patch was made.
+ *   'expiredAt' => float           a write without rows: the entry must be fetched again, and a fetch that STARTED
+ *                                   before this moment is not saved (it may hold the pre-write data).
+ * An entry may have no 'data' (only a marker): then there is no stale copy to fall back on.
+ */
 function painel_cache_read(string $file): ?array {
     $fh = @fopen($file, 'rb');
     if (!$fh) return null;
@@ -27,18 +37,63 @@ function painel_cache_read(string $file): ?array {
     flock($fh, LOCK_UN);
     fclose($fh);
     $d = json_decode((string) $raw, true);
-    return is_array($d) && isset($d['fetchedAt']) && array_key_exists('data', $d) ? $d : null;
+    return is_array($d) && isset($d['fetchedAt']) ? $d : null;
 }
 
-function painel_cache_write(string $file, array $entry): void {
-    $fh = @fopen($file, 'cb');
-    if (!$fh) { painel_log('error', 'cache: não consegui escrever ' . basename($file)); return; }
+/** Read-modify-write of one entry under one exclusive lock. $fn(?array $current): ?array (null = leave as is). */
+function painel_cache_locked(string $file, callable $fn): ?array {
+    $fh = @fopen($file, 'c+b');
+    if (!$fh) { painel_log('error', 'cache: não consegui escrever ' . basename($file)); return null; }
     flock($fh, LOCK_EX);
-    ftruncate($fh, 0);
-    fwrite($fh, json_encode($entry, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-    fflush($fh);
-    flock($fh, LOCK_UN);
-    fclose($fh);
+    try {
+        $cur = json_decode((string) stream_get_contents($fh), true);
+        $new = $fn(is_array($cur) && isset($cur['fetchedAt']) ? $cur : null);
+        if ($new !== null) {
+            ftruncate($fh, 0);
+            rewind($fh);
+            fwrite($fh, json_encode($new, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            fflush($fh);
+        }
+        return $new;
+    } finally {
+        flock($fh, LOCK_UN);
+        fclose($fh);
+    }
+}
+
+/** Rows (each with 'id') laid over a cached list: same id replaced, new id added. */
+function painel_cache_apply(array $data, array $rows): array {
+    $at = [];
+    foreach ($data as $i => $r) if (is_array($r) && isset($r['id'])) $at[$r['id']] = $i;
+    foreach ($rows as $r) {
+        if (isset($at[$r['id']])) $data[$at[$r['id']]] = $r;
+        else $data[] = $r;
+    }
+    return array_values($data);
+}
+
+/** After a write: put these rows (what Notion holds now) into the cached list $key. */
+function painel_cache_patch(string $key, array $rows): void {
+    painel_cache_locked(painel_cache_file($key), function (?array $cur) use ($rows) {
+        $cur ??= ['fetchedAt' => 0];
+        $now = microtime(true);
+        $patched = $now - (float) ($cur['patchedAt'] ?? 0) < PAINEL_CACHE_TTL ? (array) ($cur['patched'] ?? []) : [];
+        foreach ($rows as $r) $patched[$r['id']] = $r;
+        $cur['patched'] = $patched;
+        $cur['patchedAt'] = $now;
+        if (array_key_exists('data', $cur) && is_array($cur['data'])) $cur['data'] = painel_cache_apply($cur['data'], $rows);
+        return $cur;
+    });
+}
+
+/** After a write with no rows to patch: fetch again next time, keep the old copy as the stale fallback (R9). */
+function painel_cache_expire(string $key): void {
+    painel_cache_locked(painel_cache_file($key), function (?array $cur) {
+        $cur ??= [];
+        $cur['fetchedAt'] = 0;
+        $cur['expiredAt'] = microtime(true);
+        return $cur;
+    });
 }
 
 /**
@@ -49,10 +104,12 @@ function painel_cache(string $key, callable $fetch): array {
     $ttl = $GLOBALS['PAINEL_CACHE_TTL'] ?? PAINEL_CACHE_TTL; // test hook: dump_week.php --ttl=0
     $file = painel_cache_file($key);
     $old = painel_cache_read($file);
+    if ($old && !array_key_exists('data', $old)) $old = null;   // a marker only: no copy to serve
     if ($old && time() - $old['fetchedAt'] < $ttl) {
         painel_log('info', "cache HIT $key (" . (time() - $old['fetchedAt']) . 's)');
         return ['data' => $old['data'], 'fetchedAt' => $old['fetchedAt'], 'stale' => false, 'source' => 'cache'];
     }
+    $started = microtime(true);
     try {
         $data = $fetch();
     } catch (NotionError $e) {
@@ -65,12 +122,23 @@ function painel_cache(string $key, callable $fetch): array {
         throw $e;
     }
     $entry = ['fetchedAt' => time(), 'data' => $data];
-    painel_cache_write($file, $entry);
-    painel_log('info', "cache MISS $key → gravado");
-    return ['data' => $data, 'fetchedAt' => $entry['fetchedAt'], 'stale' => false, 'source' => 'notion'];
+    $saved = true;
+    painel_cache_locked($file, function (?array $cur) use (&$entry, $started, &$saved) {
+        $patched = (array) ($cur['patched'] ?? []);
+        if ($patched && microtime(true) - (float) ($cur['patchedAt'] ?? 0) < PAINEL_CACHE_TTL) {
+            $entry['data'] = painel_cache_apply($entry['data'], array_values($patched));
+            $entry['patched'] = $patched;
+            $entry['patchedAt'] = $cur['patchedAt'];
+        }
+        // A write landed while we were fetching: this copy may predate it. Serve it once, don't keep it.
+        if ((float) ($cur['expiredAt'] ?? 0) > $started) { $saved = false; return null; }
+        return $entry;
+    });
+    painel_log('info', "cache MISS $key → " . ($saved ? 'gravado' : 'não gravado (uma escrita chegou durante a leitura)'));
+    return ['data' => $entry['data'], 'fetchedAt' => $entry['fetchedAt'], 'stale' => false, 'source' => 'notion'];
 }
 
-/** Removes cached entries (used by tests now, by write actions in Phase 2). */
+/** Removes cached entries (tests). Writes use painel_cache_patch / painel_cache_expire, which keep the stale copy. */
 function painel_cache_clear(?string $prefix = null): void {
     foreach (glob(painel_data_dir() . '/cache/*.json') ?: [] as $f) {
         if ($prefix === null || str_starts_with(basename($f), $prefix)) @unlink($f);

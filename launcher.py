@@ -141,7 +141,8 @@ class App(tk.Tk):
             pass
         self.after(50, self._poll)
 
-    def _exec(self, args, label=None, env=None):
+    def _exec(self, args, label=None, env=None, want_code=False):
+        """Runs a command, streaming its output. Returns True/False, or the exit code when want_code."""
         self._write(f"\n$ {label or ' '.join(args)}\n", "cmd")
         try:
             p = subprocess.Popen(args, cwd=WORK_DIR, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -152,10 +153,10 @@ class App(tk.Tk):
             p.wait()
             self._write("✓ ok\n" if p.returncode == 0 else f"✗ falhou (código {p.returncode})\n",
                         "ok" if p.returncode == 0 else "err")
-            return p.returncode == 0
+            return p.returncode if want_code else p.returncode == 0
         except Exception as e:  # noqa: BLE001
             self._write(f"Erro: {e}\n", "err")
-            return False
+            return -1 if want_code else False
 
     def _thread(self, fn):
         if self._busy:
@@ -246,8 +247,13 @@ class App(tk.Tk):
                 return
             if not self._exec([PY, "tools/check_live.py", "--antes"], "foto do portfolio (antes)"):
                 return
-            if not self._exec([PY, "tools/deploy_ftp.py"], "deploy", env):
-                self._write("\nDeploy não terminou. O site antigo continua no ar.\n", "err")
+            code = self._exec([PY, "tools/deploy_ftp.py"], "deploy", env, want_code=True)
+            if code == 1:
+                self._write("\nDeploy com erros: o index.html antigo continua valendo, então o site segue na versão "
+                            "anterior (arquivos novos que já subiram não atrapalham). Rode o deploy de novo.\n", "err")
+                return
+            if code != 0:
+                self._write("\nDeploy não terminou (veja a mensagem acima). Rode o deploy de novo.\n", "err")
                 return
             self._exec([PY, "tools/check_live.py"], "conferir site")
         self._thread(do)

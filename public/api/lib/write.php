@@ -4,10 +4,12 @@
 //   $w = painel_write_begin('acao');            // POST only, X-Painel + same-origin Origin (required), valid session,
 //                                              // 30 writes per hour per login, returns [client, body]
 //   $page = painel_owned_page($w, 'Posts', $id) // the page is read FRESH from Notion (not the 60 s cache) and must
-//                                              // belong to one of the login's brands → else 403 sem_permissao
+//                                              // belong to the login or one of its brands, also read fresh
+//                                              // (Ativo + Conta) → else 403 sem_permissao
 //   painel_valid_text(...) / painel_valid_link(...)   // 422 entrada_invalida
 //   notion_update_page(...) / notion_create_page(...)
-//   painel_write_done($w, 'acao', $itemId)     // audit line + clears this account's cache
+//   painel_write_done($w, $itemId[, $page])    // audit line + the account's cache patched with what Notion now holds
+//                                              // (or marked to fetch again); never deleted, so R9's stale copy stays
 //
 // Unknown id, trashed page, page of another client, page of another database: all the SAME 403 (reveal nothing).
 // The audit log holds ids only (time, login id, action, item id), never text the client typed.
@@ -20,6 +22,7 @@ require_once __DIR__ . '/session.php';
 
 const PAINEL_WRITE_LIMIT = 30;     // writes …
 const PAINEL_WRITE_WINDOW = 3600;  // … per hour, per login
+const PAINEL_WRITE_MAX_BODY = 16384;
 
 /** Hosts a client may paste. Subdomains allowed (www., m., vm.tiktok.com …). */
 const PAINEL_LINK_HOSTS = ['instagram.com', 'tiktok.com', 'youtube.com', 'youtu.be', 'pinterest.com', 'pin.it', 'drive.google.com'];
@@ -30,7 +33,11 @@ function painel_write_begin(string $action): array {
     painel_require_write_origin();
     [$client] = painel_require_session();
     painel_write_rate($client);
-    $body = painel_json_body();
+    // Own body cap: a 1000-character comment (emoji = 4 bytes, pasted control characters = 6 bytes as \u00XX) can pass
+    // the 4 KB the read endpoints allow. Too large means the text is too long (422), not a malformed request.
+    $raw = file_get_contents('php://input');
+    if ($raw !== false && strlen($raw) > PAINEL_WRITE_MAX_BODY) painel_error('entrada_invalida', ['field' => 'text']);
+    $body = painel_json_body(PAINEL_WRITE_MAX_BODY);
     if ($body === null) painel_error('parametro_invalido');
     return ['client' => $client, 'body' => $body, 'action' => $action];
 }
@@ -67,7 +74,7 @@ function painel_write_rate(array $client): void {
  * (its "Cliente" contains the login or one of its active brands). Otherwise 403 sem_permissao.
  */
 function painel_owned_page(array $w, string $db, string $id): array {
-    if (!preg_match('/^[0-9a-f]{32}$/', $id)) painel_error('parametro_invalido');
+    if (!preg_match('/^[0-9a-f]{32}\z/', $id)) painel_error('parametro_invalido'); // \z: "$" would accept a trailing newline
     $dsId = painel_id(painel_config()['data_sources'][$db] ?? '');
     try {
         $page = notion_request('GET', "/pages/$id");
@@ -83,9 +90,29 @@ function painel_owned_page(array $w, string $db, string $id): array {
     if (!is_array($rel) || ($rel['type'] ?? '') !== 'relation') {
         throw new NotionError("ESQUEMA: \"Cliente\" em $db não é uma relação. Rode tools/notion_schema_check.py.", 'schema');
     }
-    $brands = array_map(fn ($b) => $b['id'], painel_account_brands($w['client']));
-    if (!array_intersect(ids_of($rel['relation']), $brands)) painel_write_denied($w, "$db $id é de outro cliente");
-    return $page;
+    foreach (array_unique(ids_of($rel['relation'])) as $cid) {
+        if (painel_id($cid) === $w['client']['id'] || painel_brand_of_live($w['client'], $cid)) return $page;
+    }
+    painel_write_denied($w, "$db $id é de outro cliente");
+}
+
+/**
+ * Is client page $cid, read FRESH from Notion, an active brand of this login (its Conta = the login)? Same rule as
+ * painel_account_brands, but not from the 60 s cache: a brand Bruno just deactivated or moved to another account
+ * must not stay writable.
+ */
+function painel_brand_of_live(array $login, string $cid): bool {
+    try {
+        $pg = notion_request('GET', '/pages/' . painel_id($cid));
+    } catch (NotionError $e) {
+        if (in_array($e->status, [400, 404], true)) return false;
+        throw $e;
+    }
+    $ds = painel_id(painel_config()['data_sources']['Clientes'] ?? '');
+    if ($ds === '' || painel_id((string) ($pg['parent']['data_source_id'] ?? '')) !== $ds) return false;
+    if (!empty($pg['in_trash']) || !empty($pg['archived'])) return false;
+    if (!prop($pg, 'Ativo', 'checkbox', 'Clientes')) return false;
+    return (ids_of(prop($pg, 'Conta', 'relation', 'Clientes'))[0] ?? null) === $login['id'];
 }
 
 function painel_write_denied(array $w, string $why): never {
@@ -115,9 +142,12 @@ function painel_valid_link(mixed $v, bool $required = true): ?string {
     $s = trim($v);
     if (preg_match('~^http://~i', $s)) $s = 'https://' . substr($s, 7);
     if (strlen($s) > 500 || !preg_match('~^https://[^\s<>"]+$~i', $s)) painel_error('entrada_invalida', ['field' => 'link']);
+    // Browsers read "\" as "/" in https URLs, parse_url doesn't: https://evil.com\.instagram.com/x would open evil.com.
+    if (str_contains($s, '\\')) painel_error('entrada_invalida', ['field' => 'link']);
     $u = parse_url($s);
     if (!$u || isset($u['user']) || isset($u['pass']) || isset($u['port'])) painel_error('entrada_invalida', ['field' => 'link']);
     $host = strtolower($u['host'] ?? '');
+    if (!preg_match('/^[a-z0-9.-]+\z/', $host)) painel_error('entrada_invalida', ['field' => 'link']);
     foreach (PAINEL_LINK_HOSTS as $h) {
         if ($host === $h || str_ends_with($host, ".$h")) return $s;
     }
@@ -141,14 +171,42 @@ function notion_create_page(string $db, array $properties): array {
     return notion_request('POST', '/pages', ['parent' => ['type' => 'data_source_id', 'data_source_id' => $ds], 'properties' => $properties]);
 }
 
-/** After a successful write: audit line + this account's cached posts/recordings dropped (the panel shows it now). */
-function painel_write_done(array $w, string $itemId): void {
+/**
+ * After a successful write: audit line + the cache brought up to date, never deleted (the old copy stays the stale
+ * fallback, R9). $postPage = the Posts page as Notion returned it after the write (PATCH response): its row goes
+ * straight into the cache. Without it, this account's posts/recordings/suggestions are marked to be fetched again.
+ */
+function painel_write_done(array $w, string $itemId, ?array $postPage = null): void {
     painel_audit($w['client'], $w['action'], $itemId, 'ok');
-    foreach (painel_account_brands($w['client']) as $b) {
-        painel_cache_clear("posts_{$b['id']}");
-        painel_cache_clear("gravacoes_{$b['id']}");
-        painel_cache_clear("sugestoes_{$b['id']}");
+    if ($postPage !== null && painel_cache_sync_post($postPage)) return;
+    try {
+        $brands = painel_account_brands($w['client']);
+    } catch (NotionError $e) {   // the write already happened: don't turn it into an error
+        painel_log('warn', "cache: lista de marcas indisponível ({$e->kind}); só o login {$w['client']['id']} marcado para reler");
+        $brands = [$w['client']];
     }
+    foreach ($brands as $b) {
+        painel_cache_expire("posts_{$b['id']}");
+        painel_cache_expire("gravacoes_{$b['id']}");
+        painel_cache_expire("sugestoes_{$b['id']}");
+    }
+}
+
+/**
+ * Puts a Posts page, as Notion holds it now, into the posts cache of every client in its "Cliente".
+ * Also used when nothing was written but the live page differs from the cache (e.g. Bruno moved it on).
+ * @return bool false if the page couldn't be read as a post (then nothing was patched)
+ */
+function painel_cache_sync_post(array $page): bool {
+    try {
+        $row = painel_post_row($page);
+        $clients = ids_of(prop($page, 'Cliente', 'relation', 'Posts'));
+    } catch (Throwable $e) {
+        painel_log('warn', 'cache: página do post sem as propriedades esperadas (' . $e->getMessage() . '); o cache será relido');
+        return false;
+    }
+    foreach (array_unique(array_map('painel_id', $clients)) as $cid) painel_cache_patch("posts_$cid", [$row]);
+    return true;
 }
 
 /** data/audit.log: time · login id · action · item id · result. Ids only. */
