@@ -14,10 +14,10 @@ no chat: tudo fica no `private/secrets.json` (no seu PC) e no `/painel_private/`
 | Agenda do Google (3.5) | Toda gravação com data vira um evento na sua agenda | Conta de serviço do Google (grátis). Depende do cron |
 | Sua página de pedidos (3.6, 3.7, 3.8) | Você vê e responde os pedidos de gravação no celular, recebe um aviso a cada pedido novo, e as datas que o cliente ofereceu aparecem em cinza na agenda | Um PIN seu. Os avisos dependem dos avisos no celular; as datas na agenda, da Agenda do Google |
 
-Comandos: no terminal, dentro de `G:\Bruno\CLAUDE\_PAINEL_CLIENTES`. Para ver o que já está configurado no seu PC:
+Comandos: no terminal, dentro de `E:\_PAINEL_CLIENTES`. Para ver o que já está configurado no seu PC:
 
 ```
-python tools/configurar_fase3.py status
+private\worker-python\Scripts\python.exe tools/configurar_fase3.py status
 ```
 
 ---
@@ -33,7 +33,7 @@ python tools/configurar_fase3.py status
 1. No **Painel KingHost** → E-mails → crie a caixa `painel@brunoedita.com.br` (é ela que envia os avisos). Anote a senha.
 2. No terminal (troque `SEU@EMAIL` pelo endereço onde você quer receber os avisos):
    ```
-   python tools/configurar_fase3.py email --de painel@brunoedita.com.br --para SEU@EMAIL
+   private\worker-python\Scripts\python.exe tools/configurar_fase3.py email --de painel@brunoedita.com.br --para SEU@EMAIL
    ```
    Ele pede a senha da caixa (não aparece enquanto digita), manda um e-mail de teste e só salva se o envio deu certo.
    O servidor usado é `smtp-vip.kinghost.net`, porta 587, com criptografia (o certificado da KingHost é desse nome, não
@@ -67,7 +67,7 @@ mas assim fica fácil ligar e desligar a visualização.
    - Mais abaixo, em **Integrar agenda**, copie o **ID da agenda**.
 3. No terminal (troque o caminho do arquivo e o ID):
    ```
-   python tools/configurar_fase3.py google "C:\Users\bruno\Downloads\ARQUIVO.json" "ID_DA_AGENDA"
+   private\worker-python\Scripts\python.exe tools/configurar_fase3.py google "C:\Users\bruno\Downloads\ARQUIVO.json" "ID_DA_AGENDA"
    ```
    Ele cria e apaga um evento de teste na agenda e só salva se deu certo. Se der erro, a mensagem diz o que corrigir
    (agenda não compartilhada, permissão só de leitura, chave recusada).
@@ -79,7 +79,7 @@ mas assim fica fácil ligar e desligar a visualização.
 2. Confira: **Conferir site**. A linha "Fase 3 configurada no servidor" deve mostrar `True` em cada parte que você ligou.
 3. E-mail pelo servidor (prova que a KingHost envia):
    ```
-   python tools/check_live.py --teste-email
+   private\worker-python\Scripts\python.exe tools/check_live.py --teste-email
    ```
    Deve chegar de novo "Teste do painel: e-mail funcionando".
 
@@ -88,8 +88,8 @@ Sempre que mudar algo com o `configurar_fase3.py`, repita **Enviar segredos**.
 ## Passo 5: Cron (etapa 3.2)
 
 **Já feito (2026-12-09):** o job "Painel de Clientes (cron.php)" (id 9043938) foi criado pela API com
-`python tools/cronjob_org.py criar --min 1` e roda **a cada minuto**. Ver as últimas execuções:
-`python tools/cronjob_org.py historico`. A chave da API fica só em `private/cronjob_api_key.txt`; depois de criado o job,
+`private\worker-python\Scripts\python.exe tools/cronjob_org.py criar --min 1` e roda **a cada minuto**. Ver as últimas execuções:
+`private\worker-python\Scripts\python.exe tools/cronjob_org.py historico`. A chave da API fica só em `private/cronjob_api_key.txt`; depois de criado o job,
 você pode apagar a chave no cron-job.org (Settings → API) e criar outra só quando precisar mudar o job.
 Os passos abaixo são o jeito manual, caso precise refazer pelo site.
 
@@ -102,7 +102,7 @@ O cron-job.org é um site gratuito que "visita" um endereço num horário. A con
    - Execution schedule: **Every minute**
    - Aba **Advanced** → Headers → adicione: Key `X-Cron-Key`, Value = a chave. Para copiar a chave sem ela aparecer:
      ```
-     python tools/configurar_fase3.py copiar-cron-key
+     private\worker-python\Scripts\python.exe tools/configurar_fase3.py copiar-cron-key
      ```
      e cole (Ctrl+V) no campo Value.
    - Request method: **GET**.
@@ -112,7 +112,7 @@ O cron-job.org é um site gratuito que "visita" um endereço num horário. A con
    clientes.
 4. Para conferir pelo terminal (faz uma visita igual à do cron-job.org):
    ```
-   python tools/check_live.py --cron
+   private\worker-python\Scripts\python.exe tools/check_live.py --cron
    ```
 5. **Teste de falha** (exigido pelo ROADMAP): mude o Value do cabeçalho para `errado`, espere o cron-job.org mandar o
    e-mail de falha (algumas execuções seguidas), depois cole a chave certa de volta e confira que voltou a dar 200.
@@ -122,7 +122,7 @@ Se o cron parar, o painel continua funcionando. Só os avisos automáticos e a a
 
 ## Passo 6: Testar os avisos no celular (etapas 3.3 e 3.4) com o cliente Teste
 
-1. Crie os dados de teste: `python tools/seed_teste.py`. No Notion, abra o cliente **Teste** e copie o **Token** e o
+1. Crie os dados de teste: `private\worker-python\Scripts\python.exe tools/seed_teste.py`. No Notion, abra o cliente **Teste** e copie o **Token** e o
    **PIN**. O link é `https://brunoedita.com.br/painel/c/TOKEN`.
 2. **iPhone:** abra o link no Safari → PIN → Compartilhar → **Adicionar à Tela de Início** → abra pelo ícone → aba
    **Conta → Ativar avisos** → Permitir → **Enviar um teste**. (No iPhone os avisos só funcionam pelo ícone instalado.)
@@ -136,7 +136,7 @@ Se o cron parar, o painel continua funcionando. Só os avisos automáticos e a a
    - Segunda-feira de manhã → "Sua semana: N posts e M gravações até domingo." (não chega se a semana estiver vazia)
 5. Agenda do Google: crie uma gravação do Teste com data → em 1 a 2 min aparece na agenda. Mude o horário, mude o
    endereço, apague a data (ou a página) → a agenda acompanha. O Notion ganha o "Google Event ID" sozinho.
-6. Em cada celular, **Conta → Desativar** no fim. Depois: `python tools/seed_teste.py --remover`.
+6. Em cada celular, **Conta → Desativar** no fim. Depois: `private\worker-python\Scripts\python.exe tools/seed_teste.py --remover`.
 
 ## Passo 7: Link "Área do cliente" no portfolio (etapa 1.12)
 
@@ -153,11 +153,11 @@ ele precisa do seu OK, porque é o portfolio.)
 
 ## Passo 8: Sua página de pedidos (etapas 3.6, 3.7 e 3.8)
 
-1. No terminal: `python tools/configurar_fase3.py admin`. Ele pede um PIN de 4 dígitos (duas vezes, não aparece na
+1. No terminal: `private\worker-python\Scripts\python.exe tools/configurar_fase3.py admin`. Ele pede um PIN de 4 dígitos (duas vezes, não aparece na
    tela; sequências como 1234 e anos são recusados), cria o seu link e **copia** o link (não mostra).
 2. Launcher → **Enviar segredos**.
 3. Cole o link numa conversa com você mesmo (WhatsApp "Eu") e abra no celular. Ele termina em `/a/…`. **Não mande para
-   clientes.** Se perder: `python tools/configurar_fase3.py copiar-link-admin`. Se vazar: `admin --novo-link` e Enviar
+   clientes.** Se perder: `private\worker-python\Scripts\python.exe tools/configurar_fase3.py copiar-link-admin`. Se vazar: `admin --novo-link` e Enviar
    segredos (o link antigo para na hora).
 4. Digite o PIN → aparece **Pedidos dos clientes**. Instale como app (iPhone: Compartilhar → Adicionar à Tela de Início).
    No fim da página: **Ativar avisos** → Permitir → Enviar um teste.
@@ -184,18 +184,18 @@ Com o webhook, o Notion avisa o painel quando uma página muda. O painel sabe qu
 manda o aviso depois de **1 min sem edição** naquela página (nunca uma gravação pela metade). Com o cron a cada minuto, o aviso chega ~1–2 min depois que você para de editar.
 
 1. O código novo precisa estar publicado (Passo 1).
-2. No terminal: `python tools/notion_webhook.py abrir` (abre 30 min para receber o código de verificação do Notion).
+2. No terminal: `private\worker-python\Scripts\python.exe tools/notion_webhook.py abrir` (abre 30 min para receber o código de verificação do Notion).
 3. No Notion: <https://www.notion.so/profile/integrations> (ou app.notion.com/developers/connections) → abra a
    integração que o painel usa → aba **Webhooks** → **+ Create a subscription**:
    - Webhook URL: `https://brunoedita.com.br/painel/api/webhook.php`
    - Eventos: em **Page**, marque *created*, *properties updated*, *deleted*, *undeleted* e *moved*.
    - **Create subscription**.
-4. No terminal: `python tools/notion_webhook.py token` → o código fica copiado (não aparece na tela).
+4. No terminal: `private\worker-python\Scripts\python.exe tools/notion_webhook.py token` → o código fica copiado (não aparece na tela).
    No Notion: **⚠️ Verify** (canto de baixo) → cole (Ctrl+V) → **Verify subscription**.
    Se disser que não chegou: no Notion, **Resend token**, e rode `abrir` e `token` de novo.
 5. Teste: numa gravação com **Cliente**, **Status** (Confirmada ou A confirmar) e **Data**, mude a data, espere ~1–2 min
    → o celular (com avisos ativados no link desse cliente) recebe "Gravação remarcada". Sem Cliente ou sem Status, não há
-   aviso. Para ver o último evento recebido: `python tools/notion_webhook.py estado`.
+   aviso. Para ver o último evento recebido: `private\worker-python\Scripts\python.exe tools/notion_webhook.py estado`.
 
 Sem o webhook (ou se o Notion perder um evento) o cron manda do mesmo jeito; só não sabe se você ainda está editando.
 
