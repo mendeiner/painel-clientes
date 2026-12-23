@@ -40,7 +40,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 1.8 | Installable app (PWA) + offline | Claude | ✅ |
 | 1.9 | Deploy tooling + first deploy | Claude (needs FTP OK) | ✅ |
 | 1.10 | Real-device verification 🔒 | Bruno + Claude | 🟨 Android checked 2026-12-23; OK Bruno received; open: next-day login (2026-12-24). iPhone → 4.2 |
-| 1.11 | Pilot with the 3 pilot clients 🔒 | Bruno | 🟨 message ready; before sending: Publicar the install fix, clean old posts, add coming posts |
+| 1.11 | Pilot with the 3 pilot clients 🔒 | Bruno | 🟨 message ready; old posts cleaned in Notion; before sending: Publicar the install fix, add coming content |
 | 1.12 | "Área do cliente" link on portfolio | Claude (needs FTP OK) | 🟨 applied locally (Bruno OK 2026-12-09); deploy open |
 | 1.13 | One login address + 6-digit code | Claude (Notion codes + upload need Bruno's OK) | 🟨 live 2026-12-21; open: a real login on Bruno's phone, then sending the code to the client |
 | 2.0 | Notion schema for client actions 🔒 | Bruno | ✅ |
@@ -418,8 +418,11 @@ of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B sta
 - **Bug found and fixed locally, NOT deployed:** a client who logs in with the code never saw "Instale o painel" (bar or Conta), and
   Conta told them to use a link and PIN. The install help now also opens at `/?instalar=1`. `test:code-ui` covers it on Android and
   a simulated iPhone; the other UI suites, PWA and build pass.
-- **Content to fix in Notion before sending:** 8 posts dated 14–20 December are still "Para aprovar" (2 of them already approved),
-  none with a Drive video; only 1 post is dated from today on, and there is no future recording.
+- **Notion content clean-up (2026-12-23), with Bruno's OK for each change and a private copy of the old values:** of the 8 old
+  posts still "Para aprovar": 4 marked Publicado, 1 empty card moved to the trash, 2 given new dates (28 and 30 December; the
+  second back to "Em produção"), 1 set to "Gravação" with no date until its recording is agreed. Read back and verified.
+- **Open before sending the panel:** Publicar (install fix), Drive link on the post for 28 December, a recording day for the
+  undated post, more coming content, then the message to the client.
 
 ## Step 1.12 — "Área do cliente" link on the portfolio
 **Needs:** Bruno's OK to change and deploy portfolio-v3.
