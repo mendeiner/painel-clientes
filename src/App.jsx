@@ -1,9 +1,11 @@
 // Routes (basename /painel):
 //   /c/:token        private link → PIN → /semana
-//   /a/:token → PIN → /admin   Bruno's own link and his "Pedidos" page (3.6)
-//   /semana /mes /sugestoes /conta   logged in (shell)
+//   /a/:token → PIN → /admin   Bruno's own link (3.6) → the admin (6.2): /admin (Hoje) /admin/precisa (the old Pedidos)
+//                    /admin/quadro /admin/clientes /admin/ver/:id ("Ver como cliente", read-only frame) + the 6.x sections
+//   /semana /mes /sugestoes /conta   logged in (shell). /semana = Andamento (4.1; the path stays for old links + pushes)
+//   /avisos          the bell's page (4.1)
 //   /post/:id  /gravacao/:id  /gravacao/nova (2.4 "Sugerir gravação")
-//   /                session → /semana; else the saved link; else "use o link que você recebeu"
+//   /                session → /semana; else the saved link; else the code login (1.13: one address, 6-digit code)
 //   *                404
 import { Route, Routes } from 'react-router'
 import { SessionProvider } from './lib/session'
@@ -13,8 +15,13 @@ import Detail from './pages/Detail'
 import Conta from './pages/Conta'
 import Sugestoes from './pages/Sugestoes'
 import PedirGravacao from './pages/PedirGravacao'
-import { Mes, Semana } from './pages/Calendar'
-import Admin from './pages/Admin'
+import { Mes } from './pages/Calendar'
+import Andamento from './pages/Andamento'
+import Avisos from './pages/Avisos'
+import Precisa from './pages/Admin'
+import AdminShell from './pages/AdminShell'
+import Datas from './pages/AdminDatas'
+import { Calendario, Clientes, Desempenho, Hoje, Planejamento, Quadro, Revisao, Tarefas, VerComo } from './pages/AdminPages'
 
 export default function App() {
   return (
@@ -23,9 +30,22 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/c/:token" element={<Pin />} />
         <Route path="/a/:token" element={<Pin admin />} />
-        <Route path="/admin" element={<Admin />} />
+        <Route path="/admin" element={<AdminShell />}>
+          <Route index element={<Hoje />} />
+          <Route path="precisa" element={<Precisa />} />
+          <Route path="quadro" element={<Quadro />} />
+          <Route path="calendario" element={<Calendario />} />
+          <Route path="calendario/datas" element={<Datas />} />
+          <Route path="revisao" element={<Revisao />} />
+          <Route path="planejamento" element={<Planejamento />} />
+          <Route path="desempenho" element={<Desempenho />} />
+          <Route path="tarefas" element={<Tarefas />} />
+          <Route path="clientes" element={<Clientes />} />
+          <Route path="ver/:id" element={<VerComo />} />
+        </Route>
         <Route element={<RequireSession />}>
-          <Route path="/semana" element={<Semana />} />
+          <Route path="/semana" element={<Andamento />} />
+          <Route path="/avisos" element={<Avisos />} />
           <Route path="/mes" element={<Mes />} />
           <Route path="/sugestoes" element={<Sugestoes />} />
           <Route path="/conta" element={<Conta />} />

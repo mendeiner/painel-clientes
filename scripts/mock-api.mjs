@@ -7,9 +7,10 @@
 //   Force a state on any endpoint:  ?_mock=400|401|403|404|429|500|502|stale|slow
 import { readFileSync } from 'node:fs'
 import { MOCK_VAPID_PUBLIC,
-  CLIENTS, ERRORS, MOCK_LINK_TOKEN, MOCK_LINK_TOKEN_CAFE, MOCK_PIN, MOCK_TODAY,
+  CLIENTS, ERRORS, MOCK_LINK_TOKEN, MOCK_LINK_TOKEN_CAFE, MOCK_PIN, MOCK_CODE, MOCK_CODE_CAFE, MOCK_TODAY,
   buildWeek, buildMonth, buildItem, buildSession, buildIcs, buildApprove, buildSuggestions, buildSuggest, isMonday, mondayOf,
-  buildRequests, buildRequest, buildReschedule, buildAdmin, buildAdminAnswer,
+  buildRequests, buildRequest, buildReschedule, buildAdmin, buildAdminAnswer, buildBoard, buildAvisos,
+  buildAdminClients, buildAdminBoard, buildAdminHoje, buildAdminPause, buildAdminDatas, buildAdminData, buildAdminDatasSalvar, buildAdminTarefas, buildAdminTarefa, buildAdminRetomar, buildAdminReview, buildAdminMeta, buildAdminCalendario, buildAdminStatus,
 } from './fixtures-data.mjs'
 
 const ADMIN_COOKIE = 'painel_a'
@@ -19,13 +20,15 @@ const adminIn = (req) => new RegExp(`(?:^|;\\s*)${ADMIN_COOKIE}=mock-admin(?:;|$
 const COOKIE = 'painel_s'
 // cookie value → login. The mock cookie just names who logged in (the real one is signed).
 const LOGINS = {
-  mock: { token: MOCK_LINK_TOKEN, id: CLIENTS.find((c) => c.name === 'Teste').id },
-  'mock-cafe': { token: MOCK_LINK_TOKEN_CAFE, id: CLIENTS.find((c) => c.name === 'Teste Café').id },
+  mock: { token: MOCK_LINK_TOKEN, code: MOCK_CODE, id: CLIENTS.find((c) => c.name === 'Teste').id },
+  'mock-cafe': { token: MOCK_LINK_TOKEN_CAFE, code: MOCK_CODE_CAFE, id: CLIENTS.find((c) => c.name === 'Teste Café').id },
 }
 let triesLeft = 5
+let codeFails = 0 // 1.13: ONE counter of wrong codes for everyone (10 → 429), like lib/session.php
 let nextSuggestion = 0x5f01 // ids of suggestions created in the mock
 let nextRequest = 0xcf01 // ids of recording requests created in the mock (2.4)
 const pushPhones = new Map() // 3.3: login id → Set of endpoints subscribed in the mock
+const sentKeys = new Map() // 2.6: "login|endpoint|key" → the first 200 answer
 // The fake data lives on MOCK_TODAY; a recording "has started" against this fixed moment (2.4 reschedule).
 const MOCK_NOW = `${MOCK_TODAY}T10:05:00-03:00`
 const nowSp = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 19) + '-03:00'
@@ -56,7 +59,20 @@ export default function mockApi() {
     configureServer(server) {
       server.middlewares.use('/painel/api', async (req, res, next) => {
         const url = new URL(req.url, 'http://x')
-        const ep = url.pathname.replace(/^\//, '')
+        let ep = url.pathname.replace(/^\//, '')
+        // 6.2 "Ver como cliente": Bruno's admin cookie, GET only, a login account, one of the client GET endpoints.
+        let viewAs = null
+        if (ep === 'ver.php') {
+          if (req.method !== 'GET') return err(res, 405, { Allow: 'GET' })
+          if (!adminIn(req)) return err(res, 401)
+          const inner = url.searchParams.get('ep')
+          const c = url.searchParams.get('c')
+          if (!['session', 'week', 'month', 'board', 'avisos', 'item', 'suggestions', 'requests'].includes(inner) || !/^[0-9a-f]{32}$/.test(c ?? '')) return err(res, 400)
+          if (!buildAdminClients().clients.some((x) => x.id === c)) return err(res, 404)
+          viewAs = c
+          ep = `${inner}.php`
+        }
+        const whoIs = () => viewAs ?? sessionOf(req)
         const force = url.searchParams.get('_mock')
         if (force === 'slow') await new Promise((r) => setTimeout(r, 2000))
         if (force && ERRORS[force]) return err(res, force, force === '429' ? { 'Retry-After': '900' } : {})
@@ -80,10 +96,23 @@ export default function mockApi() {
         }
 
         if (ep === 'session.php') {
-          if (req.method === 'GET') return sessionOf(req) ? send(res, 200, buildSession(sessionOf(req))) : err(res, 401)
+          if (req.method === 'GET') return whoIs() ? send(res, 200, buildSession(whoIs())) : err(res, 401)
           if (req.method !== 'POST') return err(res, 405, { Allow: 'GET, POST' })
           if (req.headers['x-painel'] !== '1') return err(res, '403-origem')
           const body = await readJson(req)
+          if (body && 'code' in body) { // 1.13: the one login address + 6-digit code
+            if (typeof body.code !== 'string' || !/^\d{6}$/.test(body.code) || 'token' in body || 'pin' in body) return err(res, 400)
+            if (codeFails >= 10) return err(res, 429, { 'Retry-After': '900' })
+            const byCode = Object.entries(LOGINS).find(([, l]) => l.code === body.code)
+            if (byCode) {
+              return send(res, 200, buildSession(byCode[1].id), {
+                'Set-Cookie': `${COOKIE}=${byCode[0]}; Path=/painel/; HttpOnly; SameSite=Lax; Max-Age=7776000`,
+              })
+            }
+            codeFails++
+            if (codeFails >= 10) return err(res, 429, { 'Retry-After': '900' })
+            return err(res, '401-codigo')
+          }
           if (!body || typeof body.token !== 'string' || !/^\d{4}$/.test(body.pin ?? '')) return err(res, 400)
           if (triesLeft <= 0) return err(res, 429, { 'Retry-After': '900' })
           const who = Object.entries(LOGINS).find(([, l]) => l.token === body.token)
@@ -100,7 +129,22 @@ export default function mockApi() {
 
         if (ep === 'admin.php') { // 3.6 / 3.7, same answers as public/api/admin.php (?_mock=push-off → push off)
           if (req.method !== 'GET' && req.method !== 'POST') return err(res, 405, { Allow: 'GET, POST' })
-          if (req.method === 'GET') return adminIn(req) ? send(res, 200, buildAdmin({ publicKey: force === 'push-off' ? null : MOCK_VAPID_PUBLIC })) : err(res, 401)
+          if (req.method === 'GET') {
+            if (!adminIn(req)) return err(res, 401)
+            const view = url.searchParams.get('view')
+            if (view === 'clientes') return send(res, 200, buildAdminClients())
+            if (view === 'quadro') return send(res, 200, buildAdminBoard())
+          if (view === 'hoje') return send(res, 200, buildAdminHoje({ full: true })) // every row type, for the preview
+            if (view === 'datas') return send(res, 200, buildAdminDatas())
+            if (view === 'tarefas') return send(res, 200, buildAdminTarefas())
+            if (view === 'tarefa') {
+              const task = buildAdminTarefas().tasks.find((task) => task.id === url.searchParams.get('id'))
+              return task ? send(res, 200, { result: 'ok', task }) : send(res, 404, ERRORS[404])
+            }
+            if (view === 'calendario') return send(res, 200, buildAdminCalendario())
+            if (view !== null) return err(res, 400)
+            return send(res, 200, buildAdmin({ publicKey: force === 'push-off' ? null : MOCK_VAPID_PUBLIC }))
+          }
           if (req.headers['x-painel'] !== '1') return err(res, '403-origem')
           const body = await readJson(req)
           if (body?.action === 'login') {
@@ -121,6 +165,14 @@ export default function mockApi() {
           }
           if (body?.action === 'push_unsubscribe') { mine.delete(body.endpoint); return send(res, 200, { ok: true }) }
           if (body?.action === 'push_test') return send(res, 200, { sent: mine.size })
+          if (body?.action === 'status') { const r = buildAdminStatus(body, { apply: true }); return send(res, r.status, r.body) }
+          if (body?.action === 'meta') { const r = buildAdminMeta(body, { apply: true }); return send(res, r.status, r.body) }
+          if (body?.action === 'data') { const r = buildAdminData(body, { apply: true }); return send(res, r.status, r.body) }
+          if (body?.action === 'datas_salvar') { const r = buildAdminDatasSalvar({ apply: true }); return send(res, r.status, r.body) }
+          if (body?.action === 'tarefa') { const r = buildAdminTarefa(body, { apply: true }); return send(res, r.status, r.body) }
+          if (body?.action === 'retomar') { const r = buildAdminRetomar(body, { apply: true }); return send(res, r.status, r.body) }
+          if (body?.action === 'revisar_referencia') { const r = buildAdminReview(body, { apply: true }); return send(res, r.status, r.body) }
+          if (body?.action === 'pausar') { const r = buildAdminPause(body, { apply: true }); return send(res, r.status, r.body) }
           const r = buildAdminAnswer(body, { apply: true })
           return send(res, r.status, r.body)
         }
@@ -134,21 +186,34 @@ export default function mockApi() {
         if (ep === 'approve.php') { // 2.2, same rules as public/api/approve.php (changes the fake data until restart)
           if (req.method !== 'POST') return err(res, 405, { Allow: 'POST' })
           if (req.headers['x-painel'] !== '1') return err(res, '403-origem')
-          const who = sessionOf(req)
+          const who = whoIs()
           if (!who) return err(res, 401)
           const body = await readJson(req)
-          if (!body || !['aprovar', 'ajuste'].includes(body.decision) || !/^[0-9a-f]{32}$/.test(body.id ?? '')) return err(res, 400)
+          if (!body || !['aprovar', 'ajuste', 'desfazer'].includes(body.decision) || !/^[0-9a-f]{32}$/.test(body.id ?? '')) return err(res, 400)
           if (body.comment != null && typeof body.comment !== 'string') return send(res, 422, { ...ERRORS[422], field: 'text' })
-          const comment = (body.comment ?? '').trim()
+          const comment = body.decision === 'desfazer' ? '' : (body.comment ?? '').trim()
           if ((body.decision === 'ajuste' && !comment) || [...comment].length > 1000) return send(res, 422, { ...ERRORS[422], field: 'text' })
-          const out = buildApprove(who, body.id, body.decision, comment, { apply: true, now: nowSp() })
+          if (body.blocked !== undefined && (typeof body.blocked !== 'boolean' || (body.blocked && body.decision !== 'ajuste'))) return err(res, 400)
+          const out = buildApprove(who, body.id, body.decision, comment, { apply: true, now: nowSp(), blocked: body.blocked === true })
           return out ? send(res, 200, out) : err(res, '403-permissao')
+        }
+
+        // 2.6, same rule as the PHP send key: a repeat with the same body.key creates nothing and gets the first answer.
+        // Malformed key → 400. No key (older app) → as before. Only a 200 is remembered (a refusal may be fixed and sent again).
+        const sendOnce = (res, who, ep, body, build) => {
+          const k = body.key
+          if (k !== undefined && (typeof k !== 'string' || !/^[A-Za-z0-9_-]{16,64}$/.test(k))) return err(res, 400)
+          const id = k === undefined ? null : `${who}|${ep}|${k}`
+          if (id && sentKeys.has(id)) return send(res, 200, sentKeys.get(id))
+          const out = build()
+          if (id && out.status === 200) sentKeys.set(id, out.body)
+          return send(res, out.status, out.body)
         }
 
         if (ep === 'suggestions.php') { // 2.3, same rules as public/api/suggestions.php (POST changes the fake data until restart)
           if (req.method !== 'GET' && req.method !== 'POST') return err(res, 405, { Allow: 'GET, POST' })
           if (req.method === 'POST' && req.headers['x-painel'] !== '1') return err(res, '403-origem')
-          const who = sessionOf(req)
+          const who = whoIs()
           if (!who) return err(res, 401)
           if (req.method === 'GET') {
             const list = buildSuggestions(who)
@@ -156,14 +221,13 @@ export default function mockApi() {
           }
           const body = await readJson(req)
           if (!body) return err(res, 400)
-          const out = buildSuggest(who, body, { apply: true, now: nowSp(), newId: (nextSuggestion++).toString(16).padStart(32, '0') })
-          return send(res, out.status, out.body)
+          return sendOnce(res, who, ep, body, () => buildSuggest(who, body, { apply: true, now: nowSp(), newId: (nextSuggestion++).toString(16).padStart(32, '0') }))
         }
 
         if (ep === 'push.php') { // 3.3, same answers as public/api/push.php (?_mock=push-off → push off on the server)
           if (req.method !== 'GET' && req.method !== 'POST') return err(res, 405, { Allow: 'GET, POST' })
           if (req.method === 'POST' && req.headers['x-painel'] !== '1') return err(res, '403-origem')
-          const who = sessionOf(req)
+          const who = whoIs()
           if (!who) return err(res, 401)
           const off = force === 'push-off'
           if (req.method === 'GET') return send(res, 200, off ? { enabled: false, publicKey: null } : { enabled: true, publicKey: MOCK_VAPID_PUBLIC })
@@ -186,7 +250,7 @@ export default function mockApi() {
           const methods = ep === 'requests.php' ? ['GET', 'POST'] : ['POST']
           if (!methods.includes(req.method)) return err(res, 405, { Allow: methods.join(', ') })
           if (req.method === 'POST' && req.headers['x-painel'] !== '1') return err(res, '403-origem')
-          const who = sessionOf(req)
+          const who = whoIs()
           if (!who) return err(res, 401)
           if (req.method === 'GET') {
             const list = buildRequests(who)
@@ -194,15 +258,16 @@ export default function mockApi() {
           }
           const body = await readJson(req)
           if (!body || typeof body !== 'object') return err(res, 400)
-          const out = ep === 'requests.php'
-            ? buildRequest(who, body, { apply: true, now: nowSp(), newId: (nextRequest++).toString(16).padStart(32, '0') })
-            : buildReschedule(who, body, { apply: true, now: MOCK_NOW })
+          if (ep === 'requests.php') {
+            return sendOnce(res, who, ep, body, () => buildRequest(who, body, { apply: true, now: nowSp(), newId: (nextRequest++).toString(16).padStart(32, '0') }))
+          }
+          const out = buildReschedule(who, body, { apply: true, now: MOCK_NOW })
           return send(res, out.status, out.body)
         }
 
-        if (!['week.php', 'month.php', 'item.php'].includes(ep)) return next()
+        if (!['week.php', 'month.php', 'item.php', 'board.php', 'avisos.php'].includes(ep)) return next()
         if (req.method !== 'GET') return err(res, 405, { Allow: 'GET' })
-        const CLIENT = sessionOf(req)
+        const CLIENT = whoIs()
         if (!CLIENT) return err(res, 401)
         const stale = force === 'stale'
         const withStale = (b) => (stale ? { ...b, meta: { ...b.meta, stale: true } } : b)
@@ -217,6 +282,8 @@ export default function mockApi() {
           if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(ym)) return err(res, 400)
           return send(res, 200, withStale(buildMonth(CLIENT, ym)))
         }
+        if (ep === 'board.php') return send(res, 200, withStale(buildBoard(CLIENT))) // 4.1
+        if (ep === 'avisos.php') return send(res, 200, withStale(buildAvisos(CLIENT))) // 4.1
         const item = buildItem(CLIENT, url.searchParams.get('id') || '')
         return item ? send(res, 200, withStale(item)) : err(res, 404)
       })

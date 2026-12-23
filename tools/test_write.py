@@ -50,9 +50,10 @@ CL_A, CL_A2, CL_B = uid(0xA1), uid(0xA2), uid(0xB1)
 P_A, P_A2, P_B, P_NONE, P_TRASH, R_A, X_OTHER = (uid(0x100 + i) for i in range(7))
 
 
-def cliente(i, nome, tok, pin, conta=None):
+def cliente(i, nome, tok, pin, conta=None, codigo=""):
     return {"id": dashed(i), "parent": {"type": "data_source_id", "data_source_id": dashed(DS["Clientes"])}, "properties": {
-        "Nome": {"type": "title", "title": [{"plain_text": nome}]}, "Token": rt(tok), "PIN": rt(pin), "ICS Token": rt(tok.lower() if tok else ""),
+        "Nome": {"type": "title", "title": [{"plain_text": nome}]}, "Token": rt(tok), "PIN": rt(pin), "Código": rt(codigo),
+        "ICS Token": rt(tok.lower() if tok else ""),
         "Logo": {"type": "url", "url": None}, "Ativo": {"type": "checkbox", "checkbox": True},
         "Conta": rel(conta) if conta else rel(), "Cor": {"type": "select", "select": None}}}
 

@@ -54,7 +54,7 @@ async function newContext(browser, opts = {}, now = NOW) {
 }
 
 try {
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 180; i++) {
     try { if ((await fetch(`${BASE}/`)).ok) break } catch { /* not yet */ }
     await new Promise((r) => setTimeout(r, 500))
   }
@@ -62,7 +62,7 @@ try {
   const ctx = await newContext(browser)
   page = await login(ctx, MOCK_LINK_TOKEN)
 
-  console.log('Semana: aguardando confirmação (Teste: 3 marcas)')
+  console.log('Andamento: aguardando confirmação (Teste: 3 marcas)')
   await pending().waitFor()
   const rows = pending().getByRole('listitem')
   ok(await pending().getByRole('heading').innerText() === 'AGUARDANDO CONFIRMAÇÃO · 2'
@@ -75,17 +75,15 @@ try {
     && (await rows.nth(1).innerText()).includes('Ainda sem data') && await rows.nth(1).getByRole('link').count() === 0, '2º: o pedido novo, sem data e sem link')
   ok(await page.getByText('Pedido de gravação · qua 16/12').count() === 0, 'o pedido da Teste B não aparece')
   ok(await pending().locator('.border-signal, .text-signal, .bg-signal').count() === 0, 'sem vermelho (espera o Bruno, não o cliente)')
-  ok(await page.getByRole('link', { name: 'Sugerir uma gravação' }).count() === 1, '"Sugerir uma gravação" no fim da semana')
+  ok(await page.getByRole('link', { name: 'Sugerir uma gravação' }).count() === 0, 'sem "Sugerir uma gravação" no Andamento (removido, Bruno 2026-12-21)')
   await shot('android-01-semana-pendentes')
   await page.getByRole('group', { name: 'Filtrar por marca' }).getByRole('button', { name: 'Teste Loja' }).click()
   ok(await pending().count() === 0, 'filtro "Teste Loja": nenhum pedido dela → o quadro some')
   await page.getByRole('group', { name: 'Filtrar por marca' }).getByRole('button', { name: 'Todas' }).click()
-  await page.getByRole('button', { name: 'Próxima semana' }).click()
-  await page.waitForURL('**/semana?start=2026-12-14')
-  await page.getByRole('heading', { name: '14–20 de dezembro' }).waitFor()
-  ok(await pending().count() === 0, 'outra semana: o quadro não aparece (só na semana atual)')
+  // 4.1: the week view became Andamento; the recording sits in "Próximas gravações" (next 14 days)
   const estudio = page.locator('a[href$="c103"]')
-  ok((await estudio.first().innerText()).toLowerCase().includes('remarcação pedida'), 'na lista do dia 17: "Remarcação pedida" (a data não mudou)')
+  await estudio.first().waitFor()
+  ok((await estudio.first().innerText()).toLowerCase().includes('remarcação pedida'), 'em Próximas gravações: "Remarcação pedida" (a data não mudou)')
 
   console.log('Gravação com remarcação pedida')
   await estudio.first().click()
@@ -140,8 +138,9 @@ try {
   await pending().waitFor()
   ok(await pending().getByRole('listitem').count() === 3 && (await pending().getByRole('listitem').first().innerText()).includes('Teste: gravação da semana'),
     'a semana já mostra a remarcação nova (a mais próxima primeiro)')
-  await page.getByRole('link', { name: 'Sugerir uma gravação' }).click()
-  await page.waitForURL('**/gravacao/nova')
+  // The "Quer gravar algo?" card was removed (Bruno 2026-12-21); the form still opens at its address.
+  ok(await page.getByRole('link', { name: 'Sugerir uma gravação' }).count() === 0, 'sem o cartão "Quer gravar algo?" (Bruno 2026-12-21)')
+  await page.goto(`${BASE}/gravacao/nova`)
   await page.getByRole('heading', { name: 'Sugerir gravação' }).waitFor()
   const novo = page.getByRole('form', { name: 'Seu pedido' })
   const marcas = novo.getByRole('group', { name: 'Para qual marca?' })
@@ -180,6 +179,10 @@ try {
   const last = posts[posts.length - 1]
   ok(last[0] === 'requests' && last[1].brand === LOJA && last[1].note === 'Vitrine de Natal sendo montada'
     && JSON.stringify(last[1].options) === JSON.stringify([{ date: '2026-12-16', period: 'manha' }]), 'POST requests.php: marca Teste Loja, texto, 1 data de manhã')
+  const reqKeys = posts.filter(([e]) => e === 'requests').slice(-3).map(([, b]) => b.key)
+  ok(reqKeys.length === 3 && /^[0-9a-f]{32}$/.test(reqKeys[0]) && reqKeys.every((k) => k === reqKeys[0]),
+    '2.6: as 3 tentativas do mesmo pedido (422, 429, enviado) levam a MESMA chave')
+  ok(!('key' in (posts.filter(([e]) => e === 'reschedule').pop()?.[1] ?? {})), '2.6: remarcação não manda chave (já recusa repetição: "já pedido")')
   ok(await page.getByText('Pedido enviado! O Bruno vai confirmar a data com você.').count() === 1, 'mensagem do servidor')
   ok(await page.getByText('Pedido de gravação · qua 16/12 (manhã)').count() === 1 && await page.getByText(/Teste Loja\s*·\s*Aguardando/).count() === 1, 'o pedido: título com a data, marca Teste Loja')
   await shot('android-06-sugerir-enviado')
@@ -205,9 +208,10 @@ try {
   console.log('Uma marca só (Teste Café), 320 px')
   const ctx3 = await newContext(browser, { viewport: { width: 320, height: 640 } })
   page = await login(ctx3, MOCK_LINK_TOKEN_CAFE)
-  await page.getByRole('link', { name: 'Sugerir uma gravação' }).waitFor()
+  await page.waitForURL('**/semana')
+  await page.waitForLoadState('networkidle')
   ok(await pending().count() === 0, 'nenhum pedido → nada de "Aguardando confirmação"')
-  await page.getByRole('link', { name: 'Sugerir uma gravação' }).click()
+  await page.goto(`${BASE}/gravacao/nova`)
   await page.getByRole('heading', { name: 'Sugerir gravação' }).waitFor()
   ok(await page.getByRole('group', { name: 'Para qual marca?' }).count() === 0, 'sem escolha de marca')
   await page.locator('#pedido-text').fill('Cardápio novo')

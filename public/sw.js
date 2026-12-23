@@ -1,15 +1,15 @@
 // Service worker (step 1.8). Scope: /painel/.
 //   App shell (index.html, /assets/*, icons, fonts) → cache, so the app opens with no connection.
-//   API reads (session, week, month, item, suggestions, requests) → network first (6 s), last good answer kept; with no network the
+//   API reads (session, week, month, item, suggestions, requests, board, avisos) → network first (6 s), last good answer kept; with no network the
 //   cached answer is returned with "X-Painel-Offline: <when it was saved>" → the "sem conexão" banner.
 //   Never cached: ics.php, health.php, any POST. The page empties the API cache on login and logout,
 //   and a 401/403 empties it too, so one client's data never shows for another on a shared phone.
 // No "start_url" in the manifest (R1): an installed app opens the page it was installed from (/c/<token>).
-const VERSION = 'v3' // v2: push notifications (step 3.3); v3: renotify (a replaced alert rings again)
+const VERSION = 'v4' // v2: push notifications (step 3.3); v3: renotify (a replaced alert rings again); v4: board + avisos (4.1)
 const SHELL = `painel-shell-${VERSION}`
 const API = 'painel-api'
 const BASE = new URL('./', self.location).pathname // "/painel/"
-const API_READS = new Set(['session.php', 'week.php', 'month.php', 'item.php', 'suggestions.php', 'requests.php'])
+const API_READS = new Set(['session.php', 'week.php', 'month.php', 'item.php', 'suggestions.php', 'requests.php', 'board.php', 'avisos.php'])
 const TIMEOUT_MS = 6000
 const FONT_HOSTS = new Set(['fonts.googleapis.com', 'fonts.gstatic.com'])
 

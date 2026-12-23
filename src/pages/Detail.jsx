@@ -1,12 +1,12 @@
 // Post and recording detail (step 1.6). Actions: talking to Bruno on WhatsApp; on posts "Para aprovar",
-// Aprovar / Pedir ajuste (step 2.2, POST approve.php); on recordings that haven't started, "Pedir remarcação"
+// Aprovar / Pedir ajuste (step 2.2, POST approve.php), then "Desfazer" for 1 minute (4.1); on recordings that haven't started, "Pedir remarcação"
 // (step 2.4, POST reschedule.php: the date only changes when Bruno confirms).
 //   Post:      when, platforms, status (long label), brand, stories count, caption + hashtags (copy), Drive / published links,
 //              the recording it comes from.
 //   Recording: when, duration, address + Google Maps, checklist, the posts it feeds.
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
-import { api } from '../lib/api'
+import { Link, useNavigate, useOutletContext, useParams } from 'react-router'
+import { api, viewingAs } from '../lib/api'
 import { useApi } from '../lib/useApi'
 import { useBrands } from '../lib/brands'
 import { answerText, commentLeft, duration, mapsUrl, postWhen, recordingWhen, whatsappText } from '../lib/detail'
@@ -14,7 +14,9 @@ import { useSession } from '../lib/session'
 import { PLATFORM, POST_STATUS, RECORDING_STATUS } from '../lib/labels'
 import { waLink } from '../lib/whatsapp'
 import { canReschedule } from '../lib/requests'
+import { undoLeft } from '../lib/avisos'
 import ItemRow from '../components/ItemRow'
+import PostDriveMedia from '../components/PostDriveMedia'
 import RequestForm from '../components/RequestForm'
 
 // ── building blocks ─────────────────────────────────────────────────────────
@@ -166,6 +168,7 @@ function ApprovalBox({ p, onAnswered }) {
   const { lost } = useSession()
   const [mode, setMode] = useState(null) // null | 'aprovar' | 'ajuste'
   const [comment, setComment] = useState('')
+  const [blocked, setBlocked] = useState(false) // 6.4 "Não pode ser publicado assim"
   const [sending, setSending] = useState(false)
   const [error, setError] = useState(null)
   const area = useRef(null)
@@ -179,7 +182,7 @@ function ApprovalBox({ p, onAnswered }) {
     setSending(true)
     setError(null)
     try {
-      const res = await api.approve(p.id, mode, comment.trim() || undefined)
+      const res = await api.approve(p.id, mode, comment.trim() || undefined, mode === 'ajuste' && blocked)
       onAnswered(res)
     } catch (e) {
       lost(e)
@@ -223,13 +226,23 @@ function ApprovalBox({ p, onAnswered }) {
         <span>{error || (ajuste ? 'O Bruno recebe seu pedido e manda uma nova versão.' : '')}</span>
         {left < 100 && <span className={`shrink-0 tabular-nums ${left < 0 ? 'text-signal' : ''}`}>{left}</span>}
       </p>
+      {ajuste && (
+        <label className="mt-3 flex items-start gap-3 rounded-xl bg-paper border border-navy/15 px-3.5 py-3 cursor-pointer">
+          <input type="checkbox" checked={blocked} disabled={sending} onChange={(e) => setBlocked(e.target.checked)}
+            className="mt-0.5 h-5 w-5 shrink-0 accent-[#FE214D]" />
+          <span className="text-[14px] leading-snug">
+            <span className="block font-semibold">Não pode ser publicado assim</span>
+            <span className="block text-[12.5px] text-navy/60 mt-0.5">Marque se este post não pode sair na data de jeito nenhum. O Bruno é avisado na hora.</span>
+          </span>
+        </label>
+      )}
       {/* side by side; on a narrow phone one under the other, never a label on 2 lines (2.4 review) */}
       <div className="flex flex-wrap gap-2.5 mt-3">
         <button type="button" onClick={send} disabled={sending}
           className="flex-[1_0_auto] whitespace-nowrap px-5 rounded-full h-12 bg-signal text-paper text-[13px] font-semibold uppercase tracking-[0.12em] active:scale-[0.98] transition disabled:opacity-60">
           {sending ? 'Enviando…' : ajuste ? 'Enviar pedido' : 'Confirmar aprovação'}
         </button>
-        <button type="button" onClick={() => { setMode(null); setComment(''); setError(null) }} disabled={sending}
+        <button type="button" onClick={() => { setMode(null); setComment(''); setBlocked(false); setError(null) }} disabled={sending}
           className="flex-[1_0_auto] whitespace-nowrap rounded-full h-12 px-4 border border-navy/20 text-navy text-[13px] font-semibold uppercase tracking-[0.12em] disabled:opacity-60">
           Cancelar
         </button>
@@ -238,8 +251,22 @@ function ApprovalBox({ p, onAnswered }) {
   )
 }
 
+/** 4.1: "Desfazer · 42 s" while the answer is less than a minute old (seconds counted on this phone). */
+function UndoButton({ undo }) {
+  if (!undo || undo.left <= 0) return undo?.error ? <p className="text-[13px] font-semibold text-signal mt-2.5">{undo.error}</p> : null
+  return (
+    <div className="mt-3">
+      <button type="button" onClick={undo.run} disabled={undo.busy}
+        className="w-full rounded-full h-12 border border-navy/25 text-navy text-[13px] font-semibold uppercase tracking-[0.12em] active:scale-[0.98] transition disabled:opacity-60">
+        {undo.busy ? 'Desfazendo…' : <>Desfazer <span className="tabular-nums text-navy/60 normal-case tracking-normal">· {undo.left} s</span></>}
+      </button>
+      {undo.error && <p className="text-[13px] font-semibold text-signal mt-2">{undo.error}</p>}
+    </div>
+  )
+}
+
 /** The client's answer, once given (aprovado / ajuste_pedido). */
-function AnswerBox({ p, notice }) {
+function AnswerBox({ p, notice, undo }) {
   const ajuste = p.status === 'ajuste_pedido'
   return (
     <section className="mx-5 mt-5 rounded-2xl border border-navy/10 px-4 py-4" aria-live="polite">
@@ -252,6 +279,7 @@ function AnswerBox({ p, notice }) {
       <p className="text-[13px] text-navy/55 mt-2.5 leading-snug">
         {ajuste ? 'O Bruno vai ajustar e te mandar uma nova versão para aprovar.' : 'Obrigado! O Bruno segue com a publicação.'}
       </p>
+      <UndoButton undo={undo} />
     </section>
   )
 }
@@ -296,16 +324,64 @@ function PendingBox({ notice }) {
 
 // ── pages ───────────────────────────────────────────────────────────────────
 function PostDetail({ p: initial, brand }) {
+  const { reloadAvisos } = useOutletContext() ?? {}
+  const { lost } = useSession()
   const [p, setP] = useState(initial)
   const [notice, setNotice] = useState(null)
-  useEffect(() => { setP(initial); setNotice(null) }, [initial])
+  // 4.1 undo: when the answer was given (phone clock). Opened again within the minute → the server's "Respondido em".
+  const [answeredMs, setAnsweredMs] = useState(() => (initial.answer?.at ? Date.parse(initial.answer.at) : null))
+  const [now, setNow] = useState(() => Date.now())
+  const [undoState, setUndoState] = useState({ busy: false, error: null })
+  useEffect(() => {
+    setP(initial); setNotice(null); setUndoState({ busy: false, error: null })
+    setAnsweredMs(initial.answer?.at ? Date.parse(initial.answer.at) : null)
+  }, [initial])
+  const left = undoLeft(answeredMs, now)
+  useEffect(() => {
+    if (left <= 0) return undefined
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [left > 0]) // eslint-disable-line react-hooks/exhaustive-deps
+  const fresh = async (res) => {
+    // Fresh copy (the server put the answer into its cache), so the answer and its time show at once.
+    try { setP((await api.item(p.id)).item) } catch { if (res.item) setP((cur) => ({ ...cur, ...res.item, answer: null })) }
+    reloadAvisos?.()
+  }
   const answered = async (res) => {
     setNotice(res.message)
-    // Fresh copy (the server put the answer into its cache), so the answer and its time show at once.
-    try { setP((await api.item(p.id)).item) } catch { if (res.item) setP((cur) => ({ ...cur, ...res.item })) }
+    setAnsweredMs(Date.now())
+    setNow(Date.now())
+    setUndoState({ busy: false, error: null })
+    await fresh(res)
+  }
+  const undo = async () => {
+    setUndoState({ busy: true, error: null })
+    try {
+      const res = await api.approve(p.id, 'desfazer')
+      if (res.result === 'ok') {
+        setAnsweredMs(null)
+        setNotice(null)
+        setUndoState({ busy: false, error: null, done: res.message })
+        await fresh(res)
+      } else {
+        setAnsweredMs(null)
+        setUndoState({ busy: false, error: res.message })
+      }
+    } catch (e) {
+      lost(e)
+      setUndoState({ busy: false, error: e.code === 'limite_acoes' ? 'Muitas ações em pouco tempo. Tente de novo daqui a pouco.' : e.message })
+    }
   }
   const st = POST_STATUS[p.status]
   const kicker = p.platforms.map((x) => PLATFORM[x]).join(' · ') || 'Post'
+  const driveFile = p.driveUrl && p.drive?.kind === 'file' ? p.drive : null
+  const driveFolder = p.drive?.kind === 'folder'
+  const adminView = Boolean(viewingAs())
+  const reel = p.platforms.includes('ig_reel')
+  const format = p.platforms.includes('ig_story') ? 'story'
+    : p.platforms.includes('ig_feed') && !reel ? 'image' : 'video'
+  const exportFolder = format === 'story' ? `Stories/${p.start.slice(0, 10)}/`
+    : `${reel ? 'Reels/R' : 'Posts/P'}${p.id.slice(-8).toUpperCase()}/`
   return (
     <>
       <Head kicker={kicker} title={p.title} brand={brand} chip={st && <Chip cls={st.cls}>{st.long || st.label}</Chip>} />
@@ -313,15 +389,35 @@ function PostDetail({ p: initial, brand }) {
         <Fact icon={ICON.when}>{postWhen(p)}</Fact>
         {p.stories && <StoriesFact stories={p.stories} />}
       </div>
+      {adminView && <p className="mx-5 mt-3 text-[13px] text-navy/75">
+        Pasta de exportação <code className="font-semibold">{exportFolder}</code>
+      </p>}
+      {driveFile && (
+        <Section title="Mídia">
+          <PostDriveMedia key={p.driveUrl} media={driveFile} href={p.driveUrl} title={p.title} format={format} admin={adminView} />
+        </Section>
+      )}
+      {driveFolder && adminView && (
+        <p className="mx-5 mt-4 rounded-xl bg-navy/[0.04] px-4 py-3 text-[13px] text-navy/75">
+          O Link Drive aponta para uma pasta. Cole o link do arquivo para mostrar a prévia aqui.
+        </p>
+      )}
+      {p.status === 'para_aprovar' && !notice && undoState.done && (
+        <p className="mx-5 mt-5 rounded-2xl border border-navy/10 px-4 py-3.5 text-[15px] font-semibold leading-snug" aria-live="polite">{undoState.done}</p>
+      )}
       {p.status === 'para_aprovar' && !notice && <ApprovalBox p={p} onAnswered={answered} />}
-      {(p.status === 'aprovado' || p.status === 'ajuste_pedido') && <AnswerBox p={p} notice={notice} />}
+      {(p.status === 'aprovado' || p.status === 'ajuste_pedido') && (
+        <AnswerBox p={p} notice={notice} undo={{ left, run: undo, busy: undoState.busy, error: undoState.error }} />
+      )}
       {notice && p.status !== 'aprovado' && p.status !== 'ajuste_pedido' && (
         <p className="mx-5 mt-5 rounded-2xl border border-navy/10 px-4 py-4 text-[15px] font-semibold leading-snug" aria-live="polite">{notice}</p>
       )}
       {(p.caption || p.hashtags) && <Caption caption={p.caption} hashtags={p.hashtags} />}
-      {(p.driveUrl || p.publishedUrl) && (
+      {((p.driveUrl && !driveFile) || p.publishedUrl) && (
         <div className="px-5 pt-5 flex gap-2.5">
-          {p.driveUrl && <LinkButton href={p.driveUrl} solid={!p.publishedUrl}>Ver vídeo</LinkButton>}
+          {p.driveUrl && !driveFile && (
+            <LinkButton href={p.driveUrl} solid={!p.publishedUrl}>{driveFolder ? 'Abrir pasta no Drive' : 'Ver vídeo'}</LinkButton>
+          )}
           {p.publishedUrl && <LinkButton href={p.publishedUrl} solid>Ver post</LinkButton>}
         </div>
       )}
@@ -404,7 +500,7 @@ export default function Detail() {
           <p className="text-[15px] text-navy/70 mt-2 leading-relaxed">
             {missing ? 'Este item não existe mais ou o link está errado. Ele pode ter sido apagado ou mudado de data.' : error.message}
           </p>
-          <Link to="/semana" className="inline-block mt-5 text-[11px] font-semibold uppercase tracking-[0.18em] text-signal">Ir para a semana</Link>
+          <Link to="/semana" className="inline-block mt-5 text-[11px] font-semibold uppercase tracking-[0.18em] text-signal">Ir para o início</Link>
         </div>
       </>
     )

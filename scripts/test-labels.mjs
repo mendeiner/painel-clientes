@@ -42,7 +42,7 @@ async function check(p, width, screen) {
 }
 
 try {
-  for (let i = 0; i < 60; i++) { try { if ((await fetch(`${BASE}/`)).ok) break } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 500)) }
+  for (let i = 0; i < 180; i++) { try { if ((await fetch(`${BASE}/`)).ok) break } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 500)) }
   const browser = await chromium.launch({ executablePath: CHROME, headless: true })
   for (const width of [412, 390, 375, 360, 320]) {
     const ctx = await browser.newContext({ viewport: { width, height: 760 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'pt-BR' })
@@ -52,7 +52,7 @@ try {
     await p.goto(`${BASE}/c/${MOCK_LINK_TOKEN}`)
     for (const d of MOCK_PIN) await p.getByRole('button', { name: d, exact: true }).click()
     await p.waitForURL('**/semana')
-    await p.getByRole('link', { name: 'Sugerir uma gravação' }).waitFor()
+    await p.waitForLoadState('networkidle')
     await check(p, width, 'Semana')
     await p.goto(`${BASE}/post/${id('a102')}`)
     await p.getByRole('button', { name: 'Aprovar', exact: true }).click()

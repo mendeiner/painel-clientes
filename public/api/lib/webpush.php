@@ -141,34 +141,23 @@ function painel_push_file(string $loginId): string {
 
 /** Read-modify-write of one login's list under a lock. $fn gets the list and returns the new one. */
 function painel_push_edit(string $loginId, callable $fn): array {
-    $fh = fopen(painel_push_file($loginId), 'c+');
-    flock($fh, LOCK_EX);
-    try {
-        $list = json_decode((string) stream_get_contents($fh), true);
-        $list = $fn(is_array($list) ? $list : []);
-        ftruncate($fh, 0);
-        rewind($fh);
-        fwrite($fh, json_encode(array_values($list), JSON_UNESCAPED_SLASHES));
-        fflush($fh);
+    // 2.7: written whole; critical (a damaged list is never read as "no phones").
+    return painel_json_update(painel_push_file($loginId), function (array &$list) use ($fn): array {
+        $list = array_values($fn($list));
         return $list;
-    } finally {
-        flock($fh, LOCK_UN);
-        fclose($fh);
-    }
+    }, true, JSON_UNESCAPED_SLASHES);
 }
 
 function painel_push_subs(string $loginId): array {
-    $f = painel_push_file($loginId);
-    $list = is_file($f) ? json_decode((string) file_get_contents($f), true) : [];
-    return is_array($list) ? $list : [];
+    return painel_json_read(painel_push_file($loginId));
 }
 
 /** Logins that have at least one subscription (for the cron rules). */
 function painel_push_logins(): array {
     $out = [];
     foreach (glob(painel_data_dir() . '/push/*.json') ?: [] as $f) {
-        $list = json_decode((string) file_get_contents($f), true);
-        if (is_array($list) && $list) $out[] = basename($f, '.json');
+        $list = painel_json_read($f);
+        if ($list) $out[] = basename($f, '.json');
     }
     return $out;
 }

@@ -202,7 +202,7 @@ def main():
         print("Aprovar")
         n0 = len(WRITES)
         st, b = responder(ck_a, {"id": P_OK, "decision": "aprovar"})
-        ok(st == 200 and b.get("result") == "ok" and b.get("message") == "Aprovado! O Bruno já recebeu sua resposta.",
+        ok(st == 200 and b.get("result") == "ok" and b.get("message") == "Aprovado! Sua resposta vai para o Bruno.",
            "aprovar sem comentário → 200 ok + mensagem")
         ok((b.get("item") or {}).get("status") == "aprovado" and b["item"]["id"] == P_OK, "a resposta traz o post já como 'aprovado'")
         w = WRITES[n0:] if len(WRITES) > n0 else [("", "", {})]

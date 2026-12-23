@@ -2,8 +2,12 @@
 // GET /painel/api/cron.php with header "X-Cron-Key: <secrets.json cron_key>" (step 3.2).
 // cron-job.org calls it every minute (job 9043938, tools/cronjob_org.py); that visit runs the timed jobs:
 //   email   — alerts to Bruno that couldn't be sent right away (3.1)
+//   eventos — what changed for each client (recording booked / moved / in 2 days, post published, suggestion answered)
+//             → data/eventos.json, read by the bell's news list (4.1)
 //   avisos  — push rules to clients: post waiting for approval, recording in 2 days, Monday summary (3.4)
 //   agenda  — recordings → Bruno's Google Calendar (3.5)
+//   saude   — the admin's health checks; ONE push to Bruno when something new turns red (6.3)
+//   regras  — approval rules for the brands in "pipeline_brands": changed after approval → Para aprovar; late → Atrasado (6.4)
 // A job whose settings aren't in secrets.json is skipped ("off").
 //
 // Without the right key (or with no cron_key configured): 404 with no body, as if nothing were here.
@@ -15,8 +19,12 @@ require __DIR__ . '/lib/jobs.php';
 
 const PAINEL_CRON_JOBS = [
     'email' => ['lib/mail.php', 'painel_job_email'],
+    'eventos' => ['lib/avisos.php', 'painel_job_events'],
     'avisos' => ['lib/rules.php', 'painel_job_rules'],
     'agenda' => ['lib/gcal.php', 'painel_job_gcal'],
+    'tarefas' => ['lib/tarefas.php', 'painel_job_tasks'],   // 6.6 janitor (before saude: it reads the counts)
+    'saude' => ['lib/saude.php', 'painel_job_saude'],
+    'regras' => ['lib/pipeline.php', 'painel_job_rules_pipeline'],
 ];
 
 function painel_cron_not_found(): never {
@@ -54,10 +62,14 @@ foreach (PAINEL_CRON_JOBS as $name => [$file, $fn]) {
     }
 }
 $result['ms'] = (int) round((microtime(true) - $GLOBALS['PAINEL_JOB_START']) * 1000);
-@file_put_contents(painel_data_dir() . '/cron_last.json', json_encode([
-    'at' => painel_now()->format('Y-m-d\TH:i:sP'), 'ok' => $result['ok'], 'ms' => $result['ms'],
-    'jobs' => $result['jobs'], 'errors' => $errors,
-], JSON_UNESCAPED_UNICODE));
+try {   // 2.7: written whole
+    painel_file_write(painel_data_dir() . '/cron_last.json', (string) json_encode([
+        'at' => painel_now()->format('Y-m-d\TH:i:sP'), 'ok' => $result['ok'], 'ms' => $result['ms'],
+        'jobs' => $result['jobs'], 'errors' => $errors,
+    ], JSON_UNESCAPED_UNICODE));
+} catch (Throwable $e) {
+    painel_log('warn', 'cron_last.json não gravado: ' . $e->getMessage());
+}
 flock($lock, LOCK_UN);
 fclose($lock);
 // A failed job answers 500 so cron-job.org counts the run as failed and emails Bruno after repeated failures.

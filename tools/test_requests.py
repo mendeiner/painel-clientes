@@ -497,6 +497,22 @@ def main():
         st, r = req("DELETE", "requests.php", cookie=ck_a, headers=BOA)
         ok(st == 405, "DELETE requests.php → 405")
 
+        print("Chave de envio (2.6): o mesmo pedido repetido cria UMA gravação")
+        def criacoes():
+            return sum(1 for m, p, _ in WRITES if m == "POST" and p == "/pages")
+        k1 = secrets.token_hex(16)
+        c0 = criacoes()
+        corpo = {"note": "Pedido no túnel", "options": [{"date": dia(5)}], "key": k1}
+        st1, r1 = pedir(ck_b, corpo)
+        st2, r2 = pedir(ck_b, corpo)
+        ok(st1 == 200 and st2 == 200 and criacoes() == c0 + 1, f"1º + repetição → 200 e só UMA gravação criada ({criacoes() - c0})")
+        ok(r2.get("message") == r1.get("message") and (r2.get("item") or {}).get("id") == (r1.get("item") or {}).get("id"),
+           "repetição → mesma mensagem e o mesmo item (relido do Notion)")
+        st, r = pedir(ck_b, {**corpo, "key": secrets.token_hex(16)})
+        ok(st == 200 and criacoes() == c0 + 2, "chave nova → pedido novo")
+        st, r = pedir(ck_c, {**corpo, "key": "curta"})
+        ok(st == 400 and criacoes() == c0 + 2, "chave malformada → 400, nada criado")
+
         print("Auditoria")
         audit = open(os.path.join(priv, "data", "audit.log"), encoding="utf-8").read()
         ok(f"\tremarcacao\t{R_ACONF}\tok" in audit and f"\tpedido_gravacao\t{novo}\tok" in audit, "audit.log: remarcacao / pedido_gravacao com o id")

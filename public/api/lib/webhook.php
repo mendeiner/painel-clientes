@@ -28,23 +28,14 @@ function painel_settle(): int {
 
 /** Reads and changes a JSON file of the data folder under a lock. $fn gets the array and returns it (or null = unchanged). */
 function painel_webhook_edit(string $name, ?callable $fn = null): array {
-    $fh = fopen(painel_data_dir() . "/$name", 'c+');
-    flock($fh, LOCK_EX);
-    try {
-        $d = json_decode((string) stream_get_contents($fh), true);
-        $d = is_array($d) ? $d : [];
-        if ($fn !== null && ($new = $fn($d)) !== null) {
-            $d = $new;
-            ftruncate($fh, 0);
-            rewind($fh);
-            fwrite($fh, json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-            fflush($fh);
-        }
+    // 2.7: written whole. webhook.json (the subscription state) is critical; webhook_pages.json is only recent times.
+    $file = painel_data_dir() . "/$name";
+    $critical = $name !== 'webhook_pages.json';
+    if ($fn === null) return painel_json_read($file, [], $critical);
+    return painel_json_update($file, function (array &$d) use ($fn): array {
+        if (($new = $fn($d)) !== null) $d = $new;
         return $d;
-    } finally {
-        flock($fh, LOCK_UN);
-        fclose($fh);
-    }
+    }, $critical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 }
 
 function painel_webhook_state(): array {
@@ -64,10 +55,7 @@ function painel_webhook_touch(string $pageId): float {
 
 /** Page ids with an event in the last painel_settle() seconds: the push rules wait for them. */
 function painel_webhook_recent(): array {
-    $f = painel_data_dir() . '/webhook_pages.json';
-    if (!is_file($f)) return [];
-    $d = json_decode((string) file_get_contents($f), true);
-    if (!is_array($d)) return [];
+    $d = painel_json_read(painel_data_dir() . '/webhook_pages.json', [], false);
     $since = microtime(true) - painel_settle();
     return array_filter($d, fn ($t) => is_numeric($t) && $t > $since);
 }

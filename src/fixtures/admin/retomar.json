@@ -1,0 +1,51 @@
+{
+  "result": "ok",
+  "task": {
+    "id": "0000000000000002",
+    "tipo": "render",
+    "title": "Teste: render do Reel do dia",
+    "post": null,
+    "brand": "0000000000000000000000000000d101",
+    "material": [
+      "G:/Projetos/Teste/reel-do-dia.drp"
+    ],
+    "passos": [
+      "Abrir o projeto",
+      "Renderizar",
+      "Exportar para a pasta"
+    ],
+    "esperado": "MP4 1080×1920 na pasta de exportação",
+    "estado": "fila",
+    "tentativa": 0,
+    "maxTentativas": 3,
+    "passo": 1,
+    "erro": "Disco cheio: faltam 4 GB em G:.",
+    "resultado": null,
+    "log": [
+      {
+        "at": "2026-12-08T07:00:00-03:00",
+        "passo": 0,
+        "texto": "Criada."
+      },
+      {
+        "at": "2026-12-08T07:01:00-03:00",
+        "passo": 1,
+        "texto": "Projeto aberto."
+      },
+      {
+        "at": "2026-12-08T07:40:00-03:00",
+        "passo": 1,
+        "texto": "Falhou: Disco cheio: faltam 4 GB em G:. Travou depois de 3 tentativas."
+      },
+      {
+        "at": "2026-12-08T09:00:00-03:00",
+        "passo": 1,
+        "texto": "Retomada pelo Bruno: continua do passo 2."
+      }
+    ],
+    "ate": null,
+    "espera": null,
+    "criado": "2026-12-08T08:00:00-03:00",
+    "at": "2026-12-08T09:00:00-03:00"
+  }
+}

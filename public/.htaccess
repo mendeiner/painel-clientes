@@ -18,3 +18,8 @@ Options -Indexes
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule . /painel/index.html [L]
 </IfModule>
+
+# 6.2: the panel may be shown in a frame only by itself ("Ver como cliente"); no other site can frame it.
+<IfModule mod_headers.c>
+  Header always set X-Frame-Options "SAMEORIGIN"
+</IfModule>

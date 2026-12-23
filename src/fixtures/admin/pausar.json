@@ -1,0 +1,8 @@
+{
+  "result": "ok",
+  "message": "Pausado: este post não será publicado até você retomar.",
+  "item": {
+    "id": "0000000000000000000000000000a104",
+    "paused": true
+  }
+}

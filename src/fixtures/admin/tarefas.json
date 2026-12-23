@@ -1,0 +1,258 @@
+{
+  "tasks": [
+    {
+      "id": "0000000000000001",
+      "tipo": "render",
+      "title": "Teste: trilha do Reel da pizza",
+      "post": null,
+      "brand": "0000000000000000000000000000d101",
+      "material": [],
+      "passos": [
+        "Abrir o projeto",
+        "Renderizar",
+        "Exportar para a pasta"
+      ],
+      "esperado": "",
+      "estado": "precisa",
+      "tentativa": 1,
+      "maxTentativas": 3,
+      "passo": 1,
+      "erro": "Qual música usar? A da última semana saiu do ar.",
+      "resultado": null,
+      "log": [
+        {
+          "at": "2026-12-08T08:00:00-03:00",
+          "passo": 0,
+          "texto": "Criada."
+        },
+        {
+          "at": "2026-12-08T08:05:00-03:00",
+          "passo": 0,
+          "texto": "Tentativa 1 começou."
+        },
+        {
+          "at": "2026-12-08T08:07:00-03:00",
+          "passo": 1,
+          "texto": "Projeto aberto."
+        },
+        {
+          "at": "2026-12-08T08:08:00-03:00",
+          "passo": 1,
+          "texto": "Precisa de você: Qual música usar? A da última semana saiu do ar."
+        }
+      ],
+      "ate": null,
+      "espera": null,
+      "criado": "2026-12-08T08:00:00-03:00",
+      "at": "2026-12-08T09:00:00-03:00"
+    },
+    {
+      "id": "0000000000000002",
+      "tipo": "render",
+      "title": "Teste: render do Reel do dia",
+      "post": null,
+      "brand": "0000000000000000000000000000d101",
+      "material": [
+        "G:/Projetos/Teste/reel-do-dia.drp"
+      ],
+      "passos": [
+        "Abrir o projeto",
+        "Renderizar",
+        "Exportar para a pasta"
+      ],
+      "esperado": "MP4 1080×1920 na pasta de exportação",
+      "estado": "travou",
+      "tentativa": 3,
+      "maxTentativas": 3,
+      "passo": 1,
+      "erro": "Disco cheio: faltam 4 GB em G:.",
+      "resultado": null,
+      "log": [
+        {
+          "at": "2026-12-08T07:00:00-03:00",
+          "passo": 0,
+          "texto": "Criada."
+        },
+        {
+          "at": "2026-12-08T07:01:00-03:00",
+          "passo": 1,
+          "texto": "Projeto aberto."
+        },
+        {
+          "at": "2026-12-08T07:40:00-03:00",
+          "passo": 1,
+          "texto": "Falhou: Disco cheio: faltam 4 GB em G:. Travou depois de 3 tentativas."
+        }
+      ],
+      "ate": null,
+      "espera": null,
+      "criado": "2026-12-08T08:00:00-03:00",
+      "at": "2026-12-08T09:00:00-03:00"
+    },
+    {
+      "id": "0000000000000003",
+      "tipo": "exportar",
+      "title": "Teste B: exportar o carrossel",
+      "post": null,
+      "brand": "0000000000000000000000000000d102",
+      "material": [],
+      "passos": [
+        "Abrir o arquivo",
+        "Exportar 5 imagens",
+        "Conferir tamanhos",
+        "Copiar para o Drive"
+      ],
+      "esperado": "",
+      "estado": "rodando",
+      "tentativa": 1,
+      "maxTentativas": 3,
+      "passo": 2,
+      "erro": null,
+      "resultado": null,
+      "log": [
+        {
+          "at": "2026-12-08T08:00:00-03:00",
+          "passo": 0,
+          "texto": "Criada."
+        }
+      ],
+      "ate": "2026-12-08T09:20:00-03:00",
+      "espera": null,
+      "criado": "2026-12-08T08:00:00-03:00",
+      "at": "2026-12-08T09:00:00-03:00"
+    },
+    {
+      "id": "0000000000000004",
+      "tipo": "medir",
+      "title": "Teste: medir os posts da semana",
+      "post": null,
+      "brand": "0000000000000000000000000000d101",
+      "material": [],
+      "passos": [
+        "Ler os números",
+        "Guardar"
+      ],
+      "esperado": "",
+      "estado": "fila",
+      "tentativa": 0,
+      "maxTentativas": 3,
+      "passo": 0,
+      "erro": null,
+      "resultado": null,
+      "log": [
+        {
+          "at": "2026-12-08T08:00:00-03:00",
+          "passo": 0,
+          "texto": "Criada."
+        }
+      ],
+      "ate": null,
+      "espera": null,
+      "criado": "2026-12-08T08:00:00-03:00",
+      "at": "2026-12-08T09:00:00-03:00"
+    },
+    {
+      "id": "0000000000000005",
+      "tipo": "publicar",
+      "title": "Teste B: publicar a Story",
+      "post": null,
+      "brand": "0000000000000000000000000000d102",
+      "material": [],
+      "passos": [
+        "Abrir o link",
+        "Publicar"
+      ],
+      "esperado": "",
+      "estado": "fila",
+      "tentativa": 1,
+      "maxTentativas": 3,
+      "passo": 0,
+      "erro": "Instagram não respondeu.",
+      "resultado": null,
+      "log": [
+        {
+          "at": "2026-12-08T08:00:00-03:00",
+          "passo": 0,
+          "texto": "Criada."
+        }
+      ],
+      "ate": null,
+      "espera": "2026-12-08T09:12:00-03:00",
+      "criado": "2026-12-08T08:00:00-03:00",
+      "at": "2026-12-08T09:00:00-03:00"
+    },
+    {
+      "id": "0000000000000006",
+      "tipo": "render",
+      "title": "Teste: render da semana passada",
+      "post": null,
+      "brand": "0000000000000000000000000000d101",
+      "material": [],
+      "passos": [
+        "Abrir o projeto",
+        "Renderizar",
+        "Exportar para a pasta"
+      ],
+      "esperado": "",
+      "estado": "feito",
+      "tentativa": 1,
+      "maxTentativas": 3,
+      "passo": 0,
+      "erro": null,
+      "resultado": "G:/Exports/Teste/semana.mp4",
+      "log": [
+        {
+          "at": "2026-12-08T08:00:00-03:00",
+          "passo": 0,
+          "texto": "Criada."
+        }
+      ],
+      "ate": null,
+      "espera": null,
+      "criado": "2026-12-08T08:00:00-03:00",
+      "at": "2026-12-07T18:30:00-03:00",
+      "shortlist": {
+        "tema": "buffet e cozinha",
+        "totalConsultado": 3,
+        "falhas": 1,
+        "referencias": [
+          {
+            "id": "1000000000000000001",
+            "url": "https://www.tiktok.com/@teste/video/1000000000000000001",
+            "ideia": "O almoço começou",
+            "adaptacao": "Proposta: a equipe apresenta o buffet de um jeito divertido. Revisar a referência antes de gravar.",
+            "views": 1200000,
+            "likes": 45000,
+            "comments": 50,
+            "shares": 100,
+            "coletadoEm": "2026-12-08T09:00:00-03:00",
+            "publicadoEm": "20261120",
+            "decisao": "pendente",
+            "decididoEm": null
+          },
+          {
+            "id": "1000000000000000002",
+            "url": "https://www.tiktok.com/@teste/video/1000000000000000002",
+            "ideia": "A sobremesa chegou",
+            "adaptacao": "Proposta: a equipe apresenta o buffet de um jeito divertido. Revisar a referência antes de gravar.",
+            "views": 85000,
+            "likes": null,
+            "comments": 50,
+            "shares": 100,
+            "coletadoEm": "2026-12-08T09:00:00-03:00",
+            "publicadoEm": "20261120",
+            "decisao": "pendente",
+            "decididoEm": null
+          }
+        ]
+      }
+    }
+  ],
+  "count": {
+    "fila": 2,
+    "rodando": 1,
+    "precisa": 1,
+    "feito": 1,
+    "travou": 1
+  }
+}

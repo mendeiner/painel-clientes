@@ -1,7 +1,7 @@
 <?php
 // GET /painel/api/item.php?id=<32 hex> → post or recording of THIS client, else 404. Contract: docs/API.md
 declare(strict_types=1);
-require __DIR__ . '/lib/session.php';
+require_once __DIR__ . '/lib/session.php';
 
 painel_run(function () {
     painel_method(['GET']);

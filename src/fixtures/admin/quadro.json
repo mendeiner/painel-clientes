@@ -1,0 +1,306 @@
+{
+  "columns": [
+    {
+      "status": "Ideia",
+      "items": []
+    },
+    {
+      "status": "Planejado",
+      "items": []
+    },
+    {
+      "status": "Gravação",
+      "items": [
+        {
+          "id": "0000000000000000000000000000a106",
+          "title": "Teste: mês que vem",
+          "brand": "0000000000000000000000000000d101",
+          "start": "2027-01-15T18:00:00-03:00",
+          "platforms": [
+            "IG Reel"
+          ],
+          "status": "Gravação",
+          "approval": null,
+          "paused": false
+        }
+      ]
+    },
+    {
+      "status": "Em produção",
+      "items": [
+        {
+          "id": "0000000000000000000000000000a101",
+          "title": "Teste: em produção",
+          "brand": "0000000000000000000000000000d101",
+          "start": "2026-12-10T18:00:00-03:00",
+          "platforms": [
+            "IG Reel"
+          ],
+          "status": "Em produção",
+          "approval": null,
+          "paused": false
+        },
+        {
+          "id": "0000000000000000000000000000e112",
+          "title": "Teste: reel do dia",
+          "brand": "0000000000000000000000000000d101",
+          "start": "2026-12-10T19:00:00-03:00",
+          "platforms": [
+            "IG Reel"
+          ],
+          "status": "Em produção",
+          "approval": null,
+          "paused": false
+        },
+        {
+          "id": "0000000000000000000000000000e212",
+          "title": "Teste Loja: reel do dia",
+          "brand": "0000000000000000000000000000d103",
+          "start": "2026-12-10T19:00:00-03:00",
+          "platforms": [
+            "IG Reel"
+          ],
+          "status": "Em produção",
+          "approval": null,
+          "paused": false
+        },
+        {
+          "id": "0000000000000000000000000000e312",
+          "title": "Teste Café: reel do dia",
+          "brand": "0000000000000000000000000000d104",
+          "start": "2026-12-10T19:00:00-03:00",
+          "platforms": [
+            "IG Reel"
+          ],
+          "status": "Em produção",
+          "approval": null,
+          "paused": false
+        }
+      ]
+    },
+    {
+      "status": "Para aprovar",
+      "items": [
+        {
+          "id": "0000000000000000000000000000e211",
+          "title": "Teste Loja: post do dia",
+          "brand": "0000000000000000000000000000d103",
+          "start": "2026-12-10T12:00:00-03:00",
+          "platforms": [
+            "IG Feed"
+          ],
+          "status": "Para aprovar",
+          "approval": null,
+          "paused": false
+        },
+        {
+          "id": "0000000000000000000000000000a102",
+          "title": "Teste: para aprovar",
+          "brand": "0000000000000000000000000000d101",
+          "start": "2026-12-11T12:00:00-03:00",
+          "platforms": [
+            "IG Feed",
+            "TikTok"
+          ],
+          "status": "Para aprovar",
+          "approval": null,
+          "paused": false
+        },
+        {
+          "id": "0000000000000000000000000000a107",
+          "title": "Teste: aprovado",
+          "brand": "0000000000000000000000000000d101",
+          "start": "2026-12-13T10:00:00-03:00",
+          "platforms": [
+            "IG Reel"
+          ],
+          "status": "Para aprovar",
+          "approval": "Aprovado",
+          "paused": false
+        },
+        {
+          "id": "0000000000000000000000000000a108",
+          "title": "Teste: ajuste pedido",
+          "brand": "0000000000000000000000000000d101",
+          "start": "2026-12-13T16:00:00-03:00",
+          "platforms": [
+            "IG Reel"
+          ],
+          "status": "Para aprovar",
+          "approval": "Ajuste pedido",
+          "paused": false
+        }
+      ]
+    },
+    {
+      "status": "Aprovado",
+      "items": []
+    },
+    {
+      "status": "Agendado",
+      "items": [
+        {
+          "id": "0000000000000000000000000000b101",
+          "title": "Teste B: post",
+          "brand": "0000000000000000000000000000d102",
+          "start": "2026-12-10T10:00:00-03:00",
+          "platforms": [
+            "IG Reel"
+          ],
+          "status": "Agendado",
+          "approval": null,
+          "paused": false
+        },
+        {
+          "id": "0000000000000000000000000000f201",
+          "title": "Teste B Filial: post",
+          "brand": "0000000000000000000000000000d106",
+          "start": "2026-12-10T10:00:00-03:00",
+          "platforms": [
+            "IG Reel"
+          ],
+          "status": "Agendado",
+          "approval": null,
+          "paused": false
+        },
+        {
+          "id": "0000000000000000000000000000e111",
+          "title": "Teste: post do dia",
+          "brand": "0000000000000000000000000000d101",
+          "start": "2026-12-10T12:00:00-03:00",
+          "platforms": [
+            "IG Feed"
+          ],
+          "status": "Agendado",
+          "approval": null,
+          "paused": true
+        },
+        {
+          "id": "0000000000000000000000000000e311",
+          "title": "Teste Café: post do dia",
+          "brand": "0000000000000000000000000000d104",
+          "start": "2026-12-10T12:00:00-03:00",
+          "platforms": [
+            "IG Feed"
+          ],
+          "status": "Agendado",
+          "approval": null,
+          "paused": false
+        },
+        {
+          "id": "0000000000000000000000000000a104",
+          "title": "Teste: só o dia",
+          "brand": "0000000000000000000000000000d101",
+          "start": "2026-12-12",
+          "platforms": [
+            "TikTok"
+          ],
+          "status": "Agendado",
+          "approval": null,
+          "paused": false
+        }
+      ]
+    },
+    {
+      "status": "Publicado",
+      "items": [
+        {
+          "id": "0000000000000000000000000000a103",
+          "title": "Teste: publicado",
+          "brand": "0000000000000000000000000000d101",
+          "start": "2026-12-07T19:30:00-03:00",
+          "platforms": [
+            "IG Story"
+          ],
+          "status": "Publicado",
+          "approval": null,
+          "paused": false
+        }
+      ]
+    },
+    {
+      "status": "Medido",
+      "items": []
+    },
+    {
+      "status": "Atrasado",
+      "items": []
+    },
+    {
+      "status": "Bloqueado",
+      "items": []
+    },
+    {
+      "status": "Travou",
+      "items": []
+    },
+    {
+      "status": null,
+      "items": [
+        {
+          "id": "0000000000000000000000000000e101",
+          "title": "Teste: stories",
+          "brand": "0000000000000000000000000000d101",
+          "start": "2026-12-10",
+          "platforms": [
+            "IG Story"
+          ],
+          "status": null,
+          "approval": null,
+          "paused": false
+        },
+        {
+          "id": "0000000000000000000000000000e201",
+          "title": "Teste Loja: stories",
+          "brand": "0000000000000000000000000000d103",
+          "start": "2026-12-10",
+          "platforms": [
+            "IG Story"
+          ],
+          "status": null,
+          "approval": null,
+          "paused": false
+        },
+        {
+          "id": "0000000000000000000000000000e301",
+          "title": "Teste Café: stories",
+          "brand": "0000000000000000000000000000d104",
+          "start": "2026-12-10",
+          "platforms": [
+            "IG Story"
+          ],
+          "status": null,
+          "approval": null,
+          "paused": false
+        }
+      ]
+    }
+  ],
+  "brands": [
+    {
+      "key": "0000000000000000000000000000d101",
+      "name": "Teste",
+      "color": "#2F6FED"
+    },
+    {
+      "key": "0000000000000000000000000000d104",
+      "name": "Teste Café",
+      "color": "#F08A24"
+    },
+    {
+      "key": "0000000000000000000000000000d103",
+      "name": "Teste Loja",
+      "color": "#17A673"
+    },
+    {
+      "key": "0000000000000000000000000000d102",
+      "name": "Teste B",
+      "color": "#2F6FED"
+    },
+    {
+      "key": "0000000000000000000000000000d106",
+      "name": "Teste B Filial",
+      "color": "#17A673"
+    }
+  ]
+}

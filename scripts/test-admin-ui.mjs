@@ -3,24 +3,21 @@
 // data" (reschedule); "Recusar" (new request, after the confirm dialog); empty state; push card; "Sair" → "Entre pelo
 // seu link"; a client session doesn't open /admin; 320 px with no sideways scroll. Screenshots: docs/screens/3.6/.
 // The mock's data changes as the test answers requests (like the real Notion), so the order of the steps matters.
-import { spawn, execSync } from 'node:child_process'
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
+import { startAdminTestServer } from './admin-test-server.mjs'
 import { MOCK_LINK_TOKEN, MOCK_PIN } from './fixtures-data.mjs'
 
 const OUT = join('docs', 'screens', '3.6')
-const PORT = 5198
-const BASE = `http://localhost:${PORT}/painel`
+let base
 const ADMIN_TOKEN = 'MockAdminTokenBruno0000000000000'
 const CHROME = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-].find((p) => { try { execSync(`if exist "${p}" (exit 0) else (exit 1)`, { shell: 'cmd.exe' }); return true } catch { return false } })
+].find(existsSync)
 
 mkdirSync(OUT, { recursive: true })
-const vite = spawn('npx', ['vite', '--mode', 'mock', '--port', String(PORT), '--strictPort'], { shell: true, stdio: 'ignore' })
-const stop = () => { try { execSync(`taskkill /pid ${vite.pid} /T /F`, { stdio: 'ignore' }) } catch { /* gone */ } }
 
 let fails = 0
 const ok = (cond, name) => { if (!cond) fails++; console.log(`${cond ? '  ✓' : '  ✗'} ${name}`) }
@@ -36,24 +33,24 @@ async function newPage(browser, viewport = { width: 390, height: 844 }) {
   return { ctx, page, posts }
 }
 async function login(page, pin = MOCK_PIN) {
-  await page.goto(`${BASE}/a/${ADMIN_TOKEN}`)
+  await page.goto(`${base}/a/${ADMIN_TOKEN}`)
   for (const d of pin) await page.getByRole('button', { name: d, exact: true }).click()
 }
-const card = (page, text) => page.locator('main > ul > li').filter({ hasText: text })
+const card = (page, text) => page.locator('main ul[aria-label="Pedidos"] > li').filter({ hasText: text })
 
+let server
+let browser
 try {
-  for (let i = 0; i < 60; i++) {
-    try { if ((await fetch(`${BASE}/`)).ok) break } catch { /* not yet */ }
-    await new Promise((r) => setTimeout(r, 500))
-  }
-  const browser = await chromium.launch({ executablePath: CHROME, headless: true })
+  server = await startAdminTestServer()
+  base = server.base
+  browser = await chromium.launch({ executablePath: CHROME, headless: true })
 
   console.log('Entrar')
   let { ctx, page, posts } = await newPage(browser)
-  await page.goto(`${BASE}/admin`)
+  await page.goto(`${base}/admin`)
   await page.getByText('Entre pelo seu link').waitFor()
   ok(true, 'sem login, /admin → "Entre pelo seu link"')
-  await page.goto(`${BASE}/a/${ADMIN_TOKEN}`)
+  await page.goto(`${base}/a/${ADMIN_TOKEN}`)
   await page.getByText('Pedidos dos clientes').first().waitFor()
   ok(await page.getByText(/WhatsApp/).count() === 0, 'tela do PIN do Bruno: sem a ajuda de WhatsApp dos clientes')
   await shot(page, '0-pin')
@@ -65,9 +62,11 @@ try {
   ok(posts.some((p) => p.action === 'login' && p.token === ADMIN_TOKEN), 'POST admin.php login com o token do link')
 
   console.log('Lista')
-  await page.locator('main > ul > li').first().waitFor()
-  ok(await page.locator('main > ul > li').count() === 3, '3 pedidos abertos')
-  ok((await page.locator('header').innerText()).includes('Pedidos dos clientes · 3'), 'cabeçalho "Pedidos dos clientes · 3"')
+  await page.getByRole('link', { name: /Precisa/ }).first().click()
+  await page.waitForURL('**/admin/precisa')
+  await page.locator('main ul[aria-label="Pedidos"] > li').first().waitFor()
+  ok(await page.locator('main ul[aria-label="Pedidos"] > li').count() === 3, '3 pedidos abertos')
+  ok((await page.locator('#pedidos').innerText()).includes('· 3'), 'título "Pedidos dos clientes · 3"')
   const c104 = card(page, 'sex 18/12 (tarde) ou seg 21/12')
   ok((await c104.textContent()).includes('Gravação pedida'), 'pedido novo marcado "Gravação pedida"')
   const c103 = card(page, 'Teste: estúdio')
@@ -94,13 +93,13 @@ try {
   const conf = posts.at(-1)
   ok(conf.action === 'confirmar' && conf.id.endsWith('c104') && conf.date === '2026-12-18' && conf.time === '14:00' && conf.minutes === 90 && conf.address === 'Rua Teste, 1',
     'POST confirmar com id, dia, hora, duração e endereço')
-  ok(await page.locator('main > ul > li').count() === 2, 'o pedido sai da lista')
+  ok(await page.locator('main ul[aria-label="Pedidos"] > li').count() === 2, 'o pedido sai da lista')
 
   console.log('Manter a data (remarcação)')
   await c103.getByRole('button', { name: 'Manter a data' }).click()
   await page.getByText(/^Data mantida/).waitFor()
   ok(posts.at(-1).action === 'manter' && posts.at(-1).id.endsWith('c103'), 'POST manter')
-  ok(await page.locator('main > ul > li').count() === 1, 'sobra 1 pedido')
+  ok(await page.locator('main ul[aria-label="Pedidos"] > li').count() === 1, 'sobra 1 pedido')
 
   console.log('Recusar')
   const c301 = card(page, 'qua 16/12')
@@ -130,10 +129,11 @@ try {
   await page.unroute('**/api/admin.php')
 
   console.log('Sair')
+  await page.getByRole('button', { name: 'Mais' }).click()
   await page.getByRole('button', { name: 'Sair' }).click()
   await page.getByText('Entre pelo seu link').waitFor()
   ok(posts.at(-1).action === 'logout', 'POST logout')
-  await page.goto(`${BASE}/admin`)
+  await page.goto(`${base}/admin`)
   await page.getByText('Entre pelo seu link').waitFor()
   ok(true, 'depois de sair, /admin pede o link de novo')
   await ctx.close()
@@ -142,17 +142,17 @@ try {
   ;({ ctx, page } = await newPage(browser))
   await login(page)
   await page.waitForURL('**/admin')
-  await page.goto(`${BASE}/a/${ADMIN_TOKEN}`)
+  await page.goto(`${base}/a/${ADMIN_TOKEN}`)
   await page.waitForURL('**/admin')
   ok(true, 'já logado, abrir o link /a/… vai direto para os pedidos (sem PIN)')
   await ctx.close()
 
   console.log('Cliente não entra')
   ;({ ctx, page } = await newPage(browser))
-  await page.goto(`${BASE}/c/${MOCK_LINK_TOKEN}`)
+  await page.goto(`${base}/c/${MOCK_LINK_TOKEN}`)
   for (const d of MOCK_PIN) await page.getByRole('button', { name: d, exact: true }).click()
   await page.waitForURL('**/semana')
-  await page.goto(`${BASE}/admin`)
+  await page.goto(`${base}/admin`)
   await page.getByText('Entre pelo seu link').waitFor()
   ok(true, 'sessão de cliente → /admin não abre')
   await ctx.close()
@@ -164,19 +164,22 @@ try {
   await page.route('**/api/admin.php', (r) => r.request().method() === 'GET'
     ? r.fulfill({ json: { requests: [{ id: '0000000000000000000000000000c998', kind: 'remarcacao', brand: 'Teste B', title: 'Teste B: um título bem comprido para ver a quebra de linha', start: '2026-12-20T14:00:00-03:00', end: null, address: null, request: 'Datas possíveis:\n• segunda, 21/12/2026 – manhã', options: [{ date: '2026-12-21', period: 'manha' }, { date: '2026-12-23', period: 'noite' }, { date: '2026-12-30', period: null }], createdAt: '2026-12-06T10:00:00-03:00', notionUrl: 'https://www.notion.so/teste' }], push: { enabled: true, publicKey: 'BKhSQvVRdilV4pFa3ABWaJZg754oIdBmFD4_n3XB_vJfBHcgVMRIeXuSqXzCPmKp0eoAI4hnjUtpRnuUDcNAlbI' }, expiresAt: '2027-03-08T10:05:00-03:00' } })
     : r.continue())
-  await page.reload()
-  await page.locator('main > ul > li').first().waitFor()
+  await page.goto(`${base}/admin/precisa`)
+  await page.locator('main ul[aria-label="Pedidos"] > li').first().waitFor()
   await page.getByRole('button', { name: 'Outra data' }).click()
   await page.locator('input[type="date"]').waitFor()
   ok(await noSideScroll(page), 'sem rolagem lateral (320 px, formulário aberto)')
   await shot(page, '4-320-formulario')
   await ctx.close()
-  await browser.close()
 } catch (e) {
   fails++
   console.error(e)
 } finally {
-  stop()
+  try {
+    await browser?.close()
+  } finally {
+    await server?.close()
+  }
 }
 console.log(fails ? `\n✗ ${fails} falha(s)` : '\n✓ Pedidos (admin): tudo certo.')
 process.exit(fails ? 1 : 0)

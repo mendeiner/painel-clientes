@@ -1,0 +1,252 @@
+{
+  "today": "2026-12-08",
+  "columns": [
+    {
+      "status": "gravacao",
+      "items": [
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000a106",
+          "brand": "0000000000000000000000000000d101",
+          "title": "Teste: mês que vem",
+          "start": "2027-01-15T18:00:00-03:00",
+          "allDay": false,
+          "status": "gravacao",
+          "platforms": [
+            "ig_reel"
+          ],
+          "stories": null
+        }
+      ]
+    },
+    {
+      "status": "em_producao",
+      "items": [
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000a101",
+          "brand": "0000000000000000000000000000d101",
+          "title": "Teste: em produção",
+          "start": "2026-12-10T18:00:00-03:00",
+          "allDay": false,
+          "status": "em_producao",
+          "platforms": [
+            "ig_reel"
+          ],
+          "stories": null
+        },
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000e112",
+          "brand": "0000000000000000000000000000d101",
+          "title": "Teste: reel do dia",
+          "start": "2026-12-10T19:00:00-03:00",
+          "allDay": false,
+          "status": "em_producao",
+          "platforms": [
+            "ig_reel"
+          ],
+          "stories": null
+        },
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000e212",
+          "brand": "0000000000000000000000000000d103",
+          "title": "Teste Loja: reel do dia",
+          "start": "2026-12-10T19:00:00-03:00",
+          "allDay": false,
+          "status": "em_producao",
+          "platforms": [
+            "ig_reel"
+          ],
+          "stories": null
+        },
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000e312",
+          "brand": "0000000000000000000000000000d104",
+          "title": "Teste Café: reel do dia",
+          "start": "2026-12-10T19:00:00-03:00",
+          "allDay": false,
+          "status": "em_producao",
+          "platforms": [
+            "ig_reel"
+          ],
+          "stories": null
+        }
+      ]
+    },
+    {
+      "status": "para_aprovar",
+      "items": [
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000e211",
+          "brand": "0000000000000000000000000000d103",
+          "title": "Teste Loja: post do dia",
+          "start": "2026-12-10T12:00:00-03:00",
+          "allDay": false,
+          "status": "para_aprovar",
+          "platforms": [
+            "ig_feed"
+          ],
+          "stories": null,
+          "late": false
+        },
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000a102",
+          "brand": "0000000000000000000000000000d101",
+          "title": "Teste: para aprovar",
+          "start": "2026-12-11T12:00:00-03:00",
+          "allDay": false,
+          "status": "para_aprovar",
+          "platforms": [
+            "ig_feed",
+            "tiktok"
+          ],
+          "stories": null,
+          "late": false
+        },
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000a107",
+          "brand": "0000000000000000000000000000d101",
+          "title": "Teste: aprovado",
+          "start": "2026-12-13T10:00:00-03:00",
+          "allDay": false,
+          "status": "aprovado",
+          "platforms": [
+            "ig_reel"
+          ],
+          "stories": null
+        },
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000a108",
+          "brand": "0000000000000000000000000000d101",
+          "title": "Teste: ajuste pedido",
+          "start": "2026-12-13T16:00:00-03:00",
+          "allDay": false,
+          "status": "ajuste_pedido",
+          "platforms": [
+            "ig_reel"
+          ],
+          "stories": null
+        }
+      ]
+    },
+    {
+      "status": "agendado",
+      "items": [
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000e111",
+          "brand": "0000000000000000000000000000d101",
+          "title": "Teste: post do dia",
+          "start": "2026-12-10T12:00:00-03:00",
+          "allDay": false,
+          "status": "agendado",
+          "platforms": [
+            "ig_feed"
+          ],
+          "stories": null
+        },
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000e311",
+          "brand": "0000000000000000000000000000d104",
+          "title": "Teste Café: post do dia",
+          "start": "2026-12-10T12:00:00-03:00",
+          "allDay": false,
+          "status": "agendado",
+          "platforms": [
+            "ig_feed"
+          ],
+          "stories": null
+        },
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000a104",
+          "brand": "0000000000000000000000000000d101",
+          "title": "Teste: só o dia",
+          "start": "2026-12-12",
+          "allDay": true,
+          "status": "agendado",
+          "platforms": [
+            "tiktok"
+          ],
+          "stories": null
+        }
+      ]
+    },
+    {
+      "status": "publicado",
+      "items": [
+        {
+          "kind": "post",
+          "id": "0000000000000000000000000000a103",
+          "brand": "0000000000000000000000000000d101",
+          "title": "Teste: publicado",
+          "start": "2026-12-07T19:30:00-03:00",
+          "allDay": false,
+          "status": "publicado",
+          "platforms": [
+            "ig_story"
+          ],
+          "stories": null
+        }
+      ]
+    }
+  ],
+  "recordings": [
+    {
+      "kind": "recording",
+      "id": "0000000000000000000000000000c101",
+      "brand": "0000000000000000000000000000d101",
+      "title": "Teste: gravação da semana",
+      "start": "2026-12-09T14:00:00-03:00",
+      "end": "2026-12-09T17:00:00-03:00",
+      "allDay": false,
+      "status": "confirmada",
+      "address": "Rua Exemplo, 123 - Centro, Farroupilha - RS"
+    },
+    {
+      "kind": "recording",
+      "id": "0000000000000000000000000000c102",
+      "brand": "0000000000000000000000000000d101",
+      "title": "Teste: virada",
+      "start": "2026-12-11T22:00:00-03:00",
+      "end": "2026-12-12T01:00:00-03:00",
+      "allDay": false,
+      "status": "a_confirmar",
+      "address": "Av. Exemplo, 456 - Vila Velha - ES"
+    },
+    {
+      "kind": "recording",
+      "id": "0000000000000000000000000000c201",
+      "brand": "0000000000000000000000000000d103",
+      "title": "Gravação na loja",
+      "start": "2026-12-15",
+      "end": "2026-12-16",
+      "allDay": true,
+      "status": "a_confirmar",
+      "address": null
+    },
+    {
+      "kind": "recording",
+      "id": "0000000000000000000000000000c103",
+      "brand": "0000000000000000000000000000d101",
+      "title": "Teste: estúdio",
+      "start": "2026-12-17T09:00:00-03:00",
+      "end": "2026-12-17T11:00:00-03:00",
+      "allDay": false,
+      "status": "pedido_remarcacao",
+      "address": "Rua Exemplo, 123 - Centro, Farroupilha - RS"
+    }
+  ],
+  "meta": {
+    "updatedAt": "2026-12-08T10:00:00-03:00",
+    "stale": false
+  }
+}

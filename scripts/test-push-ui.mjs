@@ -75,7 +75,7 @@ const lines = (loc) => loc.evaluate((el) => {
 })
 
 try {
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 180; i++) {
     try { if ((await fetch(`${BASE}/`)).ok) break } catch { /* not yet */ }
     await new Promise((r) => setTimeout(r, 500))
   }

@@ -16,6 +16,11 @@
     "caption": "Três looks, uma tarde.",
     "hashtags": "#lookdodia #verao2027",
     "driveUrl": "https://drive.google.com/file/d/EXEMPLO-TESTE/view",
+    "drive": {
+      "kind": "file",
+      "id": "EXEMPLO-TESTE",
+      "resourceKey": null
+    },
     "publishedUrl": null,
     "recording": {
       "kind": "recording",

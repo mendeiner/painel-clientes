@@ -1,22 +1,18 @@
-// "Semana" and "Mês", as agreed in Bruno's look review (1.5):
+// "Mês", as agreed in Bruno's look review (1.5). ("Semana" was removed in 4.1: the first tab is now Andamento.)
 //   Day cell  = number + up to 2 time bars ("18h", "14h30", "—") + "+N".
 //   Bar color = recording solid navy · post light navy · post "Para aprovar" red.
 //   Past and future look the same; only today has the red circle.
 //   Mês:    tap a day → bottom sheet with its items. Below the grid: legend + "Neste mês" list.
-//   Semana: the same bars in one row; tap a day → scroll to it in the week list.
 // Several brands (1.5a): brand chips on top; a day cell shows one line per brand (color dot + count),
 //   a red dot when something waits for approval and a navy mark for a recording; day lists are grouped
 //   by brand. Two or more stories of one brand on one day collapse into one row (any account).
-// Recording requests (2.4), on this week's Semana only: "Aguardando confirmação" (requests waiting for Bruno) above the
-//   day list, and "Quer gravar algo?" → /gravacao/nova at the end.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { api } from '../lib/api'
 import { useApi } from '../lib/useApi'
-import { addDays, addMonths, DIAS_CURTOS, dayLong, dayNum, monthGrid, monthTitle, weekRange } from '../lib/dates'
+import { addMonths, DIAS_CURTOS, dayLong, dayNum, monthGrid, monthTitle } from '../lib/dates'
 import ItemRow, { StoriesRow } from '../components/ItemRow'
 import { collapseStories, groupByBrand, useBrands } from '../lib/brands'
-import { PendingRequests, SuggestRecording } from '../components/PendingRequests'
 
 const MAX_BARS = 2
 const MAX_BRAND_LINES = 3
@@ -154,7 +150,7 @@ function Legend({ multi }) {
 }
 
 /** "Todas" + one chip per brand. Only when the account has several brands. */
-function BrandChips({ b }) {
+export function BrandChips({ b }) {
   if (!b.multi) return null
   const chip = (active) => `shrink-0 flex items-center gap-1.5 rounded-full px-3 h-8 text-[12px] font-semibold border transition ${
     active ? 'bg-navy text-paper border-navy' : 'bg-paper text-navy border-navy/15'}`
@@ -245,57 +241,6 @@ function DaySheet({ date, items, today, onClose, b }) {
         </div>
       </div>
     </div>
-  )
-}
-
-// ── Semana ──────────────────────────────────────────────────────────────────
-export function Semana() {
-  const [params, setParams] = useSearchParams()
-  const start = params.get('start') || undefined
-  const { data: raw, error, loading } = useApi(() => api.week(start), [start])
-  const b = useBrands()
-  const data = useMemo(() => raw && { ...raw, days: raw.days.map((d) => ({ ...d, items: b.visible(d.items) })) }, [raw, b.visible])
-  const cellBrands = b.multi && !b.filter ? b.brands : null
-  const go = (n) => data && setParams({ start: addDays(data.start, 7 * n) })
-  const isThisWeek = data && data.start <= data.today && data.today <= data.end
-
-  return (
-    <>
-      <Header
-        kicker={isThisWeek ? 'Esta semana' : 'Semana'}
-        title={data ? weekRange(data.start, data.end) : '…'}
-        onPrev={() => go(-1)} onNext={() => go(1)} prevLabel="Semana anterior" nextLabel="Próxima semana"
-      />
-      <BrandChips b={b} />
-      {data && (
-        <div className="mx-5 rounded-2xl border border-navy/10 overflow-hidden">
-          <WeekdayRow />
-          <div className="grid grid-cols-7 divide-x divide-navy/10">
-            {data.days.map((d) => (
-              <DayCell key={d.date} date={d.date} items={d.items} today={data.today} brands={cellBrands}
-                href={`#d-${d.date}`} label={dayLabel(d.date, d.items)} />
-            ))}
-          </div>
-        </div>
-      )}
-      {data && <Legend multi={Boolean(cellBrands)} />}
-      {data && !isThisWeek && (
-        <div className="px-5">
-          <button type="button" onClick={() => setParams({})} className="text-[10px] font-semibold uppercase tracking-[0.18em] text-signal">Voltar para esta semana</button>
-        </div>
-      )}
-      <Status loading={loading && !data} error={error} />
-      {isThisWeek && <PendingRequests b={b} />}
-      {data && (
-        data.days.some((d) => d.items.length)
-          ? data.days.filter((d) => d.items.length).map((d) => (
-            <div key={d.date} id={`d-${d.date}`} className="scroll-mt-28"><DayList date={d.date} items={d.items} today={data.today} b={b} /></div>
-          ))
-          : <p className="px-5 py-8 text-sm text-navy/50 text-center">Nenhum post ou gravação nesta semana.</p>
-      )}
-      {data && <SuggestRecording />}
-      <div className="h-4" />
-    </>
   )
 }
 

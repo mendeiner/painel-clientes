@@ -51,13 +51,13 @@ function painel_admin_login(array $admin, mixed $token, mixed $pin): int {
     if (!is_string($token) || !preg_match('/^[A-Za-z0-9]{1,64}$/', $token) || !is_string($pin) || !preg_match('/^\d{4}$/', $pin)) {
         painel_error('parametro_invalido');
     }
-    $fh = fopen(painel_rl_file($token), 'c+');
-    flock($fh, LOCK_EX);
+    $file = painel_rl_file($token);
+    $fh = painel_rl_lock($file);
     try {
-        $rl = painel_rl_read($fh);
+        $rl = painel_rl_read($file);
         if ($rl['lockedUntil'] > time()) painel_locked_error($rl['lockedUntil']);
         if (hash_equals($admin['token'], $token) & hash_equals($admin['pin'], $pin)) {
-            painel_rl_write($fh, null);
+            painel_rl_write($file, null);
             $exp = time() + PAINEL_ADMIN_DAYS * 86400;
             $payload = b64u_enc(json_encode(['v' => 1, 'k' => 'adm', 'e' => $exp, 'f' => painel_fingerprint($admin)]));
             painel_admin_set_cookie("$payload." . b64u_enc(hash_hmac('sha256', "adm|$payload", painel_hmac_key(), true)), $exp);
@@ -67,11 +67,11 @@ function painel_admin_login(array $admin, mixed $token, mixed $pin): int {
         $rl['fails'][] = time();
         if (count($rl['fails']) >= PAINEL_MAX_TRIES) {
             $rl = ['fails' => [], 'lockedUntil' => time() + PAINEL_LOCK_SECONDS];
-            painel_rl_write($fh, $rl);
+            painel_rl_write($file, $rl);
             painel_log('warn', 'admin: 5 erros, bloqueado por 15 min');
             painel_locked_error($rl['lockedUntil']);
         }
-        painel_rl_write($fh, $rl);
+        painel_rl_write($file, $rl);
         painel_log('info', 'admin: PIN ou link incorreto');
         painel_error('pin_invalido', ['triesLeft' => PAINEL_MAX_TRIES - count($rl['fails'])]);
     } finally {

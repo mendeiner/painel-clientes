@@ -1,0 +1,314 @@
+{
+  "today": "2026-12-08",
+  "from": "2026-11-09",
+  "to": "2027-03-01",
+  "items": [
+    {
+      "type": "post",
+      "id": "0000000000000000000000000000a103",
+      "title": "Teste: publicado",
+      "brands": [
+        "0000000000000000000000000000d101"
+      ],
+      "start": "2026-12-07T19:30:00-03:00",
+      "end": null,
+      "status": "Publicado",
+      "paused": false
+    },
+    {
+      "type": "gravacao",
+      "id": "0000000000000000000000000000c101",
+      "title": "Teste: gravação da semana",
+      "brands": [
+        "0000000000000000000000000000d101"
+      ],
+      "start": "2026-12-09T14:00:00-03:00",
+      "end": "2026-12-09T17:00:00-03:00",
+      "status": "Confirmada",
+      "paused": false
+    },
+    {
+      "type": "post",
+      "id": "0000000000000000000000000000e101",
+      "title": "Teste: stories",
+      "brands": [
+        "0000000000000000000000000000d101"
+      ],
+      "start": "2026-12-10",
+      "end": null,
+      "status": null,
+      "paused": false
+    },
+    {
+      "type": "post",
+      "id": "0000000000000000000000000000e201",
+      "title": "Teste Loja: stories",
+      "brands": [
+        "0000000000000000000000000000d103"
+      ],
+      "start": "2026-12-10",
+      "end": null,
+      "status": null,
+      "paused": false
+    },
+    {
+      "type": "post",
+      "id": "0000000000000000000000000000e301",
+      "title": "Teste Café: stories",
+      "brands": [
+        "0000000000000000000000000000d104"
+      ],
+      "start": "2026-12-10",
+      "end": null,
+      "status": null,
+      "paused": false
+    },
+    {
+      "type": "post",
+      "id": "0000000000000000000000000000b101",
+      "title": "Teste B: post",
+      "brands": [
+        "0000000000000000000000000000d102"
+      ],
+      "start": "2026-12-10T10:00:00-03:00",
+      "end": null,
+      "status": "Agendado",
+      "paused": false
+    },
+    {
+      "type": "post",
+      "id": "0000000000000000000000000000f201",
+      "title": "Teste B Filial: post",
+      "brands": [
+        "0000000000000000000000000000d106"
+      ],
+      "start": "2026-12-10T10:00:00-03:00",
+      "end": null,
+      "status": "Agendado",
+      "paused": false
+    },
+    {
+      "type": "post",
+      "id": "0000000000000000000000000000e111",
+      "title": "Teste: post do dia",
+      "brands": [
+        "0000000000000000000000000000d101"
+      ],
+      "start": "2026-12-10T12:00:00-03:00",
+      "end": null,
+      "status": "Agendado",
+      "paused": true
+    },
+    {
+      "type": "post",
+      "id": "0000000000000000000000000000e211",
+      "title": "Teste Loja: post do dia",
+      "brands": [
+        "0000000000000000000000000000d103"
+      ],
+      "start": "2026-12-10T12:00:00-03:00",
+      "end": null,
+      "status": "Para aprovar",
+      "paused": false
+    },
+    {
+      "type": "post",
+      "id": "0000000000000000000000000000e311",
+      "title": "Teste Café: post do dia",
+      "brands": [
+        "0000000000000000000000000000d104"
+      ],
+      "start": "2026-12-10T12:00:00-03:00",
+      "end": null,
+      "status": "Agendado",
+      "paused": false
+    },
+    {
+      "type": "post",
+      "id": "0000000000000000000000000000a101",
+      "title": "Teste: em produção",
+      "brands": [
+        "0000000000000000000000000000d101"
+      ],
+      "start": "2026-12-10T18:00:00-03:00",
+      "end": null,
+      "status": "Em produção",
+      "paused": false
+    },
+    {
+      "type": "post",
+      "id": "0000000000000000000000000000e112",
+      "title": "Teste: reel do dia",
+      "brands": [
+        "0000000000000000000000000000d101"
+      ],
+      "start": "2026-12-10T19:00:00-03:00",
+      "end": null,
+      "status": "Em produção",
+      "paused": false
+    },
+    {
+      "type": "post",
+      "id": "0000000000000000000000000000e212",
+      "title": "Teste Loja: reel do dia",
+      "brands": [
+        "0000000000000000000000000000d103"
+      ],
+      "start": "2026-12-10T19:00:00-03:00",
+      "end": null,
+      "status": "Em produção",
+      "paused": false
+    },
+    {
+      "type": "post",
+      "id": "0000000000000000000000000000e312",
+      "title": "Teste Café: reel do dia",
+      "brands": [
+        "0000000000000000000000000000d104"
+      ],
+      "start": "2026-12-10T19:00:00-03:00",
+      "end": null,
+      "status": "Em produção",
+      "paused": false
+    },
+    {
+      "type": "post",
+      "id": "0000000000000000000000000000a102",
+      "title": "Teste: para aprovar",
+      "brands": [
+        "0000000000000000000000000000d101"
+      ],
+      "start": "2026-12-11T12:00:00-03:00",
+      "end": null,
+      "status": "Para aprovar",
+      "paused": false
+    },
+    {
+      "type": "gravacao",
+      "id": "0000000000000000000000000000c102",
+      "title": "Teste: virada",
+      "brands": [
+        "0000000000000000000000000000d101"
+      ],
+      "start": "2026-12-11T22:00:00-03:00",
+      "end": "2026-12-12T01:00:00-03:00",
+      "status": "A confirmar",
+      "paused": false
+    },
+    {
+      "type": "post",
+      "id": "0000000000000000000000000000a104",
+      "title": "Teste: só o dia",
+      "brands": [
+        "0000000000000000000000000000d101"
+      ],
+      "start": "2026-12-12",
+      "end": null,
+      "status": "Agendado",
+      "paused": false
+    },
+    {
+      "type": "post",
+      "id": "0000000000000000000000000000a107",
+      "title": "Teste: aprovado",
+      "brands": [
+        "0000000000000000000000000000d101"
+      ],
+      "start": "2026-12-13T10:00:00-03:00",
+      "end": null,
+      "status": "Para aprovar",
+      "paused": false
+    },
+    {
+      "type": "post",
+      "id": "0000000000000000000000000000a108",
+      "title": "Teste: ajuste pedido",
+      "brands": [
+        "0000000000000000000000000000d101"
+      ],
+      "start": "2026-12-13T16:00:00-03:00",
+      "end": null,
+      "status": "Para aprovar",
+      "paused": false
+    },
+    {
+      "type": "gravacao",
+      "id": "0000000000000000000000000000c201",
+      "title": "Gravação na loja",
+      "brands": [
+        "0000000000000000000000000000d103"
+      ],
+      "start": "2026-12-15",
+      "end": "2026-12-16",
+      "status": "A confirmar",
+      "paused": false
+    },
+    {
+      "type": "gravacao",
+      "id": "0000000000000000000000000000c103",
+      "title": "Teste: estúdio",
+      "brands": [
+        "0000000000000000000000000000d101"
+      ],
+      "start": "2026-12-17T09:00:00-03:00",
+      "end": "2026-12-17T11:00:00-03:00",
+      "status": "Pedido de remarcação",
+      "paused": false
+    },
+    {
+      "type": "agenda",
+      "id": "agenda-0",
+      "title": "Dentista",
+      "brands": [],
+      "start": "2026-12-17T10:00:00-03:00",
+      "end": "2026-12-17T11:30:00-03:00",
+      "status": null,
+      "paused": false
+    },
+    {
+      "type": "post",
+      "id": "0000000000000000000000000000a106",
+      "title": "Teste: mês que vem",
+      "brands": [
+        "0000000000000000000000000000d101"
+      ],
+      "start": "2027-01-15T18:00:00-03:00",
+      "end": null,
+      "status": "Gravação",
+      "paused": false
+    }
+  ],
+  "clash": [
+    "0000000000000000000000000000c103"
+  ],
+  "metas": {
+    "0000000000000000000000000000d101": 3
+  },
+  "brands": [
+    {
+      "key": "0000000000000000000000000000d101",
+      "name": "Teste",
+      "color": "#2F6FED"
+    },
+    {
+      "key": "0000000000000000000000000000d104",
+      "name": "Teste Café",
+      "color": "#F08A24"
+    },
+    {
+      "key": "0000000000000000000000000000d103",
+      "name": "Teste Loja",
+      "color": "#17A673"
+    },
+    {
+      "key": "0000000000000000000000000000d102",
+      "name": "Teste B",
+      "color": "#2F6FED"
+    },
+    {
+      "key": "0000000000000000000000000000d106",
+      "name": "Teste B Filial",
+      "color": "#17A673"
+    }
+  ]
+}

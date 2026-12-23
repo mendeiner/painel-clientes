@@ -16,7 +16,28 @@ export class ApiError extends Error {
   }
 }
 
+// 6.2 "Ver como cliente": inside the admin's frame (/painel/semana?ver=<login id>) the app shows that client's screens
+// READ-ONLY. Every GET goes through api/ver.php (Bruno's admin session); anything else is refused right here, before any
+// request leaves the phone (the server refuses it too). The frame keeps the mode across reloads in window.name.
+const VER_RE = /^[0-9a-f]{32}$/
+let viewAs = null
+try {
+  const q = new URLSearchParams(window.location.search).get('ver')
+  const fromName = (window.name || '').startsWith('painel-ver:') ? window.name.slice(11) : null
+  viewAs = VER_RE.test(q || '') ? q : VER_RE.test(fromName || '') ? fromName : null
+  if (viewAs && window.self !== window.top) window.name = `painel-ver:${viewAs}`
+  else if (viewAs) viewAs = null // only ever inside the admin's frame
+} catch { viewAs = null }
+export const viewingAs = () => viewAs
+const READ_ONLY = { error: 'sem_permissao', message: 'Você está vendo como o cliente: aqui nada pode ser alterado.' }
+
 async function call(path, { method = 'GET', body } = {}) {
+  if (viewAs) {
+    if (method !== 'GET') throw new ApiError(403, READ_ONLY)
+    const [file, query = ''] = path.split('?')
+    const ep = file.replace(/\.php$/, '')
+    path = `ver.php?c=${viewAs}&ep=${encodeURIComponent(ep)}${query ? `&${query}` : ''}`
+  }
   let res
   try {
     res = await fetch(BASE + path, {
@@ -39,16 +60,21 @@ async function call(path, { method = 'GET', body } = {}) {
 export const api = {
   session: () => call('session.php'),
   login: (token, pin) => call('session.php', { method: 'POST', body: { token, pin } }),
+  loginCode: (code) => call('session.php', { method: 'POST', body: { code } }), // 1.13: the one login address
   logout: () => call('logout.php', { method: 'POST' }),
   week: (start) => call(`week.php${start ? `?start=${start}` : ''}`),
   month: (ym) => call(`month.php${ym ? `?ym=${ym}` : ''}`),
   item: (id) => call(`item.php?id=${encodeURIComponent(id)}`),
-  // 2.2 decision: 'aprovar' | 'ajuste' (ajuste needs a comment)
-  approve: (id, decision, comment) => call('approve.php', { method: 'POST', body: { id, decision, comment } }),
-  // 2.3 "Minhas sugestões": the list, and sending one { brand?, type, link?, note? }
+  // 4.1 the Andamento board and the bell
+  board: () => call('board.php'),
+  avisos: () => call('avisos.php'),
+  // 2.2 decision: 'aprovar' | 'ajuste' (ajuste needs a comment) | 'desfazer' (4.1, within a minute of the answer)
+  // 6.4: blocked = "Não pode ser publicado assim" (only with decision ajuste)
+  approve: (id, decision, comment, blocked) => call('approve.php', { method: 'POST', body: { id, decision, comment, ...(blocked ? { blocked: true } : {}) } }),
+  // 2.3 "Minhas sugestões": the list, and sending one { brand?, type, link?, note?, key? } (key: 2.6, see newSendKey)
   suggestions: () => call('suggestions.php'),
   suggest: (s) => call('suggestions.php', { method: 'POST', body: s }),
-  // 2.4 recording requests: the pending list, "Sugerir gravação" { brand?, note, options }, "Pedir remarcação"
+  // 2.4 recording requests: the pending list, "Sugerir gravação" { brand?, note, options, key? }, "Pedir remarcação"
   requests: () => call('requests.php'),
   request: (r) => call('requests.php', { method: 'POST', body: r }),
   reschedule: (id, reason, options) => call('reschedule.php', { method: 'POST', body: { id, reason, options } }),
@@ -65,4 +91,29 @@ export const api = {
   adminPushSubscribe: (subscription) => call('admin.php', { method: 'POST', body: { action: 'push_subscribe', subscription } }),
   adminPushUnsubscribe: (endpoint) => call('admin.php', { method: 'POST', body: { action: 'push_unsubscribe', endpoint } }),
   adminPushTest: () => call('admin.php', { method: 'POST', body: { action: 'push_test' } }),
+  // 6.2 the admin: login accounts + brands, the board by Notion Status, the board's status change
+  adminClients: () => call('admin.php?view=clientes'),
+  adminBoard: () => call('admin.php?view=quadro'),
+  adminHoje: () => call('admin.php?view=hoje'), // 6.3 Hoje + Precisa de ti
+  adminPause: (id, on) => call('admin.php', { method: 'POST', body: { action: 'pausar', id, on } }), // 6.4 Pausar / Retomar
+  adminDatas: () => call('admin.php?view=datas'), // 6.5 Datas do ano (the yearly review)
+  adminData: (id, decision, brands) => call('admin.php', { method: 'POST', body: { action: 'data', id, decision, brands } }),
+  adminDatasSalvar: () => call('admin.php', { method: 'POST', body: { action: 'datas_salvar' } }),
+  adminCalendario: () => call('admin.php?view=calendario'), // 6.5 Cronograma
+  adminTarefas: () => call('admin.php?view=tarefas'), // 6.6 the queue
+  adminTarefaDetalhe: (id) => call(`admin.php?view=tarefa&id=${encodeURIComponent(id)}`),
+  adminTarefa: (task) => call('admin.php', { method: 'POST', body: { action: 'tarefa', ...task } }),
+  adminRetomar: (id) => call('admin.php', { method: 'POST', body: { action: 'retomar', id } }),
+  adminRevisarReferencia: (id, referencia, decisao) => call('admin.php', { method: 'POST', body: { action: 'revisar_referencia', id, referencia, decisao } }),
+  adminMeta: (brand, perWeek) => call('admin.php', { method: 'POST', body: { action: 'meta', brand, perWeek } }), // 6.5 posts per week
+  adminStatus: (id, status) => call('admin.php', { method: 'POST', body: { action: 'status', id, status } }),
+}
+
+// 2.6: one random key per opened form, sent with every try. If the answer is lost (bad connection) and the client taps
+// again, the server sees the same key and creates nothing new: it answers like the first time.
+export function newSendKey() {
+  if (globalThis.crypto?.randomUUID) return crypto.randomUUID().replace(/-/g, '')
+  const b = new Uint8Array(16)
+  crypto.getRandomValues(b)
+  return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')
 }

@@ -1,5 +1,5 @@
 <?php
-// JSON file cache, one file per query key, 60 s TTL (the likes.php pattern: flock).
+// JSON file cache, one file per query key, 60 s TTL. Written whole through store.php (2.7).
 // If Notion fails, the last good copy is served with stale = true (R9).
 // With no copy at all, the error goes up and the endpoint answers 502.
 
@@ -8,6 +8,7 @@ declare(strict_types=1);
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_code(404); exit; }
 
 require_once __DIR__ . '/log.php';
+require_once __DIR__ . '/store.php';
 require_once __DIR__ . '/notion.php';
 
 const PAINEL_CACHE_TTL = 60;
@@ -32,34 +33,22 @@ function painel_cache_file(string $key): string {
  * An entry may have no 'data' (only a marker): then there is no stale copy to fall back on.
  */
 function painel_cache_read(string $file): ?array {
-    $fh = @fopen($file, 'rb');
-    if (!$fh) return null;
-    flock($fh, LOCK_SH);
-    $raw = stream_get_contents($fh);
-    flock($fh, LOCK_UN);
-    fclose($fh);
-    $d = json_decode((string) $raw, true);
-    return is_array($d) && isset($d['fetchedAt']) ? $d : null;
+    // 2.7: no lock needed to read; a write swaps the whole file in. Not critical: damaged = no copy, fetch again.
+    $d = painel_json_read($file, [], false);
+    return isset($d['fetchedAt']) ? $d : null;
 }
 
 /** Read-modify-write of one entry under one exclusive lock. $fn(?array $current): ?array (null = leave as is). */
 function painel_cache_locked(string $file, callable $fn): ?array {
-    $fh = @fopen($file, 'c+b');
-    if (!$fh) { painel_log('error', 'cache: não consegui escrever ' . basename($file)); return null; }
-    flock($fh, LOCK_EX);
     try {
-        $cur = json_decode((string) stream_get_contents($fh), true);
-        $new = $fn(is_array($cur) && isset($cur['fetchedAt']) ? $cur : null);
-        if ($new !== null) {
-            ftruncate($fh, 0);
-            rewind($fh);
-            fwrite($fh, json_encode($new, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-            fflush($fh);
-        }
-        return $new;
-    } finally {
-        flock($fh, LOCK_UN);
-        fclose($fh);
+        return painel_json_update($file, function (array &$d) use ($fn): ?array {
+            $new = $fn(isset($d['fetchedAt']) ? $d : null);
+            if ($new !== null) $d = $new;
+            return $new;
+        }, false, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    } catch (Throwable $e) {
+        painel_log('error', 'cache: não consegui escrever ' . basename($file) . ': ' . $e->getMessage());
+        return null;
     }
 }
 

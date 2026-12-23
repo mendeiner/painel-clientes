@@ -62,6 +62,7 @@ PAGES[P_A_SEMDATA]["properties"]["Data"] = {"type": "date", "date": None}
 OCULTAS = set()       # suggestions created while Notion's query index "lags": not returned by queries yet
 ATRASAR = []          # non-empty: new pages go into OCULTAS
 FALHA_CRIAR = []      # non-empty: POST /pages answers 503
+DEMORAR = []          # non-empty: POST /pages takes 3 s (a first send still running, 2.6)
 WRITES = []           # (method, path, body)
 LOCK = threading.Lock()
 NOVOS = iter(range(0x500, 0x600))
@@ -116,6 +117,8 @@ class FakeNotion(BaseHTTPRequestHandler):
                 return self.send(200, {"results": json.loads(json.dumps(res)), "has_more": False})
         WRITES.append(("POST", path, corpo))
         if path == "/pages":
+            if DEMORAR:
+                time.sleep(3)
             if FALHA_CRIAR:
                 return self.send(503, {"code": "service_unavailable", "message": "fora do ar (teste)"})
             pg = pagina_criada(corpo)
@@ -164,6 +167,22 @@ def main():
                            cwd=RAIZ, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     base = f"http://127.0.0.1:{porta}/painel/api/"
     BOA = {"X-Painel": "1", "Origin": f"http://127.0.0.1:{porta}"}
+    # A 2nd PHP server on the same folder (2.6): the built-in server answers one request at a time, so this is how a repeat
+    # is really handled WHILE the first send is still running (like two PHP processes on KingHost).
+    porta2 = porta_livre()
+    php2 = subprocess.Popen([os.path.join(RAIZ, "tools", "php", "php.exe"), "-c", os.path.join(RAIZ, "tools", "php", "php.ini"),
+                             "-S", f"127.0.0.1:{porta2}", os.path.join(RAIZ, "tools", "write_router.php")],
+                            cwd=RAIZ, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def sugerir2(ck, corpo):
+        h = {"Content-Type": "application/json", "Cookie": ck, "X-Painel": "1", "Origin": f"http://127.0.0.1:{porta2}"}
+        r = urllib.request.Request(f"http://127.0.0.1:{porta2}/painel/api/suggestions.php", data=json.dumps(corpo).encode(),
+                                   headers=h, method="POST")
+        try:
+            with urllib.request.urlopen(r, timeout=30) as resp:
+                return resp.status, json.loads(resp.read() or b"{}")
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read() or b"{}")
 
     def req(metodo, caminho, corpo=None, cookie=None, headers=None):
         h = {"Content-Type": "application/json"}
@@ -370,6 +389,56 @@ def main():
         st, b, por_id = lista(ck_a)
         ok(all(i.get("link") != "https://instagram.com/p/fora" for i in b.get("items", [])), "…e nada aparece na lista")
 
+        print("Chave de envio (2.6): o mesmo envio repetido cria UMA sugestão")
+        def criacoes():
+            return sum(1 for m, p, _ in WRITES if m == "POST" and p == "/pages")
+        k1 = secrets.token_hex(16)
+        c0 = criacoes()
+        st1, r1 = sugerir(ck_b, {"type": "ideia", "note": "Ideia no túnel", "key": k1})
+        st2, r2 = sugerir(ck_b, {"type": "ideia", "note": "Ideia no túnel", "key": k1})
+        ok(st1 == 200 and st2 == 200, "1º envio e repetição → 200")
+        ok(criacoes() == c0 + 1, f"só UMA página criada no Notion ({criacoes() - c0})")
+        ok(r2.get("message") == r1.get("message") and (r2.get("item") or {}).get("id") == (r1.get("item") or {}).get("id")
+           and r2["item"]["title"] == "Ideia no túnel", "repetição → mesma mensagem e o mesmo item (relido do Notion)")
+        st, b, por_id = lista(ck_b)
+        ok(sum(1 for i in b.get("items", []) if i.get("title") == "Ideia no túnel") == 1, "a lista mostra a sugestão uma vez só")
+        envios = open(os.path.join(priv, "data", "envios.json"), encoding="utf-8").read()
+        ok("túnel" not in envios and "t\\u00fanel" not in envios and k1 not in envios, "envios.json não guarda o texto nem a chave (só hash + id)")
+        st, r = sugerir(ck_b, {"type": "ideia", "note": "Outra ideia", "key": secrets.token_hex(16)})
+        ok(st == 200 and criacoes() == c0 + 2, "chave nova → sugestão nova")
+        st, r = sugerir(ck_b, {"type": "ideia", "note": "Sem chave (app antigo)"})
+        ok(st == 200 and criacoes() == c0 + 3, "sem chave (app antigo) → funciona como antes")
+        for ruim in ("curta", "x" * 65, "tem espaço aqui!!", 123):
+            st, r = sugerir(ck_c, {"type": "ideia", "note": "x", "key": ruim})
+            ok(st == 400 and criacoes() == c0 + 3, f"chave malformada ({str(ruim)[:12]}) → 400, nada criado")
+        print("Chave de envio: 1º envio falhou no Notion → a repetição cria")
+        k2 = secrets.token_hex(16)
+        FALHA_CRIAR.append(1)
+        try:
+            st, r = sugerir(ck_b, {"type": "reel", "note": "Notion fora", "key": k2})
+        finally:
+            FALHA_CRIAR.clear()
+        ok(st == 502, "1º envio: Notion fora → 502")
+        st, r = sugerir(ck_b, {"type": "reel", "note": "Notion fora", "key": k2})
+        ok(st == 200 and (r.get("item") or {}).get("title") == "Notion fora" and criacoes() == c0 + 5,
+           "repetição com a mesma chave → cria agora (o 1º não criou nada)")
+        print("Chave de envio: repetição chega enquanto o 1º ainda roda")
+        k3 = secrets.token_hex(16)
+        DEMORAR.append(1)
+        res1 = {}
+        t = threading.Thread(target=lambda: res1.update(zip(("st", "r"), sugerir(ck_b, {"type": "estilo", "note": "Devagar", "key": k3}))))
+        t.start()
+        time.sleep(0.8)
+        t0 = time.time()
+        st2, r2 = sugerir2(ck_b, {"type": "estilo", "note": "Devagar", "key": k3})   # other PHP process, while the 1st runs
+        espera = time.time() - t0
+        t.join(20)
+        ok(espera > 1.0, f"a repetição foi atendida ENQUANTO o 1º rodava e esperou por ele ({espera:.1f} s)")
+        DEMORAR.clear()
+        ok(res1.get("st") == 200 and st2 == 200, "os dois → 200 (a repetição esperou o 1º terminar)")
+        ok(criacoes() == c0 + 6, f"só UMA página criada ({criacoes() - c0 - 5})")
+        ok((r2.get("item") or {}).get("id") == (res1.get("r", {}).get("item") or {}).get("id"), "mesmo item nos dois")
+
         print("Auditoria")
         audit = open(os.path.join(priv, "data", "audit.log"), encoding="utf-8").read()
         ok(f"\tsugestao\t{novo}\tok" in audit, "audit.log: sugestao + id da página criada")
@@ -377,6 +446,7 @@ def main():
         ok("costura" not in audit and "áudio" not in audit.lower() and "instagram" not in audit, "audit.log não guarda a ideia nem o link")
     finally:
         php.terminate()
+        php2.terminate()
         fake.shutdown()
         try:
             php.wait(5)

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>YouTube + Painel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --navy: #01224D; --paper: #FFFEFE; --signal: #FE214D; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; background: #000; color: var(--paper); font-family: 'Montserrat', sans-serif; }
+    body { display: flex; flex-direction: column; }
+    /* Control bar: big targets with a clear focus ring, made for a TV remote (D-pad) */
+    #bar { display: flex; gap: 8px; align-items: center; padding: 6px 8px; background: var(--navy); flex: 0 0 auto; }
+    #bar button, #bar input { font: inherit; font-weight: 600; font-size: 15px; border-radius: 8px; border: 2px solid transparent; }
+    #bar button { padding: 8px 12px; background: #0b3a73; color: var(--paper); cursor: pointer; white-space: nowrap; }
+    #bar button.on { background: var(--signal); }
+    #bar input { flex: 1 1 auto; min-width: 0; padding: 8px 10px; background: var(--paper); color: var(--navy); }
+    #bar button:focus, #bar input:focus { outline: none; border-color: var(--paper); box-shadow: 0 0 0 3px var(--signal); }
+    #main { flex: 1 1 auto; position: relative; min-height: 0; }
+    iframe { border: 0; background: #fff; }
+    #yt { position: absolute; inset: 0; width: 100%; height: 100%; background: #000; }
+    #empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 16px; font-weight: 600; opacity: .85; background: var(--navy); }
+    /* The panel floats over the video, in the corner chosen, and can be closed */
+    #painel { position: absolute; width: 40%; height: 72%; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.6); border: 2px solid var(--navy); }
+    #painel.tl { top: 8px; left: 8px; }
+    #painel.tr { top: 8px; right: 8px; }
+    #painel.bl { bottom: 8px; left: 8px; }
+    #painel.br { bottom: 8px; right: 8px; }
+    #painel.p { width: 30%; height: 55%; }
+    #painel.m { width: 40%; height: 72%; }
+    #painel.g { width: 62%; height: 94%; }
+    .hide { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="bar">
+    <button id="b-canto" type="button">Canto: ↘</button>
+    <button id="b-tam" type="button">Tamanho: M</button>
+    <button id="b-painel" class="on" type="button">Fechar painel</button>
+    <input id="link" type="text" inputmode="url" placeholder="Cole o link do YouTube (vídeo ou playlist)" aria-label="Link do YouTube" />
+    <button id="go" type="button">Abrir</button>
+  </div>
+  <div id="main">
+    <iframe id="yt" class="hide" title="YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <div id="empty">Cole um link do YouTube acima e toque em Abrir.</div>
+    <iframe id="painel" class="br m" src="./" title="Painel de Clientes" allow="clipboard-write"></iframe>
+  </div>
+  <script>
+    (function () {
+      var $ = function (id) { return document.getElementById(id); };
+      var KEY = 'painel-tv-link', PREF = 'painel-tv-prefs';
+      var CORNERS = ['tl', 'tr', 'br', 'bl'], ARROWS = { tl: '↖', tr: '↗', br: '↘', bl: '↙' };
+      var SIZES = ['p', 'm', 'g'];
+      var prefs = { corner: 'br', size: 'm', open: true };
+      try { var saved = JSON.parse(localStorage.getItem(PREF) || 'null'); if (saved) prefs = { corner: saved.corner || 'br', size: saved.size || 'm', open: saved.open !== false }; } catch (e) {}
+
+      function applyPrefs() {
+        $('painel').className = prefs.corner + ' ' + prefs.size + (prefs.open ? '' : ' hide');
+        $('b-canto').textContent = 'Canto: ' + ARROWS[prefs.corner];
+        $('b-tam').textContent = 'Tamanho: ' + prefs.size.toUpperCase();
+        $('b-painel').textContent = prefs.open ? 'Fechar painel' : 'Abrir painel';
+        $('b-painel').className = prefs.open ? 'on' : '';
+        try { localStorage.setItem(PREF, JSON.stringify(prefs)); } catch (e) {}
+      }
+
+      // video id, playlist id, or any youtube / youtu.be link → embed address (null if nothing usable)
+      function embedFor(text) {
+        text = (text || '').trim();
+        if (!text) return null;
+        var v = null, list = null;
+        if (/^[\w-]{11}$/.test(text)) v = text;
+        else {
+          var u;
+          try { u = new URL(/^[a-z]+:\/\//i.test(text) ? text : 'https://' + text); } catch (e) { return null; }
+          var host = u.hostname.replace(/^(www|m|music)\./, '');
+          if (host !== 'youtube.com' && host !== 'youtu.be' && host !== 'youtube-nocookie.com') return null;
+          list = u.searchParams.get('list');
+          v = u.searchParams.get('v');
+          if (host === 'youtu.be') v = u.pathname.slice(1).split('/')[0];
+          var m = u.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{11})/);
+          if (m) v = m[1];
+          if (v && !/^[\w-]{11}$/.test(v)) v = null;
+          if (list && !/^[\w-]+$/.test(list)) list = null;
+        }
+        if (v) return 'https://www.youtube.com/embed/' + v + '?autoplay=1&rel=0&playsinline=1' + (list ? '&list=' + list : '');
+        if (list) return 'https://www.youtube.com/embed/videoseries?autoplay=1&rel=0&list=' + list;
+        return null;
+      }
+
+      function open() {
+        var src = embedFor($('link').value);
+        if (!src) { $('empty').textContent = 'Link não reconhecido. Use um link do YouTube (youtube.com ou youtu.be).'; $('empty').classList.remove('hide'); $('yt').classList.add('hide'); return; }
+        try { localStorage.setItem(KEY, $('link').value.trim()); } catch (e) {}
+        $('yt').src = src;
+        $('yt').classList.remove('hide');
+        $('empty').classList.add('hide');
+      }
+
+      $('b-canto').onclick = function () { prefs.corner = CORNERS[(CORNERS.indexOf(prefs.corner) + 1) % 4]; applyPrefs(); };
+      $('b-tam').onclick = function () { prefs.size = SIZES[(SIZES.indexOf(prefs.size) + 1) % 3]; applyPrefs(); };
+      $('b-painel').onclick = function () { prefs.open = !prefs.open; applyPrefs(); };
+      $('go').onclick = open;
+      $('link').addEventListener('keydown', function (e) { if (e.key === 'Enter') open(); });
+
+      // ?v=<link or id> in the address opens it at once; otherwise the last link used is filled in (not played).
+      var q = new URLSearchParams(location.search).get('v');
+      var last = null;
+      try { last = localStorage.getItem(KEY); } catch (e) {}
+      applyPrefs();
+      if (q) { $('link').value = q; open(); } else if (last) { $('link').value = last; }
+      $('b-canto').focus();
+    })();
+  </script>
+</body>
+</html>

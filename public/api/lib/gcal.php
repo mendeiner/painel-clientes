@@ -60,8 +60,8 @@ function painel_gcal_http(string $method, string $url, ?array $json = null, ?str
 /** OAuth access token for the service account (JWT RS256), kept in data/ until 1 minute before it expires. */
 function painel_gcal_token(array $g): string {
     $file = painel_data_dir() . '/gcal_token.json';
-    $c = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
-    if (is_array($c) && ($c['exp'] ?? 0) > time() + 60 && ($c['who'] ?? '') === $g['client_email']) return $c['token'];
+    $c = painel_json_read($file, [], false);   // 2.7: not critical (a new token is fetched)
+    if (($c['exp'] ?? 0) > time() + 60 && ($c['who'] ?? '') === $g['client_email']) return $c['token'];
     $now = time();
     require_once __DIR__ . '/webpush.php';   // b64u
     $input = b64u(json_encode(['alg' => 'RS256', 'typ' => 'JWT'])) . '.' . b64u(json_encode([
@@ -73,7 +73,11 @@ function painel_gcal_token(array $g): string {
     [$code, $r] = painel_gcal_http('POST', painel_google_base('token'), null, null,
         http_build_query(['grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer', 'assertion' => "$input." . b64u($sig)]));
     if ($code !== 200 || empty($r['access_token'])) throw new RuntimeException("google: token recusado ($code " . ($r['error'] ?? '') . ')');
-    @file_put_contents($file, json_encode(['token' => $r['access_token'], 'exp' => $now + (int) ($r['expires_in'] ?? 3600), 'who' => $g['client_email']]));
+    try {
+        painel_file_write($file, (string) json_encode(['token' => $r['access_token'], 'exp' => $now + (int) ($r['expires_in'] ?? 3600), 'who' => $g['client_email']]));
+    } catch (Throwable $e) {
+        painel_log('warn', 'google: token não guardado: ' . $e->getMessage());   // works anyway, fetched again next run
+    }
     return $r['access_token'];
 }
 
@@ -156,9 +160,9 @@ function painel_gcal_sync_options(string $cal, string $token, string $id, array 
 
 function painel_gcal_state(?array $set = null): array {
     $file = painel_data_dir() . '/gcal_state.json';
-    if ($set !== null) { file_put_contents($file, json_encode($set), LOCK_EX); return $set; }
-    $s = is_file($file) ? json_decode((string) file_get_contents($file), true) : [];
-    return is_array($s) ? $s : [];
+    // 2.7: written whole; critical (losing it would leave old tentative events in Bruno's calendar).
+    if ($set !== null) { painel_file_write($file, (string) json_encode($set)); return $set; }
+    return painel_json_read($file);
 }
 
 /** Cron job "agenda". @return array counts | 'desligado' */
@@ -216,7 +220,43 @@ function painel_job_gcal(): array|string {
         }
     }
     painel_gcal_state($state);
+    if (painel_job_time_left() >= 3) $out['agenda_lida'] = painel_gcal_busy_refresh($cal, $token);
     return $out;
+}
+
+// 6.5 conflicts: Bruno's OTHER events (not the panel's own "painel…" ones), next 30 days, so a recording that clashes with
+// them shows in Precisa de ti. Read only (events.list; the calendar.events scope already allows it), at most every
+// 10 min. data/gcal_busy.json keeps start / end / title only, for Bruno's own admin screen.
+const PAINEL_GCAL_BUSY_EVERY = 600;
+const PAINEL_GCAL_BUSY_DAYS = 30;
+
+function painel_gcal_busy_file(): string { return painel_data_dir() . '/gcal_busy.json'; }
+
+/** @return int|string events kept, or 'recente' when read less than 10 min ago */
+function painel_gcal_busy_refresh(string $cal, string $token, bool $force = false): int|string {
+    $old = painel_json_read(painel_gcal_busy_file(), [], false);
+    if (!$force && isset($old['at']) && time() - (int) $old['at'] < PAINEL_GCAL_BUSY_EVERY) return 'recente';
+    $now = painel_now();
+    $q = http_build_query(['timeMin' => $now->setTime(0, 0)->format(DATE_RFC3339), 'timeMax' => $now->modify('+' . PAINEL_GCAL_BUSY_DAYS . ' days')->format(DATE_RFC3339),
+        'singleEvents' => 'true', 'orderBy' => 'startTime', 'maxResults' => 250, 'fields' => 'items(id,summary,start,end,status,transparency)']);
+    [$code, $j] = painel_gcal_http('GET', "$cal?$q", null, $token);
+    if ($code !== 200) throw new RuntimeException("google: ler a agenda → $code");
+    $events = [];
+    foreach ($j['items'] ?? [] as $e) {
+        if (str_starts_with((string) ($e['id'] ?? ''), 'painel')) continue;            // the panel's own recordings
+        if (($e['status'] ?? '') === 'cancelled' || ($e['transparency'] ?? '') === 'transparent') continue;   // "livre"
+        $a = $e['start']['dateTime'] ?? $e['start']['date'] ?? null;
+        $b = $e['end']['dateTime'] ?? $e['end']['date'] ?? null;
+        if (!is_string($a) || !is_string($b)) continue;
+        $events[] = ['start' => $a, 'end' => $b, 'title' => mb_substr(trim((string) ($e['summary'] ?? '')) ?: 'Ocupado', 0, 80)];
+    }
+    painel_json_update(painel_gcal_busy_file(), function (array &$d) use ($events): void { $d = ['at' => time(), 'events' => $events]; }, false);
+    return count($events);
+}
+
+/** The busy events read last (any age; [] when the agenda is off). */
+function painel_gcal_busy(): array {
+    return painel_json_read(painel_gcal_busy_file(), [], false)['events'] ?? [];
 }
 
 /** Update the event (also brings back one Bruno deleted in Google), or create it. @return bool true = created */

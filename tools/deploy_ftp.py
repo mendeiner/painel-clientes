@@ -14,8 +14,8 @@ Regras (ROADMAP 1.9):
 - Senha do FTP: variável FTP_PASSWORD, ou private/ftp_password.txt (gitignored), ou pergunta no terminal. Nunca é impressa.
 - TLS verificado antes do login: ftp.brunoedita.com.br é um CNAME para um servidor *.kinghost.net, e o certificado é
   desse nome. O servidor não envia o certificado intermediário: ele vem do endereço AIA do próprio certificado e fica
-  em private/ftp_ca.pem. Só raízes do Windows valem como âncora (cadeia parcial desligada), então um intermediário
-  falso não passa.
+  em private/ftp_ca.pem. A cadeia precisa chegar a uma raiz do sistema ou do bundle Mozilla do PHP portátil.
+  A cadeia parcial fica desligada.
 - Se um arquivo falha, index.html / sw.js / manifest.webmanifest NÃO são enviados: o site continua no index antigo.
 """
 import getpass
@@ -43,6 +43,7 @@ PRIVATE = os.path.join(ROOT, "private")
 FTP_HOST = "ftp.brunoedita.com.br"
 FTP_CERT_DOMAIN = ".kinghost.net"       # o certificado do FTP é *.kinghost.net (o nome real do servidor)
 CA_CACHE = os.path.join(PRIVATE, "ftp_ca.pem")
+CA_BUNDLE = os.path.join(ROOT, "tools", "php", "cacert.pem")
 FTP_USER = "brunoedita"
 WEB_ROOT = "/www"                       # portfolio (NUNCA escrever aqui fora de /www/painel)
 REMOTE_WEB = "/www/painel"
@@ -53,6 +54,7 @@ JUNK = {".DS_Store", "Thumbs.db", "desktop.ini"}
 SECRET_KEYS = {"notion_token", "notion_version", "data_sources", "hmac_key"}
 # Fase 3 (opcionais; sem elas a função fica desligada). Cada uma só com estes campos: nada de senha do FTP escondida.
 OPTIONAL_SECRETS = {
+    "worker_key": None,                                                           # texto, 32+ caracteres (6.7)
     "cron_key": None,                                                              # texto, 32+ caracteres (3.2)
     "alert_email": {"to", "from", "from_name", "transport", "smtp_host", "smtp_port", "smtp_tls_name",
                     "smtp_user", "smtp_pass"},                                     # 3.1
@@ -165,9 +167,11 @@ def ftp_server_name(resolve=None):
 
 
 def tls_context(intermediate_pem=None):
-    """Verificação completa: certificado + nome. Âncoras = só as raízes do sistema (sem cadeia parcial)."""
+    """Verifica o nome e exige uma cadeia completa até uma raiz confiável."""
     ctx = ssl.create_default_context()
     ctx.verify_flags &= ~getattr(ssl, "VERIFY_X509_PARTIAL_CHAIN", 0)
+    if os.path.isfile(CA_BUNDLE):
+        ctx.load_verify_locations(cafile=CA_BUNDLE)
     if intermediate_pem:
         ctx.load_verify_locations(cadata=intermediate_pem)
     return ctx
@@ -195,7 +199,7 @@ def read_ca_cache():
 
 def fetch_intermediate(host):
     """Baixa o intermediário indicado no próprio certificado (AIA). Seguro: ele ainda precisa fechar a cadeia
-    até uma raiz do sistema, e a cadeia parcial está desligada. Guarda em private/ftp_ca.pem."""
+    até uma raiz confiável, e a cadeia parcial está desligada. Guarda em private/ftp_ca.pem."""
     ctx = ssl.create_default_context()
     ctx.check_hostname = False
     ctx.verify_mode = ssl.CERT_NONE   # só para LER o certificado; nenhuma senha passa por esta conexão

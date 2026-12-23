@@ -1,0 +1,18 @@
+{
+  "result": "ok",
+  "item": {
+    "id": "dia-da-pizza",
+    "date": "2027-07-10",
+    "name": "Dia da Pizza",
+    "type": "comemorativa",
+    "idea": "Sabor do dia, forno, massa; promoção.",
+    "check": false,
+    "decision": "manter",
+    "brands": [
+      "0000000000000000000000000000d101"
+    ]
+  },
+  "done": 3,
+  "total": 37,
+  "toSave": 2
+}

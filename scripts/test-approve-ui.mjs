@@ -37,7 +37,7 @@ const box = () => page.locator('section', { hasText: /Sua aprovação|Pedir ajus
 const posts = []
 
 try {
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 180; i++) {
     try { if ((await fetch(`${BASE}/`)).ok) break } catch { /* not yet */ }
     await new Promise((r) => setTimeout(r, 500))
   }
@@ -88,6 +88,7 @@ try {
   await page.getByRole('button', { name: 'Enviar pedido' }).click()
   await page.getByText('Pedido de ajuste enviado ao Bruno.').waitFor()
   ok(posts.length === 1 && posts[0].decision === 'ajuste' && posts[0].comment === 'Pode cortar os 2 primeiros segundos?', 'POST {decision: ajuste, comment}')
+  ok(posts[0].blocked === undefined, 'sem marcar "Não pode ser publicado assim" → o POST não leva blocked')
   ok(await page.getByText('Você pediu ajuste', { exact: true }).count() === 1, 'o chip vira "Você pediu ajuste" na hora')
   ok(await page.getByText(/^Você pediu ajuste em \d\d\/\d\d às \d\d:\d\d$/).count() === 1, '"Sua resposta" com dia e hora')
   ok(await page.getByRole('button', { name: 'Aprovar' }).count() === 0, 'os botões somem')
@@ -104,7 +105,7 @@ try {
   await page.locator('#approval-comment').fill('Ficou ótimo!')
   await shot('06-aprovar-confirmar')
   await page.getByRole('button', { name: 'Confirmar aprovação' }).click()
-  await page.getByText('Aprovado! O Bruno já recebeu sua resposta.').waitFor()
+  await page.getByText('Aprovado! Sua resposta vai para o Bruno.').waitFor()
   ok(posts[1]?.decision === 'aprovar' && posts[1]?.comment === 'Ficou ótimo!', 'POST {decision: aprovar, comment opcional}')
   ok(await page.getByText('Aprovado por você ✓').count() === 1, 'chip "Aprovado por você ✓"')
   await shot('07-aprovado')
@@ -141,6 +142,23 @@ try {
   await page.getByRole('button', { name: 'Confirmar aprovação' }).click()
   await box().getByText(/Confira sua internet/).waitFor()
   ok(true, 'sem internet → "Confira sua internet", o quadro continua aberto')
+
+  console.log('6.4 Não pode ser publicado assim')
+  await openOldCopy(P_LOJA)
+  await page.getByRole('button', { name: 'Cancelar' }).click()
+  await page.getByRole('button', { name: 'Pedir ajuste' }).click()
+  const naoPode = page.getByRole('checkbox', { name: /Não pode ser publicado assim/ })
+  ok(await naoPode.count() === 1 && !(await naoPode.isChecked()), 'Pedir ajuste mostra a caixa "Não pode ser publicado assim" (desmarcada)')
+  await page.locator('#approval-comment').fill('O preço está errado, não pode sair.')
+  await naoPode.check()
+  await shot('10-nao-pode-seguir')
+  const before = posts.length
+  await page.route(APPROVE, (route) => route.fulfill({ json: { result: 'ok', message: 'Pedido enviado. Este post não será publicado assim: o Bruno já foi avisado.', item: null } }), { times: 1 })
+  await page.getByRole('button', { name: 'Enviar pedido' }).click()
+  await page.getByText(/Este post não será publicado assim/).waitFor()
+  const sentB = posts.at(-1)
+  ok(posts.length === before + 1 && sentB.decision === 'ajuste' && sentB.blocked === true && sentB.comment === 'O preço está errado, não pode sair.',
+    'POST {decision: ajuste, blocked: true, comment} → "Este post não será publicado assim"')
   await browser.close()
 } catch (e) {
   fails++

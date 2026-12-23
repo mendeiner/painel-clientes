@@ -26,6 +26,7 @@ from fake_smtp import openssl_exe  # noqa: E402
 CRON_KEY = "g" * 40
 CAL = "bruno-teste@group.calendar.google.com"
 TOKENS, EVENTS, CALLS = [], {}, []
+LISTS = []   # 6.5: the query strings of each events.list (the panel reading Bruno's busy times)
 
 
 class FakeGoogle(BaseHTTPRequestHandler):
@@ -68,6 +69,13 @@ class FakeGoogle(BaseHTTPRequestHandler):
             return self.send(409, {"error": {"code": 409, "message": "The requested identifier already exists."}})
         EVENTS[ev["id"]] = ev
         return self.send(200, ev)
+
+    def do_GET(self):   # 6.5 events.list: every event in the fake calendar (the panel filters out its own)
+        p = urllib.parse.urlparse(self.path)
+        if urllib.parse.unquote(p.path) != f"/calendar/v3/calendars/{CAL}/events" or not self.auth_ok():
+            return self.send(404)
+        LISTS.append(urllib.parse.parse_qs(p.query))
+        return self.send(200, {"items": list(EVENTS.values())})
 
     def do_PATCH(self):
         okp, eid = self.ev_path()
@@ -143,7 +151,7 @@ def main():
         E.write_secrets({"cron_key": CRON_KEY, "google": google})
         print("3.5 1ª sincronização")
         st, a = cron()
-        ok(st == 200 and a == {"criados": len(datadas), "atualizados": 0, "removidos": 0, "iguais": 0, "opcoes": 0, "opcoes_removidas": 0},
+        ok(st == 200 and a == {"criados": len(datadas), "atualizados": 0, "removidos": 0, "iguais": 0, "opcoes": 0, "opcoes_removidas": 0, "agenda_lida": 0},
            f"cria 1 evento por gravação com data ({len(datadas)}), de todos os clientes", f"{st} {a}")
         ok(all(eid(i) in EVENTS for i in datadas) and not any(eid(i) in EVENTS for i in sem_data),
            "pedidos sem data não viram evento")
@@ -175,7 +183,7 @@ console.log(JSON.stringify({ okSig, head: JSON.parse(Buffer.from(h, 'base64url')
         print("3.5 Sem mudanças → nada a fazer")
         CALLS.clear()
         st, a = cron()
-        ok(a == {"criados": 0, "atualizados": 0, "removidos": 0, "iguais": len(datadas), "opcoes": 0, "opcoes_removidas": 0} and CALLS == [] and len(TOKENS) == 1,
+        ok(a == {"criados": 0, "atualizados": 0, "removidos": 0, "iguais": len(datadas), "opcoes": 0, "opcoes_removidas": 0, "agenda_lida": "recente"} and CALLS == [] and len(TOKENS) == 1,
            "2ª rodada: nenhuma chamada ao Google, token reaproveitado", f"{a} {CALLS}")
 
         print("3.5 Mudanças no Notion")
@@ -257,6 +265,32 @@ console.log(JSON.stringify({ okSig, head: JSON.parse(Buffer.from(h, 'base64url')
         ok(eid(R.R_SOLIC) in EVENTS and EVENTS[eid(R.R_SOLIC)]["start"].get("dateTime") == f"{dia(12)}T09:00:00-03:00",
            "o pedido confirmado vira o evento normal, com a data escolhida")
         ok("outro-evento-do-bruno" in EVENTS, "o resto da agenda continua intocado")
+
+        print("6.5 Ler a agenda do Bruno (conflitos)")
+        busy_file = E.data("gcal_busy.json")
+        ok(os.path.exists(busy_file) and LISTS, "a 1ª visita já leu a agenda (events.list)")
+        q = LISTS[0]
+        ok(q.get("singleEvents") == ["true"] and "timeMin" in q and "timeMax" in q and q.get("timeMin", [""])[0].startswith(dia(0)),
+           "leitura: de hoje a 30 dias, eventos repetidos já abertos", str(q))
+        n_lists = len(LISTS)
+        cron()
+        ok(len(LISTS) == n_lists, "lida há menos de 10 min → não lê de novo")
+        EVENTS.update({
+            "x-reuniao": {"id": "x-reuniao", "summary": "Reunião", "status": "confirmed",
+                          "start": {"dateTime": f"{dia(2)}T09:00:00-03:00"}, "end": {"dateTime": f"{dia(2)}T10:00:00-03:00"}},
+            "x-viagem": {"id": "x-viagem", "summary": "Viagem", "start": {"date": dia(4)}, "end": {"date": dia(6)}},
+            "x-livre": {"id": "x-livre", "summary": "Lembrete", "transparency": "transparent",
+                        "start": {"dateTime": f"{dia(2)}T12:00:00-03:00"}, "end": {"dateTime": f"{dia(2)}T12:30:00-03:00"}},
+            "x-cancelado": {"id": "x-cancelado", "summary": "Cancelado", "status": "cancelled",
+                            "start": {"dateTime": f"{dia(3)}T12:00:00-03:00"}, "end": {"dateTime": f"{dia(3)}T13:00:00-03:00"}},
+        })
+        os.remove(busy_file)
+        st, a = cron()
+        busy = json.load(open(busy_file, encoding="utf-8"))
+        titles = sorted(e["title"] for e in busy["events"])
+        ok(st == 200 and titles == ["Reunião", "Viagem"] and a.get("agenda_lida") == 2,
+           "guarda só os eventos do Bruno que ocupam: sem os do painel, sem 'livre', sem cancelados, sem eventos sem hora", f"{titles} {a}")
+        ok(set(busy["events"][0]) == {"start", "end", "title"}, "só início, fim e título (nada de descrição, lugar ou convidados)")
     finally:
         E.close()
         fake.shutdown()

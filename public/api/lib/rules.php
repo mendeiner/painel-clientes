@@ -1,7 +1,8 @@
 <?php
 // Step 3.4, push rules (cron job "avisos", every minute, and the Notion webhook of 3.9). Only logins with at least one phone subscribed are looked at.
-//   aprovar   — a post of the account is "Para aprovar" and not answered yet (today or later) → "Tem post esperando sua
-//               aprovação". Once per post; again only if Bruno asks again (Aprovação back to Pendente after an answer).
+//   aprovar   — a post of the account waits for the client's answer (lib/avisos.php painel_post_pending: the bell's rule,
+//               up to 7 days after its date, stories excluded; 4.1) → "Tem post esperando sua aprovação" (+ "atrasado" when
+//               its date has passed). Once per post; again only if Bruno asks again (Aprovação back to Pendente).
 //   lembrete  — a recording (Confirmada / A confirmar) starts in 2 days → time, address, "veja o checklist".
 //               Once per recording and start: if Bruno moves the date, the new date gets its own reminder.
 //   agendada  — Bruno gives a recording (Confirmada / A confirmar) a date today or later → "Gravação marcada: …" with day,
@@ -21,6 +22,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_co
 require_once __DIR__ . '/webpush.php';
 require_once __DIR__ . '/requests.php';   // painel_when_text, weekday names
 require_once __DIR__ . '/webhook.php';    // painel_webhook_recent: pages Bruno is still editing (3.9)
+require_once __DIR__ . '/avisos.php';     // painel_post_pending: the same rule as the bell (4.1)
 
 const PAINEL_QUIET_FROM = 21;   // 21:00
 const PAINEL_QUIET_UNTIL = 8;   // 08:00
@@ -95,11 +97,11 @@ function painel_rules_messages(array $login, array $data, DateTimeImmutable $now
 
     // aprovar: one message per post (a client usually has one or two at a time)
     foreach ($data['posts'] as $p) {
-        if ($p['status'] !== 'Para aprovar' || in_array($p['approval'] ?? null, ['Aprovado', 'Ajuste pedido'], true)) continue;
-        if ($p['date'] !== null && substr($p['date'], 0, 10) < $today) continue;   // a past post: don't nag
+        if (!painel_post_pending($p, $today)) continue;
+        $late = substr($p['date'], 0, 10) < $today;
         $msgs[] = ['aprovar', "aprovar:{$p['id']}:" . ($p['answeredAt'] ?? 'novo'), [
             'title' => 'Tem post esperando sua aprovação',
-            'body' => $p['title'] . ($p['date'] ? ' · ' . painel_rules_day($p['date']) : ''),
+            'body' => $p['title'] . ' · ' . painel_rules_day($p['date']) . ($late ? ' · atrasado' : ''),
             'url' => "/painel/post/{$p['id']}", 'tag' => "aprovar-{$p['id']}",
         ]];
     }

@@ -1,0 +1,274 @@
+{
+  "today": "2026-12-10",
+  "banner": {
+    "posts": 12,
+    "todo": 4,
+    "urgent": 0
+  },
+  "kpis": [
+    {
+      "status": "Para aprovar",
+      "count": 4
+    },
+    {
+      "status": "Em produção",
+      "count": 4
+    },
+    {
+      "status": "Agendado",
+      "count": 5
+    },
+    {
+      "status": "Atrasado",
+      "count": 0
+    }
+  ],
+  "posts": [
+    {
+      "id": "0000000000000000000000000000e101",
+      "title": "Teste: stories",
+      "brand": "0000000000000000000000000000d101",
+      "start": "2026-12-10",
+      "platforms": [
+        "IG Story"
+      ],
+      "status": null,
+      "approval": null,
+      "paused": false
+    },
+    {
+      "id": "0000000000000000000000000000e201",
+      "title": "Teste Loja: stories",
+      "brand": "0000000000000000000000000000d103",
+      "start": "2026-12-10",
+      "platforms": [
+        "IG Story"
+      ],
+      "status": null,
+      "approval": null,
+      "paused": false
+    },
+    {
+      "id": "0000000000000000000000000000e301",
+      "title": "Teste Café: stories",
+      "brand": "0000000000000000000000000000d104",
+      "start": "2026-12-10",
+      "platforms": [
+        "IG Story"
+      ],
+      "status": null,
+      "approval": null,
+      "paused": false
+    },
+    {
+      "id": "0000000000000000000000000000b101",
+      "title": "Teste B: post",
+      "brand": "0000000000000000000000000000d102",
+      "start": "2026-12-10T10:00:00-03:00",
+      "platforms": [
+        "IG Reel"
+      ],
+      "status": "Agendado",
+      "approval": null,
+      "paused": false
+    },
+    {
+      "id": "0000000000000000000000000000f201",
+      "title": "Teste B Filial: post",
+      "brand": "0000000000000000000000000000d106",
+      "start": "2026-12-10T10:00:00-03:00",
+      "platforms": [
+        "IG Reel"
+      ],
+      "status": "Agendado",
+      "approval": null,
+      "paused": false
+    },
+    {
+      "id": "0000000000000000000000000000e211",
+      "title": "Teste Loja: post do dia",
+      "brand": "0000000000000000000000000000d103",
+      "start": "2026-12-10T12:00:00-03:00",
+      "platforms": [
+        "IG Feed"
+      ],
+      "status": "Para aprovar",
+      "approval": null,
+      "paused": false
+    },
+    {
+      "id": "0000000000000000000000000000e111",
+      "title": "Teste: post do dia",
+      "brand": "0000000000000000000000000000d101",
+      "start": "2026-12-10T12:00:00-03:00",
+      "platforms": [
+        "IG Feed"
+      ],
+      "status": "Agendado",
+      "approval": null,
+      "paused": true
+    },
+    {
+      "id": "0000000000000000000000000000e311",
+      "title": "Teste Café: post do dia",
+      "brand": "0000000000000000000000000000d104",
+      "start": "2026-12-10T12:00:00-03:00",
+      "platforms": [
+        "IG Feed"
+      ],
+      "status": "Agendado",
+      "approval": null,
+      "paused": false
+    },
+    {
+      "id": "0000000000000000000000000000a101",
+      "title": "Teste: em produção",
+      "brand": "0000000000000000000000000000d101",
+      "start": "2026-12-10T18:00:00-03:00",
+      "platforms": [
+        "IG Reel"
+      ],
+      "status": "Em produção",
+      "approval": null,
+      "paused": false
+    },
+    {
+      "id": "0000000000000000000000000000e112",
+      "title": "Teste: reel do dia",
+      "brand": "0000000000000000000000000000d101",
+      "start": "2026-12-10T19:00:00-03:00",
+      "platforms": [
+        "IG Reel"
+      ],
+      "status": "Em produção",
+      "approval": null,
+      "paused": false
+    },
+    {
+      "id": "0000000000000000000000000000e212",
+      "title": "Teste Loja: reel do dia",
+      "brand": "0000000000000000000000000000d103",
+      "start": "2026-12-10T19:00:00-03:00",
+      "platforms": [
+        "IG Reel"
+      ],
+      "status": "Em produção",
+      "approval": null,
+      "paused": false
+    },
+    {
+      "id": "0000000000000000000000000000e312",
+      "title": "Teste Café: reel do dia",
+      "brand": "0000000000000000000000000000d104",
+      "start": "2026-12-10T19:00:00-03:00",
+      "platforms": [
+        "IG Reel"
+      ],
+      "status": "Em produção",
+      "approval": null,
+      "paused": false
+    }
+  ],
+  "recordings": [],
+  "tasks": [],
+  "needs": [
+    {
+      "kind": "pedido",
+      "key": "pedido:0000000000000000000000000000c301",
+      "title": "Pedido de gravação · qua 16/12",
+      "detail": "Gravação pedida · Teste B",
+      "brand": null,
+      "notionUrl": "https://www.notion.so/0000000000000000000000000000c301",
+      "to": "/admin/precisa#pedidos",
+      "when": null,
+      "priority": "hoje"
+    },
+    {
+      "kind": "pedido",
+      "key": "pedido:0000000000000000000000000000c104",
+      "title": "Pedido de gravação · sex 18/12 (tarde) ou seg 21/12",
+      "detail": "Gravação pedida · Teste",
+      "brand": null,
+      "notionUrl": "https://www.notion.so/0000000000000000000000000000c104",
+      "to": "/admin/precisa#pedidos",
+      "when": null,
+      "priority": "hoje"
+    },
+    {
+      "kind": "ajuste",
+      "key": "ajuste:0000000000000000000000000000a108",
+      "title": "Teste: ajuste pedido",
+      "detail": "O cliente pediu ajuste",
+      "brand": "0000000000000000000000000000d101",
+      "notionUrl": "https://www.notion.so/0000000000000000000000000000a108",
+      "to": null,
+      "when": "2026-12-13T16:00:00-03:00",
+      "priority": "hoje"
+    },
+    {
+      "kind": "pedido",
+      "key": "pedido:0000000000000000000000000000c103",
+      "title": "Teste: estúdio",
+      "detail": "Remarcação pedida · Teste",
+      "brand": null,
+      "notionUrl": "https://www.notion.so/0000000000000000000000000000c103",
+      "to": "/admin/precisa#pedidos",
+      "when": "2026-12-17T09:00:00-03:00",
+      "priority": "hoje"
+    }
+  ],
+  "saude": [
+    {
+      "key": "cron",
+      "state": "ok",
+      "detail": "Último cron agora há pouco."
+    },
+    {
+      "key": "pc",
+      "state": "desligado",
+      "detail": "Ainda não instalado (etapa 6.7)."
+    },
+    {
+      "key": "tarefas",
+      "state": "desligado",
+      "detail": "A fila de tarefas chega na etapa 6.6."
+    },
+    {
+      "key": "notion",
+      "state": "ok",
+      "detail": "Nenhuma falha hoje."
+    },
+    {
+      "key": "instagram",
+      "state": "desligado",
+      "detail": "Ainda não ligado (etapa 6.8)."
+    }
+  ],
+  "brands": [
+    {
+      "key": "0000000000000000000000000000d101",
+      "name": "Teste",
+      "color": "#2F6FED"
+    },
+    {
+      "key": "0000000000000000000000000000d104",
+      "name": "Teste Café",
+      "color": "#F08A24"
+    },
+    {
+      "key": "0000000000000000000000000000d103",
+      "name": "Teste Loja",
+      "color": "#17A673"
+    },
+    {
+      "key": "0000000000000000000000000000d102",
+      "name": "Teste B",
+      "color": "#2F6FED"
+    },
+    {
+      "key": "0000000000000000000000000000d106",
+      "name": "Teste B Filial",
+      "color": "#17A673"
+    }
+  ]
+}

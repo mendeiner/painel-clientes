@@ -48,7 +48,7 @@ const tabsFit = (p) => p.evaluate(() => [...document.querySelectorAll('nav[aria-
   .every((a) => a.scrollWidth <= a.clientWidth + 1))
 
 try {
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 180; i++) {
     try { if ((await fetch(`${BASE}/`)).ok) break } catch { /* not yet */ }
     await new Promise((r) => setTimeout(r, 500))
   }
@@ -59,7 +59,8 @@ try {
 
   console.log('Aba e lista (Teste: 3 marcas)')
   const tabs = page.getByRole('navigation', { name: 'Navegação' }).getByRole('link')
-  ok((await tabs.allInnerTexts()).map((t) => t.trim().toLowerCase()).join() === 'semana,mês,sugestões,conta', 'barra de baixo: Semana · Mês · Sugestões · Conta')
+  await tabs.nth(3).waitFor()
+  ok((await tabs.allInnerTexts()).map((t) => t.trim().toLowerCase()).join() === 'andamento,mês,sugestões,conta', 'barra de baixo: Andamento · Mês · Sugestões · Conta')
   ok(await tabsFit(page), 'os 4 rótulos cabem (390 px)')
   await tabs.filter({ hasText: 'Sugestões' }).click()
   await page.waitForURL('**/sugestoes')
@@ -132,6 +133,7 @@ try {
   await page.getByRole('button', { name: '+ Nova sugestão' }).click()
   await form().getByRole('button', { name: 'Ideia' }).click()
   await page.locator('#sug-note').fill('Uma ideia que não pode se perder')
+  const before = posts.length // 2.6: every try of this form must carry the same key
   await page.route(SUGGEST, (r) => (r.request().method() === 'POST'
     ? r.fulfill({ status: 429, json: { error: 'limite_acoes', message: 'x', retryAfter: 60 } }) : r.continue()), { times: 1 })
   await page.getByRole('button', { name: 'Enviar sugestão' }).click()
@@ -151,6 +153,18 @@ try {
   await form().getByText('Use um link do Instagram, TikTok, YouTube, Pinterest ou Google Drive.').waitFor()
   ok(await page.locator('#sug-link').getAttribute('aria-invalid') === 'true', '422 do servidor (link) → erro no campo do link')
   await page.unroute(SUGGEST)
+  await page.getByRole('button', { name: 'Enviar sugestão' }).click()
+  await page.getByText(/Sugestão enviada!/).waitFor()
+  const tries = posts.slice(before).map((b) => b?.key)
+  ok(tries.length === 4 && /^[0-9a-f]{32}$/.test(tries[0]) && tries.every((k) => k === tries[0]),
+    `2.6: as 4 tentativas do mesmo formulário levam a MESMA chave (${tries.length})`)
+  await page.getByRole('button', { name: '+ Nova sugestão' }).click()
+  await form().getByRole('button', { name: 'Ideia' }).click()
+  await page.locator('#sug-note').fill('Outra ideia, outro formulário')
+  await page.getByRole('button', { name: 'Enviar sugestão' }).click()
+  await page.getByText(/Sugestão enviada!/).first().waitFor()
+  const next = posts[posts.length - 1]?.key
+  ok(/^[0-9a-f]{32}$/.test(next ?? '') && next !== tries[0], '2.6: formulário novo → chave nova')
 
   console.log('Login de uma marca só (Teste Café) e tela pequena (360 px)')
   const small = await browser.newContext({ ...phone, viewport: { width: 360, height: 740 } })

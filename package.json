@@ -15,6 +15,7 @@
     "check:contract": "node scripts/check-contract.mjs",
     "screens": "node scripts/screenshots.mjs",
     "test:detail": "node scripts/test-detail.mjs",
+    "test:drive-ui": "node scripts/test-drive-ui.mjs",
     "icons": "node scripts/make-icons.mjs",
     "test:pwa": "node scripts/test-pwa.mjs",
     "test:approve-ui": "node scripts/test-approve-ui.mjs",
@@ -22,7 +23,15 @@
     "test:requests-ui": "node scripts/test-requests-ui.mjs",
     "test:labels": "node scripts/test-labels.mjs",
     "test:push-ui": "node scripts/test-push-ui.mjs",
-    "test:admin-ui": "node scripts/test-admin-ui.mjs"
+    "test:admin": "npm run check:contract && npm run test:admin-ui && npm run test:admin-shell && npm run test:datas-ui && npm run test:tarefas-ui",
+    "test:admin-ui": "node scripts/test-admin-ui.mjs",
+    "test:avisos-ui": "node scripts/test-avisos-ui.mjs",
+    "test:code-ui": "node scripts/test-code-ui.mjs",
+    "test:admin-shell": "node scripts/test-admin-shell.mjs",
+    "test:datas-ui": "node scripts/test-datas-ui.mjs",
+    "test:tarefas-ui": "node scripts/test-tarefas-ui.mjs",
+    "test:worker": "node scripts/test-worker.mjs",
+    "test:shortlist-ui": "node scripts/test-shortlist-ui.mjs"
   },
   "dependencies": {
     "react": "^19.2.6",

@@ -44,6 +44,9 @@ function painel_alert_message(string $kind, array $f): array {
             . (!empty($f['comment']) ? "\n\nComentário: {$f['comment']}" : '')],
         'ajuste' => ["Ajuste pedido: $title ($brand)",
             "$brand pediu ajuste no post \"$title\"" . painel_alert_when($f) . ".\n\nComentário: " . ($f['comment'] ?? '')],
+        'bloqueado' => ["NÃO PODE SEGUIR: $title ($brand)",
+            "$brand marcou o post \"$title\"" . painel_alert_when($f) . " como \"Não pode ser publicado assim\".\n"
+            . "O post foi para Bloqueado no Notion e não será publicado.\n\nComentário: " . ($f['comment'] ?? '')],
         'sugestao' => ["Nova sugestão de $brand: $title",
             "$brand mandou uma sugestão (" . ($f['type'] ?? 'Sugestão') . ").\n\n"
             . (!empty($f['link']) ? "Link: {$f['link']}\n" : '') . (!empty($f['note']) ? "Ideia: {$f['note']}\n" : '')],
@@ -56,6 +59,12 @@ function painel_alert_message(string $kind, array $f): array {
         'teste' => ['Teste do painel: e-mail funcionando',
             'Este é um e-mail de teste do painel de clientes (' . painel_now()->format('d/m/Y H:i') . ').'
             . "\nSe ele chegou na caixa de entrada (e não no spam), os avisos estão prontos."],
+        'login_bloqueado' => ['Painel: muitas tentativas de código erradas',
+            'O login por código do painel recebeu ' . ($f['fails'] ?? 'muitos') . ' códigos errados em 15 minutos e ficou pausado por 15 minutos.'
+            . "\n\nQuem já está logado não é afetado. Se isso se repetir, alguém pode estar tentando adivinhar códigos: peça ao Claude para conferir."],
+        'dado_danificado' => ["Painel: arquivo de dados danificado ($title)",
+            "O arquivo \"$title\" do painel não pôde ser lido. Uma cópia foi guardada como \"$title.ruim\".\n\n"
+            . "O que depende dele ficou parado (nada é enviado duas vezes). Peça ao Claude para conferir e consertar."],
         default => throw new InvalidArgumentException("alerta desconhecido: $kind"),
     };
     $text = rtrim($text) . $link . "\n\n—\nPainel de clientes · brunoedita.com.br/painel\n";
@@ -77,13 +86,19 @@ function painel_outbox_dir(): string {
 }
 
 /** Queues an alert and sends it once the client has its answer. Never throws: a failed alert must not fail the action. */
-function painel_alert(string $kind, array $fields): void {
+/**
+ * $opts (4.1, the client's 1-minute "Desfazer"): 'ref' => 'aprovacao:<post id>' names the alert so painel_alert_cancel()
+ * can take it back; 'delay' => seconds it waits in the outbox before it may be sent (the cron sends it after that).
+ */
+function painel_alert(string $kind, array $fields, array $opts = []): void {
     try {
         if (painel_alert_config() === null) return;
         [$subject, $text] = painel_alert_message($kind, $fields);
         $file = painel_outbox_dir() . '/' . sprintf('%.6f', microtime(true)) . '_' . bin2hex(random_bytes(4)) . '.json';
-        file_put_contents($file, json_encode(['kind' => $kind, 'subject' => $subject, 'text' => $text, 'tries' => 0,
-            'created' => time()], JSON_UNESCAPED_UNICODE), LOCK_EX);
+        $m = ['kind' => $kind, 'subject' => $subject, 'text' => $text, 'tries' => 0, 'created' => time()];
+        if (isset($opts['ref'])) $m['ref'] = (string) $opts['ref'];
+        if (!empty($opts['delay'])) $m['notBefore'] = time() + (int) $opts['delay'];
+        painel_file_write($file, json_encode($m, JSON_UNESCAPED_UNICODE));   // 2.7: whole or nothing
         if (empty($GLOBALS['PAINEL_ALERT_FLUSH'])) {
             $GLOBALS['PAINEL_ALERT_FLUSH'] = true;
             register_shutdown_function('painel_alert_after_response');
@@ -91,6 +106,24 @@ function painel_alert(string $kind, array $fields): void {
     } catch (Throwable $e) {
         painel_log('error', "alerta $kind não entrou na fila: " . get_class($e) . ': ' . $e->getMessage());
     }
+}
+
+/**
+ * Takes back a waiting alert named $ref (4.1 "Desfazer"). Claimed like a send (atomic rename), so it can never be sent
+ * AND cancelled. @return bool true if one was found and removed (false = none waiting: already sent, being sent, or none).
+ */
+function painel_alert_cancel(string $ref): bool {
+    $found = false;
+    foreach (glob(painel_outbox_dir() . '/*.json') ?: [] as $file) {
+        $m = json_decode((string) @file_get_contents($file), true);
+        if (!is_array($m) || ($m['ref'] ?? null) !== $ref) continue;
+        $claim = $file . '.cancela' . getmypid();
+        if (!@rename($file, $claim)) continue;          // a send took it first
+        @unlink($claim);
+        $found = true;
+        painel_log('info', "alerta {$m['kind']} cancelado pelo cliente (desfazer)");
+    }
+    return $found;
 }
 
 function painel_alert_after_response(): void {
@@ -117,6 +150,8 @@ function painel_outbox_flush(int $max, float $seconds): array {
     sort($files);
     foreach ($files as $file) {
         if ($max <= 0 || microtime(true) > $until) { $out['pendentes']++; continue; }
+        $peek = json_decode((string) @file_get_contents($file), true);
+        if (is_array($peek) && (int) ($peek['notBefore'] ?? 0) > time()) { $out['pendentes']++; continue; }   // still undoable
         $claim = $file . '.envio' . getmypid() . '_' . bin2hex(random_bytes(3));
         if (!@rename($file, $claim)) continue;          // another request took it
         $m = json_decode((string) @file_get_contents($claim), true);
@@ -132,13 +167,21 @@ function painel_outbox_flush(int $max, float $seconds): array {
             painel_log('warn', "alerta {$m['kind']}: tentativa {$m['tries']} falhou: " . $e->getMessage());
             if ($m['tries'] >= PAINEL_MAIL_MAX_TRIES) {
                 @mkdir("$dir/falhou", 0775, true);
-                @file_put_contents("$dir/falhou/" . basename($file), json_encode($m, JSON_UNESCAPED_UNICODE));
-                @unlink($claim);
+                try {
+                    painel_file_write("$dir/falhou/" . basename($file), json_encode($m, JSON_UNESCAPED_UNICODE));
+                    @unlink($claim);
+                } catch (Throwable $w) {
+                    painel_log('error', 'outbox/falhou: ' . $w->getMessage());   // the claim stays; recovered later
+                }
                 $out['desistiu']++;
                 painel_log('error', "alerta {$m['kind']}: desistiu depois de {$m['tries']} tentativas (outbox/falhou)");
             } else {
-                @file_put_contents($claim, json_encode($m, JSON_UNESCAPED_UNICODE));
-                @rename($claim, $file);
+                try {
+                    painel_file_write($file, json_encode($m, JSON_UNESCAPED_UNICODE));   // back in the queue, whole
+                    @unlink($claim);
+                } catch (Throwable $w) {
+                    painel_log('error', 'outbox: ' . $w->getMessage());   // the claim stays; recovered later
+                }
                 $out['pendentes']++;
             }
         }

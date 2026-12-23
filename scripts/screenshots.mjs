@@ -88,7 +88,7 @@ try {
     await page.getByText('Digite seu PIN').waitFor()
     await typePin(page, MOCK_PIN)
     await page.waitForURL('**/semana')
-    await page.getByText('Esta semana').waitFor()
+    await page.getByText('Seus posts', { exact: true }).waitFor()
     await page.getByText('Teste: para aprovar').waitFor()
     await shot(page, dev, '06-semana')
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))

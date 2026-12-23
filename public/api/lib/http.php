@@ -13,6 +13,7 @@ const PAINEL_ERRORS = [
     'parametro_invalido' => [400, 'Pedido inválido. Confira a data e tente de novo.'],
     'sem_sessao' => [401, 'Sua sessão expirou. Abra o seu link e digite o PIN de novo.'],
     'pin_invalido' => [401, 'Link ou PIN incorreto.'],
+    'codigo_invalido' => [401, 'Código incorreto.'],   // 1.13: one login address + 6-digit code
     'acesso_suspenso' => [403, 'Este acesso está desativado. Fale com o Bruno no WhatsApp.'],
     'origem_invalida' => [403, 'Pedido recusado.'],
     'sem_permissao' => [403, 'Você não pode alterar este item.'],

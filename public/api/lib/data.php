@@ -12,6 +12,9 @@ require_once __DIR__ . '/cache.php';
 const POST_STATUS_CODE = [
     'Gravação' => 'gravacao', 'Em produção' => 'em_producao', 'Para aprovar' => 'para_aprovar',
     'Agendado' => 'agendado', 'Publicado' => 'publicado',
+    // 6.4: the Phase 6 statuses, as the client sees them (Ideia / Planejado: no label, as an empty Status)
+    'Aprovado' => 'aprovado', 'Bloqueado' => 'ajuste_pedido', 'Atrasado' => 'em_producao', 'Travou' => 'em_producao',
+    'Medido' => 'publicado',
 ];
 const RECORDING_STATUS_CODE = [
     'Confirmada' => 'confirmada', 'A confirmar' => 'a_confirmar',
@@ -27,7 +30,7 @@ const SUGGESTION_STATUS_CODE = [
 ];
 
 const PROPS = [
-    'Clientes' => ['Nome', 'Token', 'PIN', 'ICS Token', 'Logo', 'Ativo', 'Conta', 'Cor'],
+    'Clientes' => ['Nome', 'Token', 'PIN', 'Código', 'ICS Token', 'Logo', 'Ativo', 'Conta', 'Cor'],
     'Posts' => ['Título', 'Cliente', 'Data', 'Plataforma', 'Status', 'Legenda', 'Hashtags', 'Link Drive', 'Link publicado', 'Gravação', 'Stories', 'Stories postados',
         'Aprovação', 'Comentário do cliente', 'Respondido em'],
     'Gravações' => ['Título', 'Cliente', 'Data', 'Endereço', 'Checklist', 'Status'],
@@ -71,8 +74,34 @@ function https_or_null(?string $u): ?string {
     return $u !== null && preg_match('~^https://\S+$~', $u) ? $u : null;
 }
 
+/** Recognize Drive share URLs without making a network request. */
+function painel_drive_media(?string $url): ?array {
+    if ($url === null || str_contains($url, '\\')) return null;
+    $parts = parse_url($url);
+    if ($parts === false || ($parts['scheme'] ?? '') !== 'https' || strtolower($parts['host'] ?? '') !== 'drive.google.com'
+        || isset($parts['user']) || isset($parts['pass']) || isset($parts['port'])) return null;
+
+    $path = $parts['path'] ?? '';
+    parse_str($parts['query'] ?? '', $query);
+    $kind = 'file';
+    if (preg_match('~^/drive/(?:u/[0-9]+/)?folders/([A-Za-z0-9_-]+)/?$~D', $path, $match)) {
+        $kind = 'folder';
+        $id = $match[1];
+    } elseif (preg_match('~^/file/(?:u/[0-9]+/)?d/([A-Za-z0-9_-]+)(?:/(?:view|preview|edit))?/?$~D', $path, $match)) {
+        $id = $match[1];
+    } elseif (in_array($path, ['/open', '/uc'], true)) {
+        $id = $query['id'] ?? null;
+    } else {
+        return null;
+    }
+    if (!is_string($id) || !preg_match('~^[A-Za-z0-9_-]+$~D', $id)) return null;
+    $resourceKey = $query['resourcekey'] ?? null;
+    if (!is_string($resourceKey) || !preg_match('~^[A-Za-z0-9_-]+$~D', $resourceKey)) $resourceKey = null;
+    return ['kind' => $kind, 'id' => $id, 'resourceKey' => $resourceKey];
+}
+
 // ── loaders (cached 60 s each) ──────────────────────────────────────────────
-/** All clients, WITH secrets (token, PIN, ICS token). Server-side only: never send this list. */
+/** All clients, WITH secrets (token, PIN, code, ICS token). Server-side only: never send this list. */
 function painel_clients(): array {
     return painel_cache('clientes', function () {
         $out = [];
@@ -83,6 +112,7 @@ function painel_clients(): array {
                 'name' => txt($pg, 'Nome', 'title', 'Clientes') ?? '',
                 'token' => txt($pg, 'Token', 'rich_text', 'Clientes') ?? '',
                 'pin' => txt($pg, 'PIN', 'rich_text', 'Clientes') ?? '',
+                'code' => txt($pg, 'Código', 'rich_text', 'Clientes') ?? '',   // 1.13: 6-digit code for the one login address
                 'icsToken' => txt($pg, 'ICS Token', 'rich_text', 'Clientes') ?? '',
                 'logoUrl' => https_or_null(txt($pg, 'Logo', 'url', 'Clientes')),
                 'active' => (bool) prop($pg, 'Ativo', 'checkbox', 'Clientes'),
@@ -350,6 +380,7 @@ function painel_build_item(array $data, string $id): ?array {
             'kind' => 'post',
             'item' => painel_post_summary($p) + [
                 'caption' => $p['caption'], 'hashtags' => $p['hashtags'], 'driveUrl' => $p['driveUrl'],
+                'drive' => painel_drive_media($p['driveUrl']),
                 'publishedUrl' => $p['publishedUrl'], 'recording' => $rec,
                 'answer' => painel_post_answer($p),
             ],

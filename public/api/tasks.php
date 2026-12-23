@@ -1,0 +1,57 @@
+<?php
+// Step 6.6: the PC worker's door to the Tarefas queue (lib/tarefas.php). Only with header "X-Worker-Key: <secrets.json
+// worker_key>" (≥ 32 chars); without it, or with no key configured: 404 with no body, as if nothing were here.
+// The worker key opens ONLY this file: admin.php never accepts it (Bruno's cookie only).
+//   POST {"action":"ping"}                                   → {"ok":true}                  ("PC visto em")
+//   POST {"action":"claim"}                                  → {"task":Task|null}
+//   POST {"action":"extend","id","tentativa"}                → {"task":Task}               (lease + 10 min)
+//   POST {"action":"checkpoint","id","tentativa","passo","texto"?} → {"task":Task}         (step done; lease + 10 min)
+//   POST {"action":"finish","id","tentativa","resultado"?}   → {"task":Task}               (Feito)
+//   POST {"action":"fail","id","tentativa","erro"}           → {"task":Task}               (wait 1/2/4… min + jitter, or Travou)
+//   POST {"action":"precisa","id","tentativa","texto"}       → {"task":Task}               (asks Bruno; Precisa de ti)
+// An old "tentativa" (another run owns the task now) or a task not running → 409 {"error":"conflito"}: nothing changed.
+// Claim can restrict the search to local task ids. Reports include execucao from claim, which stays unique after Retomar.
+// Every call records "PC visto em" for the Saúde block.
+declare(strict_types=1);
+require __DIR__ . '/lib/tarefas.php';
+
+function painel_tasks_not_found(): never {
+    http_response_code(404);
+    header('Cache-Control: no-store');
+    exit;
+}
+
+$key = (string) (painel_config()['worker_key'] ?? '');
+$sent = (string) ($_SERVER['HTTP_X_WORKER_KEY'] ?? '');
+if (strlen($key) < 32 || !hash_equals($key, $sent)) painel_tasks_not_found();
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') painel_tasks_not_found();
+
+painel_run(function () {
+    $b = painel_json_body(65536); // bounded structured shortlist, saved atomically with finish
+    if ($b === null) painel_error('parametro_invalido');
+    painel_pc_seen();
+    $action = $b['action'] ?? null;
+    if ($action === 'ping') painel_json(200, ['ok' => true]);
+    if ($action === 'claim') {
+        $ids = $b['ids'] ?? null;
+        if ($ids !== null && (!is_array($ids) || !array_is_list($ids) || !$ids || count($ids) > 100)) {
+            painel_error('parametro_invalido');
+        }
+        foreach ($ids ?? [] as $candidate) {
+            if (!is_string($candidate) || !preg_match('/^[0-9a-f]{16}\z/', $candidate)) painel_error('parametro_invalido');
+        }
+        painel_json(200, ['task' => painel_task_claim($ids)]);
+    }
+    if (!in_array($action, ['extend', 'checkpoint', 'finish', 'fail', 'precisa'], true)) painel_error('parametro_invalido');
+    $id = $b['id'] ?? null;
+    if (!is_string($id) || !preg_match('/^[0-9a-f]{16}\z/', $id)) painel_error('parametro_invalido');
+    try {
+        $t = painel_task_report($action, $id, $b['tentativa'] ?? null, $b);
+    } catch (TaskConflict) {
+        painel_json(409, ['error' => 'conflito', 'message' => 'Esta tarefa não é mais desta execução.']);
+    } catch (InvalidArgumentException) {
+        painel_error('parametro_invalido');
+    }
+    if ($t === null) painel_error('nao_encontrado');
+    painel_json(200, ['task' => $t]);
+});

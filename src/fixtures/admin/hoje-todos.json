@@ -1,0 +1,439 @@
+{
+  "today": "2026-12-10",
+  "banner": {
+    "posts": 12,
+    "todo": 19,
+    "urgent": 11
+  },
+  "kpis": [
+    {
+      "status": "Para aprovar",
+      "count": 4
+    },
+    {
+      "status": "Em produção",
+      "count": 4
+    },
+    {
+      "status": "Agendado",
+      "count": 5
+    },
+    {
+      "status": "Atrasado",
+      "count": 0
+    }
+  ],
+  "posts": [
+    {
+      "id": "0000000000000000000000000000e101",
+      "title": "Teste: stories",
+      "brand": "0000000000000000000000000000d101",
+      "start": "2026-12-10",
+      "platforms": [
+        "IG Story"
+      ],
+      "status": null,
+      "approval": null,
+      "paused": false
+    },
+    {
+      "id": "0000000000000000000000000000e201",
+      "title": "Teste Loja: stories",
+      "brand": "0000000000000000000000000000d103",
+      "start": "2026-12-10",
+      "platforms": [
+        "IG Story"
+      ],
+      "status": null,
+      "approval": null,
+      "paused": false
+    },
+    {
+      "id": "0000000000000000000000000000e301",
+      "title": "Teste Café: stories",
+      "brand": "0000000000000000000000000000d104",
+      "start": "2026-12-10",
+      "platforms": [
+        "IG Story"
+      ],
+      "status": null,
+      "approval": null,
+      "paused": false
+    },
+    {
+      "id": "0000000000000000000000000000b101",
+      "title": "Teste B: post",
+      "brand": "0000000000000000000000000000d102",
+      "start": "2026-12-10T10:00:00-03:00",
+      "platforms": [
+        "IG Reel"
+      ],
+      "status": "Agendado",
+      "approval": null,
+      "paused": false
+    },
+    {
+      "id": "0000000000000000000000000000f201",
+      "title": "Teste B Filial: post",
+      "brand": "0000000000000000000000000000d106",
+      "start": "2026-12-10T10:00:00-03:00",
+      "platforms": [
+        "IG Reel"
+      ],
+      "status": "Agendado",
+      "approval": null,
+      "paused": false
+    },
+    {
+      "id": "0000000000000000000000000000e211",
+      "title": "Teste Loja: post do dia",
+      "brand": "0000000000000000000000000000d103",
+      "start": "2026-12-10T12:00:00-03:00",
+      "platforms": [
+        "IG Feed"
+      ],
+      "status": "Para aprovar",
+      "approval": null,
+      "paused": false
+    },
+    {
+      "id": "0000000000000000000000000000e111",
+      "title": "Teste: post do dia",
+      "brand": "0000000000000000000000000000d101",
+      "start": "2026-12-10T12:00:00-03:00",
+      "platforms": [
+        "IG Feed"
+      ],
+      "status": "Agendado",
+      "approval": null,
+      "paused": true
+    },
+    {
+      "id": "0000000000000000000000000000e311",
+      "title": "Teste Café: post do dia",
+      "brand": "0000000000000000000000000000d104",
+      "start": "2026-12-10T12:00:00-03:00",
+      "platforms": [
+        "IG Feed"
+      ],
+      "status": "Agendado",
+      "approval": null,
+      "paused": false
+    },
+    {
+      "id": "0000000000000000000000000000a101",
+      "title": "Teste: em produção",
+      "brand": "0000000000000000000000000000d101",
+      "start": "2026-12-10T18:00:00-03:00",
+      "platforms": [
+        "IG Reel"
+      ],
+      "status": "Em produção",
+      "approval": null,
+      "paused": false
+    },
+    {
+      "id": "0000000000000000000000000000e112",
+      "title": "Teste: reel do dia",
+      "brand": "0000000000000000000000000000d101",
+      "start": "2026-12-10T19:00:00-03:00",
+      "platforms": [
+        "IG Reel"
+      ],
+      "status": "Em produção",
+      "approval": null,
+      "paused": false
+    },
+    {
+      "id": "0000000000000000000000000000e212",
+      "title": "Teste Loja: reel do dia",
+      "brand": "0000000000000000000000000000d103",
+      "start": "2026-12-10T19:00:00-03:00",
+      "platforms": [
+        "IG Reel"
+      ],
+      "status": "Em produção",
+      "approval": null,
+      "paused": false
+    },
+    {
+      "id": "0000000000000000000000000000e312",
+      "title": "Teste Café: reel do dia",
+      "brand": "0000000000000000000000000000d104",
+      "start": "2026-12-10T19:00:00-03:00",
+      "platforms": [
+        "IG Reel"
+      ],
+      "status": "Em produção",
+      "approval": null,
+      "paused": false
+    }
+  ],
+  "recordings": [],
+  "tasks": [],
+  "needs": [
+    {
+      "kind": "saude",
+      "key": "cron",
+      "title": "Cron",
+      "detail": "Último cron há 25 min.",
+      "brand": null,
+      "notionUrl": null,
+      "to": null,
+      "when": null,
+      "priority": "urgente"
+    },
+    {
+      "kind": "saude",
+      "key": "pc",
+      "title": "Computador",
+      "detail": "O computador não dá sinal há 1 h.",
+      "brand": null,
+      "notionUrl": null,
+      "to": null,
+      "when": null,
+      "priority": "urgente"
+    },
+    {
+      "kind": "saude",
+      "key": "notion",
+      "title": "Notion",
+      "detail": "3 falhas hoje.",
+      "brand": null,
+      "notionUrl": null,
+      "to": null,
+      "when": null,
+      "priority": "urgente"
+    },
+    {
+      "kind": "saude",
+      "key": "instagram",
+      "title": "Instagram",
+      "detail": "O token vence em 3 dias.",
+      "brand": null,
+      "notionUrl": null,
+      "to": null,
+      "when": null,
+      "priority": "urgente"
+    },
+    {
+      "kind": "travou",
+      "key": "travou:t1",
+      "title": "Render Teste: reel do dia",
+      "detail": "Tarefa travou.",
+      "brand": null,
+      "notionUrl": null,
+      "to": "/admin/tarefas",
+      "when": null,
+      "priority": "urgente"
+    },
+    {
+      "kind": "travou",
+      "key": "travou:t2",
+      "title": "Legenda Teste Café: post do dia",
+      "detail": "Tarefa travou.",
+      "brand": null,
+      "notionUrl": null,
+      "to": "/admin/tarefas",
+      "when": null,
+      "priority": "urgente"
+    },
+    {
+      "kind": "cota",
+      "key": "cota:0000000000000000000000000000d101:2026-12-07",
+      "title": "Teste · semana de 07/12",
+      "detail": "2 de 3 posts · faltam 1",
+      "brand": "0000000000000000000000000000d101",
+      "notionUrl": null,
+      "to": "/admin/quadro",
+      "when": "2026-12-07",
+      "priority": "urgente"
+    },
+    {
+      "kind": "conflito",
+      "key": "conflito:0000000000000000000000000000c101:0000000000000000000000000000c102",
+      "title": "Teste: gravação da semana × Teste: virada",
+      "detail": "Duas gravações ao mesmo tempo · 09/12 14:00",
+      "brand": "0000000000000000000000000000d101",
+      "notionUrl": "https://www.notion.so/0000000000000000000000000000c101",
+      "to": null,
+      "when": "2026-12-09T14:00:00-03:00",
+      "priority": "urgente"
+    },
+    {
+      "kind": "bloqueado",
+      "key": "bloqueado:0000000000000000000000000000b101",
+      "title": "Teste B: post",
+      "detail": "Bloqueado",
+      "brand": "0000000000000000000000000000d102",
+      "notionUrl": "https://www.notion.so/0000000000000000000000000000b101",
+      "to": "/admin/quadro?status=Bloqueado",
+      "when": "2026-12-10T10:00:00-03:00",
+      "priority": "urgente"
+    },
+    {
+      "kind": "mudou",
+      "key": "mudou:0000000000000000000000000000e211",
+      "title": "Teste Loja: post do dia",
+      "detail": "Mudou o horário depois de aprovado: precisa aprovar de novo",
+      "brand": "0000000000000000000000000000d103",
+      "notionUrl": "https://www.notion.so/0000000000000000000000000000e211",
+      "to": null,
+      "when": "2026-12-10T12:00:00-03:00",
+      "priority": "urgente"
+    },
+    {
+      "kind": "conflito",
+      "key": "conflito:0000000000000000000000000000e111:0000000000000000000000000000e112",
+      "title": "Teste: post do dia × Teste: stories",
+      "detail": "Dois posts de Teste quase no mesmo horário · 11/12 12:30",
+      "brand": "0000000000000000000000000000d101",
+      "notionUrl": "https://www.notion.so/0000000000000000000000000000e111",
+      "to": null,
+      "when": "2026-12-11T12:30:00-03:00",
+      "priority": "urgente"
+    },
+    {
+      "kind": "pedido",
+      "key": "pedido:0000000000000000000000000000c301",
+      "title": "Pedido de gravação · qua 16/12",
+      "detail": "Gravação pedida · Teste B",
+      "brand": null,
+      "notionUrl": "https://www.notion.so/0000000000000000000000000000c301",
+      "to": "/admin/precisa#pedidos",
+      "when": null,
+      "priority": "hoje"
+    },
+    {
+      "kind": "pedido",
+      "key": "pedido:0000000000000000000000000000c104",
+      "title": "Pedido de gravação · sex 18/12 (tarde) ou seg 21/12",
+      "detail": "Gravação pedida · Teste",
+      "brand": null,
+      "notionUrl": "https://www.notion.so/0000000000000000000000000000c104",
+      "to": "/admin/precisa#pedidos",
+      "when": null,
+      "priority": "hoje"
+    },
+    {
+      "kind": "atrasado",
+      "key": "atrasado:0000000000000000000000000000a101",
+      "title": "Teste: em produção",
+      "detail": "Atrasado",
+      "brand": "0000000000000000000000000000d101",
+      "notionUrl": "https://www.notion.so/0000000000000000000000000000a101",
+      "to": "/admin/quadro?status=Atrasado",
+      "when": "2026-12-10T18:00:00-03:00",
+      "priority": "hoje"
+    },
+    {
+      "kind": "ajuste",
+      "key": "ajuste:0000000000000000000000000000a108",
+      "title": "Teste: ajuste pedido",
+      "detail": "O cliente pediu ajuste",
+      "brand": "0000000000000000000000000000d101",
+      "notionUrl": "https://www.notion.so/0000000000000000000000000000a108",
+      "to": null,
+      "when": "2026-12-13T16:00:00-03:00",
+      "priority": "hoje"
+    },
+    {
+      "kind": "conflito",
+      "key": "agenda:0000000000000000000000000000c103:a1b2c3d4",
+      "title": "Teste Café: gravação × Dentista",
+      "detail": "Choca com a sua agenda · 14/12 09:00",
+      "brand": "0000000000000000000000000000d104",
+      "notionUrl": "https://www.notion.so/0000000000000000000000000000c103",
+      "to": null,
+      "when": "2026-12-14T09:00:00-03:00",
+      "priority": "hoje"
+    },
+    {
+      "kind": "pedido",
+      "key": "pedido:0000000000000000000000000000c103",
+      "title": "Teste: estúdio",
+      "detail": "Remarcação pedida · Teste",
+      "brand": null,
+      "notionUrl": "https://www.notion.so/0000000000000000000000000000c103",
+      "to": "/admin/precisa#pedidos",
+      "when": "2026-12-17T09:00:00-03:00",
+      "priority": "hoje"
+    },
+    {
+      "kind": "cota",
+      "key": "cota:0000000000000000000000000000d104:2026-12-21",
+      "title": "Teste Café · semana de 21/12",
+      "detail": "4 de 2 posts · 2 a mais",
+      "brand": "0000000000000000000000000000d104",
+      "notionUrl": null,
+      "to": "/admin/quadro",
+      "when": "2026-12-21",
+      "priority": "depois"
+    },
+    {
+      "kind": "ajuste",
+      "key": "ajuste:0000000000000000000000000000a106",
+      "title": "Teste: mês que vem",
+      "detail": "O cliente pediu ajuste",
+      "brand": "0000000000000000000000000000d101",
+      "notionUrl": "https://www.notion.so/0000000000000000000000000000a106",
+      "to": null,
+      "when": "2027-01-15T18:00:00-03:00",
+      "priority": "depois"
+    }
+  ],
+  "saude": [
+    {
+      "key": "cron",
+      "state": "vermelho",
+      "detail": "Último cron há 25 min."
+    },
+    {
+      "key": "pc",
+      "state": "vermelho",
+      "detail": "O computador não dá sinal há 1 h."
+    },
+    {
+      "key": "tarefas",
+      "state": "vermelho",
+      "detail": "2 esperando · 1 rodando · 2 travou."
+    },
+    {
+      "key": "notion",
+      "state": "vermelho",
+      "detail": "3 falhas hoje."
+    },
+    {
+      "key": "instagram",
+      "state": "vermelho",
+      "detail": "O token vence em 3 dias."
+    }
+  ],
+  "brands": [
+    {
+      "key": "0000000000000000000000000000d101",
+      "name": "Teste",
+      "color": "#2F6FED"
+    },
+    {
+      "key": "0000000000000000000000000000d104",
+      "name": "Teste Café",
+      "color": "#F08A24"
+    },
+    {
+      "key": "0000000000000000000000000000d103",
+      "name": "Teste Loja",
+      "color": "#17A673"
+    },
+    {
+      "key": "0000000000000000000000000000d102",
+      "name": "Teste B",
+      "color": "#2F6FED"
+    },
+    {
+      "key": "0000000000000000000000000000d106",
+      "name": "Teste B Filial",
+      "color": "#17A673"
+    }
+  ]
+}

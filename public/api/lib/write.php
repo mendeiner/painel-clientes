@@ -43,30 +43,23 @@ function painel_write_begin(string $action): array {
 }
 
 /** 30 writes per hour per login (sliding window). Counted before the write, so failed attempts count too. */
-function painel_write_rate(array $client): void {
+/** $kind / $limit: a separate budget for writes that never reach Notion (6.5 Datas do ano: 37 answers in one sitting). */
+function painel_write_rate(array $client, string $kind = 'w', int $limit = PAINEL_WRITE_LIMIT): void {
     $dir = painel_data_dir() . '/ratelimit';
     if (!is_dir($dir)) @mkdir($dir, 0775, true);
-    $file = $dir . '/w_' . hash_hmac('sha256', "w|{$client['id']}", painel_hmac_key()) . '.json';
-    $fh = fopen($file, 'c+');
-    flock($fh, LOCK_EX);
-    try {
+    $file = $dir . "/{$kind}_" . hash_hmac('sha256', "$kind|{$client['id']}", painel_hmac_key()) . '.json';
+    // 2.7: written whole; not critical (a damaged counter starts again). Over the limit ends the request, nothing written.
+    painel_json_update($file, function (array &$d) use ($client, $limit): void {
         $now = time();
-        $d = json_decode((string) stream_get_contents($fh), true);
         $times = array_values(array_filter((array) ($d['t'] ?? []), fn ($x) => is_int($x) && $x > $now - PAINEL_WRITE_WINDOW));
-        if (count($times) >= PAINEL_WRITE_LIMIT) {
+        if (count($times) >= $limit) {
             $wait = max(1, min($times) + PAINEL_WRITE_WINDOW - $now);
-            painel_log('warn', "escrita: limite de " . PAINEL_WRITE_LIMIT . "/h atingido (cliente {$client['id']})");
+            painel_log('warn', "escrita: limite de $limit/h atingido (cliente {$client['id']})");
             painel_error('limite_acoes', ['retryAfter' => $wait], ["Retry-After: $wait"]);
         }
         $times[] = $now;
-        ftruncate($fh, 0);
-        rewind($fh);
-        fwrite($fh, json_encode(['t' => $times]));
-        fflush($fh);
-    } finally {
-        flock($fh, LOCK_UN);
-        fclose($fh);
-    }
+        $d = ['t' => $times];
+    }, false);
 }
 
 /**
@@ -126,6 +119,78 @@ function painel_brand_param(array $w): string {
 function painel_require_brand(array $w, string $brand): void {
     if ($brand !== $w['client']['id'] && !painel_brand_of_live($w['client'], $brand)) {
         painel_write_denied($w, "marca $brand não é desta conta");
+    }
+}
+
+// ── send key (step 2.6): a send repeated on a bad connection creates ONE page ─────────────────────────────
+// The form makes one random key when it opens and sends it with every try (body "key"). data/envios.json keeps, per
+// HMAC(login | action | key): when it was claimed and the created page's id. Never the client's text. Kept 7 days.
+// A form from an older app (no key) works as before.
+const PAINEL_SEND_KEY_DAYS = 7;
+const PAINEL_SEND_PENDING = 60;   // s: a claim with no page after this is treated as dead (the PHP run was killed)
+const PAINEL_SEND_WAIT = 8.0;     // s: a repeat waits this long for a first send that is still running
+
+/** body.key → its hash, or null (no key: older app). Malformed → 400. */
+function painel_send_key(array $w): ?string {
+    $k = $w['body']['key'] ?? null;
+    if ($k === null) return null;
+    if (!is_string($k) || !preg_match('/^[A-Za-z0-9_-]{16,64}$/', $k)) painel_error('parametro_invalido');
+    return hash_hmac('sha256', "envio|{$w['client']['id']}|{$w['action']}|$k", painel_hmac_key());
+}
+
+function painel_send_file(): string {
+    return painel_data_dir() . '/envios.json';
+}
+
+/**
+ * Claims a send. @return null = first time: go ahead and create (then painel_send_done / painel_send_release), or the
+ * id of the page the first send created (= a repeat: create nothing). A first send still running is waited for up to
+ * PAINEL_SEND_WAIT seconds; still running after that → 502 (the client tries again and then gets the first answer).
+ */
+function painel_send_claim(string $h): ?string {
+    $until = microtime(true) + PAINEL_SEND_WAIT;
+    while (true) {
+        $r = painel_json_update(painel_send_file(), function (array &$d) use ($h): string {
+            $now = time();
+            $d = array_filter($d, fn ($e) => is_array($e) && ($e['t'] ?? 0) > $now - PAINEL_SEND_KEY_DAYS * 86400);
+            $e = $d[$h] ?? null;
+            if ($e !== null && isset($e['id'])) return 'id:' . $e['id'];
+            if ($e !== null && $e['t'] > $now - PAINEL_SEND_PENDING) return 'pendente';
+            $d[$h] = ['t' => $now];
+            return 'novo';
+        }, false);   // not critical: a damaged file is started again (worst case, one duplicate)
+        if ($r === 'novo') return null;
+        if (str_starts_with($r, 'id:')) return substr($r, 3);
+        if (microtime(true) >= $until) {
+            painel_log('warn', 'envio repetido enquanto o primeiro ainda roda: 502, o cliente tenta de novo');
+            painel_error('notion_indisponivel');
+        }
+        usleep(400000);
+    }
+}
+
+/** The first send created $id: repeats now get this page. */
+function painel_send_done(string $h, string $id): void {
+    painel_json_update(painel_send_file(), function (array &$d) use ($h, $id): void {
+        $d[$h] = ['t' => time(), 'id' => $id];
+    }, false);
+}
+
+/** The first send failed (nothing created): a repeat may try again. */
+function painel_send_release(string $h): void {
+    painel_json_update(painel_send_file(), function (array &$d) use ($h): void {
+        unset($d[$h]);
+    }, false);
+}
+
+/** The page a first send created, read live (to answer a repeat like the first time). null if it can't be read. */
+function painel_send_page(string $id): ?array {
+    try {
+        $pg = notion_request('GET', '/pages/' . $id);
+        return isset($pg['properties']) && empty($pg['in_trash']) ? $pg : null;
+    } catch (Throwable $e) {
+        painel_log('warn', 'envio repetido: página criada não pôde ser lida (' . get_class($e) . '); item = null');
+        return null;
     }
 }
 

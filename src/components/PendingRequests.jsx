@@ -37,17 +37,3 @@ export function PendingRequests({ b }) {
     </section>
   )
 }
-
-/** End of the week list: "Quer gravar algo?" → /gravacao/nova. */
-export function SuggestRecording() {
-  return (
-    <section className="mx-5 mt-6 rounded-2xl border border-navy/10 px-4 py-4">
-      <h2 className={kicker}>Quer gravar algo?</h2>
-      <p className="text-[15px] leading-snug mt-1.5">Sugira até 3 datas e conte o que quer gravar. O Bruno confirma uma delas com você.</p>
-      <Link to="/gravacao/nova"
-        className="mt-4 flex items-center justify-center rounded-full h-12 border border-navy/25 text-navy text-[13px] font-semibold uppercase tracking-[0.12em] active:scale-[0.98] transition">
-        Sugerir uma gravação
-      </Link>
-    </section>
-  )
-}

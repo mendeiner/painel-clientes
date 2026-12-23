@@ -1,5 +1,6 @@
 // /c/:token: the client's private link. Asks the 4-digit PIN, then goes to /semana.
 // /a/:token (admin): Bruno's own link (step 3.6): same screen, logs in to admin.php, then goes to /admin.
+// / (code, step 1.13): the ONE login address for every client: a 6-digit code, then /semana.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useSession } from '../lib/session'
@@ -11,8 +12,7 @@ import { isStandalone } from '../lib/device'
 import { pointManifest } from '../lib/pwa'
 import { api } from '../lib/api'
 
-const LEN = 4
-const lockKey = (t) => `painel_lock_${t.slice(0, 8)}`
+const lockKey = (t) => (t ? `painel_lock_${t.slice(0, 8)}` : 'painel_lock_codigo')
 
 function readLock(token) {
   try { const v = Number(sessionStorage.getItem(lockKey(token))); return v > Date.now() ? v : 0 } catch { return 0 }
@@ -22,9 +22,11 @@ function fmtWait(ms) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-export default function Pin({ admin = false }) {
-  const { token = '' } = useParams()
-  const { status, login } = useSession()
+export default function Pin({ admin = false, code = false }) {
+  const LEN = code ? 6 : 4
+  const params0 = useParams()
+  const token = code ? '' : (params0.token || '')
+  const { status, login, loginCode } = useSession()
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const [pin, setPin] = useState('')
@@ -54,6 +56,9 @@ export default function Pin({ admin = false }) {
       if (admin) {
         await api.adminLogin(token, value)
         navigate('/admin', { replace: true })
+      } else if (code) {
+        await loginCode(value)
+        navigate('/semana', { replace: true })
       } else {
         await login(token, value)
         navigate('/semana', { replace: true })
@@ -67,6 +72,10 @@ export default function Pin({ admin = false }) {
         setLockedUntil(until)
         setNow(Date.now())
         setError({ kind: 'lock' })
+      } else if (e.code === 'codigo_invalido') {
+        setError({ kind: 'pin', text: 'Código incorreto. Confira e tente de novo.' })
+      } else if (e.code === 'acesso_suspenso') {
+        setError({ kind: 'other', text: 'Este acesso está desativado. Fale com o Bruno.' })
       } else if (e.code === 'pin_invalido') {
         setError({ kind: 'pin', text: e.triesLeft === 1 ? 'PIN incorreto. Resta 1 tentativa.' : `PIN incorreto. Restam ${e.triesLeft} tentativas.` })
       } else {
@@ -76,20 +85,20 @@ export default function Pin({ admin = false }) {
       submitting.current = false
       setBusy(false)
     }
-  }, [admin, login, navigate, token])
+  }, [admin, code, login, loginCode, navigate, token])
 
   const press = useCallback((d) => {
     if (busy || locked) return
     setError((er) => (er?.kind === 'lock' ? er : null))
     setPin((p) => (p.length >= LEN ? p : p + d))
-  }, [busy, locked])
+  }, [busy, locked, LEN])
 
-  // 4th digit typed → send it (once).
-  useEffect(() => { if (pin.length === LEN) submit(pin) }, [pin, submit])
+  // last digit typed → send it (once).
+  useEffect(() => { if (pin.length === LEN) submit(pin) }, [pin, submit, LEN])
 
   const back = useCallback(() => { if (!busy && !locked) setPin((p) => p.slice(0, -1)) }, [busy, locked])
 
-  useEffect(() => { pointManifest(token, admin) }, [token, admin]) // installing from here keeps this link (R1)
+  useEffect(() => { pointManifest(code ? null : token, admin) }, [code, token, admin]) // installing from here keeps this link (R1); code → "/"
 
   // Bruno's installed icon opens /a/<token>: already logged in → straight to the Pedidos page.
   const [adminChecked, setAdminChecked] = useState(!admin)
@@ -114,7 +123,7 @@ export default function Pin({ admin = false }) {
   // ?instalar=1: the install help, shown ON this address so the installed icon keeps the client's link (R1).
   // Bruno's link (admin) ignores the client session.
   if (!admin && status === 'in') return params.has('instalar') && !isStandalone() ? <Install /> : <Navigate to="/semana" replace />
-  if (!/^[A-Za-z0-9]{1,64}$/.test(token)) return <Navigate to="/" replace />
+  if (!code && !/^[A-Za-z0-9]{1,64}$/.test(token)) return <Navigate to="/" replace />
 
   return (
     <main className="min-h-dvh bg-navy text-paper flex flex-col items-center px-6 pt-[max(3rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
@@ -122,11 +131,12 @@ export default function Pin({ admin = false }) {
 
       <section className="flex-1 flex flex-col items-center justify-center w-full max-w-xs">
         <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-paper/60">{admin ? 'Pedidos dos clientes' : 'Área do cliente'}</p>
-        <h1 className="font-body font-extrabold text-[30px] leading-tight tracking-tight mt-3">Digite seu PIN</h1>
+        <h1 className="font-body font-extrabold text-[30px] leading-tight tracking-tight mt-3">{code ? 'Digite seu código' : 'Digite seu PIN'}</h1>
+        {code && <p className="text-sm text-paper/70 mt-2 text-center">O código de 6 dígitos que o Bruno te mandou.</p>}
 
         <div
           key={shake}
-          className={`flex gap-5 mt-9 ${shake ? 'animate-shake' : ''}`}
+          className={`flex ${code ? 'gap-3.5' : 'gap-5'} mt-9 ${shake ? 'animate-shake' : ''}`}
           role="status"
           aria-label={`${pin.length} de ${LEN} dígitos`}
         >
@@ -172,10 +182,10 @@ export default function Pin({ admin = false }) {
       </section>
 
       {!admin && <a
-        href={waLink('Oi Bruno, preciso de ajuda para entrar no painel.')}
+        href={waLink(code ? 'Oi Bruno, preciso do meu código do painel.' : 'Oi Bruno, preciso de ajuda para entrar no painel.')}
         className="text-xs uppercase tracking-[0.18em] text-paper/60 hover:text-paper py-3"
       >
-        Esqueceu o PIN? <span className="text-paper underline underline-offset-4 decoration-signal">Fale com o Bruno</span>
+        {code ? 'Esqueceu o código?' : 'Esqueceu o PIN?'} <span className="text-paper underline underline-offset-4 decoration-signal">Fale com o Bruno</span>
       </a>}
     </main>
   )

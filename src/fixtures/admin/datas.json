@@ -1,0 +1,410 @@
+{
+  "year": 2027,
+  "dates": [
+    {
+      "id": "ano-novo",
+      "date": "2027-01-01",
+      "name": "Ano Novo",
+      "type": "feriado",
+      "idea": "Post de boas-vindas ao ano; horário de funcionamento no feriado.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "carnaval",
+      "date": "2027-02-09",
+      "name": "Carnaval",
+      "type": "feriado",
+      "idea": "Horário especial; prato ou drink temático.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "dia-da-mulher",
+      "date": "2027-03-08",
+      "name": "Dia Internacional da Mulher",
+      "type": "comemorativa",
+      "idea": "Homenagem à equipe ou às clientes.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "dia-do-consumidor",
+      "date": "2027-03-15",
+      "name": "Dia do Consumidor",
+      "type": "comemorativa",
+      "idea": "Promoção ou condição especial para clientes.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "sexta-santa",
+      "date": "2027-03-26",
+      "name": "Sexta-feira Santa",
+      "type": "feriado",
+      "idea": "Pratos com peixe; horário no feriado.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "pascoa",
+      "date": "2027-03-28",
+      "name": "Páscoa",
+      "type": "comemorativa",
+      "idea": "Encomendas, cardápio especial, chocolate.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "tiradentes",
+      "date": "2027-04-21",
+      "name": "Tiradentes",
+      "type": "feriado",
+      "idea": "Horário no feriado.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "dia-do-churrasco",
+      "date": "2027-04-24",
+      "name": "Dia do Churrasco",
+      "type": "comemorativa",
+      "idea": "Carnes, cortes, bastidores da grelha.",
+      "check": true,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "dia-do-trabalho",
+      "date": "2027-05-01",
+      "name": "Dia do Trabalho",
+      "type": "feriado",
+      "idea": "Homenagem à equipe; horário no feriado.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "dia-das-maes",
+      "date": "2027-05-09",
+      "name": "Dia das Mães",
+      "type": "comemorativa",
+      "idea": "Reservas, almoço especial, homenagem.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "dia-do-cafe",
+      "date": "2027-05-24",
+      "name": "Dia Nacional do Café",
+      "type": "comemorativa",
+      "idea": "O café da casa: grão, preparo, sobremesa.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "corpus-christi",
+      "date": "2027-05-27",
+      "name": "Corpus Christi",
+      "type": "feriado",
+      "idea": "Horário no feriado prolongado.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "dia-do-hamburguer",
+      "date": "2027-05-28",
+      "name": "Dia do Hambúrguer",
+      "type": "comemorativa",
+      "idea": "Lanche do dia, promoção.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "dia-do-vinho",
+      "date": "2027-06-06",
+      "name": "Dia do Vinho Brasileiro",
+      "type": "comemorativa",
+      "idea": "Harmonização, carta de vinhos, vinícolas da Serra.",
+      "check": true,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "dia-dos-namorados",
+      "date": "2027-06-12",
+      "name": "Dia dos Namorados",
+      "type": "comemorativa",
+      "idea": "Jantar a dois, reservas, menu especial.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "sao-joao",
+      "date": "2027-06-24",
+      "name": "São João (festa junina)",
+      "type": "comemorativa",
+      "idea": "Comidas típicas, decoração junina.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "dia-do-chocolate",
+      "date": "2027-07-07",
+      "name": "Dia Mundial do Chocolate",
+      "type": "comemorativa",
+      "idea": "Sobremesas com chocolate.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "dia-da-pizza",
+      "date": "2027-07-10",
+      "name": "Dia da Pizza",
+      "type": "comemorativa",
+      "idea": "Sabor do dia, forno, massa; promoção.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "dia-do-amigo",
+      "date": "2027-07-20",
+      "name": "Dia do Amigo",
+      "type": "comemorativa",
+      "idea": "Marque um amigo; mesa para a turma.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "dia-dos-avos",
+      "date": "2027-07-26",
+      "name": "Dia dos Avós",
+      "type": "comemorativa",
+      "idea": "Receita de família, almoço com os avós.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "dia-da-cerveja",
+      "date": "2027-08-06",
+      "name": "Dia Internacional da Cerveja",
+      "type": "comemorativa",
+      "idea": "Chopes e cervejas da casa, harmonização.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "dia-dos-pais",
+      "date": "2027-08-08",
+      "name": "Dia dos Pais",
+      "type": "comemorativa",
+      "idea": "Almoço especial, reservas, homenagem.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "independencia",
+      "date": "2027-09-07",
+      "name": "Independência do Brasil",
+      "type": "feriado",
+      "idea": "Horário no feriado.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "dia-do-cliente",
+      "date": "2027-09-15",
+      "name": "Dia do Cliente",
+      "type": "comemorativa",
+      "idea": "Agradecimento, mimo ou desconto.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "dia-do-gaucho",
+      "date": "2027-09-20",
+      "name": "Dia do Gaúcho (feriado no RS)",
+      "type": "feriado",
+      "idea": "Tradição gaúcha: chimarrão, churrasco; horário no feriado.",
+      "check": true,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "dia-do-sorvete",
+      "date": "2027-09-23",
+      "name": "Dia do Sorvete",
+      "type": "comemorativa",
+      "idea": "Sobremesas geladas.",
+      "check": true,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "dia-do-cafe-mundo",
+      "date": "2027-10-01",
+      "name": "Dia Internacional do Café",
+      "type": "comemorativa",
+      "idea": "Café especial, bastidores da torra.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "criancas-aparecida",
+      "date": "2027-10-12",
+      "name": "Dia das Crianças / N. Sra. Aparecida",
+      "type": "feriado",
+      "idea": "Menu kids, espaço para crianças; horário no feriado.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "dia-do-pao",
+      "date": "2027-10-16",
+      "name": "Dia Mundial do Pão / da Alimentação",
+      "type": "comemorativa",
+      "idea": "Pão da casa, fermentação, ingredientes.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "dia-do-chef",
+      "date": "2027-10-20",
+      "name": "Dia Internacional do Chef",
+      "type": "comemorativa",
+      "idea": "Apresentar o chef, bastidores da cozinha.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "finados",
+      "date": "2027-11-02",
+      "name": "Finados",
+      "type": "feriado",
+      "idea": "Só o horário no feriado (data sensível).",
+      "check": false,
+      "decision": "pular",
+      "brands": []
+    },
+    {
+      "id": "republica",
+      "date": "2027-11-15",
+      "name": "Proclamação da República",
+      "type": "feriado",
+      "idea": "Horário no feriado.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "consciencia-negra",
+      "date": "2027-11-20",
+      "name": "Dia da Consciência Negra",
+      "type": "feriado",
+      "idea": "Horário no feriado; homenagem com cuidado.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "black-friday",
+      "date": "2027-11-26",
+      "name": "Black Friday",
+      "type": "comemorativa",
+      "idea": "Promoção, combo, vale-presente.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "vespera-natal",
+      "date": "2027-12-24",
+      "name": "Véspera de Natal",
+      "type": "comemorativa",
+      "idea": "Encomendas de ceia; horário especial.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    },
+    {
+      "id": "natal",
+      "date": "2027-12-25",
+      "name": "Natal",
+      "type": "feriado",
+      "idea": "Mensagem de Natal; horário no feriado.",
+      "check": false,
+      "decision": "manter",
+      "brands": [
+        "0000000000000000000000000000d101",
+        "0000000000000000000000000000d104",
+        "0000000000000000000000000000d103",
+        "0000000000000000000000000000d102",
+        "0000000000000000000000000000d106"
+      ]
+    },
+    {
+      "id": "reveillon",
+      "date": "2027-12-31",
+      "name": "Réveillon",
+      "type": "comemorativa",
+      "idea": "Ceia, reservas, mensagem de fim de ano.",
+      "check": false,
+      "decision": null,
+      "brands": []
+    }
+  ],
+  "done": 2,
+  "toSave": 1,
+  "brands": [
+    {
+      "key": "0000000000000000000000000000d101",
+      "name": "Teste",
+      "color": "#2F6FED"
+    },
+    {
+      "key": "0000000000000000000000000000d104",
+      "name": "Teste Café",
+      "color": "#F08A24"
+    },
+    {
+      "key": "0000000000000000000000000000d103",
+      "name": "Teste Loja",
+      "color": "#17A673"
+    },
+    {
+      "key": "0000000000000000000000000000d102",
+      "name": "Teste B",
+      "color": "#2F6FED"
+    },
+    {
+      "key": "0000000000000000000000000000d106",
+      "name": "Teste B Filial",
+      "color": "#17A673"
+    }
+  ]
+}

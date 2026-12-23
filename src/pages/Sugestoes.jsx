@@ -2,7 +2,7 @@
 // one of the account's brands, and follows its status: Recebida → Em análise → Vai virar post / Não desta vez.
 // When Bruno links "Post gerado", the card shows that post. API: GET / POST suggestions.php.
 import { useEffect, useState } from 'react'
-import { api } from '../lib/api'
+import { api, newSendKey } from '../lib/api'
 import { useApi } from '../lib/useApi'
 import { useBrands } from '../lib/brands'
 import { useSession } from '../lib/session'
@@ -33,6 +33,7 @@ function NewSuggestion({ onSent, onCancel }) {
   const [note, setNote] = useState('')
   const [error, setError] = useState(null) // { field: 'type' | 'link' | 'note' | 'form', message }
   const [sending, setSending] = useState(false)
+  const [sendKey] = useState(newSendKey) // 2.6: same key on every try of this form
   const left = noteLeft(note)
   const errorOn = (field) => error?.field === field && error.message
 
@@ -44,7 +45,7 @@ function NewSuggestion({ onSent, onCancel }) {
     setError(null)
     const l = normalizeLink(link)
     try {
-      onSent(await api.suggest({ brand: b.multi ? brand : undefined, type, link: l || undefined, note: note.trim() || undefined }))
+      onSent(await api.suggest({ brand: b.multi ? brand : undefined, type, link: l || undefined, note: note.trim() || undefined, key: sendKey }))
     } catch (err) {
       lost(err)
       setError(err.code === 'entrada_invalida'

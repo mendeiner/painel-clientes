@@ -17,6 +17,10 @@ export const RE = {
 // Brand colors (Notion Clientes."Cor" → hex), step 1.5a. Order = auto-assign order.
 export const BRAND_COLORS = ['#2F6FED', '#17A673', '#7B4FD6', '#F08A24', '#D9A400', '#0FA3B1']
 
+// 6.2: Notion Posts.Status in pipeline order (6.0) + side states: the admin board's columns (same list as admin.php)
+export const ADMIN_STATUSES = ['Ideia', 'Planejado', 'Gravação', 'Em produção', 'Para aprovar', 'Aprovado', 'Agendado', 'Publicado',
+  'Medido', 'Atrasado', 'Bloqueado', 'Travou']
+
 // aprovado / ajuste_pedido (2.2) = "Para aprovar" in Notion, already answered by the client
 export const POST_STATUS = ['gravacao', 'em_producao', 'para_aprovar', 'aprovado', 'ajuste_pedido', 'agendado', 'publicado']
 export const RECORDING_STATUS = ['confirmada', 'a_confirmar', 'solicitada_cliente', 'pedido_remarcacao']
@@ -29,6 +33,8 @@ export const ERROR_CODES = [
   'nao_encontrado', 'metodo_invalido', 'bloqueado', 'erro_interno', 'notion_indisponivel',
   // Phase 2 writes (step 2.1)
   'sem_permissao', 'entrada_invalida', 'limite_acoes',
+  // 1.13 the one login address + 6-digit code
+  'codigo_invalido',
 ]
 
 // ── tiny schema language ────────────────────────────────────────────────────
@@ -38,6 +44,36 @@ const bool = { type: 'boolean' }
 const int = (o = {}) => ({ type: 'integer', ...o })
 const arr = (items, o = {}) => ({ type: 'array', items, ...o })
 const obj = (props) => ({ type: 'object', props })
+// 6.5 one date of the yearly review
+const DATA_ROW = obj({
+  id: str({ pattern: /^[a-z0-9-]{1,40}$/ }), date: str({ pattern: /^\d{4}-\d{2}-\d{2}$/ }), name: str({ min: 1 }),
+  type: str({ enum: ['feriado', 'comemorativa'] }), idea: str(), check: bool,
+  decision: nul(str({ enum: ['manter', 'pular'] })), brands: arr(str({ pattern: /^[0-9a-f]{32}$/ })),
+})
+// 6.6 one task of the Tarefas queue (lib/tarefas.php painel_task_public)
+export const TASK_STATES = ['fila', 'rodando', 'precisa', 'feito', 'travou']
+const SHORTLIST = obj({
+  tema: str({ min: 1, max: 120 }), totalConsultado: int({ min: 1, max: 30 }), falhas: int({ min: 0, max: 30 }),
+  referencias: arr(obj({
+    id: str({ pattern: /^[0-9]{1,30}$/ }), url: str({ pattern: /^https:\/\/www\.tiktok\.com\/@[A-Za-z0-9_.]+\/video\/[0-9]{1,30}$/ }),
+    ideia: str({ min: 1, max: 80 }), adaptacao: str({ min: 1, max: 500 }), views: int({ min: 0 }),
+    likes: nul(int({ min: 0 })), comments: nul(int({ min: 0 })), shares: nul(int({ min: 0 })),
+    coletadoEm: str({ pattern: RE.datetime }), publicadoEm: nul(str({ pattern: /^\d{8}$/ })),
+    decisao: str({ enum: ['pendente', 'aprovada', 'descartada'] }), decididoEm: nul(str({ pattern: RE.datetime })),
+  }), { min: 1, max: 10 }),
+})
+const TASK = obj({
+  id: str({ pattern: /^[0-9a-f]{16}$/ }), tipo: str({ enum: ['render', 'exportar', 'publicar', 'medir', 'outro'] }),
+  title: str({ min: 1, max: 120 }), post: nul(str({ pattern: /^[0-9a-f]{32}$/ })), brand: nul(str({ pattern: /^[0-9a-f]{32}$/ })),
+  material: arr(str({ min: 1 })), passos: arr(str({ min: 1 }), { min: 1 }), esperado: str(),
+  estado: str({ enum: TASK_STATES }), tentativa: int({ min: 0 }), maxTentativas: int({ min: 1 }), passo: int({ min: 0 }),
+  execucao: int({ min: 0, optional: true }),
+  shortlist: { ...SHORTLIST, optional: true },
+  erro: nul(str({ min: 1 })), resultado: nul(str({ min: 1 })),
+  log: arr(obj({ at: str({ pattern: RE.datetime }), passo: int({ min: 0 }), texto: str({ min: 1 }) })),
+  ate: nul(str({ pattern: RE.datetime })), espera: nul(str({ pattern: RE.datetime })),
+  criado: str({ pattern: RE.datetime }), at: str({ pattern: RE.datetime }),
+})
 const lit = (v) => ({ type: 'string', enum: [v] })
 
 const meta = obj({ updatedAt: str({ pattern: RE.datetime }), stale: bool })
@@ -121,9 +157,10 @@ export const SCHEMAS = {
     expiresAt: str({ pattern: RE.datetime }),
   }),
   logout: obj({ ok: bool }),
-  // POST approve.php (2.2). result ok = written; the other two wrote nothing.
+  // POST approve.php (2.2). result ok = written; the others wrote nothing. 4.1: decision "desfazer" → ok (message
+  // "Resposta desfeita…", item back to para_aprovar) or prazo_encerrado (more than a minute, or Bruno's email already went).
   approve: obj({
-    result: str({ enum: ['ok', 'ja_respondido', 'fora_de_aprovacao'] }),
+    result: str({ enum: ['ok', 'ja_respondido', 'fora_de_aprovacao', 'prazo_encerrado'] }),
     message: str({ min: 1 }),
     item: nul(obj({ ...postSummary.props })),
   }),
@@ -148,10 +185,113 @@ export const SCHEMAS = {
     expiresAt: str({ pattern: RE.datetime }),
   }),
   adminAnswer: obj({ result: str({ enum: ['ok', 'ja_respondido'] }), message: str({ min: 1 }), requests: arr(adminRequest) }),
+  // 6.2 admin.php ?view=clientes: login accounts and their brands (never a token, PIN or code)
+  adminClients: obj({ clients: arr(obj({
+    id: str({ pattern: RE.id }), name: str({ min: 1 }), active: bool,
+    brands: arr(obj({ key: str({ pattern: RE.id }), name: str({ min: 1 }), color: str({ pattern: RE.color }), perWeek: int({ min: 0, max: 21 }) })),
+  })) }),
+  // 6.5 admin.php ?view=calendario: the Cronograma window (Monday −4 weeks … +12 weeks)
+  adminCalendario: obj({
+    today: str({ pattern: RE.date }), from: str({ pattern: RE.date }), to: str({ pattern: RE.date }),
+    items: arr(obj({
+      type: str({ enum: ['post', 'gravacao', 'data', 'agenda'] }), id: str({ min: 1 }), title: str({ min: 1 }),
+      brands: arr(str({ pattern: RE.id })), start: str({ pattern: /^\d{4}-\d{2}-\d{2}/ }), end: nul(str({ pattern: /^\d{4}-\d{2}-\d{2}/ })),
+      status: nul(str({ min: 1 })), paused: bool,
+    })),
+    clash: arr(str({ pattern: RE.id })),
+    metas: { type: 'object', keys: RE.id, values: int({ min: 1, max: 21 }) }, // brand → posts per week (only targets > 0)
+    brands: arr(obj({ key: str({ pattern: RE.id }), name: str({ min: 1 }), color: str({ pattern: RE.color }) })),
+  }),
+  // 6.5 POST admin.php {action:"meta", brand, perWeek}
+  adminMeta: obj({ result: str({ enum: ['ok'] }), item: obj({ brand: str({ pattern: RE.id }), perWeek: int({ min: 0, max: 21 }) }) }),
+  // 6.2 admin.php ?view=quadro: every active account's posts by Notion Status (null column = no Status yet)
+  adminBoard: obj({
+    columns: arr(obj({
+      status: nul(str({ enum: ADMIN_STATUSES })),
+      items: arr(obj({
+        id: str({ pattern: RE.id }), title: str({ min: 1 }), brand: str({ pattern: RE.id }), start: nul(str({ pattern: /./ })),
+        platforms: arr(str({ min: 1 })), status: nul(str({ min: 1 })), approval: nul(str({ min: 1 })), paused: bool,
+      })),
+    }), { len: ADMIN_STATUSES.length + 1 }),
+    brands: arr(obj({ key: str({ pattern: RE.id }), name: str({ min: 1 }), color: str({ pattern: RE.color }) })),
+  }),
+  // 6.3 admin.php ?view=hoje: Hoje + Precisa de ti (admin only; Notion labels by design). banner.todo = needs + tasks.
+  adminHoje: obj({
+    today: str({ pattern: RE.date }),
+    banner: obj({ posts: int({ min: 0 }), todo: int({ min: 0 }), urgent: int({ min: 0 }) }),
+    kpis: arr(obj({ status: str({ enum: ADMIN_STATUSES }), count: int({ min: 0 }) }), { len: 4 }),
+    posts: arr(obj({
+      id: str({ pattern: RE.id }), title: str({ min: 1 }), brand: str({ pattern: RE.id }), start: str({ pattern: /./ }),
+      platforms: arr(str({ min: 1 })), status: nul(str({ min: 1 })), approval: nul(str({ min: 1 })), paused: bool,
+    })),
+    recordings: arr(obj({
+      id: str({ pattern: RE.id }), title: str({ min: 1 }), brand: str({ pattern: RE.id }), start: str({ pattern: /./ }),
+      end: nul(str({ pattern: /./ })), status: nul(str({ min: 1 })),
+    })),
+    tasks: arr(obj({ id: str({ min: 1 }), title: str({ min: 1 }) })),
+    needs: arr(obj({
+      kind: str({ enum: ['saude', 'travou', 'conflito', 'cota', 'mudou', 'atrasado', 'bloqueado', 'ajuste', 'pedido'] }),
+      key: str({ min: 1 }), title: str({ min: 1 }), detail: str({ min: 1 }), brand: nul(str({ pattern: RE.id })),
+      notionUrl: nul(str({ pattern: RE.https })), to: nul(str({ pattern: /^\/admin/ })),
+      when: nul(str({ pattern: /^\d{4}-\d{2}-\d{2}/ })), priority: str({ enum: ['urgente', 'hoje', 'depois'] }),
+    })),
+    saude: arr(obj({
+      key: str({ enum: ['cron', 'pc', 'tarefas', 'notion', 'instagram'] }), state: str({ enum: ['ok', 'vermelho', 'desligado'] }), detail: str({ min: 1 }),
+    }), { len: 5 }),
+    brands: arr(obj({ key: str({ pattern: RE.id }), name: str({ min: 1 }), color: str({ pattern: RE.color }) })),
+  }),
+  // 6.5 admin.php ?view=datas: the year's draft dates with Bruno's answers (panel store); toSave = changes not in Notion yet
+  adminDatas: obj({
+    year: int({ min: 2026 }), done: int({ min: 0 }), toSave: int({ min: 0 }),
+    dates: arr(DATA_ROW, { min: 1 }),
+    brands: arr(obj({ key: str({ pattern: RE.id }), name: str({ min: 1 }), color: str({ pattern: RE.color }) })),
+  }),
+  // 6.5 POST admin.php {action:"data", id, decision, brands}
+  adminData: obj({ result: str({ enum: ['ok'] }), item: DATA_ROW, done: int({ min: 0 }), total: int({ min: 1 }), toSave: int({ min: 0 }) }),
+  // 6.5 POST admin.php {action:"datas_salvar"}: kept dates → Notion "Datas especiais"
+  adminDatasSalvar: obj({ result: str({ enum: ['ok', 'parcial'] }), criadas: int({ min: 0 }), atualizadas: int({ min: 0 }),
+    removidas: int({ min: 0 }), falhas: int({ min: 0 }), toSave: int({ min: 0 }) }),
+  // 6.6 admin.php ?view=tarefas, POST tarefa / retomar
+  adminTasks: obj({ tasks: arr(TASK), count: obj(Object.fromEntries(TASK_STATES.map((k) => [k, int({ min: 0 })]))) }),
+  adminTask: obj({ result: str({ enum: ['ok'] }), task: TASK }),
+  // 6.4 POST admin.php {action:"pausar", id, on}
+  adminPause: obj({ result: str({ enum: ['ok'] }), message: str({ min: 1 }), item: obj({ id: str({ pattern: RE.id }), paused: bool }) }),
+  adminStatus: obj({ result: str({ enum: ['ok'] }), message: str({ min: 1 }), item: obj({ id: str({ pattern: RE.id }), status: str({ enum: ADMIN_STATUSES }) }) }),
   reschedule: obj({
     result: str({ enum: ['ok', 'ja_pedido', 'nao_remarcavel'] }),
     message: str({ min: 1 }),
     item: nul(obj({ ...recordingSummary.props })),
+  }),
+  // 4.1 GET board.php: the Andamento board. Columns always in this order; para_aprovar also holds the answered ones
+  // (aprovado / ajuste_pedido); late only on posts still waiting. recordings = the next 14 days.
+  board: obj({
+    today: str({ pattern: RE.date }),
+    columns: arr(obj({
+      status: str({ enum: ['gravacao', 'em_producao', 'para_aprovar', 'agendado', 'publicado'] }),
+      items: arr(obj({ ...postSummary.props, late: { ...bool, optional: true } })),
+    }), { len: 5 }),
+    recordings: arr(recordingSummary),
+    meta,
+  }),
+  // 4.1 GET avisos.php: the bell. pending = waiting for this client's answer (up to 7 days late; stories out).
+  // news = the last 30 days, newest first; detail = "confirmar" | "manter" (respondido) or a suggestion status (sugestao).
+  avisos: obj({
+    today: str({ pattern: RE.date }),
+    pending: arr(obj({ ...postSummary.props, late: bool })),
+    news: arr(obj({
+      kind: str({ enum: ['agendada', 'remarcada', 'lembrete', 'respondido', 'publicado', 'sugestao'] }),
+      at: str({ pattern: RE.datetime }),
+      detail: nul(str({ enum: ['confirmar', 'manter', ...SUGGESTION_STATUS] })),
+      item: { oneOf: {
+        post: obj({ ...postSummary.props, publishedUrl: nul(str({ pattern: RE.https })) }),
+        recording: recordingSummary,
+        suggestion: obj({
+          kind: lit('suggestion'), id: str({ pattern: RE.id }), brand: str({ pattern: RE.id }), title: str({ min: 1 }),
+          status: nul(str({ enum: SUGGESTION_STATUS })),
+        }),
+      } },
+    })),
+    meta,
   }),
   week: obj({
     start: str({ pattern: RE.date }),
@@ -173,6 +313,11 @@ export const SCHEMAS = {
       caption: nul(str({ min: 1 })),
       hashtags: nul(str({ min: 1 })),
       driveUrl: nul(str({ pattern: RE.https })),
+      drive: nul(obj({
+        kind: str({ enum: ['file', 'folder'] }),
+        id: str({ pattern: /^[A-Za-z0-9_-]+$/ }),
+        resourceKey: nul(str({ pattern: /^[A-Za-z0-9_-]+$/ })),
+      })),
       publishedUrl: nul(str({ pattern: RE.https })),
       recording: nul(obj({ ...recordingSummary.props })),
       // 2.2: the client's own answer, only when status is aprovado / ajuste_pedido
@@ -233,7 +378,14 @@ export function validate(value, schema, path = '$', errs = []) {
       value.forEach((v, i) => validate(v, schema.items, `${path}[${i}]`, errs))
       break
     case 'object': {
-      if (typeof value !== 'object' || Array.isArray(value)) { errs.push(`${path}: esperado objeto`); break }
+      if (typeof value !== 'object' || value === null || Array.isArray(value)) { errs.push(`${path}: esperado objeto`); break }
+      if (schema.keys) { // a map: every key matches schema.keys, every value schema.values
+        for (const [k, v] of Object.entries(value)) {
+          if (!schema.keys.test(k)) errs.push(`${path}.${k}: chave fora do padrão`)
+          validate(v, schema.values, `${path}.${k}`, errs)
+        }
+        break
+      }
       for (const k of Object.keys(value)) if (!(k in schema.props)) errs.push(`${path}.${k}: campo NÃO previsto no contrato`)
       for (const [k, s] of Object.entries(schema.props)) {
         if (!(k in value)) { if (!s.optional) errs.push(`${path}.${k}: campo obrigatório ausente`); continue }

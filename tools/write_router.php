@@ -56,6 +56,18 @@ if ($path === '/painel/api/_cache_race.php') {
     echo json_encode($out);
     exit;
 }
+if ($path === '/painel/api/_gate.php') {
+    // 6.4: the publish gate as 6.8 will call it, right before publishing: the post read LIVE from Notion, then the gate.
+    // ?pause=1 first sets Pausar, ?wait_ms=N waits before reading the gate (Pausar "1 s before publish").
+    require $api . '/lib/pipeline.php';
+    painel_run(function () {
+        $id = (string) ($_GET['id'] ?? '');
+        $post = painel_post_row(notion_request('GET', "/pages/$id"));
+        if (isset($_GET['wait_ms'])) usleep(max(0, min(3000, (int) $_GET['wait_ms'])) * 1000);
+        painel_json(200, painel_publish_gate($post));
+    });
+    exit;
+}
 if (preg_match('~^/painel/api/([a-z]+\.php)$~', $path, $m) && is_file("$api/{$m[1]}")) {
     require "$api/{$m[1]}";
     exit;

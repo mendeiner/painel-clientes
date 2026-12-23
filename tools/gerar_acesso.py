@@ -27,10 +27,28 @@ def pin():
         return p
 
 
+def codigo():
+    """1.13: 6 dígitos para o login pelo endereço único. Sem sequências, repetições ou datas óbvias."""
+    while True:
+        c = f"{secrets.randbelow(1000000):06d}"
+        if len(set(c)) <= 2:  # 111111, 121212, 112211…
+            continue
+        passos = {int(c[i + 1]) - int(c[i]) for i in range(5)}
+        if passos in ({1}, {-1}):  # 123456, 654321
+            continue
+        if c[:3] == c[3:] or c in {"123123", "102030", "010203", "202020", "000001"}:
+            continue
+        if c[2:4] in {"19", "20"} and c.startswith(("0", "1", "2", "3")):  # parece data (ddmmaa / dd19aa / dd20aa)
+            continue
+        return c
+
+
 if __name__ == "__main__":
     print("Cole no Notion (banco Clientes):\n")
     print(f"  Token     : {token()}")
     print(f"  ICS Token : {token()}")
     print(f"  PIN       : {pin()}")
+    print(f"  Código    : {codigo()}   (login pelo endereço único; confira que nenhum outro cliente tem o mesmo)")
     print("\nLink do cliente (depois que o painel estiver no ar):")
     print("  https://brunoedita.com.br/painel/c/<Token>")
+    print("Ou o endereço único (1.13): https://brunoedita.com.br/painel  + o Código")

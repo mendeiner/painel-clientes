@@ -1,7 +1,7 @@
 <?php
 // GET /painel/api/week.php?start=YYYY-MM-DD (a Monday; default: this week, São Paulo) → Week. Contract: docs/API.md
 declare(strict_types=1);
-require __DIR__ . '/lib/session.php';
+require_once __DIR__ . '/lib/session.php';
 
 painel_run(function () {
     painel_method(['GET']);

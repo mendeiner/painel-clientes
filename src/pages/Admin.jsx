@@ -1,14 +1,13 @@
-// /admin: Bruno's "Pedidos" page (step 3.6). Every client's open recording request (new ones and reschedules), with
-// the dates they offered. Tap a date → confirm it (time, duration, address); or keep the current date (reschedule) or
-// decline (new request → Notion's trash). Plus the notifications on HIS phone (3.7). Only for Bruno's own login
-// (/a/<token> + PIN); a client session never opens it.
-import { useCallback, useEffect, useState } from 'react'
+// /admin/precisa: "Precisa de ti" (6.2; was the /admin "Pedidos" page of step 3.6). Every client's open recording
+// request (new ones and reschedules), with the dates they offered. Tap a date → confirm it (time, duration, address); or
+// keep the current date (reschedule) or decline (new request → Notion's trash). Plus the notifications on HIS phone
+// (3.7). The data (admin.php) is loaded by the admin frame (AdminShell) and shared through the Outlet context.
+import { useEffect, useState } from 'react'
+import { useOutletContext } from 'react-router'
 import { api } from '../lib/api'
 import { dayLong, hhmm } from '../lib/dates'
 import { PERIODS } from '../lib/requests'
-import Wordmark from '../components/Wordmark'
-import Splash from '../components/Splash'
-import Message from '../components/Message'
+import { NeedRows, PrioritySummary } from './AdminPages'
 import PushCard from '../components/PushCard'
 
 const kicker = 'text-[10px] font-semibold uppercase tracking-[0.18em] text-navy/50'
@@ -69,7 +68,7 @@ function RequestCard({ r, busy, act }) {
   const [pick, setPick] = useState(null)   // {date, time} prefilled from an option, or null (form closed)
   const isNew = r.kind === 'nova'
   return (
-    <li className="rounded-2xl border border-navy/10 px-4 py-4">
+    <li id={`pedido-${r.id}`} className="rounded-2xl border border-navy/10 px-4 py-4 scroll-mt-24 transition-shadow">
       <p className={`${kicker} flex flex-wrap gap-x-1.5`}>
         <span className="text-navy">{r.brand}</span><span aria-hidden="true">·</span>
         <span>{isNew ? 'Gravação pedida' : 'Remarcação pedida'}</span><span aria-hidden="true">·</span><span>{ago(r.createdAt)}</span>
@@ -89,8 +88,13 @@ function RequestCard({ r, busy, act }) {
         {r.options.map((o) => (
           <li key={`${o.date}${o.period}`}>
             <button type="button" disabled={busy} onClick={() => setPick({ date: o.date, time: PERIOD_TIME[o.period] ?? '' })}
-              className="w-full text-left rounded-xl border border-dashed border-navy/30 px-3.5 py-2.5 text-[14px] font-semibold active:scale-[0.99] transition">
-              {optionText(o)} <span className="text-signal">→</span>
+              aria-label={optionText(o)} data-row
+              className="w-full flex items-center gap-3 text-left rounded-xl border border-dashed border-navy/30 px-3.5 py-2.5 active:scale-[0.99] transition">
+              <span className="flex-1 min-w-0">
+                <span className="block text-[14px] font-semibold whitespace-nowrap">{cap(dayLong(o.date))}</span>
+                <span className="block text-[12px] text-navy/60 whitespace-nowrap">{PERIOD_LABEL[o.period] ?? 'Qualquer horário'}</span>
+              </span>
+              <span className="text-signal text-[16px] font-semibold" aria-hidden="true">→</span>
             </button>
           </li>
         ))}
@@ -122,80 +126,61 @@ function RequestCard({ r, busy, act }) {
   )
 }
 
-export default function Admin() {
-  const [data, setData] = useState(null)
-  const [error, setError] = useState(null)
+export default function Precisa() {
+  const { pedidos: data, setPedidos, reload, failed, signedOut, hoje, reloadHoje } = useOutletContext()
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
-
-  const load = useCallback(() => {
-    setError(null)
-    api.admin().then(setData).catch(setError)
-  }, [])
-  useEffect(() => { load() }, [load])
 
   const act = async (action, r, extra = {}, done) => {
     setBusy(true)
     setNote('')
     try {
       const res = await api.adminAnswer(action, r.id, extra)
-      setData((d) => ({ ...d, requests: res.requests }))
+      setPedidos((d) => ({ ...d, requests: res.requests }))
+      reloadHoje()
       setNote(res.message)
       done?.()
     } catch (e) {
-      if (e.status === 401) setError(e)
+      if (e.status === 401) signedOut()
       else setNote(e.code === 'entrada_invalida' ? 'Confira o dia e o horário.' : e.message)
     } finally { setBusy(false) }
   }
-  const sair = async () => { try { await api.adminLogout() } finally { setData(null); setError({ status: 401 }) } }
-
-  if (error?.status === 401 || error?.status === 404) {
-    return (
-      <Message kicker="Pedidos dos clientes" title="Entre pelo seu link">
-        Abra o seu link de administrador (o que termina em /a/…) e digite o seu PIN.
-      </Message>
-    )
-  }
-  if (!data && !error) return <Splash />
 
   const list = data?.requests ?? []
+  const total = hoje ? hoje.needs.length : list.length
+  const brands = Object.fromEntries((hoje?.brands ?? []).map((b) => [b.key, b]))
   return (
-    <div className="min-h-dvh bg-paper text-navy flex flex-col">
-      <header className="bg-navy text-paper px-5 pt-[max(0.9rem,env(safe-area-inset-top))] pb-3 sticky top-0 z-20">
-        <div className="flex items-center justify-between min-h-9">
-          <Wordmark variant="inline" size={22} />
-          <button type="button" onClick={sair} className="text-[10px] font-semibold uppercase tracking-[0.18em] text-paper/70 py-2">Sair</button>
+    <div className="max-w-5xl">
+      <h1 className="px-5 pt-5 text-[22px] font-extrabold tracking-tight">Precisa de ti{data ? ` · ${total}` : ''}</h1>
+      <p className="px-5 text-[13px] text-navy/60 mt-1">Por ordem de prioridade: o mais urgente primeiro.</p>
+      {hoje && <PrioritySummary needs={hoje.needs} />}
+      {hoje && <NeedRows needs={hoje.needs} brands={brands} />}
+      <h2 id="pedidos" className="px-5 pt-8 scroll-mt-20 text-[10px] font-semibold uppercase tracking-[0.18em] text-navy/50">Responder pedidos dos clientes · {list.length}</h2>
+      {failed && (
+        <div className="mx-5 mt-5 rounded-xl bg-signal/10 px-4 py-3 text-[13px] text-navy">
+          Não foi possível carregar agora. <button type="button" onClick={reload} className="font-semibold underline">Tentar de novo</button>
         </div>
-        <p className="text-paper/70 text-[14px] mt-1">Pedidos dos clientes{data ? ` · ${list.length}` : ''}</p>
-      </header>
-
-      <main className="flex-1 pb-[max(2rem,env(safe-area-inset-bottom))]">
-        {error && (
-          <div className="mx-5 mt-5 rounded-xl bg-signal/10 px-4 py-3 text-[13px] text-navy">
-            Não foi possível carregar agora. <button type="button" onClick={load} className="font-semibold underline">Tentar de novo</button>
-          </div>
-        )}
-        {note && <p role="status" className="mx-5 mt-4 rounded-xl bg-navy text-paper px-4 py-3 text-[13px] font-semibold">{note}</p>}
-        {data && (list.length ? (
-          <ul className="px-5 pt-4 flex flex-col gap-3">
-            {list.map((r) => <RequestCard key={r.id} r={r} busy={busy} act={act} />)}
-          </ul>
-        ) : (
-          <section className="mx-5 mt-5 rounded-2xl border border-navy/10 px-5 py-6 text-center">
-            <p className="text-[16px] font-semibold">Nenhum pedido esperando ✓</p>
-            <p className="text-[13px] text-navy/60 mt-1">Quando um cliente pedir uma gravação ou uma remarcação, ela aparece aqui.</p>
-          </section>
-        ))}
-        {data && (
-          <div className="flex justify-center mt-4">
-            <button type="button" onClick={load} disabled={busy} className="text-[11px] font-semibold uppercase tracking-[0.16em] text-navy/50 py-2">Atualizar</button>
-          </div>
-        )}
-        {data?.push && (
-          <PushCard status={data.push} text="Um aviso aqui quando um cliente pedir uma gravação ou uma remarcação."
-            subscribe={api.adminPushSubscribe} unsubscribe={api.adminPushUnsubscribe} test={api.adminPushTest} />
-        )}
-      </main>
+      )}
+      {note && <p role="status" className="mx-5 mt-4 rounded-xl bg-navy text-paper px-4 py-3 text-[13px] font-semibold">{note}</p>}
+      {data && (list.length ? (
+        <ul aria-label="Pedidos" className="px-5 pt-2 flex flex-col gap-3">
+          {list.map((r) => <RequestCard key={r.id} r={r} busy={busy} act={act} />)}
+        </ul>
+      ) : (
+        <section className="mx-5 mt-5 rounded-2xl border border-navy/10 px-5 py-6 text-center">
+          <p className="text-[16px] font-semibold">Nenhum pedido esperando ✓</p>
+          <p className="text-[13px] text-navy/60 mt-1">Quando um cliente pedir uma gravação ou uma remarcação, ela aparece aqui.</p>
+        </section>
+      ))}
+      {data && (
+        <div className="flex justify-center mt-4">
+          <button type="button" onClick={() => { reload(); reloadHoje() }} disabled={busy} className="text-[11px] font-semibold uppercase tracking-[0.16em] text-navy/50 py-2">Atualizar</button>
+        </div>
+      )}
+      {data?.push && (
+        <PushCard status={data.push} text="Um aviso aqui quando um cliente pedir uma gravação ou uma remarcação."
+          subscribe={api.adminPushSubscribe} unsubscribe={api.adminPushUnsubscribe} test={api.adminPushTest} />
+      )}
     </div>
   )
 }

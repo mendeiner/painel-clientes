@@ -1,0 +1,29 @@
+{
+  "today": "2026-12-08",
+  "pending": [],
+  "news": [
+    {
+      "kind": "publicado",
+      "at": "2026-12-06T10:00:00-03:00",
+      "detail": null,
+      "item": {
+        "kind": "post",
+        "id": "0000000000000000000000000000b101",
+        "brand": "0000000000000000000000000000d102",
+        "title": "Teste B: post",
+        "start": "2026-12-10T10:00:00-03:00",
+        "allDay": false,
+        "status": "agendado",
+        "platforms": [
+          "ig_reel"
+        ],
+        "stories": null,
+        "publishedUrl": null
+      }
+    }
+  ],
+  "meta": {
+    "updatedAt": "2026-12-08T10:00:00-03:00",
+    "stale": false
+  }
+}

@@ -3,10 +3,10 @@
 import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { MOCK_VAPID_PUBLIC, buildAdmin, buildAdminAnswer,
+import { MOCK_VAPID_PUBLIC, buildAdmin, buildAdminAnswer, buildAdminClients, buildAdminBoard, buildAdminHoje, buildAdminPause, buildAdminStatus, buildAdminDatas, buildAdminData, buildAdminDatasSalvar, buildAdminTarefas, buildAdminTarefa, buildAdminRetomar, buildAdminMeta, buildAdminCalendario,
   CLIENTS, POSTS, RECORDINGS, ERRORS, MOCK_ICS_TOKEN,
   buildWeek, buildMonth, buildItem, buildSession, buildIcs, buildApprove, buildSuggestions, buildSuggest,
-  buildRequests, buildRequest, buildReschedule,
+  buildRequests, buildRequest, buildReschedule, buildBoard, buildAvisos,
 } from './fixtures-data.mjs'
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'fixtures')
@@ -53,9 +53,14 @@ const pid = (title) => POSTS.find((p) => p.title === title).id
 write('approve/ok-aprovar.json', buildApprove(T, pid('Teste: para aprovar'), 'aprovar', ''))
 write('approve/ok-ajuste.json', buildApprove(T, pid('Teste: para aprovar'), 'ajuste', 'Pode cortar os 2 primeiros segundos?'))
 write('approve/ja-respondido.json', buildApprove(T, pid('Teste: aprovado'), 'aprovar', ''))
+write('approve/prazo-encerrado.json', buildApprove(T, pid('Teste: aprovado'), 'desfazer', ''))
 write('approve/fora-de-aprovacao.json', buildApprove(T, pid('Teste: em produção'), 'aprovar', ''))
 // 2.3 suggestions: Teste's list (its brands included), Teste B's (isolation), a POST answer (on a copy)
 write('suggestions.json', buildSuggestions(T))
+// 4.1 the Andamento board and the bell
+write('board.json', buildBoard(T))
+write('avisos.json', buildAvisos(T))
+write('teste-b/avisos.json', buildAvisos(TB))
 write('teste-b/suggestions.json', buildSuggestions(TB))
 write('suggestions/created.json', buildSuggest(T, { type: 'reel', link: 'https://www.instagram.com/reel/EXEMPLO-NOVO/' }).body)
 write('suggestions/created-ideia.json', buildSuggest(T, { brand: CLIENTS.find((c) => c.name === 'Teste Loja').id, type: 'ideia',
@@ -88,6 +93,29 @@ const remarc = adm.requests.find((r) => r.kind === 'remarcacao')
 write('admin/confirmar.json', buildAdminAnswer({ action: 'confirmar', id: novo1.id, date: '2026-12-18', time: '14:00', minutes: 120, address: 'Rua Exemplo, 9' }).body)
 write('admin/manter.json', buildAdminAnswer({ action: 'manter', id: remarc.id }).body)
 write('admin/recusar.json', buildAdminAnswer({ action: 'recusar', id: novo1.id }).body)
+// 6.2 the admin's client list, board and a status change (on a copy: POSTS is not changed)
+write('admin/clientes.json', buildAdminClients())
+write('admin/meta.json', buildAdminMeta({ brand: '0000000000000000000000000000d101', perWeek: 4 }).body)
+write('admin/quadro.json', buildAdminBoard())
+write('admin/hoje.json', buildAdminHoje())
+write('admin/pausar.json', buildAdminPause({ id: '0000000000000000000000000000a104', on: true }).body)
+write('admin/hoje-todos.json', buildAdminHoje({ full: true }))
+// 6.5 Datas do ano: the review (a few answers, on a copy) and one answer
+{
+  const ans = new Map()
+  const b = buildAdminDatas().brands.map((x) => x.key)
+  buildAdminData({ id: 'natal', decision: 'manter', brands: b }, { apply: true, answers: ans })
+  buildAdminData({ id: 'finados', decision: 'pular', brands: [] }, { apply: true, answers: ans })
+  write('admin/datas.json', buildAdminDatas(ans))
+  write('admin/datas-salvar.json', buildAdminDatasSalvar({ answers: ans, saved: new Map() }).body)
+  write('admin/calendario.json', buildAdminCalendario({ answers: ans }))
+  write('admin/data.json', buildAdminData({ id: 'dia-da-pizza', decision: 'manter', brands: [b[0]] }, { answers: ans }).body)
+}
+// 6.6 Tarefas
+write('admin/tarefas.json', buildAdminTarefas())
+write('admin/tarefa.json', buildAdminTarefa({ tipo: 'render', title: 'Teste: render', passos: ['Abrir', 'Renderizar'] }).body)
+write('admin/retomar.json', buildAdminRetomar({ id: '0000000000000002' }).body)
+write('admin/status.json', buildAdminStatus({ id: POSTS[0].id, status: 'Para aprovar' }).body)
 write('admin/ja-respondido.json', buildAdminAnswer({ action: 'manter', id: novo1.id }).body)
 write('ics/teste.ics', buildIcs(MOCK_ICS_TOKEN))
 write('ics/teste-cafe.ics', buildIcs(CLIENTS.find((c) => c.name === 'Teste Café').icsToken)) // own login, 1 brand, no recordings

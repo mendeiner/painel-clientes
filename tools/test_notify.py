@@ -1,4 +1,6 @@
-"""Steps 3.1 (email alerts to Bruno) + 3.2 (cron.php), end to end, WITHOUT any real server.
+"""Steps 3.1 (email alerts to Bruno) + 3.2 (cron.php) + 4.1 (the client's 1-minute "Desfazer"), end to end, WITHOUT any
+real server. Since 4.1 an approval email waits 80 s in the outbox (so an undone answer never reaches Bruno): the test
+makes that minute pass by clearing "notBefore" in the queued files (passar_minuto) before it runs the cron.
 
   python tools/test_notify.py
 
@@ -6,6 +8,7 @@ PHP's built-in server + tools/write_router.php + the fake Notion of test_request
 throwaway certificate). Fake data only ("Login A", "Marca A2").
 """
 import datetime
+import json
 import os
 import shutil
 import subprocess
@@ -20,8 +23,8 @@ from fake_smtp import FakeSMTP, text_of  # noqa: E402
 from test_approve import post  # noqa: E402
 
 CRON_KEY = "k" * 40
-P1, P2, P3, P4, P5 = (R.uid(0x700 + i) for i in range(5))
-for p in (P1, P2, P3, P4, P5):
+P1, P2, P3, P4, P5, P6, P7 = (R.uid(0x700 + i) for i in range(7))
+for p in (P1, P2, P3, P4, P5, P6, P7):
     R.PAGES[p] = post(p, R.CL_A2 if p == P1 else R.CL_A, f"Post {p[-3:]}", "Para aprovar",
                       data=(datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=3)).strftime("%Y-%m-%dT15:00:00.000Z"))
 COMENTARIO = "Trocar a trilha do começo, por favor"
@@ -41,6 +44,14 @@ def main():
     def pendentes():
         return [f for f in os.listdir(outbox) if f.endswith(".json")] if os.path.isdir(outbox) else []
 
+    def passar_minuto():
+        """4.1: the approval email may be sent now (as if the undo minute had passed)."""
+        for f in pendentes():
+            caminho = os.path.join(outbox, f)
+            m = json.load(open(caminho, encoding="utf-8"))
+            m["notBefore"] = 0
+            json.dump(m, open(caminho, "w", encoding="utf-8"), ensure_ascii=False)
+
     def cron(key=CRON_KEY, metodo="GET", qs=""):
         h = {"X-Cron-Key": key} if key is not None else {}
         return E.req(metodo, "cron.php" + qs, cookie=None, headers=h)
@@ -49,9 +60,12 @@ def main():
         ck = E.login(R.TOK_A, "1357")
         print("3.1 Cada ação manda um e-mail ao Bruno")
         st, b = E.post("approve.php", {"id": P1, "decision": "ajuste", "comment": COMENTARIO}, ck)
-        msgs = smtp.take()
         ok(st == 200 and b.get("result") == "ok", "ajuste → 200 ok para o cliente", f"{st} {b}")
-        ok(len(msgs) == 1, "1 e-mail chegou", str(len(msgs)))
+        ok(smtp.take() == [] and len(pendentes()) == 1, "4.1: o e-mail espera na fila (o cliente pode desfazer por 1 minuto)")
+        passar_minuto()
+        cron()
+        msgs = smtp.take()
+        ok(len(msgs) == 1 and pendentes() == [], "passado o minuto, o cron manda: 1 e-mail chegou", str(len(msgs)))
         if msgs:
             m = msgs[0]
             subj, body = text_of(m["msg"])
@@ -62,6 +76,33 @@ def main():
             ok(m["tls_at_auth"] is True and not any(smtp.auth_plain_seen), "senha só depois do STARTTLS (nunca em texto aberto)")
             ok("Painel brunoedita" in str(m["msg"]["from"]) and m["msg"]["message-id"], "From com nome e Message-ID")
         ok(pendentes() == [], "fila vazia depois de enviar")
+
+        print("4.1 Desfazer: até 1 minuto, e o Bruno não recebe nada")
+        st, b = E.post("approve.php", {"id": P6, "decision": "aprovar"}, ck)
+        ok(st == 200 and b.get("result") == "ok" and len(pendentes()) == 1, "aprovar → e-mail esperando na fila", f"{st} {b}")
+        st, b = E.post("approve.php", {"id": P6, "decision": "desfazer"}, ck)
+        props = R.PAGES[P6]["properties"]
+        ok(st == 200 and b.get("result") == "ok" and b.get("message") == "Resposta desfeita. O post continua esperando sua aprovação.",
+           "desfazer → 200 ok + mensagem", f"{st} {b}")
+        ok(props["Aprovação"]["select"] is None and props["Respondido em"]["date"] is None and props["Comentário do cliente"]["rich_text"] == [],
+           "Notion: Aprovação, Comentário e Respondido em vazios de novo")
+        ok(b.get("item", {}).get("status") == "para_aprovar", "o post volta a 'para_aprovar'", str(b.get("item")))
+        ok(pendentes() == [], "o e-mail saiu da fila")
+        passar_minuto()
+        cron()
+        ok(smtp.take() == [], "o cron não manda nada: o Bruno nunca soube")
+        st, b = E.post("approve.php", {"id": P6, "decision": "desfazer"}, ck)
+        ok(st == 200 and b.get("result") == "fora_de_aprovacao", "desfazer de novo → fora_de_aprovacao, nada escrito", f"{b.get('result')}")
+        st, b = E.post("approve.php", {"id": P7, "decision": "aprovar"}, ck)
+        velho = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+        R.PAGES[P7]["properties"]["Respondido em"]["date"] = {"start": velho}
+        st, b = E.post("approve.php", {"id": P7, "decision": "desfazer"}, ck)
+        ok(st == 200 and b.get("result") == "prazo_encerrado" and R.PAGES[P7]["properties"]["Aprovação"]["select"]["name"] == "Aprovado",
+           "depois do minuto → prazo_encerrado, a aprovação fica", f"{b.get('result')}")
+        passar_minuto()
+        cron()
+        msgs = smtp.take()
+        ok(len(msgs) == 1 and text_of(msgs[0]["msg"])[0].startswith("Aprovado: Post "), "e o e-mail dessa aprovação chega ao Bruno")
 
         st, b = E.post("suggestions.php", {"type": "ideia", "note": NOTA}, ck)
         msgs = smtp.take()
@@ -92,6 +133,8 @@ def main():
         smtp.mode = "recusar"
         st, b = E.post("approve.php", {"id": P2, "decision": "aprovar"}, ck)
         ok(st == 200 and b.get("result") == "ok", "aprovar → 200 ok mesmo com o e-mail falhando", f"{st}")
+        passar_minuto()
+        cron()
         ok(smtp.take() == [] and len(pendentes()) == 1, "nada enviado, 1 e-mail esperando na fila", str(pendentes()))
 
         print("3.2 cron.php")
@@ -118,7 +161,6 @@ def main():
         ok(len(msgs) == 1 and text_of(msgs[0]["msg"])[0].startswith("Aprovado: Post "), "o e-mail de aprovação chegou (atrasado)")
         ok(b["jobs"].get("avisos") == "desligado" and b["jobs"].get("agenda") == "desligado", "jobs sem configuração → desligado", str(b["jobs"]))
         ok(set(b) == {"ok", "jobs", "ms"}, "resposta só tem ok / jobs / ms (nenhum dado de cliente)", str(set(b)))
-        import json
         last = json.load(open(E.data("cron_last.json"), encoding="utf-8"))
         ok(last.get("ok") is True and last.get("at", "")[:10] == hoje.isoformat() and "email" in last.get("jobs", {}),
            "cron_last.json atualizado (hora + resultado)", str(last))
@@ -126,6 +168,8 @@ def main():
         print("3.1 Segurança do envio")
         smtp.mode = "sem_tls"
         st, b = E.post("approve.php", {"id": P3, "decision": "aprovar"}, ck)
+        passar_minuto()
+        cron()
         ok(st == 200 and smtp.take() == [] and not any(smtp.auth_plain_seen) and len(pendentes()) == 1,
            "servidor sem STARTTLS → não envia e a senha nunca vai (fica na fila)")
         smtp.mode = "ok"

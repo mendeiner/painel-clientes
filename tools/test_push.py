@@ -55,11 +55,13 @@ SP = datetime.timezone(datetime.timedelta(hours=-3))
 HOJE_REAL = datetime.datetime.now(SP).date()
 SEG = HOJE_REAL + datetime.timedelta(days=7 - HOJE_REAL.weekday())
 TER, QUA = SEG + datetime.timedelta(days=1), SEG + datetime.timedelta(days=2)
-P_AP, P_AP_RESP, P_AP_PASSADO, P_B = (R.uid(0x800 + i) for i in range(4))
+P_AP, P_AP_RESP, P_AP_PASSADO, P_B, P_AP_ATRASADO = (R.uid(0x800 + i) for i in range(5))
 R_2D = R.uid(0x810)
 R.PAGES[P_AP] = post(P_AP, R.CL_A, "Reel da coleção", "Para aprovar", data=R.utc(TER.isoformat(), "10:00"))
 R.PAGES[P_AP_RESP] = post(P_AP_RESP, R.CL_A2, "Já respondido", "Para aprovar", "Aprovado", data=R.utc(TER.isoformat(), "11:00"))
-R.PAGES[P_AP_PASSADO] = post(P_AP_PASSADO, R.CL_A, "Post da semana passada", "Para aprovar", data=R.utc((SEG - datetime.timedelta(days=3)).isoformat(), "10:00"))
+# 4.1: the bell's rule — a post still waits (and is pushed once, "atrasado") up to 7 days after its date; older ones don't
+R.PAGES[P_AP_PASSADO] = post(P_AP_PASSADO, R.CL_A, "Post de 10 dias atrás", "Para aprovar", data=R.utc((SEG - datetime.timedelta(days=10)).isoformat(), "10:00"))
+R.PAGES[P_AP_ATRASADO] = post(P_AP_ATRASADO, R.CL_A, "Post atrasado", "Para aprovar", data=R.utc((SEG - datetime.timedelta(days=3)).isoformat(), "10:00"))
 R.PAGES[P_B] = post(P_B, R.CL_B, "Post do B", "Para aprovar", data=R.utc(TER.isoformat(), "10:00"))
 R.PAGES[R_2D] = R.grav(R_2D, R.CL_A, "Gravação na loja", "Confirmada", R.utc(QUA.isoformat(), "14:00"), R.utc(QUA.isoformat(), "16:00"))
 R.PAGES[R_2D]["properties"]["Checklist"] = R.rt("Separar os looks")
@@ -192,14 +194,17 @@ def main():
         st, b = cron()
         av = b["jobs"].get("avisos", {})
         rec = recebidos()
-        ok(st == 200 and av.get("aprovar") == 2 and av.get("lembrete") == 1 and av.get("semana") == 2,
-           "segunda 09:00 → aprovação (A e B), lembrete (A), resumo da semana (A e B)", str(av))
+        ok(st == 200 and av.get("aprovar") == 3 and av.get("lembrete") == 1 and av.get("semana") == 2,
+           "segunda 09:00 → aprovação (A: 2, B: 1), lembrete (A), resumo da semana (A e B)", str(av))
         ok({r["path"] for r in rec} == {"/sub/a1", "/sub/b1"}, "A e B recebem só nos próprios aparelhos", str({r["path"] for r in rec}))
         ok(av.get("logins") == 2, "resposta do cron diz quantos logins têm celular inscrito (A e B)", str(av))
         msgs_a = [x["payload"] for x in abrir([r for r in rec if r["path"] == "/sub/a1"]) if x["ok"]]
         msgs_b = [x["payload"] for x in abrir([r for r in rec if r["path"] == "/sub/b1"]) if x["ok"]]
         titulos_a = {m["title"]: m for m in msgs_a}
-        ap = titulos_a.get("Tem post esperando sua aprovação", {})
+        ap = next((m for m in msgs_a if m.get("url") == f"/painel/post/{P_AP}"), {})
+        atr = next((m for m in msgs_a if m.get("url") == f"/painel/post/{P_AP_ATRASADO}"), {})
+        SEX = SEG - datetime.timedelta(days=3)
+        ok(atr.get("body") == f"Post atrasado · sex {ddmm(SEX)} às 10:00 · atrasado", "4.1: post de 3 dias atrás → avisado, com 'atrasado'", str(atr))
         ok(ap.get("body") == f"Reel da coleção · ter {ddmm(TER)} às 10:00" and ap.get("url") == f"/painel/post/{P_AP}",
            "aprovar: título, post + dia e link para o post", str(ap))
         lb = titulos_a.get("Gravação em 2 dias: Gravação na loja", {})
@@ -208,7 +213,7 @@ def main():
         sm = titulos_a.get("Sua semana", {})
         ok(re.fullmatch(r"\d+ posts? e \d+ grava(ção|ções) até domingo\.", sm.get("body", "")) is not None and sm.get("url") == "/painel/semana",
            "resumo da semana: 'N posts e M gravações até domingo.'", str(sm))
-        ok(len(msgs_a) == 3, "A recebeu exatamente 3 (nada do post já respondido nem do post passado)", str([m["title"] for m in msgs_a]))
+        ok(len(msgs_a) == 4, "A recebeu exatamente 4 (nada do post já respondido nem do post de 10 dias atrás)", str([m["title"] for m in msgs_a]))
         ok(av.get("agendada") == 0, "1ª vez de cada login: gravações que já existiam não viram 'marcada' (sem enxurrada)", str(av))
         aprov_b = [m for m in msgs_b if m["title"] == "Tem post esperando sua aprovação"]
         ok(sorted(m["title"] for m in msgs_b) == ["Sua semana", "Tem post esperando sua aprovação"]

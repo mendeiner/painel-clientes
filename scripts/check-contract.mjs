@@ -61,10 +61,24 @@ function schemaFor(f, data) {
   if (f.startsWith('requests/')) return SCHEMAS.request
   if (f.startsWith('reschedule/')) return SCHEMAS.reschedule
   if (f === 'admin/admin.json') return SCHEMAS.admin
+  if (f === 'admin/clientes.json') return SCHEMAS.adminClients
+  if (f === 'admin/quadro.json') return SCHEMAS.adminBoard
+  if (f === 'admin/status.json') return SCHEMAS.adminStatus
+  if (f === 'admin/pausar.json') return SCHEMAS.adminPause
+  if (f === 'admin/datas.json') return SCHEMAS.adminDatas
+  if (f === 'admin/data.json') return SCHEMAS.adminData
+  if (f === 'admin/datas-salvar.json') return SCHEMAS.adminDatasSalvar
+  if (f === 'admin/tarefas.json') return SCHEMAS.adminTasks
+  if (f === 'admin/tarefa.json' || f === 'admin/retomar.json') return SCHEMAS.adminTask
+  if (f === 'admin/meta.json') return SCHEMAS.adminMeta
+  if (f === 'admin/calendario.json') return SCHEMAS.adminCalendario
+  if (/^admin\/hoje(-[a-z-]+)?\.json$/.test(f)) return SCHEMAS.adminHoje
   if (f.startsWith('admin/')) return SCHEMAS.adminAnswer
   if (f === 'push/status.json' || f === 'push/off.json') return SCHEMAS.pushStatus
   if (f.startsWith('push/test')) return SCHEMAS.pushTest
   if (f.startsWith('push/')) return SCHEMAS.pushOk
+  if (f.endsWith('board.json')) return SCHEMAS.board
+  if (f.endsWith('avisos.json')) return SCHEMAS.avisos
   if (f.includes('week/')) return SCHEMAS.week
   if (f.startsWith('month/')) return SCHEMAS.month
   if (f.startsWith('item/')) return data.kind === 'post' ? SCHEMAS.itemPost : SCHEMAS.itemRecording
@@ -76,7 +90,10 @@ const fail = (f, msg) => { problems++; console.log(`  ✗ ${f}: ${msg}`) }
 
 for (const f of files) {
   const raw = readFileSync(join(DIR, f), 'utf8')
-  for (const re of FORBIDDEN_TEXT) if (re.test(raw)) fail(f, `contém texto proibido ${re}`)
+  // 6.2 / 6.3: the admin board / status / hoje answers show Notion's own Status words to Bruno, on purpose (the Notion-label rule
+  // is about what CLIENTS get). Secrets and API addresses are still forbidden there.
+  const adminNotionWords = ['admin/quadro.json', 'admin/status.json', 'admin/calendario.json', 'admin/tarefas.json', 'admin/tarefa.json', 'admin/retomar.json'].includes(f) || /^admin\/hoje/.test(f)
+  for (const re of FORBIDDEN_TEXT) if (re.test(raw) && !(adminNotionWords && String(re).includes('Para aprovar'))) fail(f, `contém texto proibido ${re}`)
   for (const id of NO_CLIENT) if (raw.includes(id)) fail(f, 'contém o post SEM Cliente')
   const login = loginOf(f)
   const acc = accountOf(login)
@@ -96,7 +113,7 @@ for (const f of files) {
   if (!schema) { fail(f, 'arquivo sem schema no contrato'); continue }
   for (const e of validate(data, schema)) fail(f, e)
   for (const e of checkTimes(data)) fail(f, e)
-  for (const k of keys(data)) if (FORBIDDEN_KEYS.test(k) && !(isAdmin && k === 'notionUrl')) fail(f, `campo proibido "${k}"`)
+  for (const k of keys(data)) if (FORBIDDEN_KEYS.test(k) && !(isAdmin && (k === 'notionUrl' || (f === 'admin/clientes.json' && k === 'active')))) fail(f, `campo proibido "${k}"`)
   for (const st of storiesIn(data)) if (st.posted > st.total) fail(f, `stories.posted ${st.posted} > total ${st.total}`)
   if (!LIVE && !isAdmin) for (const b of brandsIn(data)) if (!acc.has(b)) fail(f, `brand ${b} fora da conta`)
   if (schema === SCHEMAS.session) {

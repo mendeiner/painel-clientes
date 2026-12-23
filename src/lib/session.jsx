@@ -2,8 +2,9 @@
 // status: 'loading' | 'out' | 'in' | 'suspended' | 'offline'
 // The client's own link token is remembered on the phone (localStorage), so an expired
 // session goes back to THEIR PIN screen and the installed app can find its way (R1).
+// 1.13: a client who logs in with the code on "/" has no saved link: an expired session goes back to "/".
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
-import { api, ApiError } from './api'
+import { api, ApiError, viewingAs } from './api'
 import { clearApiCache, pointManifest } from './pwa'
 
 const Ctx = createContext(null)
@@ -39,7 +40,17 @@ export function SessionProvider({ children }) {
     return session
   }, [])
 
+  // 1.13: the one login address + 6-digit code. No link to remember: an expired session comes back to "/".
+  const loginCode = useCallback(async (code) => {
+    const session = await api.loginCode(code) // throws ApiError (401 / 403 / 429 / …)
+    await clearApiCache()
+    forgetLink()
+    setState({ status: 'in', session })
+    return session
+  }, [])
+
   const logout = useCallback(async () => {
+    if (viewingAs()) return // 6.2 "Ver como cliente": read-only, and never touch this browser's own saved link
     try { await api.logout() } catch { /* the cookie is cleared server-side anyway */ }
     forgetLink()
     await clearApiCache()
@@ -52,7 +63,7 @@ export function SessionProvider({ children }) {
     else if (err?.code === 'sem_sessao') setState({ status: 'out', session: null })
   }, [])
 
-  return <Ctx.Provider value={{ ...state, refresh, login, logout, lost }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ ...state, refresh, login, loginCode, logout, lost }}>{children}</Ctx.Provider>
 }
 
 export const useSession = () => useContext(Ctx)

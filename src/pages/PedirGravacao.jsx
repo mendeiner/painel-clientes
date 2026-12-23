@@ -3,7 +3,7 @@
 // API: POST requests.php.
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { api } from '../lib/api'
+import { api, newSendKey } from '../lib/api'
 import { useBrands } from '../lib/brands'
 import { requestWhen } from '../lib/requests'
 import RequestForm from '../components/RequestForm'
@@ -14,6 +14,7 @@ export default function PedirGravacao() {
   const b = useBrands()
   const [brand, setBrand] = useState(b.filter || b.brands[0]?.key)
   const [sent, setSent] = useState(null) // the server's answer
+  const [sendKey] = useState(newSendKey) // 2.6: same key on every try of this request
   const leave = () => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate('/semana'))
 
   if (sent) {
@@ -57,7 +58,7 @@ export default function PedirGravacao() {
       <RequestForm id="pedido" title="Seu pedido"
         textLabel="O que você quer gravar?" placeholder="Ex.: lançamento da coleção de verão" emptyText="Conte o que você quer gravar."
         datesLabel="Que datas funcionam para você?" datesHelp="Até 3 opções. O Bruno escolhe uma e confirma com você."
-        submitLabel="Enviar pedido" send={(note, options) => api.request({ brand: b.multi ? brand : undefined, note, options })}
+        submitLabel="Enviar pedido" send={(note, options) => api.request({ brand: b.multi ? brand : undefined, note, options, key: sendKey })}
         onSent={setSent} onCancel={leave}>
         {b.multi && (
           <fieldset className="mt-3">

@@ -5,6 +5,7 @@ import { waLink } from '../lib/whatsapp'
 import Message, { PillLink } from '../components/Message'
 import Shell from '../components/Shell'
 import Splash from '../components/Splash'
+import Pin from './Pin'
 
 export function RequireSession() {
   const { status } = useSession()
@@ -13,10 +14,10 @@ export function RequireSession() {
   if (status === 'suspended') return <Suspended />
   if (status === 'offline') return <Offline />
   const link = savedLink()
-  return link ? <Navigate to={`/c/${link}`} replace /> : <Landing />
+  return link ? <Navigate to={`/c/${link}`} replace /> : <Navigate to="/" replace />
 }
 
-// "/" : session → week; else the client's saved link; else "use your link".
+// "/" : session → week; else the client's saved link (old private links keep working); else the code login (1.13).
 export function Home() {
   const { status } = useSession()
   if (status === 'loading') return <Splash />
@@ -24,9 +25,10 @@ export function Home() {
   if (status === 'suspended') return <Suspended />
   if (status === 'offline') return <Offline />
   const link = savedLink()
-  return link ? <Navigate to={`/c/${link}`} replace /> : <Landing />
+  return link ? <Navigate to={`/c/${link}`} replace /> : <Pin code />
 }
 
+/** Before 1.13 "/" showed this ("use your link"). Kept for reference; no route uses it now. */
 export function Landing() {
   return (
     <Message

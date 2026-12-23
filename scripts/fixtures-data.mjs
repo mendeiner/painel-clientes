@@ -5,10 +5,14 @@
 //
 // PUBLIC REPO: only fake ids, fake tokens and the "Teste" names live here.
 
+import { readFileSync } from 'node:fs'
+
 export const MOCK_TODAY = '2026-12-08' // a Tuesday; the 0.3 test week is 2026-12-07 … 13
 export const MOCK_UPDATED_AT = '2026-12-08T10:00:00-03:00'
 export const MOCK_LINK_TOKEN = 'MockLinkTokenTeste00000000000000' // /painel/c/<this> in dev:mock
 export const MOCK_PIN = '1234'
+export const MOCK_CODE = '482915' // 1.13: Teste's 6-digit code on the one login address (fake)
+export const MOCK_CODE_CAFE = '730264' // Teste Café's (fake)
 export const MOCK_LINK_TOKEN_CAFE = 'MockLinkTokenTesteCafe0000000000' // own login of the brand Teste Café (1.5a)
 export const MOCK_ICS_TOKEN = 'MockIcsTokenTeste000000000000000'
 export const BASE = 'https://brunoedita.com.br/painel'
@@ -21,6 +25,8 @@ const id = (suffix) => suffix.padStart(32, '0')
 export const POST_STATUS_CODE = {
   'Gravação': 'gravacao', 'Em produção': 'em_producao', 'Para aprovar': 'para_aprovar',
   'Agendado': 'agendado', 'Publicado': 'publicado',
+  // 6.4: the Phase 6 statuses as the client sees them (same as lib/data.php)
+  'Aprovado': 'aprovado', 'Bloqueado': 'ajuste_pedido', 'Atrasado': 'em_producao', 'Travou': 'em_producao', 'Medido': 'publicado',
 }
 export const RECORDING_STATUS_CODE = {
   'Confirmada': 'confirmada', 'A confirmar': 'a_confirmar',
@@ -243,6 +249,18 @@ export function postAnswer(p) {
   return { comment: nn(p.clientComment), at: p.answeredAt && p.answeredAt.length > 10 ? p.answeredAt : null }
 }
 
+function driveMedia(link) {
+  if (!link || link.includes('\\')) return null
+  const url = new URL(link)
+  if (url.origin !== 'https://drive.google.com' || url.username || url.password || url.host.includes(':')) return null
+  const folder = url.pathname.match(/^\/drive\/(?:u\/[0-9]+\/)?folders\/([A-Za-z0-9_-]+)\/?$/)
+  const file = url.pathname.match(/^\/file\/(?:u\/[0-9]+\/)?d\/([A-Za-z0-9_-]+)(?:\/(?:view|preview|edit))?\/?$/)
+  const id = folder?.[1] ?? file?.[1] ?? (['/open', '/uc'].includes(url.pathname) ? url.searchParams.get('id') : null)
+  if (!id || !/^[A-Za-z0-9_-]+$/.test(id)) return null
+  const key = url.searchParams.get('resourcekey')
+  return { kind: folder ? 'folder' : 'file', id, resourceKey: key && /^[A-Za-z0-9_-]+$/.test(key) ? key : null }
+}
+
 // null = 404 (unknown id, no Cliente, or another client's item: all look the same)
 export function buildItem(clientId, itemId) {
   const acc = accountIds(clientId)
@@ -253,6 +271,7 @@ export function buildItem(clientId, itemId) {
       kind: 'post',
       item: {
         ...postSummary(p), caption: nn(p.caption), hashtags: nn(p.hashtags), driveUrl: nn(p.driveUrl),
+        drive: driveMedia(p.driveUrl),
         publishedUrl: nn(p.publishedUrl), recording: r ? recordingSummary(r) : null,
         answer: postAnswer(p),
       },
@@ -290,26 +309,39 @@ export function buildSession(clientId) {
 // ── POST approve.php (2.2) ─────────────────────────────────────────────────
 // Same texts as public/api/approve.php.
 export const APPROVE_MESSAGES = {
-  aprovar: 'Aprovado! O Bruno já recebeu sua resposta.',
+  aprovar: 'Aprovado! Sua resposta vai para o Bruno.',
   ajuste: 'Pedido de ajuste enviado ao Bruno.',
+  bloqueado: 'Pedido enviado. Este post não será publicado assim: o Bruno já foi avisado.',
+  desfeito: 'Resposta desfeita. O post continua esperando sua aprovação.',
   ja_respondido: 'Este post já foi respondido.',
   fora_de_aprovacao: 'Este post não está mais esperando aprovação.',
+  prazo_encerrado: 'Não dá mais para desfazer. Fale com o Bruno no WhatsApp.',
 }
+export const UNDO_SECONDS = 70 // approve.php PAINEL_UNDO_SECONDS (the app shows 60)
 /**
  * Answer a post. null = 403 sem_permissao (not this account's). `apply` writes into POSTS (the mock does;
- * the fixture generator works on a copy). decision: 'aprovar' | 'ajuste'.
+ * the fixture generator works on a copy). decision: 'aprovar' | 'ajuste' | 'desfazer' (4.1, within UNDO_SECONDS).
  */
-export function buildApprove(clientId, postId, decision, comment, { apply = false, now = '2026-12-08T10:05:00-03:00' } = {}) {
+export function buildApprove(clientId, postId, decision, comment, { apply = false, now = '2026-12-08T10:05:00-03:00', blocked = false } = {}) {
   const acc = accountIds(clientId)
   const p = POSTS.find((x) => x.id === postId && acc.has(x.client))
   if (!p) return null
-  const out = (result, q) => ({ result, message: APPROVE_MESSAGES[result === 'ok' ? decision : result], item: q.date ? postSummary(q) : null })
+  const answered = p.approval === 'Aprovado' || p.approval === 'Ajuste pedido'
+  if (decision === 'desfazer') { // the mock has no email to take back
+    const late = !p.answeredAt || (new Date(now) - new Date(p.answeredAt)) / 1000 > UNDO_SECONDS
+    const result = !['Para aprovar', 'Bloqueado'].includes(p.status) || !answered ? 'fora_de_aprovacao' : late ? 'prazo_encerrado' : 'ok'
+    const q = apply ? p : { ...p }
+    if (result === 'ok') { q.approval = null; q.clientComment = null; q.answeredAt = null; if (q.status === 'Bloqueado') q.status = 'Para aprovar' }
+    return { result, message: APPROVE_MESSAGES[result === 'ok' ? 'desfeito' : result], item: q.date ? postSummary(q) : null }
+  }
+  const out = (result, q) => ({ result, message: APPROVE_MESSAGES[result === 'ok' ? (blocked ? 'bloqueado' : decision) : result], item: q.date ? postSummary(q) : null })
   if (p.status !== 'Para aprovar') return out('fora_de_aprovacao', p)
-  if (p.approval === 'Aprovado' || p.approval === 'Ajuste pedido') return out('ja_respondido', p)
+  if (answered) return out('ja_respondido', p)
   const q = apply ? p : { ...p }
   q.approval = decision === 'aprovar' ? 'Aprovado' : 'Ajuste pedido'
   q.clientComment = comment || null
   q.answeredAt = now
+  if (blocked) q.status = 'Bloqueado' // 6.4 "Não pode ser publicado assim"
   return out('ok', q)
 }
 
@@ -508,11 +540,88 @@ export function buildReschedule(clientId, body, { apply = false, now = '2026-12-
   return { status: 200, body: { result, message: RESCHEDULE_MESSAGES[result], item: q.start ? recordingSummary(q) : null } }
 }
 
-// ── errors (same body shape everywhere) ─────────────────────────────────────
+// ── 4.1: Andamento board (board.php) and the bell (avisos.php). Same rules as public/api/lib/avisos.php. ──────────
+export const PENDING_LATE_DAYS = 7
+export const NEWS_DAYS = 30
+export const BOARD_COLUMNS = ['gravacao', 'em_producao', 'para_aprovar', 'agendado', 'publicado']
+const BOARD_PAST_DAYS = 30
+const BOARD_RECORDING_DAYS = 14
+
+/** The ONE "waiting for this client's answer" rule (bell, banner, push "aprovar"). Stories stay out. */
+export function postPending(p, today = MOCK_TODAY) {
+  if (p.status !== 'Para aprovar' || p.approval === 'Aprovado' || p.approval === 'Ajuste pedido') return false
+  if (storiesOf(p) || !p.date) return false
+  return p.date.slice(0, 10) >= addDays(today, -PENDING_LATE_DAYS)
+}
+
+export function buildBoard(clientId, today = MOCK_TODAY) {
+  const acc = accountIds(clientId)
+  const from = addDays(today, -BOARD_PAST_DAYS)
+  const cols = Object.fromEntries(BOARD_COLUMNS.map((c) => [c, []]))
+  for (const p of POSTS) {
+    if (!acc.has(p.client) || !p.date || storiesOf(p) || p.date.slice(0, 10) < from) continue
+    const s = postSummary(p)
+    const col = s.status === 'aprovado' || s.status === 'ajuste_pedido' ? 'para_aprovar' : s.status
+    if (!cols[col]) continue
+    cols[col].push(s.status === 'para_aprovar' ? { ...s, late: p.date.slice(0, 10) < today } : s)
+  }
+  const columns = BOARD_COLUMNS.map((status) => ({
+    status,
+    items: cols[status].sort((a, b) => (status === 'publicado' ? cmp(b.start, a.start) : cmp(a.start, b.start)) || cmp(a.id, b.id)),
+  }))
+  const until = addDays(today, BOARD_RECORDING_DAYS - 1)
+  const recordings = RECORDINGS
+    .filter((r) => acc.has(r.client) && r.start && ['Confirmada', 'A confirmar', 'Pedido de remarcação'].includes(r.status))
+    .filter((r) => { const d = daysOf(r.start, r.end); return d[d.length - 1] >= today && d[0] <= until })
+    .map(recordingSummary)
+    .sort((a, b) => cmp(a.start.slice(0, 10), b.start.slice(0, 10)) || (b.allDay - a.allDay) || cmp(a.start, b.start))
+  return { today, columns, recordings, meta: meta() }
+}
+
+// What data/eventos.json would hold for the fake data (detail = "confirmar" / "manter", or a suggestion's status)
+export const MOCK_EVENTS = [
+  { at: '2026-12-08T08:00:00-03:00', kind: 'lembrete', id: id('c102') },
+  { at: '2026-12-07T19:40:00-03:00', kind: 'publicado', id: id('a103') },
+  { at: '2026-12-06T15:20:00-03:00', kind: 'agendada', id: id('c201') },
+  { at: '2026-12-05T10:00:00-03:00', kind: 'respondido', id: id('c101'), detail: 'confirmar' },
+  { at: '2026-12-02T09:31:00-03:00', kind: 'remarcada', id: id('c101') },
+  { at: '2026-12-02T09:30:00-03:00', kind: 'sugestao', id: id('5103'), detail: 'vai_virar_post' },
+  { at: '2026-10-01T09:00:00-03:00', kind: 'publicado', id: id('a105') }, // older than 30 days: never shown
+  { at: '2026-12-06T10:00:00-03:00', kind: 'publicado', id: id('b101') }, // Teste B's: never shown to Teste
+]
+
+export function buildAvisos(clientId, today = MOCK_TODAY, events = MOCK_EVENTS) {
+  const acc = accountIds(clientId)
+  const pending = POSTS.filter((p) => acc.has(p.client) && postPending(p, today))
+    .map((p) => ({ ...postSummary(p), late: p.date.slice(0, 10) < today }))
+    .sort((a, b) => cmp(a.start, b.start) || cmp(a.id, b.id))
+  const cut = addDays(today, -NEWS_DAYS)
+  const news = []
+  for (const e of events) {
+    if (e.at.slice(0, 10) < cut) continue
+    let item = null
+    if (['agendada', 'remarcada', 'lembrete', 'respondido'].includes(e.kind)) {
+      const r = RECORDINGS.find((x) => x.id === e.id && acc.has(x.client) && x.start)
+      if (r) item = recordingSummary(r)
+    } else if (e.kind === 'publicado') {
+      const p = POSTS.find((x) => x.id === e.id && acc.has(x.client) && x.date)
+      if (p) item = { ...postSummary(p), publishedUrl: nn(p.publishedUrl) }
+    } else if (e.kind === 'sugestao') {
+      const s = SUGGESTIONS.find((x) => x.id === e.id && acc.has(x.client))
+      if (s) item = { kind: 'suggestion', id: s.id, brand: s.client, title: s.title, status: SUGGESTION_STATUS_CODE[s.status] ?? null }
+    }
+    if (item) news.push({ kind: e.kind, at: e.at, detail: e.detail ?? null, item })
+  }
+  news.sort((a, b) => cmp(b.at, a.at) || cmp(a.item.id, b.item.id))
+  return { today, pending, news, meta: meta() }
+}
+
+// ── errors (same body shape everywhere)─────────────────────────────────────
 export const ERRORS = {
   400: { error: 'parametro_invalido', message: 'Pedido inválido. Confira a data e tente de novo.' },
   401: { error: 'sem_sessao', message: 'Sua sessão expirou. Abra o seu link e digite o PIN de novo.' },
   '401-pin': { error: 'pin_invalido', message: 'Link ou PIN incorreto.', triesLeft: 3 },
+  '401-codigo': { error: 'codigo_invalido', message: 'Código incorreto.' },
   403: { error: 'acesso_suspenso', message: 'Este acesso está desativado. Fale com o Bruno no WhatsApp.' },
   '403-origem': { error: 'origem_invalida', message: 'Pedido recusado.' },
   '403-permissao': { error: 'sem_permissao', message: 'Você não pode alterar este item.' },
@@ -660,4 +769,313 @@ export function buildAdminAnswer(body, { apply = false } = {}) {
     }
   }
   return { status: 200, body: { result: 'ok', message: ADMIN_MESSAGES[action], requests: rest() } }
+}
+
+// ── 6.2 admin: client list, the board of every account's posts by Notion Status, the board's status change ──────
+// Same rules as public/api/admin.php (?view=clientes, ?view=quadro, action "status").
+export const ADMIN_STATUSES = ['Ideia', 'Planejado', 'Gravação', 'Em produção', 'Para aprovar', 'Aprovado', 'Agendado', 'Publicado',
+  'Medido', 'Atrasado', 'Bloqueado', 'Travou']
+const ADMIN_PUBLISHED_DAYS = 30
+const adminAccounts = () => CLIENTS.filter((c) => c.conta === null && c.icsToken)
+  .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+
+// 6.5 weekly targets (posts per week, per brand; admin.php keeps them in painel.sqlite). Teste starts with 3.
+export const METAS = new Map([['0000000000000000000000000000d101', 3]])
+export function buildAdminClients(metas = METAS) {
+  return { clients: adminAccounts().map((c) => ({ id: c.id, name: c.name, active: c.active,
+    brands: accountBrands(c.id).map((b) => ({ ...b, perWeek: metas.get(b.key) ?? 0 })) })) }
+}
+/** POST admin.php {action:"meta", brand, perWeek}. */
+export function buildAdminMeta(body, { apply = false } = {}) {
+  const pw = body?.perWeek
+  if (typeof body?.brand !== 'string' || !/^[0-9a-f]{32}$/.test(body.brand) || !Number.isInteger(pw) || pw < 0 || pw > 21) return { status: 400, body: ERRORS[400] }
+  const keys = adminAccounts().filter((c) => c.active).flatMap((c) => accountBrands(c.id).map((b) => b.key))
+  if (!keys.includes(body.brand)) return { status: 404, body: ERRORS[404] }
+  if (apply) { if (pw) METAS.set(body.brand, pw); else METAS.delete(body.brand) }
+  return { status: 200, body: { result: 'ok', item: { brand: body.brand, perWeek: pw } } }
+}
+
+export function buildAdminBoard(today = MOCK_TODAY) {
+  const cols = new Map([...ADMIN_STATUSES, ''].map((s) => [s, []]))
+  const brands = []
+  const cut = addDays(today, -ADMIN_PUBLISHED_DAYS)
+  for (const acc of adminAccounts().filter((c) => c.active)) {
+    const mine = accountBrands(acc.id)
+    brands.push(...mine)
+    const keys = new Set(mine.map((b) => b.key))
+    for (const p of POSTS) {
+      if (!keys.has(p.client)) continue
+      const st = ADMIN_STATUSES.includes(p.status) ? p.status : ''
+      if ((st === 'Publicado' || st === 'Medido') && (!p.date || p.date.slice(0, 10) < cut)) continue
+      cols.get(st).push({ id: p.id, title: p.title, brand: p.client, start: p.date ?? null, platforms: p.platforms,
+        status: p.status ?? null, approval: p.approval ?? null, paused: PAUSED.has(p.id) })
+    }
+  }
+  const columns = [...cols].map(([s, items]) => ({ status: s || null, items: items.sort((a, b) => cmp(a.start ?? '9999', b.start ?? '9999')) }))
+  return { columns, brands }
+}
+
+// 6.4 Pausar (the panel's store in admin.php; here a Set). "Teste: post do dia" starts paused so the preview shows one.
+export const PAUSED = new Set([id('e111')])
+export function buildAdminPause(body, { apply = false } = {}) {
+  if (typeof body?.id !== 'string' || !/^[0-9a-f]{32}$/.test(body.id) || typeof body.on !== 'boolean') return { status: 400, body: ERRORS[400] }
+  if (!POSTS.some((p) => p.id === body.id && p.client)) return { status: 404, body: ERRORS[404] }
+  if (apply) { if (body.on) PAUSED.add(body.id); else PAUSED.delete(body.id) }
+  return { status: 200, body: { result: 'ok', message: body.on ? 'Pausado: este post não será publicado até você retomar.' : 'Retomado: o post volta a seguir a agenda.', item: { id: body.id, paused: body.on } } }
+}
+
+// 6.5 Datas do ano: the SAME draft file the PHP reads (public/api/lib/datas-2027.json); answers in a Map (PHP: SQLite).
+const DATAS_DRAFT = JSON.parse(readFileSync(new URL('../public/api/lib/datas-2027.json', import.meta.url), 'utf8'))
+export const DATAS_ANSWERS = new Map() // id → { decision, brands }
+const datasBrands = () => adminAccounts().filter((c) => c.active).flatMap((c) => accountBrands(c.id))
+function datasRows(answers) {
+  return DATAS_DRAFT.dates.map((d) => ({ id: d.id, date: d.date, name: d.name, type: d.type === 'feriado' ? 'feriado' : 'comemorativa',
+    idea: d.idea ?? '', check: Boolean(d.check), decision: answers.get(d.id)?.decision ?? null, brands: answers.get(d.id)?.brands ?? [] }))
+    .sort((a, b) => cmp(a.date, b.date))
+}
+// "Salvar no Notion" (PHP: column "notion" + "sig" in table datas). Here: id → signature of what Notion holds.
+export const DATAS_SAVED = new Map()
+const datasSig = (d, a) => JSON.stringify([d.name, d.date, d.type, d.idea ?? '', [...a.brands].sort()])
+function datasPlan(answers, saved) {
+  const plan = []
+  for (const d of DATAS_DRAFT.dates) {
+    const a = answers.get(d.id)
+    if (a?.decision === 'manter') { if (saved.get(d.id) !== datasSig(d, a)) plan.push([d.id, saved.has(d.id) ? 'update' : 'create', datasSig(d, a)]) }
+    else if (saved.has(d.id)) plan.push([d.id, 'archive'])
+  }
+  return plan
+}
+export function buildAdminDatas(answers = DATAS_ANSWERS, saved = DATAS_SAVED) {
+  const dates = datasRows(answers)
+  return { year: DATAS_DRAFT.year, dates, done: dates.filter((d) => d.decision !== null).length,
+    toSave: datasPlan(answers, saved).length, brands: datasBrands() }
+}
+/** POST admin.php {action:"datas_salvar"}: same counts as painel_datas_sync. */
+export function buildAdminDatasSalvar({ apply = false, answers = DATAS_ANSWERS, saved = DATAS_SAVED } = {}) {
+  const next = apply ? saved : new Map(saved)
+  const r = { criadas: 0, atualizadas: 0, removidas: 0, falhas: 0 }
+  for (const [id, op, sig] of datasPlan(answers, next)) {
+    if (op === 'archive') { next.delete(id); r.removidas++ } else { next.set(id, sig); r[op === 'create' ? 'criadas' : 'atualizadas']++ }
+  }
+  return { status: 200, body: { result: 'ok', ...r, toSave: datasPlan(answers, next).length } }
+}
+/** POST admin.php {action:"data", id, decision, brands}. apply: keep the answer (mock server); fixtures use a copy. */
+export function buildAdminData(body, { apply = false, answers = DATAS_ANSWERS } = {}) {
+  const bad = { status: 400, body: ERRORS[400] }
+  const keys = new Set(datasBrands().map((b) => b.key))
+  const brands = body?.brands ?? []
+  if (typeof body?.id !== 'string' || !/^[a-z0-9-]{1,40}$/.test(body.id)) return bad
+  if (body.decision !== null && body.decision !== undefined && !['manter', 'pular'].includes(body.decision)) return bad
+  if (!Array.isArray(brands) || brands.length > 30 || brands.some((k) => typeof k !== 'string' || !keys.has(k))) return bad
+  const decision = body.decision ?? null
+  const uniq = [...new Set(brands)]
+  if ((decision === 'manter') !== (uniq.length > 0)) return bad
+  const row = DATAS_DRAFT.dates.find((d) => d.id === body.id)
+  if (!row) return { status: 404, body: ERRORS[404] }
+  const next = apply ? answers : new Map(answers)
+  if (decision === null) next.delete(body.id); else next.set(body.id, { decision, brands: uniq })
+  const rows = datasRows(next)
+  return { status: 200, body: { result: 'ok', item: rows.find((d) => d.id === body.id), done: rows.filter((d) => d.decision !== null).length, total: rows.length,
+    toSave: datasPlan(next, DATAS_SAVED).length } }
+}
+
+// 6.6 Tarefas: the queue (PHP: table "tarefas"). One of each state so the preview shows every card.
+const TASK_TIPOS = ['render', 'exportar', 'publicar', 'medir', 'outro']
+const tk = (n) => `00000000000000${String(n).padStart(2, '0')}`.slice(-16)
+const at = (d, hm) => `${d}T${hm}:00-03:00`
+const T_DAY = MOCK_TODAY
+function mockTask(o) {
+  const passos = o.passos ?? ['Abrir o projeto', 'Renderizar', 'Exportar para a pasta']
+  return { id: o.id, tipo: o.tipo ?? 'render', title: o.title, post: o.post ?? null, brand: o.brand ?? null, material: o.material ?? [],
+    passos, esperado: o.esperado ?? '', estado: o.estado, tentativa: o.tentativa ?? 0, maxTentativas: 3, passo: o.passo ?? 0,
+    erro: o.erro ?? null, resultado: o.resultado ?? null, log: o.log ?? [{ at: at(T_DAY, '08:00'), passo: 0, texto: 'Criada.' }],
+    ate: o.ate ?? null, espera: o.espera ?? null, criado: o.criado ?? at(T_DAY, '08:00'), at: o.at ?? at(T_DAY, '09:00') }
+}
+export const MOCK_TASKS = [
+  mockTask({ id: tk(1), title: 'Teste: trilha do Reel da pizza', brand: id('d101'), estado: 'precisa', tentativa: 1, passo: 1, erro: 'Qual música usar? A da última semana saiu do ar.',
+    log: [{ at: at(T_DAY, '08:00'), passo: 0, texto: 'Criada.' }, { at: at(T_DAY, '08:05'), passo: 0, texto: 'Tentativa 1 começou.' }, { at: at(T_DAY, '08:07'), passo: 1, texto: 'Projeto aberto.' }, { at: at(T_DAY, '08:08'), passo: 1, texto: 'Precisa de você: Qual música usar? A da última semana saiu do ar.' }] }),
+  mockTask({ id: tk(2), title: 'Teste: render do Reel do dia', brand: id('d101'), estado: 'travou', tentativa: 3, passo: 1, erro: 'Disco cheio: faltam 4 GB em G:.',
+    material: ['G:/Projetos/Teste/reel-do-dia.drp'], esperado: 'MP4 1080×1920 na pasta de exportação',
+    log: [{ at: at(T_DAY, '07:00'), passo: 0, texto: 'Criada.' }, { at: at(T_DAY, '07:01'), passo: 1, texto: 'Projeto aberto.' }, { at: at(T_DAY, '07:40'), passo: 1, texto: 'Falhou: Disco cheio: faltam 4 GB em G:. Travou depois de 3 tentativas.' }] }),
+  mockTask({ id: tk(3), title: 'Teste B: exportar o carrossel', tipo: 'exportar', brand: id('d102'), estado: 'rodando', tentativa: 1, passo: 2, passos: ['Abrir o arquivo', 'Exportar 5 imagens', 'Conferir tamanhos', 'Copiar para o Drive'], ate: at(T_DAY, '09:20') }),
+  mockTask({ id: tk(4), title: 'Teste: medir os posts da semana', tipo: 'medir', brand: id('d101'), estado: 'fila', passos: ['Ler os números', 'Guardar'] }),
+  mockTask({ id: tk(5), title: 'Teste B: publicar a Story', tipo: 'publicar', brand: id('d102'), estado: 'fila', tentativa: 1, erro: 'Instagram não respondeu.', espera: at(T_DAY, '09:12'), passos: ['Abrir o link', 'Publicar'] }),
+  mockTask({ id: tk(6), title: 'Teste: render da semana passada', brand: id('d101'), estado: 'feito', tentativa: 1, resultado: 'G:/Exports/Teste/semana.mp4', at: at('2026-12-07', '18:30') }),
+]
+let taskSeq = 20
+MOCK_TASKS[5].shortlist = {
+  tema: 'buffet e cozinha', totalConsultado: 3, falhas: 1,
+  referencias: [1, 2].map((n) => ({
+    id: `100000000000000000${n}`, url: `https://www.tiktok.com/@teste/video/100000000000000000${n}`,
+    ideia: n === 1 ? 'O almoço começou' : 'A sobremesa chegou',
+    adaptacao: 'Proposta: a equipe apresenta o buffet de um jeito divertido. Revisar a referência antes de gravar.',
+    views: n === 1 ? 1200000 : 85000, likes: n === 1 ? 45000 : null, comments: 50, shares: 100,
+    coletadoEm: at(T_DAY, '09:00'), publicadoEm: '20261120', decisao: 'pendente', decididoEm: null,
+  })),
+}
+const taskCount = () => Object.fromEntries(['fila', 'rodando', 'precisa', 'feito', 'travou'].map((k) => [k, MOCK_TASKS.filter((t) => t.estado === k).length]))
+export function buildAdminTarefas() {
+  const rank = { precisa: 0, travou: 1, rodando: 2, fila: 3, feito: 4 }
+  return { tasks: [...MOCK_TASKS].sort((a, b) => rank[a.estado] - rank[b.estado]), count: taskCount() }
+}
+export function buildAdminReview(body, { apply = false } = {}) {
+  const bad = { status: 400, body: ERRORS[400] }
+  if (typeof body?.id !== 'string' || !/^[0-9a-f]{16}$/.test(body.id) || !['pendente', 'aprovada', 'descartada'].includes(body.decisao)) return bad
+  const task = MOCK_TASKS.find((task) => task.id === body.id)
+  if (!task) return { status: 404, body: ERRORS[404] }
+  if (!task.shortlist || task.estado !== 'feito') return { status: 409, body: { error: 'conflito', message: 'Relatório indisponível.' } }
+  const copy = structuredClone(task)
+  const reference = copy.shortlist.referencias.find((ref) => ref.id === body.referencia)
+  if (!reference) return bad
+  reference.decisao = body.decisao
+  reference.decididoEm = body.decisao === 'pendente' ? null : at(T_DAY, '09:00')
+  if (apply) MOCK_TASKS.splice(MOCK_TASKS.indexOf(task), 1, copy)
+  return { status: 200, body: { result: 'ok', task: copy } }
+}
+/** POST tarefa: same checks as painel_task_clean. */
+export function buildAdminTarefa(body, { apply = false } = {}) {
+  const bad = { status: 400, body: ERRORS[400] }
+  const okText = (v, max) => typeof v === 'string' && v.trim() && v.trim().length <= max
+  const passos = body?.passos, material = body?.material ?? []
+  if (!TASK_TIPOS.includes(body?.tipo) || !okText(body?.title, 120)) return bad
+  if (!Array.isArray(passos) || !passos.length || passos.length > 20 || !passos.every((x) => okText(x, 200))) return bad
+  if (!Array.isArray(material) || material.length > 10 || !material.every((x) => okText(x, 500))) return bad
+  if (body.brand != null && !/^[0-9a-f]{32}$/.test(body.brand)) return bad
+  const t = mockTask({ id: tk(taskSeq++), tipo: body.tipo, title: body.title.trim(), brand: body.brand ?? null, estado: 'fila', passos: passos.map((x) => x.trim()),
+    material: material.map((x) => x.trim()), esperado: (body.esperado ?? '').trim(), criado: at(T_DAY, '09:00') })
+  if (apply) MOCK_TASKS.push(t)
+  return { status: 200, body: { result: 'ok', task: t } }
+}
+/** POST retomar: Travou / Precisa → fila, fresh attempts, from the last checkpoint. */
+export function buildAdminRetomar(body, { apply = false } = {}) {
+  if (typeof body?.id !== 'string' || !/^[0-9a-f]{16}$/.test(body.id)) return { status: 400, body: ERRORS[400] }
+  const t = MOCK_TASKS.find((x) => x.id === body.id)
+  if (!t) return { status: 404, body: ERRORS[404] }
+  if (!['travou', 'precisa'].includes(t.estado)) return { status: 409, body: { error: 'conflito', message: 'Só dá para retomar uma tarefa que travou ou que precisa de você.' } }
+  const n = { ...t, estado: 'fila', tentativa: 0, espera: null, log: [...t.log, { at: at(T_DAY, '09:00'), passo: t.passo, texto: `Retomada pelo Bruno: continua do passo ${t.passo + 1}.` }] }
+  if (apply) MOCK_TASKS.splice(MOCK_TASKS.indexOf(t), 1, n)
+  return { status: 200, body: { result: 'ok', task: n } }
+}
+
+// 6.5 the admin's calendar: same shape and rules as admin.php ?view=calendario (Monday 4 weeks back … 12 weeks ahead).
+export const MOCK_BUSY = [{ start: '2026-12-17T10:00:00-03:00', end: '2026-12-17T11:30:00-03:00', title: 'Dentista' }]
+const tsOf = (d) => new Date(d.length === 10 ? `${d}T00:00:00-03:00` : d).getTime()
+export function buildAdminCalendario({ today = MOCK_TODAY, answers = DATAS_ANSWERS, metas = METAS, busy = MOCK_BUSY } = {}) {
+  const t = new Date(`${today}T12:00:00-03:00`)
+  const monday = addDays(today, -((t.getUTCDay() + 6) % 7))
+  const from = addDays(monday, -28)
+  const to = addDays(monday, 84)
+  const inWin = (d) => d && d.slice(0, 10) >= from && d.slice(0, 10) < to
+  const board = buildAdminBoard(today)
+  const keys = new Set(board.brands.map((b) => b.key))
+  const items = []
+  const posts = POSTS.filter((p) => keys.has(p.client) && p.date)
+  for (const p of posts.filter((p) => inWin(p.date))) items.push({ type: 'post', id: p.id, title: p.title, brands: [p.client], start: p.date, end: null, status: p.status ?? null, paused: PAUSED.has(p.id) })
+  const recs = RECORDINGS.filter((r) => keys.has(r.client) && r.start)
+  for (const r of recs.filter((r) => (r.end ?? r.start).slice(0, 10) >= from && r.start.slice(0, 10) < to)) items.push({ type: 'gravacao', id: r.id, title: r.title, brands: [r.client], start: r.start, end: r.end ?? null, status: r.status ?? null, paused: false })
+  for (const d of DATAS_DRAFT.dates) {
+    const a = answers.get(d.id)
+    if (a?.decision === 'manter' && inWin(d.date)) items.push({ type: 'data', id: d.id, title: d.name, brands: a.brands, start: d.date, end: null, status: null, paused: false })
+  }
+  busy.forEach((e, i) => { if (inWin(e.start)) items.push({ type: 'agenda', id: `agenda-${i}`, title: e.title, brands: [], start: e.start, end: e.end, status: null, paused: false }) })
+  items.sort((a, b) => cmp(a.start, b.start) || cmp(a.type, b.type))
+  // clashes from today on: same brand < 1 h apart (both timed); recording × recording; recording × agenda
+  const start0 = tsOf(today)
+  const clash = new Set()
+  const timed = posts.filter((p) => p.date.length > 10 && tsOf(p.date) >= start0).sort((a, b) => tsOf(a.date) - tsOf(b.date))
+  for (let i = 1; i < timed.length; i++) for (let j = 0; j < i; j++) {
+    if (timed[i].client === timed[j].client && tsOf(timed[i].date) - tsOf(timed[j].date) < 3600e3) { clash.add(timed[i].id); clash.add(timed[j].id) }
+  }
+  const span = (r) => { const a = tsOf(r.start); return [a, r.end ? tsOf(r.end.length === 10 ? addDays(r.end, 1) : r.end) : r.start.length === 10 ? a + 864e5 : a + 72e5] }
+  const live = recs.filter((r) => span(r)[1] > start0)
+  live.forEach((r, i) => {
+    const [a1, b1] = span(r)
+    live.slice(i + 1).forEach((q) => { const [a2, b2] = span(q); if (a1 < b2 && a2 < b1) { clash.add(r.id); clash.add(q.id) } })
+    busy.forEach((e) => { if (a1 < tsOf(e.end) && tsOf(e.start) < b1) clash.add(r.id) })
+  })
+  return { today, from, to, items, clash: [...clash], metas: Object.fromEntries(metas), brands: board.brands }
+}
+
+/** POST admin.php {action:"status", id, status}. apply: change the fake data (mock server); fixtures use copies. */
+export function buildAdminStatus(body, { apply = false } = {}) {
+  if (typeof body?.id !== 'string' || !/^[0-9a-f]{32}$/.test(body.id) || !ADMIN_STATUSES.includes(body.status)) return { status: 400, body: ERRORS[400] }
+  const p = POSTS.find((x) => x.id === body.id)
+  if (!p) return { status: 404, body: ERRORS[404] }
+  if (apply) p.status = body.status
+  return { status: 200, body: { result: 'ok', message: `Status: ${body.status}. O Notion já está atualizado.`, item: { id: p.id, status: body.status } } }
+}
+
+// ── 6.3 admin Hoje + Precisa de ti (admin.php ?view=hoje). Same rules as admin_hoje() in public/api/admin.php.
+// today = 2026-12-10 (the heavy day: posts of 3 brands) so the preview's Hoje is full. full = ALSO one row of every kind
+// (atrasado, bloqueado, conflito, travou) + every Saúde check red: the mock serves it so Bruno sees every row type.
+const ADMIN_KPIS = ['Para aprovar', 'Em produção', 'Agendado', 'Atrasado']
+const SAUDE_OK = [
+  { key: 'cron', state: 'ok', detail: 'Último cron agora há pouco.' },
+  { key: 'pc', state: 'desligado', detail: 'Ainda não instalado (etapa 6.7).' },
+  { key: 'tarefas', state: 'desligado', detail: 'A fila de tarefas chega na etapa 6.6.' },
+  { key: 'notion', state: 'ok', detail: 'Nenhuma falha hoje.' },
+  { key: 'instagram', state: 'desligado', detail: 'Ainda não ligado (etapa 6.8).' },
+]
+const SAUDE_RED = [
+  { key: 'cron', state: 'vermelho', detail: 'Último cron há 25 min.' },
+  { key: 'pc', state: 'vermelho', detail: 'O computador não dá sinal há 1 h.' },
+  { key: 'tarefas', state: 'vermelho', detail: '2 esperando · 1 rodando · 2 travou.' },
+  { key: 'notion', state: 'vermelho', detail: '3 falhas hoje.' },
+  { key: 'instagram', state: 'vermelho', detail: 'O token vence em 3 dias.' },
+]
+const SAUDE_LABEL = { cron: 'Cron', pc: 'Computador', tarefas: 'Tarefas', notion: 'Notion', instagram: 'Instagram' }
+const notionUrl = (i) => `https://www.notion.so/${i}`
+
+/** Same rules as admin_priority() in public/api/admin.php. */
+function adminPriority(kind, when, now) {
+  if (['saude', 'travou', 'bloqueado'].includes(kind)) return 'urgente'
+  if (kind === 'atrasado' || when === null) return 'hoje'
+  const t = new Date(when.length === 10 ? `${when}T00:00:00-03:00` : when)
+  const h = (t - now) / 3600e3
+  if (h <= 48) return 'urgente'
+  if (kind === 'pedido' || h <= 7 * 24) return 'hoje'
+  return 'depois'
+}
+
+export function buildAdminHoje({ today = '2026-12-10', full = false } = {}) {
+  const board = buildAdminBoard(today)
+  const all = board.columns.flatMap((c) => c.items)
+  const brandKeys = new Set(board.brands.map((b) => b.key))
+  const posts = all.filter((p) => p.start && p.start.slice(0, 10) === today).sort((a, b) => cmp(a.start, b.start))
+  const recordings = RECORDINGS.filter((r) => brandKeys.has(r.client) && r.start && r.start.slice(0, 10) <= today && today <= (r.end ?? r.start).slice(0, 10))
+    .map((r) => ({ id: r.id, title: r.title, brand: r.client, start: r.start, end: r.end ?? null, status: r.status }))
+  const saude = full ? SAUDE_RED : SAUDE_OK
+  const needs = []
+  const now = new Date(`${today}T10:00:00-03:00`)
+  const need = (kind, key, title, detail, brand = null, url = null, to = null, when = null) =>
+    needs.push({ kind, key, title, detail, brand, notionUrl: url, to, when, priority: adminPriority(kind, when, now) })
+  for (const c of saude) if (c.state === 'vermelho' && c.key !== 'tarefas') need('saude', c.key, SAUDE_LABEL[c.key], c.detail)
+  if (full) {
+    need('travou', 'travou:t1', 'Render Teste: reel do dia', 'Tarefa travou.', null, null, '/admin/tarefas')
+    need('travou', 'travou:t2', 'Legenda Teste Café: post do dia', 'Tarefa travou.', null, null, '/admin/tarefas')
+    need('conflito', `conflito:${id('c101')}:${id('c102')}`, 'Teste: gravação da semana × Teste: virada', 'Duas gravações ao mesmo tempo · 09/12 14:00', CLIENTS[0].id, notionUrl(id('c101')), null, '2026-12-09T14:00:00-03:00')
+    // 6.5 conflicts: two posts of one brand < 1 h apart, a recording × Bruno's agenda, weekly targets short / over
+    need('conflito', `conflito:${id('e111')}:${id('e112')}`, 'Teste: post do dia × Teste: stories', 'Dois posts de Teste quase no mesmo horário · 11/12 12:30', CLIENTS[0].id, notionUrl(id('e111')), null, '2026-12-11T12:30:00-03:00')
+    need('conflito', `agenda:${id('c103')}:a1b2c3d4`, 'Teste Café: gravação × Dentista', 'Choca com a sua agenda · 14/12 09:00', id('d104'), notionUrl(id('c103')), null, '2026-12-14T09:00:00-03:00')
+    need('cota', `cota:${CLIENTS[0].id}:2026-12-07`, 'Teste · semana de 07/12', '2 de 3 posts · faltam 1', CLIENTS[0].id, null, '/admin/quadro', '2026-12-07')
+    need('cota', `cota:${id('d104')}:2026-12-21`, 'Teste Café · semana de 21/12', '4 de 2 posts · 2 a mais', id('d104'), null, '/admin/quadro', '2026-12-21')
+    need('mudou', `mudou:${id('e211')}`, 'Teste Loja: post do dia', 'Mudou o horário depois de aprovado: precisa aprovar de novo', id('d103'), notionUrl(id('e211')), null, '2026-12-10T12:00:00-03:00')
+    need('atrasado', `atrasado:${id('a101')}`, 'Teste: em produção', 'Atrasado', CLIENTS[0].id, notionUrl(id('a101')), '/admin/quadro?status=Atrasado', '2026-12-10T18:00:00-03:00')
+    need('bloqueado', `bloqueado:${id('b101')}`, 'Teste B: post', 'Bloqueado', id('d102'), notionUrl(id('b101')), '/admin/quadro?status=Bloqueado', '2026-12-10T10:00:00-03:00')
+  }
+  for (const p of all) if (p.status === 'Para aprovar' && p.approval === 'Ajuste pedido') need('ajuste', `ajuste:${p.id}`, p.title, 'O cliente pediu ajuste', p.brand, notionUrl(p.id), null, p.start)
+  for (const r of buildAdmin().requests) need('pedido', `pedido:${r.id}`, r.title, `${r.kind === 'remarcacao' ? 'Remarcação pedida' : 'Gravação pedida'} · ${r.brand}`, null, r.notionUrl, '/admin/precisa#pedidos', r.start)
+  // a far-away adjustment so the preview shows "Pode esperar" too (full only)
+  if (full) need('ajuste', `ajuste:${id('a106')}`, 'Teste: mês que vem', 'O cliente pediu ajuste', CLIENTS[0].id, notionUrl(id('a106')), null, '2027-01-15T18:00:00-03:00')
+  const rank = { urgente: 0, hoje: 1, depois: 2 }
+  needs.forEach((n, i) => { n._i = i })
+  needs.sort((a, b) => rank[a.priority] - rank[b.priority] || (b.when === null) - (a.when === null) || cmp(a.when ?? '', b.when ?? '') || a._i - b._i)
+  needs.forEach((n) => { delete n._i })
+  const count = Object.fromEntries(board.columns.map((c) => [c.status, c.items.length]))
+  const tasks = []
+  return {
+    today, banner: { posts: posts.length, todo: needs.length + tasks.length, urgent: needs.filter((n) => n.priority === 'urgente').length },
+    kpis: ADMIN_KPIS.map((status) => ({ status, count: count[status] ?? 0 })),
+    posts, recordings, tasks, needs, saude, brands: board.brands,
+  }
 }

@@ -1,0 +1,33 @@
+{
+  "result": "ok",
+  "task": {
+    "id": "0000000000000020",
+    "tipo": "render",
+    "title": "Teste: render",
+    "post": null,
+    "brand": null,
+    "material": [],
+    "passos": [
+      "Abrir",
+      "Renderizar"
+    ],
+    "esperado": "",
+    "estado": "fila",
+    "tentativa": 0,
+    "maxTentativas": 3,
+    "passo": 0,
+    "erro": null,
+    "resultado": null,
+    "log": [
+      {
+        "at": "2026-12-08T08:00:00-03:00",
+        "passo": 0,
+        "texto": "Criada."
+      }
+    ],
+    "ate": null,
+    "espera": null,
+    "criado": "2026-12-08T09:00:00-03:00",
+    "at": "2026-12-08T09:00:00-03:00"
+  }
+}

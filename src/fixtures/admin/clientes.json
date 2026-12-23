@@ -1,0 +1,48 @@
+{
+  "clients": [
+    {
+      "id": "0000000000000000000000000000d101",
+      "name": "Teste",
+      "active": true,
+      "brands": [
+        {
+          "key": "0000000000000000000000000000d101",
+          "name": "Teste",
+          "color": "#2F6FED",
+          "perWeek": 3
+        },
+        {
+          "key": "0000000000000000000000000000d104",
+          "name": "Teste Café",
+          "color": "#F08A24",
+          "perWeek": 0
+        },
+        {
+          "key": "0000000000000000000000000000d103",
+          "name": "Teste Loja",
+          "color": "#17A673",
+          "perWeek": 0
+        }
+      ]
+    },
+    {
+      "id": "0000000000000000000000000000d102",
+      "name": "Teste B",
+      "active": true,
+      "brands": [
+        {
+          "key": "0000000000000000000000000000d102",
+          "name": "Teste B",
+          "color": "#2F6FED",
+          "perWeek": 0
+        },
+        {
+          "key": "0000000000000000000000000000d106",
+          "name": "Teste B Filial",
+          "color": "#17A673",
+          "perWeek": 0
+        }
+      ]
+    }
+  ]
+}

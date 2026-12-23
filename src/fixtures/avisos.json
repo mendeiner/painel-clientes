@@ -1,0 +1,135 @@
+{
+  "today": "2026-12-08",
+  "pending": [
+    {
+      "kind": "post",
+      "id": "0000000000000000000000000000e211",
+      "brand": "0000000000000000000000000000d103",
+      "title": "Teste Loja: post do dia",
+      "start": "2026-12-10T12:00:00-03:00",
+      "allDay": false,
+      "status": "para_aprovar",
+      "platforms": [
+        "ig_feed"
+      ],
+      "stories": null,
+      "late": false
+    },
+    {
+      "kind": "post",
+      "id": "0000000000000000000000000000a102",
+      "brand": "0000000000000000000000000000d101",
+      "title": "Teste: para aprovar",
+      "start": "2026-12-11T12:00:00-03:00",
+      "allDay": false,
+      "status": "para_aprovar",
+      "platforms": [
+        "ig_feed",
+        "tiktok"
+      ],
+      "stories": null,
+      "late": false
+    }
+  ],
+  "news": [
+    {
+      "kind": "lembrete",
+      "at": "2026-12-08T08:00:00-03:00",
+      "detail": null,
+      "item": {
+        "kind": "recording",
+        "id": "0000000000000000000000000000c102",
+        "brand": "0000000000000000000000000000d101",
+        "title": "Teste: virada",
+        "start": "2026-12-11T22:00:00-03:00",
+        "end": "2026-12-12T01:00:00-03:00",
+        "allDay": false,
+        "status": "a_confirmar",
+        "address": "Av. Exemplo, 456 - Vila Velha - ES"
+      }
+    },
+    {
+      "kind": "publicado",
+      "at": "2026-12-07T19:40:00-03:00",
+      "detail": null,
+      "item": {
+        "kind": "post",
+        "id": "0000000000000000000000000000a103",
+        "brand": "0000000000000000000000000000d101",
+        "title": "Teste: publicado",
+        "start": "2026-12-07T19:30:00-03:00",
+        "allDay": false,
+        "status": "publicado",
+        "platforms": [
+          "ig_story"
+        ],
+        "stories": null,
+        "publishedUrl": "https://www.instagram.com/p/EXEMPLO-TESTE/"
+      }
+    },
+    {
+      "kind": "agendada",
+      "at": "2026-12-06T15:20:00-03:00",
+      "detail": null,
+      "item": {
+        "kind": "recording",
+        "id": "0000000000000000000000000000c201",
+        "brand": "0000000000000000000000000000d103",
+        "title": "Gravação na loja",
+        "start": "2026-12-15",
+        "end": "2026-12-16",
+        "allDay": true,
+        "status": "a_confirmar",
+        "address": null
+      }
+    },
+    {
+      "kind": "respondido",
+      "at": "2026-12-05T10:00:00-03:00",
+      "detail": "confirmar",
+      "item": {
+        "kind": "recording",
+        "id": "0000000000000000000000000000c101",
+        "brand": "0000000000000000000000000000d101",
+        "title": "Teste: gravação da semana",
+        "start": "2026-12-09T14:00:00-03:00",
+        "end": "2026-12-09T17:00:00-03:00",
+        "allDay": false,
+        "status": "confirmada",
+        "address": "Rua Exemplo, 123 - Centro, Farroupilha - RS"
+      }
+    },
+    {
+      "kind": "remarcada",
+      "at": "2026-12-02T09:31:00-03:00",
+      "detail": null,
+      "item": {
+        "kind": "recording",
+        "id": "0000000000000000000000000000c101",
+        "brand": "0000000000000000000000000000d101",
+        "title": "Teste: gravação da semana",
+        "start": "2026-12-09T14:00:00-03:00",
+        "end": "2026-12-09T17:00:00-03:00",
+        "allDay": false,
+        "status": "confirmada",
+        "address": "Rua Exemplo, 123 - Centro, Farroupilha - RS"
+      }
+    },
+    {
+      "kind": "sugestao",
+      "at": "2026-12-02T09:30:00-03:00",
+      "detail": "vai_virar_post",
+      "item": {
+        "kind": "suggestion",
+        "id": "00000000000000000000000000005103",
+        "brand": "0000000000000000000000000000d101",
+        "title": "Esse áudio está em todo lugar",
+        "status": "vai_virar_post"
+      }
+    }
+  ],
+  "meta": {
+    "updatedAt": "2026-12-08T10:00:00-03:00",
+    "stale": false
+  }
+}

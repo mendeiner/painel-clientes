@@ -4,6 +4,8 @@ Uso:
   python tools/notion_schema_check.py            # só confere (não altera nada no Notion)
   python tools/notion_schema_check.py --salvar   # confere e grava os IDs dos bancos em private/secrets.json
   python tools/notion_schema_check.py --dados    # também confere os dados de teste (Teste / Teste B)
+  python tools/notion_schema_check.py --guia     # só gera docs/ASSISTENTE_ESQUEMA.md (guia do assistente, 5.2)
+  python tools/notion_schema_check.py --fase6    # o que é da Fase 6 também precisa existir (senão: só aviso)
 
 Lê o token de private/secrets.json. Só faz LEITURAS na API do Notion.
 Sai com código 0 quando há 0 diferenças (o deploy usa isso para travar).
@@ -36,6 +38,7 @@ SPEC = {
         "Nome": {"tipo": "title"},
         "Token": {"tipo": "rich_text"},
         "PIN": {"tipo": "rich_text"},
+        "Código": {"tipo": "rich_text"},   # 1.13: 6 dígitos, o login pelo endereço único
         "ICS Token": {"tipo": "rich_text"},
         "WhatsApp": {"tipo": "phone_number"},
         "Logo": {"tipo": "url"},
@@ -50,7 +53,9 @@ SPEC = {
         "Cliente": {"tipo": "relation", "alvo": "Clientes"},
         "Data": {"tipo": "date"},
         "Plataforma": {"tipo": "multi_select", "opcoes": ["IG Reel", "IG Feed", "IG Story", "TikTok"]},
-        "Status": {"tipo": "select", "opcoes": ["Gravação", "Em produção", "Para aprovar", "Agendado", "Publicado"]},
+        "Status": {"tipo": "select", "opcoes": ["Gravação", "Em produção", "Para aprovar", "Agendado", "Publicado"],
+                   # 6.0: o mesmo Status ganha os estados do pipeline (sem campo "Etapa" separado)
+                   "opcoes_fase6": ["Ideia", "Planejado", "Aprovado", "Medido", "Atrasado", "Bloqueado", "Travou"]},
         "Legenda": {"tipo": "rich_text"},
         "Hashtags": {"tipo": "rich_text"},
         "Link Drive": {"tipo": "url"},
@@ -62,6 +67,9 @@ SPEC = {
         "Aprovação": {"tipo": "select", "opcoes": ["Pendente", "Aprovado", "Ajuste pedido"]},
         "Comentário do cliente": {"tipo": "rich_text"},
         "Respondido em": {"tipo": "date"},
+        # 6.0: pipeline. Pausar e "Aprovado sobre" NÃO ficam no Notion (dono = o painel, decisão de 2026-12-21).
+        "Formato": {"tipo": "select", "opcoes": ["Reel", "Meme", "Feed", "Story"], "fase": 6},
+        "Instagram ID": {"tipo": "rich_text", "fase": 6},   # só cópia; o painel guarda o original
     },
     "Gravações": {
         "Título": {"tipo": "title"},
@@ -84,7 +92,20 @@ SPEC = {
         "Post gerado": {"tipo": "relation", "alvo": "Posts"},
         "Criado em": {"tipo": "created_time"},
     },
+    "Datas especiais": {  # 6.0 / 6.5: revisadas uma vez por ano com o Bruno
+        "Nome": {"tipo": "title"},
+        "Data": {"tipo": "date"},
+        "Tipo": {"tipo": "select", "opcoes": ["Feriado", "Data comemorativa"]},
+        "Marcas": {"tipo": "relation", "alvo": "Clientes"},
+        "Ideia": {"tipo": "rich_text"},
+    },
 }
+# Fase 6: enquanto não existe no Notion, é só aviso (o deploy não para). Com --fase6 vira erro.
+BANCOS_FASE6 = {"Datas especiais"}
+
+
+def da_fase6(banco, regra=None):
+    return banco in BANCOS_FASE6 or bool(regra and regra.get("fase") == 6)
 
 NOME_TIPO = {
     "title": 'Título "Aa"', "rich_text": "Texto", "phone_number": "Telefone", "url": "URL",
@@ -152,8 +173,11 @@ def titulo(obj):
 
 
 # ── Conferência do esquema ───────────────────────────────────────────────────
-def conferir_esquema(api):
+def conferir_esquema(api, fase6=False):
     erros, avisos = [], []
+
+    def falta(msg, f6):  # o que é da Fase 6 e ainda não existe: aviso, a não ser com --fase6
+        (erros if (not f6 or fase6) else avisos).append(msg + (" [Fase 6]" if f6 else ""))
     todas = api.fontes()
     por_nome = {}
     for f in todas:
@@ -170,7 +194,7 @@ def conferir_esquema(api):
                          banco.lower().replace("õ", "o").replace("ç", "c")]
             dica = f' (achei "{parecidos[0]}": confira acentos)' if parecidos else \
                 " (o banco não existe ou a conexão não tem acesso a ele: Passo 4 do guia)"
-            erros.append(f'Banco "{banco}" não encontrado{dica}.')
+            falta(f'Banco "{banco}" não encontrado{dica}.', da_fase6(banco))
             continue
         if len(achados) > 1:
             erros.append(f'Existem {len(achados)} bancos chamados "{banco}". Deixe só um (ou renomeie os outros).')
@@ -189,7 +213,7 @@ def conferir_esquema(api):
                                  unicodedata.normalize("NFD", k).encode("ascii", "ignore").decode().lower() ==
                                  unicodedata.normalize("NFD", nome).encode("ascii", "ignore").decode().lower()), None)
                 dica = f' (existe "{parecida}": renomeie para "{nome}")' if parecida else ""
-                erros.append(f'{banco}: falta a propriedade "{nome}" ({NOME_TIPO[regra["tipo"]]}){dica}.')
+                falta(f'{banco}: falta a propriedade "{nome}" ({NOME_TIPO[regra["tipo"]]}){dica}.', da_fase6(banco, regra))
                 continue
             if p["type"] != regra["tipo"]:
                 extra = ' Use "Selecionar", não "Status".' if p["type"] == "status" else ""
@@ -200,9 +224,12 @@ def conferir_esquema(api):
                 existentes = [nfc(o["name"]) for o in p[p["type"]].get("options", [])]
                 for o in regra["opcoes"]:
                     if nfc(o) not in existentes:
-                        erros.append(f'{banco}.{nome}: falta a opção "{o}".')
+                        falta(f'{banco}.{nome}: falta a opção "{o}".', da_fase6(banco, regra))
+                for o in regra.get("opcoes_fase6", []):
+                    if nfc(o) not in existentes:
+                        falta(f'{banco}.{nome}: falta a opção "{o}".', True)
                 for o in existentes:
-                    if o not in [nfc(x) for x in regra["opcoes"]]:
+                    if o not in [nfc(x) for x in regra["opcoes"] + regra.get("opcoes_fase6", [])]:
                         avisos.append(f'{banco}.{nome}: opção extra "{o}" (o painel vai ignorá-la).')
             if regra["tipo"] == "relation":
                 rel = p["relation"]
@@ -255,9 +282,15 @@ def conferir_dados(api, ids):
             erros.append(f'Cliente "{nome}": ICS Token inválido (use tools/gerar_acesso.py).')
         if not re.fullmatch(r"\d{4}", pin):
             erros.append(f'Cliente "{nome}": PIN deve ter exatamente 4 dígitos.')
+        cod = texto(pr.get("Código")).strip()
+        if cod and not re.fullmatch(r"\d{6}", cod):
+            erros.append(f'Cliente "{nome}": Código deve ter exatamente 6 dígitos (ou ficar vazio).')
     tokens = [t for t in (texto(p["properties"].get("Token")).strip() for p in por_nome.values()) if t]
     if len(tokens) != len(set(tokens)):
         erros.append("Dois clientes têm o mesmo Token. Cada cliente precisa do seu.")
+    codigos = [t for t in (texto(p["properties"].get("Código")).strip() for p in por_nome.values()) if t]
+    if len(codigos) != len(set(codigos)):
+        erros.append("Dois clientes têm o mesmo Código. Cada cliente precisa do seu (o login por código recusa os dois).")
     for n in ("Teste", "Teste B", "Teste Loja", "Teste Café", "Teste C", "Teste B Filial"):
         if n not in por_nome:
             erros.append(f'Cliente de teste "{n}" não existe em Clientes.')
@@ -290,7 +323,17 @@ def conferir_dados(api, ids):
     return erros
 
 
+GUIA = os.path.join(RAIZ, "docs", "ASSISTENTE_ESQUEMA.md")
+
+
 def main():
+    if "--guia" in sys.argv:  # 5.2: guia do assistente no celular, a partir do SPEC (não acessa o Notion)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from assistente_guia import gerar
+        with open(GUIA, "w", encoding="utf-8", newline="\n") as f:
+            f.write(gerar(SPEC))
+        print("✓ docs/ASSISTENTE_ESQUEMA.md gerado.")
+        sys.exit(0)
     if not os.path.exists(SECRETS):
         sys.exit("✗ private/secrets.json não existe. Copie private/secrets.example.json e cole o token (Passo 5 do guia).")
     with open(SECRETS, encoding="utf-8") as f:
@@ -300,7 +343,7 @@ def main():
     api = Notion(cfg["notion_token"], cfg.get("notion_version") or VERSAO_PADRAO)
 
     print("Conferindo bancos do Notion…")
-    ids, erros, avisos = conferir_esquema(api)
+    ids, erros, avisos = conferir_esquema(api, fase6="--fase6" in sys.argv)
     if "--dados" in sys.argv and not erros:
         print("Conferindo dados de teste…")
         erros += conferir_dados(api, ids)
@@ -311,7 +354,7 @@ def main():
         print("  ✗", e)
     print(f"\n{len(erros)} diferença(s)." if erros else "\n✓ 0 diferenças.")
 
-    if "--salvar" in sys.argv and len(ids) == len(SPEC):
+    if "--salvar" in sys.argv and all(b in ids for b in SPEC if b not in BANCOS_FASE6):
         cfg.setdefault("data_sources", {}).update(ids)
         cfg.setdefault("notion_version", VERSAO_PADRAO)
         with open(SECRETS, "w", encoding="utf-8") as f:
