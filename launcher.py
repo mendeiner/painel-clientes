@@ -11,6 +11,7 @@ process (never saved). "Publicar" = build -> photo of the portfolio -> deploy ->
 """
 import os
 import queue
+import shutil
 import subprocess
 import sys
 import threading
@@ -28,6 +29,11 @@ if sys.platform == "win32":  # sharp text and correct sizes on scaled displays
 WORK_DIR = os.path.dirname(os.path.abspath(__file__))
 PY = sys.executable.replace("pythonw.exe", "python.exe")
 NPM = "npm.cmd" if sys.platform == "win32" else "npm"
+
+# Portable tools (new PC): used only when the program is not already on the PATH. The scan and git's hooks inherit it.
+for _prog, _dir in (("git", r"E:\apps\git\cmd"), ("node", r"E:\apps\node")):
+    if not shutil.which(_prog) and os.path.isdir(_dir):
+        os.environ["PATH"] = _dir + os.pathsep + os.environ.get("PATH", "")
 
 BG, CARD, INPUT = "#01224D", "#0B2F5E", "#123A6E"
 FG, MUTED = "#FFFEFE", "#9FB0C8"
@@ -158,6 +164,15 @@ class App(tk.Tk):
             self._write(f"Erro: {e}\n", "err")
             return -1 if want_code else False
 
+    def _out(self, *args):
+        """The output of a short command ('' when it fails)."""
+        try:
+            r = subprocess.run(args, cwd=WORK_DIR, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            return r.stdout.strip() if r.returncode == 0 else ""
+        except (OSError, subprocess.TimeoutExpired):
+            return ""
+
     def _thread(self, fn):
         if self._busy:
             messagebox.showwarning("Aguarde", "Já tem um comando rodando.")
@@ -208,7 +223,16 @@ class App(tk.Tk):
             else:
                 self._write("(nenhuma mudança nova para salvar)\n")
             # pushes go through the pre-push hook too, which reruns the check
-            self._exec(["git", "push"], "git push")
+            self._write("\nSe abrir uma janela do GitHub, entre com a conta mendeiner. Só pede na primeira vez.\n")
+            if not self._exec(["git", "push", "origin", "HEAD:main"], "git push"):
+                self._write("\nNÃO foi enviado ao GitHub. Está salvo só neste PC. Veja a mensagem acima e tente de novo.\n", "err")
+                return
+            # don't trust the exit code alone: ask GitHub which commit it has
+            here, there = self._out("git", "rev-parse", "HEAD"), self._out("git", "ls-remote", "origin", "refs/heads/main").split("\t")[0]
+            if here and here == there:
+                self._write(f"\n✓ GitHub em dia: tudo enviado ({here[:7]}).\n", "ok")
+            else:
+                self._write("\nO envio terminou, mas não consegui confirmar no GitHub. Clique em Salvar e enviar de novo.\n", "err")
         self._thread(do)
 
     def _notion(self):
