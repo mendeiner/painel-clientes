@@ -41,7 +41,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 1.9 | Deploy tooling + first deploy | Claude (needs FTP OK) | ✅ |
 | 1.10 | Real-device verification 🔒 | Bruno + Claude | 🟨 Android checked 2026-12-23; OK Bruno received; open: next-day login (2026-12-24). iPhone → 4.2 |
 | 1.11 | Pilot with the 3 pilot clients 🔒 | Bruno | ⏸ skipped for now (Bruno, 2026-12-23); not done. App and message ready; missing: coming content |
-| 1.12 | "Área do cliente" link on portfolio | Claude (needs FTP OK) | 🟨 applied locally (Bruno OK 2026-12-09); deploy open |
+| 1.12 | "Área do cliente" link on portfolio | Claude (needs FTP OK) | ✅ live, checked 2026-12-23 |
 | 1.13 | One login address + 6-digit code | Claude (Notion codes + upload need Bruno's OK) | 🟨 live 2026-12-21; open: a real login on Bruno's phone, then sending the code to the client |
 | 2.0 | Notion schema for client actions 🔒 | Bruno | ✅ |
 | 2.1 | Safe write path (PHP → Notion) | Claude | ✅ |
@@ -428,8 +428,8 @@ of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B sta
 **Needs:** Bruno's OK to change and deploy portfolio-v3.
 **Done when**
 - [x] `portfolio-v3/src/components/Nav.jsx` has a plain `<a href="/painel/">` (not a router `<Link>`) on desktop and in the mobile menu.
-- [ ] Built and deployed with the portfolio's own launcher. The link opens the panel's "use o link que você recebeu" page.
-- [ ] Every portfolio route still works.
+- [x] Built and deployed. The link opens the panel's login page ("Digite seu código" since 1.13, before: "use o link que você recebeu").
+- [x] Every portfolio route still works.
 **Evidence:**
 - 2026-12-09: the change is in `docs/portfolio-1.12.patch` (Nav.jsx only: `<a href="/painel/">Área do cliente</a>` before
   "me fala" on desktop, and under "me fala →" in the mobile menu, closing the menu on tap). `git apply --check` passes on
@@ -439,7 +439,11 @@ of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B sta
   checked in Chrome with `vite preview`: desktop shows exactly one "Área do cliente" next to "Contato"; on the phone it is
   hidden while the menu is closed (same opacity-0 overlay as the other menu links) and shows under "me fala →" when open;
   a click / tap loads `/painel/` as a full page (not the portfolio router); `/`, `/work/melissa`, `/contact` → 200; no
-  sideways scroll. **Open:** deploy with the portfolio's own launcher (FTP), then the two boxes above on the live site.
+  sideways scroll. Deploy: see below.
+- **Live check (2026-12-23, Chrome on brunoedita.com.br; the deploy was found already done, its date is not recorded here):**
+  computer: one visible "Área do cliente", a click opens the panel's code screen; phone (simulated): menu → the same. All 16
+  distinct pages reached by following the site's links answered 200 with content and no page error; `/work` and `/about`
+  redirect to the first project and to the home page. The portfolio's source is not on this PC, so nothing there was changed.
 
 ---
 
