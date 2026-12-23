@@ -114,13 +114,14 @@ A recording waiting for Bruno. Notion "Pedido do cliente" (what the client wrote
 | 400 | `parametro_invalido` | Malformed `start` / `ym` / `id`, `start` not a Monday, bad JSON body | Goes back to the current week |
 | 401 | `sem_sessao` | No cookie, expired, tampered (bad HMAC), or the PIN changed in Notion | PIN screen |
 | 401 | `pin_invalido` | Login: wrong PIN, unknown token or inactive client. **All three are identical** (reveal nothing). | Shows `triesLeft` |
+| 401 | `codigo_invalido` | Login with the 6-digit code (step 1.13): no client has this code (or two clients share it). Message `"Código incorreto."`, no `triesLeft`. | "Código incorreto. Confira e tente de novo." |
 | 403 | `acesso_suspenso` | Valid cookie, but "Ativo" is now unticked. The cookie is cleared. | Message + WhatsApp button |
 | 403 | `origem_invalida` | POST without `X-Painel: 1` or from another origin | — (bug) |
 | 403 | `sem_permissao` | **Writes (Phase 2):** the item (or, for a suggestion, the chosen brand) isn't this account's, doesn't exist, is in the trash / inactive or is of another kind. **All look the same.** Checked against Notion at the moment of the write, not the cache. | "Você não pode alterar este item" |
 | 404 | `nao_encontrado` | `item.php`: unknown id, another client's item, or an item with no Cliente. **All look the same.** | "Não encontramos este item" |
 | 405 | `metodo_invalido` | Wrong HTTP method (`Allow` header lists the right ones) | — (bug) |
 | 422 | `entrada_invalida` | **Writes:** empty or too long text, a link that isn't https on instagram.com, tiktok.com, youtube.com / youtu.be, pinterest.com / pin.it or drive.google.com, or bad date options (2.4) | Shows the message next to the field |
-| 429 | `bloqueado` | 5 wrong PINs for that token within 15 min. Even the right PIN gets 429 until it ends. | Lockout message with the time left |
+| 429 | `bloqueado` | 5 wrong PINs for that token within 15 min, or (code login, 1.13) 10 wrong codes within 15 min counted for everyone together. Even the right PIN / code gets 429 until it ends. | Lockout message with the time left |
 | 429 | `limite_acoes` | **Writes:** more than 30 actions in the last hour by this login | Message with the time left |
 | 500 | `erro_interno` | Missing config, unexpected PHP error (details only in the server log) | Retry button |
 | 502 | `notion_indisponivel` | Notion failed **and** there is no cached copy | Retry button |
@@ -140,6 +141,24 @@ Request: headers `Content-Type: application/json`, `X-Painel: 1`. Body:
 `painel_s=<signed>; Path=/painel/; HttpOnly; Secure; SameSite=Lax; Max-Age=7776000` (90 days; design in step 1.3).
 Errors: `400`, `401 pin_invalido`, `403 origem_invalida`, `405`, `429`, `500`, `502`.
 The attempt counter is kept per token **string**, so an unknown token counts down exactly like a real one.
+
+### `POST session.php` — log in with the 6-digit code (step 1.13, the one login address)
+
+The client opens `brunoedita.com.br/painel/` (no link) and types a code. Old `/c/<token>` links + PIN keep working.
+Headers as above. Body: `{"code": "482915"}`. `code` is a string of exactly 6 digits, sent **alone**: with `token`
+or `pin` in the same body → `400`.
+
+| Answer | When |
+|---|---|
+| `200` → `Session` + cookie `painel_s` (same as above) | The code is one active client's "Código" in Notion |
+| `400 parametro_invalido` | Not 6 digits, not a string, or sent together with `token` / `pin` |
+| `401 codigo_invalido` (`"Código incorreto."`) | No client has this code, or two clients share it (nobody gets in with it; the server logs an error) |
+| `403 acesso_suspenso` | Right code, but the client's "Ativo" is unticked. **Not** counted as a wrong code |
+| `403 origem_invalida` | Missing `X-Painel: 1` or another origin |
+| `429 bloqueado` (`retryAfter`, `Retry-After`) | **One counter for everyone:** 10 wrong codes within 15 min → the code login pauses 15 min for all clients, even the right code. A success does **not** reset the counter. Link + PIN logins and phones already logged in are not affected. Bruno gets an alert (email if set up, push if his phone has it on). |
+
+The cookie payload of a code session carries `"m":"c"`; its fingerprint is over the client's code only. So changing or
+erasing the code in Notion logs those phones out, and changing the PIN logs out only link sessions (and vice versa).
 
 ### `GET session.php` — who am I?
 
@@ -207,10 +226,15 @@ Errors: as `week.php`.
 |---|---|---|---|---|
 | `caption` | string or null | yes | `"Três looks, uma tarde."` | Notion "Legenda" (line breaks kept) |
 | `hashtags` | string or null | yes | `"#lookdodia #verao2027"` | Notion "Hashtags" |
-| `driveUrl` | https URL or null | yes | `"https://drive.google.com/file/d/…/view"` | "Ver vídeo" |
+| `driveUrl` | https URL or null | yes | `"https://drive.google.com/file/d/…/view"` | Original link and fallback |
+| `drive` | object or null | yes | `{"kind":"file","id":"EXEMPLO-TESTE","resourceKey":null}` | Drive file preview or folder link |
 | `publishedUrl` | https URL or null | yes | `"https://www.instagram.com/p/…/"` | "Ver post" |
 | `recording` | `RecordingSummary` or null | yes | | Only if it belongs to the same client |
 | `answer` | `{comment, at}` or null | yes | `{"comment":"Trocar a música","at":"2026-12-08T09:30:00-03:00"}` | Step 2.2, only when `status` is `aprovado` / `ajuste_pedido`. `comment` = Notion "Comentário do cliente" (or null), `at` = "Respondido em" (or null) |
+
+For the client preview, open the final file in Drive and set **Qualquer pessoa com o link → Leitor**.
+Copy the file link into **Link Drive** in Notion. Keep any `resourcekey` included in the copied link.
+When the saved link opens a folder, the detail page shows **Abrir pasta no Drive**.
 
 **Recording** ([fixture](../src/fixtures/item/0000000000000000000000000000c101.json)): `{"kind":"recording","item":{…},"meta":{…}}`, where `item` is a `RecordingSummary` plus:
 
@@ -236,6 +260,20 @@ by the account read live from Notion, 30 writes per hour per login, `audit.log`)
 | `ja_respondido` | Already answered (Aprovado / Ajuste pedido) | nothing |
 | `fora_de_aprovacao` | Status is not "Para aprovar" any more | nothing |
 
+**Não pode seguir (step 6.4).** `{"id","decision":"ajuste","comment":"…","blocked":true}` = the client ticked "Não pode ser
+publicado assim": besides the ajuste, Notion Status = **Bloqueado** (never published; the client sees `ajuste_pedido`), a
+push to Bruno right away and the email (kind `bloqueado`, after the undo minute). Message: "Pedido enviado. Este post não
+será publicado assim: o Bruno já foi avisado." `blocked` must be a boolean and only with `ajuste` (else `400`).
+"Desfazer" of such an answer puts the Status back to Para aprovar. `aprovar` also records the approval fingerprint
+(6.4: video link + date + time; a later change sends the post back to Para aprovar for the brands in `pipeline_brands`).
+
+**Desfazer (step 4.1).** `{"id","decision":"desfazer"}` takes the answer back: `ok` ("Resposta desfeita…", `item` back to
+`para_aprovar`) empties "Aprovação", "Comentário do cliente" and "Respondido em". Allowed only while "Respondido em" is at most
+70 s old (the app shows 60 s) **and** Bruno's alert email is still waiting in the outbox: every approval email now waits 80 s
+before it may be sent (`painel_alert(..., ['ref' => 'aprovacao:<id>', 'delay' => 80])`), and the undo takes it back
+(`painel_alert_cancel`), so an undone answer never reaches Bruno. Too late, or the email already went: `prazo_encerrado`
+(nothing written). Not answered / not "Para aprovar": `fora_de_aprovacao`.
+
 `message` is PT-BR, shown as is. `item` = the post's `PostSummary` as it is now. It is null if the post has no Data, or if
 Notion failed while the post was being re-read after a successful write (the answer IS saved, so this is still `200`).
 The server puts the post as Notion now holds it into its cache, on `ok` and also on `ja_respondido` /
@@ -259,7 +297,7 @@ Errors: `401`, `403 acesso_suspenso`, `405`, `500`, `502`. The service worker ke
 
 ### `POST suggestions.php` — the client sends a suggestion (step 2.3)
 
-Body: `{"brand":"<32 hex>","type":"reel"|"trend_audio"|"estilo"|"ideia","link":"…","note":"…"}`.
+Body: `{"brand":"<32 hex>","type":"reel"|"trend_audio"|"estilo"|"ideia","link":"…","note":"…","key":"…"}`.
 
 | Field | Rule |
 |---|---|
@@ -268,6 +306,7 @@ Body: `{"brand":"<32 hex>","type":"reel"|"trend_audio"|"estilo"|"ideia","link":"
 | `link` | Optional. Same rule as every write: https (http is upgraded) on instagram.com, tiktok.com, youtube.com / youtu.be, pinterest.com / pin.it or drive.google.com, ≤ 500 characters, otherwise `422` `field: "link"`. |
 | `note` | Optional. Trimmed, 1–1000 characters, otherwise `422` `field: "text"`. |
 | — | A `link` or a `note` (or both) is required: neither → `422` `field: "text"`. |
+| `key` | Optional (2.6), see *Send key* below. |
 
 Goes through the Phase 2 write rules (`X-Painel: 1`, Origin required, session, 30 writes per hour per login, `audit.log` with
 the new page's id, never the text). Creates one Sugestões page: "Título" (below), "Cliente" = the brand, "Tipo", "Status" =
@@ -283,6 +322,16 @@ results still lag (the cache is updated, never deleted, as in 2.2).
 
 Errors: `400`, `401`, `403 origem_invalida`, `403 sem_permissao`, `403 acesso_suspenso`, `405` (`Allow: GET, POST`),
 `422 entrada_invalida` (`field`), `429 limite_acoes`, `500`, `502` (Notion refused the creation: nothing was created).
+
+### Send key (step 2.6, `POST suggestions.php` and `POST requests.php`)
+
+The form makes one random `key` when it opens (16–64 characters `A–Z a–z 0–9 _ -`; the app sends 32 hex) and sends it with
+every try of that form. A send whose answer was lost (bad connection) and is repeated with the same key **creates nothing
+new** and sends no new alert or push to Bruno: it gets `200` with the same `message`, and `item` = the page the first send
+created, read back from Notion (`null` if that read fails). A first send still running is waited for up to 8 s; still
+running → `502 notion_indisponivel` (the next try gets the first answer). If the first send failed (Notion refused:
+nothing created), a repeat creates normally. Malformed `key` → `400`. No `key` (older app) → as before. The server keeps
+only a hash of login + action + key, the created page's id and a time, for 7 days (`data/envios.json`), never the text.
 
 ### Date options (step 2.4, `requests.php` and `reschedule.php`)
 
@@ -302,6 +351,31 @@ Datas possíveis:
 • terça, 15/12/2026 – qualquer horário
 ```
 
+### `GET board.php` — the Andamento board (step 4.1)
+
+`200` → `{"today","columns":[{"status","items":[PostSummary + "late"?]}×5],"recordings":[RecordingSummary],"meta"}`
+([fixture](../src/fixtures/board.json)). Columns always `gravacao, em_producao, para_aprovar, agendado, publicado`. Posts
+dated from 30 days ago on; stories rows ("Stories" ≥ 1) never. `para_aprovar` also holds the answered ones (`aprovado` /
+`ajuste_pedido`); `late: true|false` only on posts still waiting. Sorted by date, `publicado` newest first.
+`recordings` = Confirmada / A confirmar / Pedido de remarcação occupying a day from today to today + 13.
+
+### `GET avisos.php` — the bell (step 4.1)
+
+`200` → `{"today","pending":[PostSummary + "late"],"news":[{"kind","at","detail","item"}],"meta"}`
+([fixture](../src/fixtures/avisos.json)).
+
+- `pending` = the ONE "waiting for this client" rule (`lib/avisos.php painel_post_pending`, also used by the push rule
+  "aprovar"): Status "Para aprovar", not answered, not a stories row, dated from 7 days ago on. `late` = its date has passed.
+  Oldest date first. The bell's number and the Andamento banner count this list.
+- `news` = the last 30 days of `data/eventos.json`, newest first. `kind`: `agendada` · `remarcada` · `lembrete` (2 days
+  before) · `respondido` (`detail` = `confirmar` | `manter`, Bruno's answer on the Pedidos page) · `publicado` (`item` has
+  `publishedUrl`) · `sugestao` (`detail` = the suggestion's status; `item` = `{kind:"suggestion",id,brand,title,status}`).
+  Each `item` is read from Notion now: an item deleted or no longer the account's drops out.
+
+`data/eventos.json` is written by the cron job **`eventos`** (every minute, all active brands, push or not) and by admin.php.
+It holds ids, kinds and times only, never client text; 120 days kept. The first look at a brand records what exists
+silently. A declined request ("recusar") is not news: Bruno tells the client on WhatsApp.
+
 ### `GET requests.php` — recordings waiting for Bruno (step 2.4)
 
 `200` → `{"items": RecordingRequest[], "meta": Meta}` ([fixture](../src/fixtures/requests.json)). Every recording of the
@@ -312,9 +386,9 @@ The app shows them on this week's "Semana" as "Aguardando confirmação". Errors
 
 ### `POST requests.php` — "Sugerir gravação" (step 2.4)
 
-Body: `{"brand":"<32 hex>","note":"…","options":[…]}`. `brand`: optional, same rule as `POST suggestions.php` (default = the
+Body: `{"brand":"<32 hex>","note":"…","options":[…],"key":"…"}`. `brand`: optional, same rule as `POST suggestions.php` (default = the
 login; another brand is checked live, `Ativo` + `Conta`; malformed → `400`; not this account's → `403 sem_permissao`).
-`note` = what to record. `options`: see *Date options*.
+`note` = what to record. `options`: see *Date options*. `key`: optional, see *Send key*.
 
 Goes through the Phase 2 write rules. Creates one Gravações page: "Título" = `Pedido de gravação · <options>` (e.g.
 `sex 18/12 (tarde), seg 21/12 (manhã) ou ter 22/12`), "Cliente" = the brand, "Status" = Solicitada pelo cliente,
@@ -487,6 +561,89 @@ deleted, not a recording): nothing is written. Errors: `400 parametro_invalido`,
 **Push to Bruno (3.7)**: after a client's `POST requests.php` → "Pedido de gravação: <brand>", and after a `reschedule.php`
 that worked → "Remarcação pedida: <brand>"; body = the offered dates, tap opens `/painel/admin`. Sent after the response
 (the client never waits), only if `admin` and `vapid` are configured and Bruno subscribed a phone. Night hours don't apply.
+
+## Phase 6 — the Tarefas queue (step 6.6)
+
+### `POST tasks.php` — the PC worker's door
+Header `X-Worker-Key: <secrets.json worker_key>` (≥ 32 chars). Without it, with a wrong one, or with no key on the
+server: `404` with no body. The worker key opens only this file; `admin.php` never accepts it. Every call records
+"PC visto em" (`data/saude/pc.json`) for the Saúde block.
+
+| Body | Answer | Notes |
+|---|---|---|
+| `{"action":"ping"}` | `{"ok":true}` | check-in only |
+| `{"action":"claim","ids"?}` | `{"task":Task\|null}` | oldest matching task; optional list of 1–100 task IDs. Claim sets a 10-min lease and increments `tentativa` and `execucao`. |
+| `{"action":"extend","id","tentativa","execucao"}` | `{"task":Task}` | lease + 10 min (heartbeat for a long step) |
+| `{"action":"checkpoint","id","tentativa","execucao","passo","texto"?}` | `{"task":Task}` | step `passo` (1…N) done; never goes back; lease + 10 min |
+| `{"action":"finish","id","tentativa","execucao","resultado"?}` | `{"task":Task}` | Feito |
+| `{"action":"fail","id","tentativa","execucao","erro"}` | `{"task":Task}` | back to the queue after 1 / 2 min + 1–30 s; the 3rd failure → Travou |
+| `{"action":"precisa","id","tentativa","execucao","texto"}` | `{"task":Task}` | the worker asks Bruno → Precisa de ti |
+
+An old `execucao` or `tentativa`, or a stopped task, returns `409 {"error":"conflito"}`. Retomar resets the attempt count
+and preserves the execution sequence. Older callers that omit `execucao` are accepted while the two numbers match.
+The cron job `tarefas` returns expired leases to the queue (Travou after the 3rd attempt).
+
+Admin side (`admin.php`, Bruno's cookie): `GET ?view=tarefas` → `{"tasks":[Task…],"count":{fila,rodando,precisa,feito,travou}}`;
+`POST {"action":"tarefa","tipo","title","passos":[…],"material"?,"esperado"?,"post"?,"brand"?}`;
+`POST {"action":"retomar","id"}` (Travou / Precisa → queue, fresh attempts, continues after the last checkpoint).
+Task fields: see `TASK` in `scripts/contract.mjs`.
+
+#### Local PC worker (6.7)
+
+`python tools/pc_worker.py` runs once. It uses the `worker_key` and a `tarefas` object in gitignored
+`private/pc_worker.json`. The server uses the same key in its own private config. The worker claims only the task IDs
+listed locally. Each entry has `passos` (one list of arguments per step, starting with the absolute executable path),
+`resultado` (completion text), and an optional `timeout` in seconds per step. Commands run in the task's own folder
+under `private/worker_runs/`. Scripts must save their artifacts before exiting successfully and tolerate repetition
+if interrupted before the step was recorded. Keep that folder while the corresponding tasks can still be resumed.
+An optional `resultadoArquivo` points to a UTF-8 report inside the task folder. After completing the steps, the worker
+reads that report and sends its text as the task result. Reports must contain between 1 and 2000 characters.
+
+`python tools/instalar_worker.py --config <arquivo privado>` checks that configuration and the executables on the
+current PC without contacting the queue. Add `--instalar` to register the worker in Windows Task Scheduler for the
+current user, at logon and every two minutes. The PC must be running with that user logged in. Existing instances
+are allowed to finish before another starts. Set the paths in the private configuration for each PC before installing.
+
+To connect this PC, `python tools/configurar_worker.py` prepares a matching `worker_key` in gitignored
+`private/secrets.json` and `private/pc_worker.json`, preserving an existing matching key. After the authorized private
+config upload, `python tools/pc_worker.py --conectar` verifies the server accepts the key and records the check-in.
+The installer also verifies that check-in before registering a real scheduled task.
+
+The TikTok pilot uses `tools/baixar_tiktok_worker.py` with `yt-dlp==2026.12.12` in the worker's Python environment.
+The script takes one public TikTok video link, saves one video with audio plus `tiktok.json` with the source URL and
+available metrics, and reuses that download if retried. Set `--saida` under the job's private working directory.
+Pass the saved video to `tools/preparar_video_worker.py` for the complete 25 FPS frame sequence, synchronized audio
+and manifest. A download or extraction error fails the step and leaves the rest of the queue available.
+`tools/transcrever_video_worker.py <video> --saida transcricao.json` uses faster-whisper on the CPU to record segment
+and word timestamps. Recognition probabilities are included for review. Keep transcription and visual analysis as
+separate saved outputs so each can be resumed independently.
+
+`tools/piloto_video_worker.py <url> --saida <pasta privada> --claude <claude.exe>` connects acquisition, frame extraction,
+contact sheets, transcription and the installed Claude Code. It requires yt-dlp and faster-whisper in the executing
+Python environment, FFmpeg/FFprobe on PATH or supplied through flags, and an authenticated Claude Code installation.
+The script saves analysis JSON and a bounded text summary. Each full sheet contains 100 chronological frames at 25 FPS.
+`tools/analisar_video_worker.py` limits Claude to Read, records successful file reads in `analise-execucao.json`, and
+rejects reports when any sheet was omitted. This coverage check verifies files opened. Visual interpretation and
+transcription accuracy still require review. The audio input to the interpretation stage is the automatic transcript.
+
+### Metadata-only meme shortlist (step 6.7)
+
+`tools/shortlist_memes_worker.py --briefing <private JSON>` collects public TikTok metadata for previously researched
+links, saves `shortlist.json` and a bounded `resultado.txt` in the task directory, and ranks up to ten references by
+views. Configure `resultadoArquivo: "resultado.txt"` so the existing worker sends that summary through `finish`.
+The complete source JSON remains local. Discovery is operator-assisted; video/audio analysis and client approval are separate.
+With `relatorioArquivo: "shortlist.json"`, the worker also sends `relatorio` in the same `finish` request (maximum
+65536-byte body). The server validates and stores the normalized review data atomically with completion. Task
+responses then include optional `shortlist: {tema, totalConsultado, falhas, referencias}`. Each reference has
+`id`, `url`, `ideia`, `adaptacao`, `views`, nullable `likes`/`comments`/`shares`, `coletadoEm` (panel timezone), nullable
+`publicadoEm` (YYYYMMDD), `decisao` (pendente/aprovada/descartada) and nullable `decididoEm`.
+
+Admin-only `GET admin.php?view=tarefa&id=<task-id>` returns `{result:"ok", task}` independently of the last-20 list.
+`POST admin.php {action:"revisar_referencia", id, referencia, decisao}` returns the same shape and persists a
+reversible internal selection. It requires the admin cookie and write-origin guard; worker keys and client cookies
+cannot use it. Repeating the same decision preserves its timestamp. This uses its own 300/hour internal-action
+budget and never writes to Notion or approves a client post. State `feito` describes delivery, not human approval.
+See [MEME_RESEARCH.md](MEME_RESEARCH.md) for the input schema, evidence rules, recovery and planned n8n integration.
 
 ## Mock mode (`npm run dev:mock`)
 

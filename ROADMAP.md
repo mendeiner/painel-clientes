@@ -16,6 +16,7 @@ and get notifications. Bruno edits everything in **Notion**. KingHost serves the
 4. **A failed check stops the line.** If a Done-when check fails, the step stays open. Fix it, or write the
    problem and the decision in the Decision log (bottom). A change to the plan is a decision, so it gets logged too.
 5. **Keep the Status board current.** Update it at the start and end of every step.
+6. **Evidence of finished steps** lives in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md), to keep this file readable.
 
 Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blocked`
 
@@ -38,15 +39,18 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 1.7 | Calendar subscription (ICS) | Claude | ✅ |
 | 1.8 | Installable app (PWA) + offline | Claude | ✅ |
 | 1.9 | Deploy tooling + first deploy | Claude (needs FTP OK) | ✅ |
-| 1.10 | Real-device verification 🔒 | Bruno + Claude | ⬜ |
+| 1.10 | Real-device verification 🔒 | Bruno + Claude | 🟨 Bruno: "works for now" (2026-12-21); boxes not checked one by one |
 | 1.11 | Pilot with the 3 pilot clients 🔒 | Bruno | 🟨 |
 | 1.12 | "Área do cliente" link on portfolio | Claude (needs FTP OK) | 🟨 applied locally (Bruno OK 2026-12-09); deploy open |
+| 1.13 | One login address + 6-digit code | Claude (Notion codes + upload need Bruno's OK) | 🟨 live 2026-12-21; open: a real login on Bruno's phone, then sending the code to the client |
 | 2.0 | Notion schema for client actions 🔒 | Bruno | ✅ |
 | 2.1 | Safe write path (PHP → Notion) | Claude | ✅ |
 | 2.2 | Post approvals | Claude | ✅ |
 | 2.3 | Suggestions | Claude | ✅ |
 | 2.4 | Recording requests | Claude | ✅ |
 | 2.5 | Pilot round 2 🔒 | Bruno | ⬜ |
+| 2.6 | Duplicate-send guard on client forms (idempotency key) | Claude | ✅ |
+| 2.7 | Safe writes for the panel's data files | Claude | ✅ |
 | 3.0 | Capability check for notifications | Claude (needs FTP OK) | 🟨 built + tested locally; live checks open |
 | 3.1 | Email alerts to Bruno | Claude | 🟨 built + tested locally; live checks open |
 | 3.2 | Scheduler | Claude | 🟨 built + tested locally; live checks open |
@@ -57,7 +61,33 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 3.7 | Push to Bruno's phone on each request | Claude | 🟨 built + tested locally; deploy + live checks open |
 | 3.8 | Offered dates as tentative events in Bruno's calendar | Claude | 🟨 built + tested locally; deploy + live checks open |
 | 3.9 | Notion webhook: alerts ~1 min after Bruno edits | Claude | 🟨 built + tested locally; deploy + Notion setup open |
-| 4.x | Later: Instagram metrics, store apps | — | ⬜ |
+| 4.x | Later: Instagram metrics, store apps, client panel redesign | — | ⬜ |
+| 4.1 | Bell "Avisos" + Andamento board + 1-minute "Desfazer" 🔒 | Claude | 🟨 live since the 2026-12-21 Publicar; Bruno: "not finished" |
+| 5.0 | Phone assistant: research + plan 🔒 | Claude | ✅ |
+| 5.1 | Claude + Notion account setup on the phone 🔒 | Bruno (checklist by Claude) | ✅ |
+| 5.2 | Assistant guide: Project instructions + schema guide | Claude | 🟨 in progress |
+| 5.3 | Real-phone test: voice, photo, confirm-before-write 🔒 | Bruno + Claude | ⬜ |
+| 5.4 | Notion clean-up: read-only audit + proposal 🔒 | Claude | ⬜ |
+| 5.5 | Notion clean-up: apply in small batches 🔒 | Claude (Notion OK per batch) | ⬜ |
+| 5.6 | "Central do Bruno": overview views in Notion 🔒 | Claude (Notion OK) | ⬜ |
+| 5.7 | Working with the PC off: cloud code + deploy check 🔒 | Claude (needs OK to connect GitHub App) | ⬜ |
+| 5.8 | One week of real use 🔒 | Bruno | ⬜ |
+| 6.0 | Phase 6 decisions + Notion schema for the pipeline 🔒 | Bruno + Claude | ✅ |
+| 6.1 | Old dashboard review (videoprospect-desktop) 🔒 | Claude (read-only) + Bruno | ✅ |
+| 6.2 | Admin panel shell: desktop + phone, "Ver como cliente" 🔒 | Claude | ✅ live 2026-12-22 |
+| 6.3 | Hoje + Precisa de ti | Claude | ✅ live 2026-12-22 |
+| 6.4 | Approval rules: Bloqueado, fingerprint, Atrasado, Pausar | Claude | ✅ live 2026-12-22; Pausar checked on Bruno's Android |
+| 6.5 | Datas do ano (annual session) + conflicts on the calendar 🔒 | Bruno + Claude | ✅ 2027 dates saved, verified and signed off 2026-12-22 |
+| 6.6 | Tarefas queue on KingHost (claim, checkpoint, Retomar) | Claude | ✅ live 2026-12-22; admin view verified |
+| 6.7 | PC worker + first real routine 🔒 | Claude + Codex | 🟨 review deployed; structured pilot day 1 verified, days 2–3 scheduled |
+| 6.7a | Watch the video / see the image on the post (from a Drive file link) 🔒 | Claude + Bruno | 🟨 live; Android playback check and sign-off pending |
+| 6.7b | Export folder → Google Drive → panel shows the finished posts 🔒 | Claude + Bruno | 🟨 local folder preparation and matching; Drive credentials deferred |
+| 6.8 | Instagram publishing from KingHost (Teste first) 🔒 | Claude (needs Meta app + FTP OK) | ⬜ |
+| 6.9 | Metrics: weekly + monthly collection, Desempenho view 🔒 | Claude | ⬜ |
+| 6.10 | Weekly review: one brand at a time 🔒 | Claude | ⬜ |
+| 6.11 | Monthly planning by the 10th + meme research 🔒 | Claude + Bruno | ⬜ |
+| 6.12 | One month of real use 🔒 | Bruno | ⬜ |
+| 6.13 | TV mode: a look-only "what is today" screen for the TV stick (grows over time) | Claude + Bruno | 🟨 first part built locally (bigger letters); screen + deploy open |
 
 ---
 
@@ -74,7 +104,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | Platforms | Instagram (Reel / Feed / Story) and TikTok. Bruno publishes. |
 | Post statuses (client-facing) | Gravação → Em produção → Para aprovar → Agendado → Publicado |
 | Post card | Date/time, platform, caption + hashtags, link once published. Drive preview link on the detail page. |
-| Views | "Esta semana" as home, month grid one tap away, calendar subscription link. |
+| Views | ~~"Esta semana" as home~~ → **Andamento board as home (4.1, 2026-12-16)**, month grid one tap away, calendar subscription link, bell "Avisos" in the header. |
 | Recordings | Notion "Gravações", mostly set by Bruno. Client can request a date or a reschedule (Phase 2). Copied to Bruno's Google Calendar (Phase 3). Shows address, time, duration, prep checklist, linked posts. |
 | Suggestions | Instagram / TikTok / YouTube / Pinterest link or free-text idea → Notion "Sugestões". Bruno can turn one into a post. Client sees status only. No uploads (they paste Drive links). |
 | Conversation | WhatsApp only: a pre-filled wa.me button on each item (`5554996863991`). |
@@ -163,20 +193,7 @@ the `public/api/likes.php` pattern (JSON file + `flock`), brand tokens from `tai
 - [x] Known: whether `.htaccess` files upload over FTP (a past commit mentions KingHost blocking dotfiles).
 - [x] Scheduler decided: **cron-job.org** (free external service) instead of KingHost cron. Bruno approved 2026-12-08. Details in step 3.2.
 - [x] The test files are deleted (they now return the portfolio page, not their content).
-**Evidence (results table):**
-
-| Check | Result |
-|---|---|
-| HTTPS | ✅ Valid Let's Encrypt cert on brunoedita.com.br and www (expires 2027-02-16, auto-renewed). ⚠ `http://` does NOT redirect to `https://` → the panel's `.htaccess` must force HTTPS (step 1.9). |
-| PHP version / extensions | ✅ PHP 8.2.36. curl, openssl, json, mbstring, gmp, bcmath, sodium all loaded. Default timezone already America/Sao_Paulo. Disabled: exec, shell_exec, system, proc_open, popen, putenv (not needed). |
-| Outbound to Notion | ✅ `api.notion.com/v1/users/me` → 401 (network path OK). |
-| Subdir .htaccess override | ✅ `/painel/semana` and `/painel/c/abc123` served the panel's file (200), not the portfolio. Portfolio `/` and `/work/melissa` unaffected. |
-| Writable folder | ✅ PHP mkdir + write + flock work under `/painel/`. FTP can delete files PHP created (same owner). |
-| Folder above web root | ✅ FTP `/` = `/home/brunoedita/` (not public); web root = `/www`. PHP can read it (open_basedir allows `/home/brunoedita/`). → **Secrets go in `/painel_private/` above the web root** (R3 solved). |
-| Dotfile upload | ✅ `.htaccess` uploads over FTP. A deny-all `.htaccess` gave 403 on the protected file. |
-| Cron available | ➖ Not needed: decided to use cron-job.org (see step 3.2 and Decision log). |
-
-Cleanup: all test files and folders deleted 2026-12-08 and verified. `/www/painel` and the test folder `/painel_check_private` no longer exist. Note: after deletion, missing `/painel/...` paths return the portfolio page (200) because of the root SPA rewrite. That is expected, not a leftover.
+**Evidence:** filled in; see "Step 0.2 — KingHost capability check" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
 
 ---
 
@@ -204,12 +221,7 @@ Posts, Gravações (two-way Posts ↔ Gravação confirmed) and Sugestões, plus
 - [x] The test data exists exactly as listed above.
 - [x] The Notion token and data source IDs are stored only in `private/secrets.json` (local copy, gitignored; on the server it lives in `/painel_private/` above the web root), not in chat or the repo.
 - [x] Bruno signs off.
-**Evidence:** 2026-12-08: `python tools/notion_schema_check.py --dados --salvar` → **✓ 0 diferenças**, exit 0.
-Test data: Teste 6 posts · Teste B 1 · no-Cliente 1 · Teste recordings 2. Data source IDs saved to `private/secrets.json` and confirmed to be
-the databases built via MCP. The token was never shown in chat (only its length was checked). First attempt failed: the connection had been
-created in a second workspace with the same name ("Espaço de Mendeiner"); fixed by Bruno, verified by the IDs.
-Calendar views added for Bruno (tabs "Calendário" + two calendars on the main page); check still 0 diferenças.
-OK Bruno — 2026-12-08
+**Evidence:** filled in; see "Step 0.3 — Notion workspace setup 🔒" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
 
 ---
 
@@ -226,15 +238,7 @@ OK Bruno — 2026-12-08
 - [x] `/painel/api/health.php` answers through the dev proxy.
 - [x] `git check-ignore private/secrets.json` confirms the file is ignored.
 - [x] `npm run build` succeeds.
-**Evidence:** 2026-12-08
-- PHP 8.2.36 NTS x64 (same version as KingHost) downloaded from windows.php.net, **SHA-256 verified**; curl CA bundle from curl.se, SHA-256 verified. Extensions curl/openssl/mbstring/sodium/gmp load; timezone America/Sao_Paulo. Local PHP → api.notion.com → 401 (HTTPS OK).
-- `npm run build` → ✓ built (dist has `index.html`, `.htaccess`, `api/health.php`, `api/lib/`), asset paths start with `/painel/`.
-- `npm run dev` → `http://localhost:5173/painel/` 200; `/painel/api/health.php` via proxy → `{"ok":true,"php":"8.2.36","config":true}` (config found, token never printed).
-- Screenshot at 390×844 (iPhone 13): navy background, AsterMark, Anton title, Trykker italic, "API: OK · PHP 8.2.36".
-- `api/lib/config.php` opened directly → 404 (guard in the file; `.htaccess` blocks it on the server too).
-- Stop test: killing only PHP also stopped Vite; no processes left.
-- `git check-ignore`: private/secrets.json, tools/php/, node_modules, dist, api/_data all ignored; `private/secrets.example.json` tracked. Nothing committed yet (first commit happens in 0.5 with Bruno's OK).
-- `npm audit` → 0 vulnerabilities (after the switch to React Router 7).
+**Evidence:** filled in; see "Step 0.4 — Local dev environment" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
 
 ---
 
@@ -246,13 +250,7 @@ A git `pre-push` hook reruns the scan, so a push from VS Code or the terminal is
 **Done when**
 - [x] The repo exists with the name and visibility chosen in 0.1.
 - [x] First commit pushed (public repo). A `tools/prepush_check.py` script, run before every push, finds no Notion tokens (`ntn_`, `secret_`), no FTP password and no pilot client names or addresses in tracked files or history.
-**Evidence:** 2026-12-08
-- https://github.com/mendeiner/painel-clientes, **PUBLIC**, branch `main`, first commit `d3a0007`, author `mendeiner <…@users.noreply.github.com>`.
-- `prepush_check.py` tested with planted problems (fake `ntn_` key, the real Teste token, a pilot name): all 3 blocked, exit 1. Clean tree: exit 0.
-- Pre-push hook ran on the real push: "27 arquivos + histórico de commits · ✓ Limpo".
-- GitHub file list (27 files) checked: no secrets.json, pilots.json, tools/php, node_modules, dist, _data or .pyc.
-- Launcher smoke test: window opens, `git status` runs, buttons re-enable, everything fits on a scaled display.
-- This evidence update is not pushed yet: it goes with the next "Salvar e enviar".
+**Evidence:** filled in; see "Step 0.5 — GitHub repo + launcher app" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
 
 
 ---
@@ -268,21 +266,7 @@ A git `pre-push` hook reruns the scan, so a push from VS Code or the terminal is
 - [x] Every field has a type, says whether it can be empty, and has an example.
 - [x] Times are ISO 8601 with offset (`-03:00`). Dates without a time are flagged `allDay: true`.
 - [x] The responses contain **no Notion internals** beyond opaque IDs (no token, no PIN, no other clients).
-**Evidence:** 2026-12-08
-- Teste data read from Notion (read-only, tokens/PINs hidden): 6 Teste posts, 1 Teste B post, 1 with no Cliente, 2 recordings. It matches 0.3.
-  The fixtures mirror it with **fake IDs and fake tokens** (`scripts/fixtures-data.mjs`), so the public repo holds no real identifiers.
-- `docs/API.md`: 7 endpoints (session GET/POST, logout, week, month, item, ics). Every field has a table row with type, "Empty?" and an example.
-  10 error codes (400, 401 ×2, 403 ×2, 404, 405, 429, 500, 502) share one shape. The same contract is code in `scripts/contract.mjs`, in **strict** mode: an unlisted field fails.
-- `npm run fixtures` → 29 fixtures: session, logout, 3 weeks, 3 months (incl. 6 months back and next month), 8 items, Teste B session + week, 10 errors, ICS.
-- `npm run check:contract` → **✓ 29 fixtures batem com o contrato**, exit 0. It checks: shape, allDay ↔ date vs `-03:00` datetime, forbidden keys
-  (token/pin/notion*/google*/…), no Notion labels, no item of the other client, no post without Cliente, week = Mon..Sun ×7, month = only days with items,
-  ICS = CRLF + folding ≤75 bytes + recordings only. Teste data checks: 4 posts in the week, "virada" on 11 and 12/12, "só o dia" allDay and listed first,
-  recording with 2 linked posts, Teste B sees only its own post.
-- Negative test: I planted a `pin` field, a non-ISO date, a Teste B item, the no-Cliente post and a post in the ICS. **All caught**, exit 1. Fixtures restored and the check passes again.
-- `npm run dev:mock` wired (deferred from 0.4): all endpoints exercised with curl. No session → 401. POST without `X-Painel` → 403. Wrong PIN → 401 with triesLeft 4…1, then 429.
-  Right PIN → 200 + cookie. Non-Monday `start` → 400. `ym=2026-13` → 400. Own item → 200. No-Cliente item and Teste B item → 404. `_mock=stale`/`502` work.
-  ICS 200, bad token 404. SPA route 200.
-- `npm run build` OK. Fixtures and mock code are not in `dist/`. `prepush_check.py` (online, client tokens checked) → ✓ Limpo.
+**Evidence:** filled in; see "Step 1.1 — API contract + fixtures" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
 
 ## Step 1.2 — Notion reader + cache (PHP)
 **Tasks**
@@ -294,24 +278,7 @@ A git `pre-push` hook reruns the scan, so a push from VS Code or the terminal is
 - [x] A second call within 60 s is served from cache (no Notion request, logged).
 - [x] With the network cut, the last good copy is served with `stale: true`.
 - [x] A Notion property renamed on purpose produces a clear error in the log, not an empty week.
-**Evidence:** 2026-12-08 (local PHP 8.2.36, live Notion, Teste data)
-- Files: `public/api/lib/{log,notion,cache,data}.php` + `tools/dump_week.php` (CLI only; answers 404 if ever served).
-  `data.php` is a port of the rules in `scripts/fixtures-data.mjs`. Map to contract, week bounds, midnight crossing and sort order are all done in PHP.
-- **Matches the 0.3 data:** `dump_week.php --compare=<fixture>` (ids, meta and today ignored) → **✓ igual** for Teste weeks 2026-12-07,
-  2026-06-08 (6 months back) and 2027-01-11 (next month), and for Teste B's week (only its own post). Notion's UTC times came out as `-03:00`.
-- **Cache:** first run → 3 Notion requests (clientes, posts, gravações) of about 700 ms each, logged `cache MISS … → gravado`. Second run 11 s later →
-  `cache HIT` ×3 and **no** `notion POST` lines in the log.
-- **Network cut** (`--sim-offline`: Notion address refuses connections) with the cache expired (`--ttl=0`) → `WARN cache STALE …`, `meta.stale=true`,
-  and the week is still identical to the fixture. With no cache at all → `ERROR cache MISS … sem cópia` and exit 1 (the endpoint answers 502).
-- **Rename** (`--sim-rename=X`: the code asks for a name that no longer exists, which is what Notion sees after a rename). Tried Legenda, Cliente
-  (used in the filter) and ICS Token. Each one gives `ERROR … ESQUEMA: o banco <X> não tem mais uma propriedade que o painel usa … Rode
-  tools/notion_schema_check.py` plus Notion's own message naming the property. With no cache → error, not an empty week. With a cache → the last copy is served, stale, with the ERROR logged.
-- **429:** against a local fake Notion that answers 429 + `Retry-After: 2` once → `WARN notion 429: nova tentativa em 2s`, then 200 after 2.1 s.
-- Timeouts: connect 5 s, total 10 s (curl). The log never contains the Notion token, tokens or PINs (grep: 0). Data-source ids are shortened in log lines.
-- **Problem found and fixed:** the first version kept the cache in `public/api/_data`, and `npm run build` copied it into `dist/`. That cache includes
-  the clients' tokens and PINs, so a deploy would have published them. The runtime data now lives next to `secrets.json`, outside the web root
-  (see Decision log). Rebuilt: `dist/` has no `_data`, `.log` or cache file. Nothing had been deployed.
-- `health.php` still OK. `check:contract` ✓ (fixtures regenerated after the sort change). `prepush_check.py` ✓ Limpo.
+**Evidence:** filled in; see "Step 1.2 — Notion reader + cache (PHP)" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
 
 ## Step 1.3 — Access: link + PIN + session
 **Design:** the link is `/painel/c/<Token>`. A correct PIN sets cookie `painel_s` with client ID + expiry (90 days)
@@ -326,22 +293,7 @@ A git `pre-push` hook reruns the scan, so a push from VS Code or the terminal is
 - [x] Ativo unticked → rejected.
 - [x] A cookie from Teste B can never return a Teste item from any endpoint (checked in 1.4 too).
 - [x] A tampered cookie (one byte changed) → 401.
-**Evidence:** 2026-12-08. `python tools/test_access.py` → **✓ Todos os testes de acesso passaram (36 checks)**, exit 0. It runs against the local PHP and live Notion,
-and the "Teste" client was restored afterwards (PIN original = sim, Ativo = True).
-- Files: `public/api/session.php`, `public/api/logout.php`, `public/api/lib/session.php` (cookie, PIN check, limit), `public/api/lib/http.php`
-  (error bodies with the same texts as the fixtures, method and origin checks, 500/502 wrapper). New `hmac_key` (64 hex chars) generated straight into
-  `private/secrets.json` and never printed. `secrets.example.json` has an empty `hmac_key`.
-- Right PIN → 200, the Session has exactly the contract fields, cookie `HttpOnly; SameSite=Lax; path=/painel/; Max-Age=7776000` (90 days), plus `Secure`
-  on the real domain (Host brunoedita.com.br). The response holds neither the Token nor the PIN. The decoded cookie has no PIN or Token either.
-- Wrong PIN → 401 `triesLeft` 4. An unknown token → a **byte-identical** response. 5th wrong → 429 `bloqueado`, `Retry-After` ≈ 900 s, and then even the right PIN →
-  429 with no cookie. Teste B (another token) still logs in. After the lock time (simulated by moving `lockedUntil` into the past) the right PIN works again.
-- Tampering: 1 byte changed in the payload → 401 (and the cookie is cleared). 1 byte in the signature → 401. Teste B's cookie with its client id swapped to
-  Teste's → 401. A correctly signed but expired cookie → 401. Teste B's own cookie → session "Teste B", never Teste. (Item isolation is checked in 1.4.)
-- **PIN changed in Notion** (test changed Teste's PIN via the API): old cookie → 401, old PIN refused, new PIN accepted. PIN restored.
-- **Ativo unticked** (via the API): existing cookie → 403 `acesso_suspenso` + cookie cleared. Login → identical to a wrong PIN. Re-ticked → login works.
-- POST without `X-Painel` → 403. Origin `https://evil.example` → 403. Same origin → 200. Malformed PIN → 400. PUT → 405 with `Allow`. Logout → `{"ok":true}` + cookie cleared. GET logout → 405.
-- The log contains no tokens, PINs or HMAC key. `prepush_check.py` now also blocks the HMAC key (tested with a planted copy → BLOQUEADO).
-- "Within one cache cycle": the test clears the cache instead of waiting. The 60 s TTL itself was proven in 1.2.
+**Evidence:** filled in; see "Step 1.3 — Access: link + PIN + session" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
 
 ## Step 1.4 — Read endpoints (week / month / item)
 **Done when**
@@ -351,22 +303,7 @@ and the "Teste" client was restored afterwards (PIN original = sim, Ativo = True
 - [x] A post with no time shows as all-day. The recording crossing midnight appears on both days.
 - [x] Recordings include their linked posts, but only posts linked to the same client.
 - [x] Every response matches `docs/API.md` (checked by a script against the fixtures' shape).
-**Evidence:** 2026-12-08. `python tools/test_endpoints.py` → **✓ Todos os testes dos endpoints passaram (38 checks)**, exit 0, local PHP + live Notion.
-- Files: `public/api/week.php`, `month.php`, `item.php`. `data.php` gained `painel_build_month` / `painel_build_item` (ported from the fixture generator) and date validation.
-  `scripts/check-contract.mjs --dir=<folder>` now checks saved live responses too.
-- **Golden match** (ids, meta and today ignored): weeks 2026-12-07 / 2026-06-08 / 2027-01-11, months 2026-12 / 2026-06 / 2027-01, **all 8 Teste items**, and Teste B's
-  week are identical to `src/fixtures`. With no `start`/`ym`, the current week (Mon–Sun containing today) and month are used.
-- **Sunday 23:30, real:** the test created a temporary Teste post in Notion at 13/12 23:30 (stored by Notion as 14/12 02:30 UTC). It shows in week 07–13, on day 13, as
-  `2026-12-13T23:30:00-03:00`, and not in week 14–20.
-- **No Cliente:** `item.php` with the exact id of "Ideia interna" → 404 for both Teste and Teste B. It is absent from every saved Teste response.
-- **Isolation:** Teste → Teste B's post → 404, and the response is identical to a made-up id. Teste B → **each of the 8** Teste items → 404. Teste B's months have no Teste ids. No Teste response
-  contains "Teste B".
-- **Day rules:** "só o dia" → `allDay: true`, `start: "2026-12-12"`. "virada" 22:00–01:00 is listed on 11 and 12/12. Week recording → 180 min, 3 checklist lines, 2 posts.
-- **Cross-client link, real:** the test linked Teste B's post to Teste's recording in Notion. Teste's recording still lists only its 2 posts, and Teste B's post shows `recording: null`.
-- Errors: non-Monday / impossible date / junk `start`, month 13, junk `ym`, bad or missing `id` → 400 `parametro_invalido`. No cookie → 401 on all three. POST → 405 `Allow: GET`.
-- **Contract:** the 22 saved live responses (session, weeks, months, items, errors) → `check-contract.mjs --dir` → ✓ batem com o contrato.
-- **Notion restored:** temporary post moved to the trash, relation removed. `notion_schema_check.py --dados` → ✓ 0 diferenças (6 / 1 / 1 / 2). Teste B post Gravação = [],
-  week recording = its 2 posts. `test_access.py` (36) ✓, `check:contract` ✓, `dump_week --compare` ✓, build OK, `prepush_check.py` ✓ Limpo.
+**Evidence:** filled in; see "Step 1.4 — Read endpoints (week / month / item)" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
 
 ## Step 1.5 — App shell, PIN screen, brand 🔒
 **Done when**
@@ -374,31 +311,7 @@ and the "Teste" client was restored afterwards (PIN original = sim, Ativo = True
 - [x] The PIN screen has a numeric keypad, shows errors, and shows the lockout message from the 429.
 - [x] Screenshots at 390×844 (iPhone 13) and 412×915 (Android) are shared with Bruno.
 - [x] Bruno approves the look.
-**Evidence:** 2026-12-08
-- Files: `src/App.jsx` (routes), `src/lib/{api,session,dates,whatsapp}.js(x)`, `src/pages/{Pin,Guards,Placeholders}.jsx`, `src/components/{Shell,Wordmark,Message,Splash}.jsx`.
-  First version: week, month and detail pages were placeholders inside the shell (date range + item counts).
-- **Bruno's review (1st round): "calendar has to look like a calendar."** → `src/pages/Calendar.jsx`. **Mês** = real month grid (Seg–Dom columns, grid lines, days outside the
-  month greyed, today = red circle, tapped day = navy circle, navy dot = post, red dot = gravação, legend). Tapping a day lists its items below; ‹ › change month, with no limit.
-  **Semana** = one calendar row Seg–Dom with the same dots + the week's items grouped by day; ‹ › change week. Item rows (`ItemRow.jsx`): time (or "A definir" / "22:00–…" across midnight),
-  platform, title (2 lines), status chip. Recordings are navy cards with the address. Post / recording **detail** pages stay placeholders (step 1.6).
-- **Bruno's review (2nd round): "Montserrat is the correct font"** + the brand logo image (lowercase "bruno / edita" in heavy Montserrat, round red dot). → All Anton and Trykker
-  text replaced with Montserrat (headings 800 in normal case, small labels 600 uppercase). `Wordmark.jsx` redrawn as the logo: stacked "bruno / edita●" in Montserrat Black on
-  the PIN, message and loading screens, and one line "brunoedita●" in the app header. The red asterisk (AsterMark) was removed. Anton and Trykker are no longer downloaded. 24 screenshots retaken.
-- **Bruno's review (3rd round, calendar content, decided question by question):** day cells show up to 2 **time bars** ("18h", "14h30", "—", "…1h" for a recording continuing
-  from the day before) + "+N". Bar colors: recording solid navy, post light navy, post "Para aprovar" red. Same bars in the week row. List cards get a left edge in the bar's color.
-  All 5 status chips stay; the post status "Gravação" is shown as **"A gravar"** (chip) / "Aguardando gravação" (detail page, 1.6). Past and future look the same.
-  Month: tapping a day opens a **bottom sheet** with its items (closes by tapping outside, "Fechar" or Esc); under the grid: legend + **"Neste mês"** list grouped by day.
-  Week: tapping a day scrolls to it in the list. Empty calendar rows are compact. `npm run screens` → **26 screenshots** (adds "mês lista" and the sheet).
-- OK Bruno — 2026-12-08
-- PIN screen: 3×4 keypad (72 px keys), 4 dots, auto-submit on the 4th digit, shake + "PIN incorreto. Restam N tentativas", lockout "Muitas tentativas. Tente de novo em mm:ss"
-  with a live countdown and the keypad disabled (it survives a reload). The keyboard works on a computer. "Esqueceu o PIN? Fale com o Bruno" opens WhatsApp.
-- Other screens: "/" without a link → "Use o link que você recebeu" + "Pedir meu link" (WhatsApp). 404. "Acesso desativado". "Sem conexão" + retry.
-- `npm run screens` (new, `scripts/screenshots.mjs`, playwright-core driving the installed Chrome, mock API) → **24 screenshots** (12 states × iPhone 390×844 + Android 412×915:
-  sem link, PIN vazio / digitando / errado / bloqueado, semana, semana rolada, mês, mês com dia tocado, mês seguinte, post, 404)
-  in `docs/screens/1.5/` (gitignored), opened for Bruno. The same run checks: expired session on "/" and on "/semana" → back to the client's OWN PIN screen (R1 groundwork).
-- **Against the real local PHP + Notion** (Teste, first version): wrong PIN → "Restam 4 tentativas". Right PIN → `/semana` "Olá, Teste", "4 posts · 2 gravações". A reload keeps the session (cookie via the dev proxy).
-  "Sair" → "Use o link…". `/semana` after that → no access. 6/6 ✓.
-- `npm run build` OK. `npm audit` 0 vulnerabilities (after adding playwright-core as a dev dependency).
+**Evidence:** filled in; see "Step 1.5 — App shell, PIN screen, brand 🔒" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
 
 ## Step 1.5a — Accounts with several brands + high volume 🔒
 **Why (Bruno, 2026-12-08):** one client can own several brands (e.g. 3) and must see them **in the same calendar**, each with its own color and name.
@@ -424,33 +337,7 @@ of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B sta
       A brand pointing to Teste B is not visible to Teste. A brand row with its own Token still works as its own login (sees only itself + its own brands).
 - [x] `check:contract` passes on the new fixtures and on live responses. `test_access.py` and `test_endpoints.py` are updated and pass.
 - [x] Screenshots of the heavy day (month, week, sheet, filter, stories rows) at both sizes. Bruno approves.
-**Evidence:**
-- **Notion** (Bruno OK 2026-12-08): Conta / Marcas / Cor added to Clientes; **Stories** + **Stories postados** (number) added to Posts.
-  `tools/seed_teste_marcas.py` created Teste Loja, Teste Café (own Token/PIN/ICS), Teste C (no Conta), Teste B Filial (Conta = Teste B) and
-  the heavy day 10/12: per brand 1 stories row (2 planned; 2/1/0 posted) + post + reel. The 18 old single-story pages went to the trash.
-  A rerun creates 0 pages. `notion_schema_check.py --dados` → **✓ 0 diferenças** (Posts do Teste 9, Loja 3, Café 3, Teste C 1, B Filial 1).
-- **Contract:** `Session.brands[]` {key, name, color} (login first, then brands by name; color from Cor or the first unused of 6),
-  `brand` on every summary, `PostSummary.stories` {total, posted} | null. docs/API.md updated. `npm run fixtures` → 33 files.
-  `npm run check:contract` → **✓ 33 fixtures**: per-file account isolation (no item/id/ICS token from outside the account), every `brand`
-  in the account, distinct brand colors, posted ≤ total, 13 posts in the test week, stories rows 0/2 · 1/2 · 2/2 on 10/12 (all-day).
-- **PHP:** `painel_account_brands()` + `painel_client_data()` merge the login's active brands (a page linked to two brands shows once);
-  `painel_stories()` reads the two numbers. `dump_week.php --compare` = fixture.
-- **`test_endpoints.py` → 51/51 ✓** against live Notion, incl.: Teste/Teste B/Teste Café brands + colors = fixtures; week/month/items =
-  golden (brand compared by name); every item of the Teste account opens; Teste → Teste C / Teste B Filial → 404; Teste B → Filial → 200;
-  Teste Café login → Teste/Loja items → 404; stories row = {2, 1}; "Stories postados" 5 of 2 → 2/2; empty "Stories" → null (normal post);
-  live responses pass `check:contract --dir`. Notion restored.
-- **`test_access.py` → 41/41 ✓**, new: Session.brands = Teste, Teste Café, Teste Loja; Teste Loja Ativo off → gone from brands and week,
-  back on → its 3 items return. Notion restored (PIN, Ativo, Teste Loja Ativo).
-- **UI** (`npm run screens 1.5a` → 40 shots, iPhone 390 + Android 412, in docs/screens/1.5a): brand chips (Todas + 3), day cell with per-brand
-  lines (● count, red dot = para aprovar, navy square = gravação), lists grouped by brand with brand-colored left edges, stories row
-  "No dia · 2 stories · ●○ · 1 de 2 postados / Postados ✓", filter Teste Loja → classic bars ("1/2" for stories), month + day sheet, and
-  the Teste Café login (1 brand) → no chips, no brand lines. Chosen chip kept in localStorage.
-- Mock: second login `MockLinkTokenTesteCafe0000000000` / PIN 1234.
-- Windows: a folder watched by vite can't be deleted (stays "delete pending"). vite now ignores private/ tools/ docs/ src/fixtures/;
-  tests empty folders instead of deleting them; build-fixtures overwrites in place. The stuck `private/data` was moved to
-  `private/data_old_locked` (gitignored; delete it after a reboot).
-- OK Bruno — 2026-12-08
-- Pending: Bruno's look approval (last box).
+**Evidence:** filled in; see "Step 1.5a — Accounts with several brands + high volume 🔒" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
 
 ## Step 1.6 — Week, month and detail screens 🔒
 **Done when**
@@ -461,26 +348,7 @@ of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B sta
 - [x] A WhatsApp button on each detail, pre-filled: "Oi Bruno, sobre <título> (<data>): ".
 - [x] Empty week and loading states exist. Errors are in PT-BR.
 - [x] Works against the local API with the Teste data. Bruno approves.
-**Evidence:**
-- Week, month, empty/loading states and the brand view were built and approved in 1.5 / 1.5a (the month shows time bars or
-  per-brand lines instead of plain dots, as decided in the 1.5 look review).
-- New `src/pages/Detail.jsx` (replaces the placeholder) + `src/lib/detail.js` (text rules):
-  - **Post:** brand · platforms, title, status chip with the long label ("Aguardando gravação"), "Sexta, 11 de dezembro · 12:00"
-    (or "horário a definir"), stories count for a stories row, **Legenda** = caption + hashtags with **Copiar** ("Copiado ✓"; fallback
-    for browsers without clipboard access), "Ver vídeo" (Drive) / "Ver post" (published), and the recording it comes from.
-  - **Recording:** status, when (same day "14:00–17:00"; across midnight "Sexta, 11 de dezembro, 22:00 → sábado, 12 de dezembro, 01:00";
-    "dia todo"), duration ("3 h de gravação"), address + "Abrir no Google Maps", checklist "Para o dia", "Vira 2 posts".
-  - **WhatsApp** button on both: `wa.me/5554996863991?text=Oi Bruno, sobre <título> (<dd/mm>): `.
-  - "Voltar" goes back to where the client came from (week/month, same scroll), or to the week when the link was opened directly.
-  - Unknown / other client's id → "Não encontrado" + "Ir para a semana". Loading = skeleton.
-- `npm run test:detail` → **12/12 ✓** (duration 180/90/45, post with/without time, recording same day / across midnight / no end /
-  all day, WhatsApp text, Maps URL).
-- `npm run screens 1.6` → 54 shots (iPhone 390 + Android 412) in docs/screens/1.6, with automatic checks on both sizes: "Copiar" puts
-  caption + hashtags on the clipboard, the WhatsApp link is exact, "Voltar" returns to the week.
-- **Real local API** (npm run dev, Teste's real link + PIN from Notion, one-off script, secrets never printed): logged in, opened the
-  week of 07/12 and **all 12 detail pages → 12/12 opened with real data, 0 page errors**.
-- `check:contract` 33 ✓ · build ✓ · prepush clean.
-- OK Bruno — 2026-12-08
+**Evidence:** filled in; see "Step 1.6 — Week, month and detail screens 🔒" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
 
 ## Step 1.7 — Calendar subscription (ICS)
 **Done when**
@@ -489,26 +357,7 @@ of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B sta
 - [x] The app's "Adicionar ao meu calendário" button uses `webcal://` on iPhone and Google Calendar's "add by URL" on Android.
 - [x] ~~Subscribed successfully in Apple Calendar and Google Calendar.~~ **Moved to step 1.9** (needs the public https address; Decision log 2026-12-08).
       An edit in Notion shows up in the feed (checked live); Google's delay is told to clients in the card.
-**Evidence:**
-- New `public/api/ics.php` + `lib/ics.php` (port of `buildIcs()`; golden = `src/fixtures/ics/teste.ics`). Plain-text 404 for unknown /
-  malformed / empty token **and** inactive client (identical), 405 for other methods, 503 + Retry-After if Notion is down.
-  Constant-time token compare. Account-wide (login + its brands); brand prefix in SUMMARY when the title lacks it.
-  VTIMEZONE America/Sao_Paulo always present (an empty calendar stays valid RFC 5545).
-- Test data: new fictitious all-day recording "Gravação na loja" (Teste Loja, 15–16/12) → `DTSTART;VALUE=DATE:20261215`,
-  `DTEND;VALUE=DATE:20261217` (exclusive), `SUMMARY:Teste Loja · Gravação na loja`. Seed rerun creates 0; schema check 0 differences.
-- `check:contract` → **34 ✓** (adds teste-cafe.ics; checks CRLF, 75-octet folding, VTIMEZONE, event count = account recordings, no
-  post id/title, brand prefix, all-day exclusive end).
-- **`test_endpoints.py` → 61/61 ✓** live, new section 5b: Teste ICS = fixture (ids/DTSTAMP ignored), text/calendar; no posts, no
-  Teste B / Teste C; Teste Café login → its own (empty, valid) calendar; Teste B ICS has nothing of Teste's account; unknown / bad /
-  empty token → identical `404 Not found`; POST → 405; Teste Café Ativo off → same 404; **an address edited in Notion
-  ("Rua Editada; 789, Teste") shows up in the ICS with `;` and `,` escaped**. Notion restored.
-- UI: `CalendarCard` at the end of "Semana": iPhone → one button `webcal://…`; Android → Google Agenda
-  `calendar.google.com/calendar/render?cid=webcal%3A%2F%2F…`; computer → Apple/Outlook + Google + "Copiar link". Note says
-  recordings only, and that Google can take hours. `npm run screens 1.7` → 56 shots; the button link is checked on both phones.
-- **Online validator** (icalendar.org, v1.22, text input; its URL input is broken server-side: "Call to undefined function curl_exec()"):
-  `teste.ics` → **"Success! No errors found"**, 3 events, 1 timezone; `teste-cafe.ics` (no events) → **"Success! No errors found"**,
-  1 timezone. The PHP output equals these files (test_endpoints 5b), so the live feed is the same calendar.
-- Real Apple / Google subscription → moved to step 1.9 (Decision log). Bruno OK — 2026-12-08 (commit, push, move).
+**Evidence:** filled in; see "Step 1.7 — Calendar subscription (ICS)" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
 
 ## Step 1.8 — Installable app (PWA) + offline
 **Done when**
@@ -518,36 +367,7 @@ of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B sta
 - [x] An install hint appears on iPhone Safari (Compartilhar → Adicionar à Tela de Início). Android uses the native prompt.
 - [x] Lighthouse reports the app as installable. *(Checked with Chrome's own installability check, which Lighthouse used; see Decision log.)*
 - [x] Bruno approves the look (icon, offline bar, install hint and screen).
-**Evidence:**
-- **Icons** (`npm run icons`, rendered from the logo with Chrome): icon-192/512 (any), maskable-512 (logo inside the 80 % safe zone),
-  apple-touch-icon 180, favicon 32/16 ("b●").
-- **Manifest:** name "brunoedita · painel", short "painel", id/scope `/painel/`, standalone, portrait, navy #01224D, lang pt-BR.
-  Generic `manifest.webmanifest` has `start_url: "./"`; new `api/manifest.php?t=<link token>` (and the mock) serves the same with
-  `start_url = /painel/c/<token>`. The app switches `<link rel="manifest">` to it on the PIN page, at login and on app start
-  (saved link); logout switches back. index.html: manifest, favicons, apple-touch-icon, apple-mobile-web-app-* tags.
-- **Service worker** (`public/sw.js`, built app only): app shell (index + this build's /assets + icons + Google fonts) cached on install;
-  pages network-first → cached index offline; API reads (session/week/month/item) network-first 6 s → last good answer, marked
-  `X-Painel-Offline` → red bar "Sem conexão · dados de hoje, 23:49 · Atualizar". Never cached: ics, health, manifest.php, POSTs.
-  The API copy is deleted on login, on logout and on any 401/403 (shared phone: no other client's data).
-- **Install help:** bar "Instale o painel no celular →" (phone browsers only, not inside the installed app, "×" hides it for good) →
-  `/c/<token>?instalar=1`: iPhone = 3 steps (Compartilhar → Adicionar à Tela de Início → Adicionar, PIN once); Android = native
-  "Instalar" button when Chrome offers it, else the ⋮ menu steps; computer = "Abra este link no celular". Installing FROM that page
-  keeps the client's link on iPhone too (whose installed app has its own empty storage).
-- **`npm run test:pwa` → 24/24 ✓** on the built app (vite preview + mock, Chrome, normal profile): manifest fields; service worker
-  controls the page; **Chrome `Page.getInstallabilityErrors` → 0 errors**; Chrome reads the client's manifest with 0 errors and resolves
-  start_url to `/painel/c/<token>`, one app id `/painel/`; **server stopped** → week, month and a seen detail open with the bar; an unseen
-  detail shows the error (no endless loading); server back → bar gone; logout: 4 saved answers → 0; install bar + screen on iPhone and
-  Android, "×" persists; installed app (standalone): 1st open asks the PIN of its own link, then straight to the week, no install bar.
-- Real PHP: `manifest.php?t=AbcDEF123` → 200 `application/manifest+json`, start_url `../c/AbcDEF123`; bad token / POST → 404.
-- **Conta page** (Bruno, 2026-12-08: the calendar card belongs in an account page): third tab "Conta" with the client's name and
-  brands, the calendar subscription card (moved from the end of "Semana"), "Instalar o painel no celular", "Falar com o Bruno no
-  WhatsApp" and "Sair deste celular" (moved from the header). The install bar is not shown on Conta. Screen: iphone-07d-conta.
-- Regression: `npm run screens 1.8` 56 ✓ (all earlier checks), `check:contract` 34 ✓, `test:detail` ✓, prepush clean.
-- Screens: docs/screens/1.8 → android-20-offline-semana, android-21-offline-detalhe, iphone/android-22-dica-instalar, -23-instalar;
-  icons in public/icons.
-- OK Bruno — 2026-12-09 (look approved, including the Conta page).
-- Known limit: on iPhone, adding to the home screen from Safari's menu on any OTHER page (not via the hint) saves that page; if the
-  session then is missing, the client sees "Use o link que você recebeu". The hint avoids this; real-device check in 1.10.
+**Evidence:** filled in; see "Step 1.8 — Installable app (PWA) + offline" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
 
 ## Step 1.9 — Deploy tooling + first deploy
 **Needs:** Bruno's OK for the first deploy.
@@ -563,37 +383,7 @@ of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B sta
 - [x] The portfolio `/`, `/work/melissa` and `/contact` are unchanged.
 - [x] (from 1.7) The live `ics.php?t=<Teste ICS Token>` passes the online iCalendar validator, and subscribing works in Apple Calendar and
       Google Calendar (Teste's recordings appear; an edit in Notion shows up after the app's own refresh).
-**Evidence:**
-- **`tools/deploy_ftp.py`** (FTP + TLS, from portfolio-v3): absolute paths; every remote path goes through one guard that refuses
-  anything outside `/www/painel/` and anything in `api/_data`. Its own manifest `/www/painel/painel_deploy_manifest.json` (blocked by
-  `.htaccess`, 403). Order: `.htaccess` first, then api/assets/icons, `manifest.webmanifest`, `sw.js`, `index.html` last. Deletes only files
-  it uploaded before and that left dist/, and only after a complete upload; a failed file stays out of the manifest and goes again next
-  time. Stops if dist/ has secrets.json, a .log, `_data`, fixtures, mock data (`MockLinkToken`) or no index.html, or if `/www` is missing.
-  `--simular` writes nothing (`--offline` = without connecting). Before a real upload it runs `notion_schema_check.py` and stops on any
-  difference (R5). FTP password: `FTP_PASSWORD` (the launcher's field), or `private/ftp_password.txt` (gitignored), or typed; never printed.
-- **Secrets:** `deploy_ftp.py --segredos` uploads `private/secrets.json` to `/painel_private/secrets.json` and creates `/painel_private/data`
-  (0.2). Refuses extra keys (e.g. an FTP password), empty token/IDs or a short hmac_key; content never printed.
-- **`tools/test_deploy.py` → 43/43 ✓** with a fake FTP in memory: path guards (`../`, absolute, `api/_data`, backslash); first deploy
-  only under /www/painel, portfolio + `/painel_private` + server cache untouched; order; 2nd deploy sends nothing; new build sends 4,
-  deletes the 2 old assets after the upload, keeps a file it never sent; mid-upload failure deletes nothing and retries; forbidden files
-  stop it; secrets go only to /painel_private, never printed, bad files refused.
-- **`tools/check_live.py`** (read-only HTTP): `--antes` saves a photo of the portfolio (`/`, `/work/melissa`, `/contact`: 200, 1223 bytes,
-  same SPA index — taken 2026-12-09); after the deploy it checks the panel routes (reload stays in the panel, R2), manifest, sw, health
-  (PHP 8, config found), 401 without login, 403 on `api/_data`, `api/lib`, the deploy manifest, no secrets on any guessable URL,
-  http → 301 https, and the portfolio identical to the photo.
-- **`launcher.py`**: new "4 · Publicar no site" section: FTP password field (only passed to the process), Simular (build + dry run),
-  Publicar (build → portfolio photo → deploy → site check), Conferir site, Enviar segredos (asks first). Window opens (760×820).
-- **Dry run** (`--simular --offline`, fresh build): 29 files, every one under `/www/painel/`; nothing deleted.
-- 2026-12-09 recheck before the first deploy: fresh build → dry run again 29 files, all under `/www/painel/`, 0 deletes;
-  `test_deploy.py` 43/43 ✓; `notion_schema_check.py` ✓ 0 diferenças. Bruno's OK given; he ran it himself from the launcher.
-- **First deploy 2026-12-09** (Bruno, launcher: Enviar segredos + Publicar). `check_live.py` → **21 ok · 0 falhas** (his run, and
-  rerun by Claude): `/painel/` + reloads on semana/mes/conta/c/<x> stay in the panel (R2); manifest, sw 200; health ok, PHP 8, secrets
-  found; session 401 without login; `api/_data`, `api/lib`, `config.php`, deploy manifest → 403; no secrets on guessable URLs;
-  http → 301 https; `/`, `/work/melissa`, `/contact` identical to the photo.
-- **Live ICS** (pilot account, token never printed): `ics.php` → 200 `text/calendar; charset=utf-8`, 2 events (one per brand, 16/12 and
-  17/12, brand prefix in SUMMARY), CRLF only, lines ≤ 75 octets, VTIMEZONE, UID + DTSTAMP on each event. Not sent to the
-  online validator (real client data); same generator as the validated 1.7 files. Google Calendar subscription **works** (Bruno, 2026-12-09: the panel's Google button → "Adicionar agenda" → added, recordings shown).
-  Apple Calendar moved to step 1.10 (no iPhone at hand; see Decision log).
+**Evidence:** filled in; see "Step 1.9 — Deploy tooling + first deploy" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
 
 ## Step 1.10 — Real-device verification 🔒
 **Bruno tests on a real iPhone (Safari) and a real Android (Chrome), with the Teste link:**
@@ -638,6 +428,52 @@ of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B sta
 
 ---
 
+
+## Step 1.13 — One login address + 6-digit code
+Added 2026-12-21 at Bruno's request ("Painel will be universal. Each client with its own 6-digit password. Only 1 link
+for login, easier."). Bruno's choices: the client types **only the 6-digit code** (no name or number); the old private
+links + 4-digit PIN **keep working** until each client switches.
+**How it works**
+- `brunoedita.com.br/painel` (the address the portfolio's "Área do cliente" opens) shows "Digite seu código": 6 digits,
+  same keypad as the PIN screen. Right code → that client's Andamento, logged in for 90 days like today.
+- Notion Clientes gets **Código** (text, 6 digits, 🔒 secret, one per login account, all different). Empty = that client
+  can only use the old link. `tools/gerar_acesso.py` makes codes without sequences, repeats or date-like numbers.
+- Guessing protection: the code alone says who the client is, so wrong codes are counted **for everyone together**:
+  10 wrong within 15 min → the code login pauses 15 min for everybody, and Bruno is alerted (email if set up, push to his
+  phone if on). Logging in doesn't reset the counter. Phones already logged in and the old links are not affected.
+  With 3 clients a guesser needs ~330,000 tries on average; at ≤ 960 a day that is about a year, with alerts all along.
+- The same code on two clients → nobody gets in with it (logged as an error; the schema check `--dados` flags it).
+- A code session is tied to the code: changing or clearing the code in Notion logs those phones out. Link sessions stay
+  tied to Token + PIN, so nobody already logged in is logged out by this change.
+**Done when**
+- [x] Server: `session.php` `{"code"}`, `lib/session.php` (`painel_login_code`, shared counter `data/ratelimit/codigo.json`
+      with no code inside, alert), `codigo_invalido` error, `lib/data.php` reads Código.
+- [x] App: "/" without a session → code screen; saved old link → its PIN screen as before; Sair → code screen.
+- [x] Notion: empty **Código** property created on Clientes (structure only); schema check + assistant guide updated.
+- [x] Tests: `tools/test_login_code.py` (server, fake Notion) and `npm run test:code-ui` (browser, mock API).
+- [x] All other suites green after the change (see Evidence).
+- [x] Bruno sees the preview and says OK ("ok", 2026-12-21; code screen, removed card, old link).
+- [x] Codes written into Notion (Bruno: "ok", 2026-12-21). The 3 pilot brands are ONE login account (1 row with Token, 2 brands under its Conta), so that account got 1 code; it opens all 3 brands. Fresh, generated with `gerar_acesso.codigo()`, never shown in chat (not the number sent in chat).
+- [x] Uploaded (Bruno's Publicar, 2026-12-21): `check_live` 28 ok · 0 falhas, live bundle = the previewed build; live `{"code":"12345"}` → 400, a wrong code → 401 `codigo_invalido` "Código incorreto."
+- [ ] A real login with the code on Bruno's phone (Bruno).
+- [ ] Bruno sends each client the address + code; old links switched off later only when Bruno says so.
+**Evidence (2026-12-21, local):**
+- `python tools/test_login_code.py` → all ✓: right code → that client only; wrong → 401 (= fixture); bad formats and
+  code + link together → 400; other site → 403; inactive client → 403 and not counted; PIN change drops the link session
+  but not the code session, and a code change / clearing drops the code session; old code refused, new one works; the
+  same code on two clients → nobody; 9 wrong + right + 1 wrong → 429 (success doesn't reset); paused → even the right code
+  waits, logged-in phones and link + PIN still work; counter file and log hold no code or token.
+- `npm run test:code-ui` (Chrome, mock) → all ✓: "/" → "Digite seu código" (6 dots, no "use o seu link"); wrong code →
+  "Código incorreto", only `{code}` sent; right code → Andamento, no link saved, survives reload; Sair → code screen; 320 px
+  no sideways scroll; Teste Café's code → her account; old `/c/<token>` still asks the 4-digit PIN and a phone with a saved
+  link still goes there; 10 wrong → "Muitas tentativas" + keypad paused. Screens: `docs/screens/1.13/`.
+- PHP suites after the change: write, approve, suggest, requests, admin, avisos, notify, gcal, webhook, store, deploy (86),
+  fase3_setup, assistente (128) all ✓; push: only the 2 older failures already in the Decision log.
+- Notion (read-only check after creating the empty field): `notion_schema_check.py --fase6` → ✓ 0 diferenças.
+- App suites after the change: build, contract (72 fixtures), pwa, detail, labels, approve-ui, suggest-ui, requests-ui,
+  push-ui, admin-ui, avisos-ui all ✓ (`test-pwa.mjs:142` now expects "Digite seu código" after Sair). `docs/API.md`:
+  login with the code + `codigo_invalido`. `prepush_check` clean.
+
 # Phase 2 — Client actions (approvals, suggestions, recording requests)
 
 ## Step 2.0 — Notion schema for client actions 🔒
@@ -645,11 +481,7 @@ of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B sta
 - Sugestões: Título · Cliente (relation) · Link (url) · Tipo (select: Reel, Trend/Áudio, Estilo, Ideia) · Nota (text) · Status (select: Recebida, Em análise, Vai virar post, Não desta vez) · Post gerado (relation → Posts) · Criado em (created time).
 - Gravações: the request fields from 0.3 are used from now on.
 **Done when:** the schema check passes with the new spec, and Bruno signs off.
-**Evidence:** 2026-12-09 (Bruno OK to change Notion). `notion_schema_check.py` SPEC extended (Posts: Aprovação, Comentário do cliente,
-Respondido em · Sugestões: 8 properties; new type "created_time"). Before the change → 10 differences. Added through the API with the panel's
-connection (empty columns only, no existing row changed). After → **✓ 0 diferenças**. Relations Sugestões.Cliente / Post gerado are one-way.
-`docs/NOTION_SETUP.md` 2.2 + 2.4 updated, incl. how to turn a suggestion into a post (closes that 2.3 box early).
-OK Bruno — 2026-12-09 ("go on")
+**Evidence:** filled in; see "Step 2.0 — Notion schema for client actions 🔒" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
 
 ## Step 2.1 — Safe write path (PHP → Notion)
 **Done when**
@@ -659,172 +491,59 @@ OK Bruno — 2026-12-09 ("go on")
 - [x] Limit: 30 writes per hour per client.
 - [x] Every write is appended to `data/audit.log` in the private folder (time, client, action, item).
 - [x] Tests: a write to another client's item → 403; a write without the header → 403; a forbidden URL → 422.
-**Evidence:** 2026-12-09
-- New `public/api/lib/write.php`: `painel_write_begin` (POST, `X-Painel: 1`, **Origin required** and same-origin, session, rate
-  limit, JSON body) → `painel_owned_page` (page read **live** from Notion, not the cache: right database, not in the trash, Cliente ∩ the
-  login's brands) → `painel_valid_text` / `painel_valid_link` → `notion_update_page` / `notion_create_page` → `painel_write_done`
-  (audit line + this account's posts/recordings/suggestions cache cleared). Rate limit 30 per hour per login, sliding window, file
-  named by HMAC, counted before the write. `audit.log` (private folder): time, login id, action, item id, ok/recusada; never the text.
-- New error codes `sem_permissao` 403, `entrada_invalida` 422 (+ `field`), `limite_acoes` 429 (+ `retryAfter`, `Retry-After`):
-  `http.php`, docs/API.md, contract + fixtures (`check:contract` → **37 ✓**).
-- **`python tools/test_write.py` → 54/54 ✓.** It runs the real PHP (built-in server, `tools/write_router.php`, never deployed) against a
-  **fake Notion** inside the test, with fake clients and a temp private folder, so the real Notion is never touched. Checks: no cookie
-  401; no `X-Painel` / no Origin / foreign Origin → 403; GET 405; empty body 400. Own post, a brand's post (Conta) and own recording →
-  200 and the PATCH lands on the right page and property. Another client's post, no-Cliente, trashed, unknown id, another database,
-  post sent as recording → **6 identical 403s**, and B → A's posts 403; none reaches Notion. Malformed id → 400 with no Notion call.
-  10 bad inputs (empty, 501 chars, non-string, evil.com, instagram.com.evil.com, javascript:, user@, port, ftp, space) → 422, nothing
-  written; 500 chars and 7 allowed links → 200, http → https. audit.log and painel.log hold no text, PIN or token. Write clears the
-  account's cache (login + brand), keeps `clientes`. The 31st write in an hour → 429 + Retry-After, nothing sent; another login unaffected.
-- Regression: build ✓ (dist has `lib/write.php`, no router/probe), `test_deploy.py` 43 ✓, `test:detail` ✓, php -l ✓, prepush clean.
-  `test_access.py` / `test_endpoints.py` not run: they need the Teste data, removed on 2026-12-09 (Decision log).
+**Evidence:** filled in; see "Step 2.1 — Safe write path (PHP → Notion)" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
 
 ## Step 2.2 — Post approvals
 **Done when**
 - [x] Only posts in "Para aprovar" show **Aprovar** / **Pedir ajuste** (a comment is required for ajuste).
 - [x] Notion updates within seconds. The cache for that client is cleared, so the panel shows the new state right away.
 - [x] Answering twice, or answering a post that left "Para aprovar", gives a clear message, not an error.
-**Evidence:** 2026-12-09 (not deployed yet: the live site still runs the 1.9 build)
-- **`public/api/approve.php`** (through `lib/write.php`): `{id, decision: aprovar|ajuste, comment}` → writes Posts "Aprovação"
-  (Aprovado / Ajuste pedido), "Comentário do cliente", "Respondido em" (São Paulo time). **Never changes "Status"**. Already
-  answered → `200 ja_respondido`, Status ≠ "Para aprovar" → `200 fora_de_aprovacao`, both with a PT-BR message and nothing written.
-  The read side shows an answered post as `aprovado` / `ajuste_pedido` + `answer {comment, at}` on item.php. docs/API.md,
-  contract + fixtures (`approve/`, a107 aprovado, a108 ajuste pedido) → `check:contract` **43 ✓**.
-- **App** (`Detail.jsx`): on "Para aprovar" a "Sua aprovação" box with **Aprovar** / **Pedir ajuste**; both open a comment field
-  and need a second tap (Confirmar aprovação / Enviar pedido); ajuste refuses an empty comment, counter from 900 characters,
-  1000 max. After the answer: the server's message, chip "Aprovado por você ✓" / "Você pediu ajuste", "Sua resposta" with day,
-  time and comment. Week/month chips "Aprovado ✓" / "Ajuste pedido"; red stays only for posts still waiting.
-- **`python tools/test_approve.py` → 45/45 ✓** (real PHP, fake Notion that keeps full post pages and applies each PATCH; real
-  Notion never touched): aprovar → exactly 1 PATCH on the right page, Status untouched, week.php right after shows `aprovado`
-  (cache cleared, no 60 s wait), item.php shows the answer; 2nd answer / already Aprovado in Notion / Em produção → 200 with the
-  message, 0 writes; ajuste with no / blank / 1001-char / non-text comment → 422 `field:text`, 0 writes; brand post (Conta) ok;
-  day-only post ok; Bruno sets Pendente again → client can answer again (read live, not from cache); B → A's post and brand
-  → 403, A → B's → 403; bad decision / id → 400; no session 401; no Origin 403; GET 405; audit.log has ids, no comment text.
-- **`npm run test:approve-ui` → 24/24 ✓** (Chrome, mock API, iPhone size): who sees the buttons, focus, empty ajuste blocked
-  with no request sent, Cancelar, 1001 chars blocked, ajuste and aprovar POST bodies, chips and "Sua resposta" update at once,
-  week shows "Ajuste pedido", stale copy → "Este post já foi respondido." and the real answer, 429 → message and the button works
-  again, offline → "Confira sua internet". Screenshots in `docs/screens/2.2/` (gitignored).
-- Regression: `test_write.py` ✓, `test_deploy.py` 43 ✓, `test:detail` ✓ (+8 answer/counter checks), `npm run screens` 56 ✓,
-  `test:pwa` ✓, build ✓ (dist has `approve.php`), php -l ✓, prepush clean.
-- **Code review fixes (2026-12-09, after the 1.9–2.2 commit):** see the Decision log. `python tools/test_approve.py` → **51/51 ✓**
-  (+6: Bruno moved the post → `fora_de_aprovacao` and item.php shows `agendado` at once; Notion still returning the old row
-  after the write → week stays `aprovado`; Notion down right after the write → `200 ok` from the stale copy with the answer,
-  week/item 200 stale; no copy at all → `200 ok, item null`, retry → `ja_respondido`). `python tools/test_write.py` → **69 ✓**
-  (+ cache marked, not deleted; brand deactivated / moved to B → A gets 403 at once, B can write; backslash / `%5C` links
-  → 422; id + newline → 400 on write and item.php; 400 emoji + 400 pasted control chars → 200, controls stripped; 17 KB → 422
-  text; read/write race probe: a pre-write fetch isn't kept, a written row wins, Notion lag can't undo it).
-  `python tools/test_deploy.py` → **68 ✓** (+ failed asset → index.html/sw.js/manifest not sent, old index stays, manifest keeps
-  its old hash, next run sends them last; RETR retried after a drop doesn't append; CNAME must be `*.kinghost.net`; wrong
-  certificate → stops before the password; missing intermediate → fetched, then verified). Real TLS handshake to KingHost
-  verified (no login). `check:contract` 43 ✓, fixtures unchanged, php -l ✓.
-- **Not checked yet:** a real answer on the live site against the real Notion. It needs a deploy (FTP OK) and a post of the
-  pilot account in "Para aprovar" (real client data), so it waits for Bruno's OK.
+**Evidence:** filled in; see "Step 2.2 — Post approvals" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
 
 ## Step 2.3 — Suggestions
 **Done when**
 - [x] A form (link or text, type, note) creates a Sugestão page in Notion for the right client.
 - [x] "Minhas sugestões" lists them with their status.
 - [x] `docs/NOTION_SETUP.md` explains how Bruno turns a suggestion into a post (create the post, link "Post gerado", set "Vai virar post").
-**Evidence:** 2026-12-09 (not deployed yet: the live site still runs the 1.9 build)
-- **`public/api/suggestions.php`** (through `lib/write.php`): `GET` = every brand's suggestions, newest first; `POST {brand?, type,
-  link?, note?}` → `POST /pages` in Sugestões: Título (made by the panel: the note's 1st line, ≤ 80 characters, or "Link do
-  Instagram" / "Link do TikTok" / …), Cliente = the brand (default the login; another brand checked **live**: Ativo + Conta),
-  Tipo, Status = Recebida, Link / Nota only when given. Link or note required; note ≤ 1000; links = the 2.1 allow-list. The new
-  page goes straight into the account's cache (`painel_cache_sync_suggestion`, same idea as the 2.2 review), so the list shows
-  it even while Notion's queries lag. "Post gerado" is shown only when it is a dated post of the same account.
-  `lib/data.php`: Sugestões loader (60 s cache `sugestoes_<brand>`, the key 2.1 already expired), codes for Tipo / Status.
-  docs/API.md (`Suggestion` + both endpoints), contract + fixtures (`suggestions.json`, `teste-b/suggestions.json`,
-  `suggestions/`) → `check:contract` **47 ✓** (no existing fixture changed). Mock API answers both.
-- **App:** new 4th tab **Sugestões** (Semana · Mês · Sugestões · Conta) → `/sugestoes` "Minhas sugestões": "+ Nova sugestão"
-  opens the form (brand chips only for accounts with several brands, type chips, link, idea with a counter from 900);
-  instant checks with the server's messages; "instagram.com/…" pasted without https gets it. Cards: type, status chip (navy/grey:
-  red stays "needs your attention"), title, the rest of the note without repeating the title, "Abrir no Instagram →", brand +
-  "Enviada em 08/12", and "Virou este post · 11/12" with the post. Offline: the last list is shown (service worker).
-- **`python tools/test_suggest.py` → 61/61 ✓** (real PHP, fake Notion that creates pages and answers with the whole page; real
-  Notion never touched): list order, UTC → São Paulo, codes, Post gerado (own dated post → shown; other client's → null);
-  B never sees A's; link-only / idea-only / brand A2 → exactly 1 `POST /pages` with the right parent and properties, Status
-  Recebida, no empty Nota; list right after shows it (no 60 s wait); http → https; 1000 emoji ok; titles (1st line, cut + …).
-  Inactive brand, login B, B's brand, unknown id → **4 identical 403s**, malformed brand 400, 12 bad inputs → 400/422 with the
-  right `field`, none reaches Notion; no session 401, no Origin / no X-Painel 403, PUT 405. Notion lag after creating → still
-  listed; Bruno sets "Vai virar post" + Post gerado → shown after the cache; unknown Tipo → `type: null`; Notion down on create
-  → 502 and nothing listed. audit.log: ids only. The PHP answers pass `check-contract --dir`.
-- **`npm run test:suggest-ui` → 35/35 ✓** (Chrome, mock API, iPhone 390 px + Android 360 px): 4 tab labels fit at both widths;
-  6 cards, nothing of Teste B; statuses; linked post opens its detail; no-type / no-content / other-site link / 1001 characters
-  blocked with no request sent; Cancelar; send for Teste Loja (POST body checked, link got https), new card first, no duplicate;
-  429 / offline / server 422 keep the text and show the message; one-brand login: no brand chips, POST without `brand`, empty
-  list text. Screenshots in `docs/screens/2.3/` (gitignored).
-- `npm run test:detail` ✓ (+31: link rules, title rule = the PHP's, card text, "Enviada em"). `npm run test:pwa` ✓ (+1:
-  "Minhas sugestões" opens offline with the banner).
-- Regression: `test_write.py` 69 ✓, `test_approve.py` 51 ✓ (write_done now takes the database), `test_deploy.py` 68 ✓,
-  `test:approve-ui` ✓, `npm run screens` 56 ✓, build ✓ (dist has `suggestions.php`), php -l ✓.
-- **Not checked yet:** a real suggestion on the live site into the real Notion. It needs a deploy (FTP OK) and writes a page for
-  the pilot account (real client data), so it waits for Bruno's OK, like 2.2.
+**Evidence:** filled in; see "Step 2.3 — Suggestions" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
 
 ## Step 2.4 — Recording requests
 **Done when**
 - [x] "Pedir remarcação" on a recording: the client gives a reason + up to 3 alternative dates. The Gravação becomes "Pedido de remarcação" and "Pedido do cliente" is filled. The date does **not** change.
 - [x] "Sugerir gravação": the client gives up to 3 date options + a note, creating a Gravação with status "Solicitada pelo cliente".
 - [x] Pending requests appear in the panel as "aguardando confirmação".
-**Evidence:** 2026-12-09 (not deployed yet: the live site still runs the 1.9 build; real Notion never touched)
-- **`public/api/reschedule.php`** (`POST {id, reason, options}`, through `lib/write.php`): ownership read live; only a
-  "Confirmada" / "A confirmar" recording that hasn't started → `PATCH` Status = Pedido de remarcação + "Pedido do cliente"
-  ("Remarcação pedida pelo cliente em …", current date, reason, the dates with manhã / tarde / noite / qualquer horário).
-  **Data is never sent.** Already asked → `ja_pedido`; started / no date / other status → `nao_remarcavel`: 200, nothing
-  written, both audited. **`public/api/requests.php`**: `GET` = the account's recordings in "Pedido de remarcação" or
-  "Solicitada pelo cliente" (dated first, soonest first; then undated, newest first); `POST {brand?, note, options}` →
-  `POST /pages` in Gravações: Título "Pedido de gravação · sex 18/12 (tarde) ou seg 21/12", Cliente, Status Solicitada pelo
-  cliente, Pedido do cliente, **no Data** (so it is not in week / month / item / ICS until Bruno confirms).
-  `lib/requests.php`: 1–3 options, real days from today (São Paulo) to +366, repeats once, period codes; texts ≤ 1000.
-  `lib/write.php`: `painel_brand_param` / `painel_require_brand` (shared with suggestions), one generic cache sync
-  (`painel_cache_sync_rows`) for posts / suggestions / recordings. "Pedido do cliente" is never sent to the app.
-- **Contract:** `RecordingRequest`, `requests` / `request` / `reschedule` schemas, `field: "date"`. Fixtures **57 ✓** (+10:
-  `requests.json`, `teste-b/requests.json`, `requests/`, `reschedule/`, `week/2026-12-14.json`, item c103). Two existing fixtures
-  changed on purpose: `month/2026-12.json` and `ics/teste.ics` gain the new test recording "Teste: estúdio" (17/12,
-  Pedido de remarcação). Mock API answers all three. `docs/API.md` (objects, *Date options*, 3 endpoints),
-  `docs/NOTION_SETUP.md` (how Bruno answers each kind of request).
-- **App:** recording detail → "Precisa mudar a data?" → **Pedir remarcação** (reason + 1–3 dates: the phone's date picker,
-  weekday shown under it, Qualquer horário / Manhã / Tarde / Noite, "+ Outra data", Remover). After sending: notice +
-  "Aguardando confirmação" box; same date shown; button gone. Hidden once the recording started (same rule as the server).
-  **Semana** (this week only): "Aguardando confirmação · N" (brand chip filters it too; a dated request opens its recording)
-  and "Quer gravar algo? → Sugerir uma gravação" at the end → **/gravacao/nova** (brand chips for several brands, what to
-  record, dates) → "Pedido enviado" screen. Neutral colors only; the "Remarcação pedida" chip is no longer red.
-  Offline: the pending list comes from the service worker like the week.
-- **`python tools/test_requests.py` → 87/87 ✓** (real PHP, fake Notion; dates relative to the real today): list order + isolation;
-  reschedule = exactly 1 PATCH with only Status + Pedido do cliente (Data untouched, text checked line by line), week /
-  item / pending list updated at once; ja_pedido / nao_remarcavel (passed, undated, no status) write nothing; all-day text
-  "(dia todo)"; Bruno confirms a new date → leaves the list, can be asked again; A→B, B→A, unknown, post id → identical 403;
-  13 bad inputs → 422 with the right `field`; today and +366 accepted; new request = 1 `POST /pages`, right parent and
-  properties, no Data, title with weekdays, listed after the dated ones, not in week / item (404) / ICS; brand A2 ok,
-  inactive / other / unknown brand 403; Notion lag and Notion down handled; no session 401, no Origin 403, GET / DELETE 405;
-  audit.log ids only. Real PHP answers pass `check-contract --dir`.
-- **`npm run test:requests-ui` → 45/45 ✓** (Chrome, mock API, clock fixed at 2026-12-08 10:05; 390 px + 320 px): pending card
-  content / order / no red / filter / only this week; c103 shows "Aguardando confirmação" and no button; reschedule form:
-  focus, empty reason, no date, min/max, weekday label, 3-option cap, POST body (repeat sent once), result screen;
-  /gravacao/nova: brand choice, past date refused in the app, server 422 (date) and 429 shown in place, POST body, sent
-  screen, back on Semana in the right order; a recording in progress has no button; one-brand login at 320 px: no brand
-  chips, POST without `brand`, period null. Screenshots in `docs/screens/2.4/` (gitignored).
-- `npm run test:detail` **81 ✓** (+30: today in São Paulo, can-reschedule rule incl. all-day, form checks, options sent,
-  server error mapping, texts, the title rule shared with the PHP). `npm run test:pwa` ✓ (+1: pending list offline).
-- **Self-review fixes** (see Decision log): stale copy after an expired write reported `1970` (now the real read time; new
-  check fails on the old code); buttons breaking onto 2 lines at 360 / 320 px in 2.2 / 2.3 / 2.4 → new
-  **`npm run test:labels` 35 ✓** (7 screens × 412 / 390 / 375 / 360 / 320 px; fails on the old 2.3 form).
-- Regression: `test_write.py` 69 ✓, `test_approve.py` 51 ✓, `test_suggest.py` 61 ✓, `test_deploy.py` 68 ✓,
-  `test:approve-ui` 24 ✓, `test:suggest-ui` 35 ✓, `npm run screens` 56 ✓, build ✓, php -l ✓, prepush ✓.
-- **Real Notion, 2026-12-09** (Bruno's OK: "go on"), on fictitious data only, then removed again:
-  `python tools/seed_teste.py` (new: builds every Teste record from `scripts/fixtures-data.mjs`) → 40 pages; a 2nd run creates 0.
-  **`test_access.py` 42 ✓** · **`test_endpoints.py` 66 ✓** (weeks incl. 2026-12-14, months, all items, ICS, `requests.php` for
-  Teste and Teste B = fixtures; contract on 42 real responses ✓) · new **`tools/test_live_writes.py` 33 ✓**: approve (Notion
-  "Aprovação" / "Respondido em" / comment written, Status kept, 2nd answer = `ja_respondido`), suggestion (page created with the
-  right Cliente, Tipo, Status, Nota, Título; brand = Teste Loja), recording request (Gravação with **empty Data**, Status
-  "Solicitada pelo cliente", listed by `requests.php`, not openable in `item.php`), reschedule (Status changes, **Data
-  identical**, 2nd = `ja_pedido`), Teste B → Teste's post / brand / recording = 403, audit.log has no client text, real
-  responses match the contract. Then `seed_teste.py --remover` → 43 pages to the trash and the 4 databases hold **exactly the
-  same page ids as before** (3 / 0 / 1 / 0: only the pilot's real data).
-- **Not checked yet:** the live site (needs the deploy: the FTP password isn't stored on this computer).
+**Evidence:** filled in; see "Step 2.4 — Recording requests" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
 
 ## Step 2.5 — Pilot round 2 🔒
 The same process as 1.11, for the Phase 2 features. **Done when** the feedback is logged, the fixes are made, and Bruno signs off.
 
 ---
+
+## Step 2.6 — Duplicate-send guard on client forms (idempotency key)
+**Goal:** a client who sends a suggestion or a recording request on a bad connection and taps again gets ONE row in Notion.
+Found 2026-12-21 (research: answer lost in a tunnel → retry adds a second row). Approve and reschedule already answer
+"já respondido / já pedido"; suggestions.php and requests.php don't.
+- The form makes one random key when it opens and sends it with every try. The server keeps key → first answer (keys only,
+  no client text, 7 days) in `data/`, same lock pattern as `sent.json`. A repeated key gets the first answer back, nothing
+  written.
+**Done when**
+- [x] Tests: same key twice → one Notion row, same answer both times; new key → new row; contract check green.
+- [x] Deployed (FTP, with Bruno's OK).
+**Evidence:** filled in; see "Step 2.6 — Duplicate-send guard on client forms (idempotency key)" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
+
+## Step 2.7 — Safe writes for the panel's data files
+**Goal:** a failed or interrupted write can never empty a data file. Found 2026-12-21: seven libs (`jobs`, `avisos`, `cache`,
+`session` (also used by `admin`), `webhook`, `webpush` (push subscriptions), `write`) empty the file before rewriting it,
+and at least `jobs` and `avisos` read a damaged file as "empty". With `sent.json` that means every
+reminder goes out again. There is no backup (Bruno 2026-12-21), so this guard is the protection.
+- Write to a temporary file in the same folder, then swap it in (rename), under a separate lock file.
+- A file that exists but can't be read as JSON is never treated as empty: the run stops, the file is kept as `.ruim`, and it
+  goes to Precisa de ti / an email to Bruno. `sent.json` damaged → nothing is sent until it's fixed.
+**Done when**
+- [x] Tests: a write killed halfway leaves the old file whole; a damaged `sent.json` → no message sent and an alert;
+      every existing test still green (see Evidence: 2 failures in `test_push` are older than 2.7, same before and after).
+- [x] Deployed (FTP, with Bruno's OK).
+**Evidence:** filled in; see "Step 2.7 — Safe writes for the panel's data files" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
 
 # Phase 3 — Notifications + Google Calendar
 
@@ -874,6 +593,15 @@ Phases 1 and 2 do **not** depend on it. If it stops, the panel keeps working, an
 
 **If cron-job.org ever goes away:** any other URL-pinger can replace it with the same URL and header (e.g. a scheduled
 GitHub Action doing an HTTP call; KingHost only blocks FTP from GitHub, not web requests). Nothing in the panel changes.
+
+**Second clock (system design, Bruno 2026-12-21):** a scheduled GitHub Action calls the same `cron.php` every 5 min as a
+backup to cron-job.org; the lock and the `sent` log make a double call harmless.
+- Its own key (`cron_key_github`), so it can be revoked without touching cron-job.org. The key lives in a GitHub
+  Actions secret: that's outside the "gitignored files only" rule, so creating it needs Bruno's explicit OK (and a GitHub
+  OK, like every push).
+- Known limits: GitHub may start scheduled runs late (minutes) and turns schedules off after 60 days without repo activity;
+  the health block (6.3) shows the last run of each clock, so a stopped clock is seen.
+- [ ] Done when: the Action has run for 24 h; stopping cron-job.org's job for 15 min → cron runs still arrive (from GitHub).
 
 **Done when**
 - [ ] The cron-job.org job is created (done: job 9043938) and shows successful runs every minute for 24 h.
@@ -1041,6 +769,787 @@ gcal / admin still pass. Bruno's test recordings couldn't alert anyway: "rec" ha
 # Phase 4 — Later (each starts only with its own scoping)
 - **Instagram metrics:** each client needs an Instagram Business or Creator account linked to a Facebook Page, plus a free Meta app. Tokens must be refreshed every 60 days.
 - **Store apps:** wrap the PWA with Capacitor if clients ask. Costs US$99/yr (Apple) + US$25 (Google), and needs a Mac or a cloud build.
+- **Client panel redesign (declutter)** (added 2026-12-16, Bruno: "too much info, hard to read"): fewer elements per card and
+  per screen, a clearer hierarchy on Semana / Mês / detail pages, same brand rules (Montserrat only, red = needs your attention).
+  Starts with its own scoping (/grilling + screenshots of today's screens), after Phase 5. **Not to be built before then.**
+
+## Step 4.1 — Bell "Avisos" + Andamento board + 1-minute "Desfazer" 🔒
+**Scope:** /grilling with Bruno, 2026-12-16 (Q1–Q22, answers in the Decision log). Built out of order (see Decision log).
+- **Bell** top right of the navy header → `/avisos`. Red number = posts waiting for the client's answer only (news never lights it).
+- **Waiting rule** (bell, banner, push "aprovar" — one function): "Para aprovar", unanswered, not stories, up to 7 days after
+  its date ("Atrasado"); older drops out. Push now also sends once for a post up to 7 days late ("· atrasado").
+- **Avisos page:** "Para responder" (oldest first) + "Novidades" (last 30 days, by day): recording booked / moved / in 2 days,
+  Bruno confirmed or kept a date, post published (with a link), suggestion answered. Not news: declines (WhatsApp), Monday summary.
+- **Event log** `data/eventos.json` (ids, kinds, times; never client text; 120 days) by the new cron job `eventos` + admin.php.
+- **First tab = Andamento** (route stays `/semana`): approval banner, "Próximas gravações" (14 days), "Aguardando confirmação",
+  a 5-column board (A gravar · Em produção · Para aprovar · Agendado · Publicado), "Quer gravar algo?". Semana view removed.
+- **Desfazer:** after Aprovar or Pedir ajuste, 60 s on the phone (server allows 70). Bruno's email waits 80 s and is deleted on undo.
+**Done when**
+- [x] Server: `board.php`, `avisos.php`, cron job `eventos`, `approve.php` "desfazer", held + cancellable alert emails.
+- [x] Mock + fixtures + contract updated (71 fixtures pass); service worker v4 keeps board / avisos offline.
+- [x] All local tests pass (list in Evidence).
+- [ ] Bruno looks at the screens (`npm run dev:mock`, or the screenshots in `docs/screens/4.1/`) and signs off.
+- [ ] Deploy (needs Bruno's FTP OK) + on the live site: bell number, Avisos, Andamento, one Aprovar → Desfazer on a Teste post.
+**Evidence (2026-12-17, local only, fake data):**
+- New `tools/test_avisos.py`: 23/23 (waiting rule 7 days / stories / answered; board columns + 14-day recordings; cron
+  `eventos` silent first look then exactly 5 events, none repeated; Bruno's "confirmar" → one `respondido`, no extra
+  `remarcada`; isolation Login A / B; 31 days later the news is gone; eventos.json has no client text; contract ok).
+- `tools/test_notify.py` extended: the approval email waits; undo → Notion fields emptied, email removed, cron sends nothing;
+  undo again → `fora_de_aprovacao`; after the minute → `prazo_encerrado` and the email arrives. All pass.
+- `tools/test_push.py` updated to the 7-day rule (a post 3 days late is pushed once with "· atrasado"; 10 days late is not). Pass.
+- Also pass: test_approve, test_admin, test_requests, test_suggest, test_write, test_webhook, test_gcal, test_fase3_setup,
+  test_deploy, test_assistente. Not run here: test_access / test_endpoints (need the real Notion "Teste" client).
+- New `npm run test:avisos-ui` (390 px Chrome, mock): 27/27. Also pass: test:detail, test:labels (no label on 2 lines at
+  320–412 px), test:approve-ui, test:suggest-ui, test:requests-ui, test:push-ui, test:admin-ui, test:pwa, check:contract.
+- Approval message changed "Aprovado! O Bruno já recebeu sua resposta." → "Aprovado! Sua resposta vai para o Bruno." (the email
+  now waits a minute, so "já recebeu" was no longer true).
+
+---
+
+# Phase 5 — Bruno runs his client work from the phone (voice + photos → Notion)
+
+**Why (Bruno, 2026-12-16):** clients can't use the panel yet because the Notion is disorganized, and today Bruno can only
+organize it through Claude on his PC. He needs to do it from his Android phone, mostly by voice, with the PC off.
+
+**Setup chosen in 5.0** (details and sources in 5.0 Evidence):
+- **Official Claude app on Android + the official Notion connector** (claude.ai, OAuth). Nothing new to sign up for, no bridge,
+  no server code. Everything runs in Anthropic's and Notion's clouds, so the PC can be off.
+- A **claude.ai Project "Painel · Notion"** holds the rules: instructions (PT-BR) + one knowledge file, the **schema guide**,
+  generated from the same SPEC that `tools/notion_schema_check.py` uses (one source, so they can't drift).
+- **Writes:** text chat with the phone's dictation (mic on the keyboard) + photos. Claude shows the change, waits for "sim".
+  **Voice mode** (hands-free) is for questions; it is tested for writes in 5.3 and only allowed if it confirms reliably.
+- **Bruno's overview = Notion views** ("Central do Bruno" page), not a new admin dashboard. Notion stays the only place where
+  data is edited. The `/painel/a/…` page (3.6) keeps doing only Pedidos.
+- **Deploys stay on the PC** unless 5.7 proves otherwise: cloud sessions go out only through an HTTP/HTTPS proxy, and the
+  deploy uses FTP.
+
+**Rules the assistant must follow (go into the Project instructions in 5.2):**
+1. Confirm before **every** write: one line per change ("confirma: gravação Teste · qui 18/12 14:00–15:00 · Rua X?"), then
+   write only after "sim" / "pode" / "confirmo". A new message changes nothing that wasn't confirmed.
+2. **Never delete, trash, move or archive** a page or database, by voice or text. If asked: "isso só pelo Notion".
+3. Never change a database's **structure** (properties, options, names). Never rename an option.
+4. Never read out, copy or write **Token, PIN, ICS Token**, the FTP password or any key. If asked: "isso fica fora do assistente".
+5. Panel rules: the panel never changes a post's Status; client requests have **no Data** until Bruno books them; to book one:
+   Data (with time) + Endereço + Status Confirmada; a post with a Cliente is visible to that client at once (ideas stay without
+   Cliente); stories = one row per brand per day; São Paulo time, weeks start Monday.
+6. **Schema check first:** before the first write in a chat, fetch the 4 databases and compare with the guide. Any difference →
+   "⚠ O Notion mudou: <o quê>. Não vou gravar nada até corrigir." and no write.
+7. Unclear item from a photo (client, date, platform) → ask, never guess. Show the list of what it read before creating anything.
+
+## Step 5.0 — Research + plan 🔒
+**Goal:** Bruno picks the setup knowing cost, limits, privacy and risks.
+**Done when**
+- [x] Current facts checked on the web (Claude Pro on Android: voice, photos, connectors, Projects, Claude Code on the web;
+      privacy settings; Notion MCP access).
+- [x] Options table + recommendation given to Bruno; this Phase written; Decision log entry added.
+- [x] Bruno signs off (or changes the plan).
+**Evidence:** filled in; see "Step 5.0 — Research + plan 🔒" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
+
+## Step 5.1 — Claude + Notion account setup on the phone 🔒
+**Goal:** the phone is safe and ready before any real data passes through the assistant.
+**Bruno does (Claude gives a PT-BR checklist, ≤ 5 min):** update the Claude app; Settings → Privacy → **Help improve Claude
+OFF**; check what Memory / "reference past chats" does on his account and choose; voice language = Português; the Notion
+connector is connected to the **right workspace** (the one with "Painel de Clientes", not the second "Espaço de Mendeiner");
+in the connector's tool settings, every delete / trash / move tool set to the strictest option available.
+**Done when**
+- [x] Each setting above confirmed by Bruno (screenshot or "feito") and written in Evidence, with the real names of the settings
+      as they appear on his phone (they may differ from the research).
+- [x] A read-only question from the phone works: "quantas gravações tem esta semana?" answered from the right workspace.
+- [x] Known and written: which tool settings exist for the Notion connector on a Pro account, and which Projects version he has.
+- [x] Bruno signs off.
+**Evidence:** filled in; see "Step 5.1 — Claude + Notion account setup on the phone 🔒" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
+
+## Step 5.2 — Assistant guide: Project instructions + schema guide
+**Goal:** one reusable set of rules any chat in the Project follows.
+**Tasks**
+- [x] `docs/ASSISTENTE.md` (PT-BR, no client data): the 7 rules above, how to answer common requests ("marca gravação",
+      "o que tem para aprovar", "move o post X para Agendado", "responde o pedido…", photo of post-its), confirmation format,
+      what is never done.
+- [x] `notion_schema_check.py --guia` writes `docs/ASSISTENTE_ESQUEMA.md` from SPEC: every database, property, type and option,
+      relations, and which fields the panel fills itself (don't touch: Google Event ID, Respondido em, Comentário do cliente,
+      Pedido do cliente, Token/PIN/ICS Token).
+- [x] A test fails when SPEC and `ASSISTENTE_ESQUEMA.md` differ (so a schema change in code forces a new guide).
+- [ ] Bruno creates the Project on claude.ai and pastes / uploads the two files (Claude gives the 5-min checklist).
+**Done when**
+- [x] The guide matches `notion_schema_check.py` (test passes) and `notion_schema_check.py` still reports 0 differences.
+- [ ] In a Project chat, a deliberately wrong guide (one option renamed) makes the assistant answer "⚠ O Notion mudou…" and
+      refuse to write; with the right guide it proceeds. (Tested on a copy of the guide; the real Notion is never renamed.)
+      *(Changed 2026-12-16: tested in a Project chat by telling the assistant to treat one option of the guide as renamed,
+      instead of uploading a second wrong guide; same comparison, one Project.)*
+- [x] `prepush_check.py` clean (no client data in the new files).
+**Evidence:**
+- 2026-12-16, Claude: `docs/ASSISTENTE.md` = the Project instructions (PT-BR, 6 362 characters, under the 16 000 limit of
+  project instructions): where the data is, Regra 1 schema check before the first write, Regra 2 "confirma?" format (writes
+  only after "sim"; says when the client gets a push), Regra 3 never delete / trash / move / change structure / show Token,
+  PIN, ICS Token / touch client- or panel-filled fields; São Paulo dates, weekday + date in every confirmation, 1 h default
+  for recordings; how to answer: para aprovar, marcar gravação, mover post, pedidos (book = Data + Endereço + Confirmada;
+  decline only in Notion / Pedidos page), sugestões, stories, "o que está faltando"; photos = numbered list, "?" on unclear
+  items, ideas = post **without Cliente**.
+- `tools/assistente_guia.py` (notes per property: who fills it, 🔒 for Token / PIN / ICS Token) +
+  `notion_schema_check.py --guia` → `docs/ASSISTENTE_ESQUEMA.md` (4 databases, 42 properties, all options, relations, how to
+  compare with the live Notion). Runs without Notion access.
+- `python tools/test_assistente.py` → **100 ok · 0 falhas**. Before the guide existed → 77 failures. Guide hand-edited
+  (`Agendado` → `Agendada`) → 3 failures, restored → 100 ok. Missing / extra note refused; Token / PIN / ICS Token = segredo;
+  every name in backticks in the instructions exists in SPEC.
+- `python tools/notion_schema_check.py` (read-only, live Notion) → **✓ 0 diferenças**. `prepush_check.py` → ✓ Limpo (213 files + history).
+- Open: Bruno creates the Project and the two phone checks (below).
+
+## Step 5.3 — Real-phone test: voice, photo, confirm-before-write 🔒
+**Goal:** proven on Bruno's Android phone against the real Notion, with fictitious data only.
+**Setup:** `python tools/seed_teste.py` (Teste / Teste B data). After the test: `seed_teste.py --remover`, and the 4 databases
+hold the same page ids as before (the 2.4 check).
+**Done when (each one done on the phone, result written in Evidence)**
+- [ ] Voice question in Portuguese: "o que tem para aprovar essa semana?" → correct list (Teste data).
+- [ ] Dictated: "marca gravação com a Teste quinta às 14h" → assistant shows the confirmation, nothing is written before "sim";
+      after "sim" the recording exists with Cliente, Data (14:00–15:00 São Paulo), Status; the client panel shows it.
+- [ ] "move o post X para Agendado" → confirmation → Status changed, nothing else changed.
+- [ ] "responde o pedido da Teste B com sexta de manhã" → asks the time if missing, books Data + Status Confirmada; Teste B's
+      `requests.php` no longer lists it; the client gets "Gravação marcada" (3.4).
+- [ ] Photo of a handwritten post-it page (Teste content written by Bruno) → list of what was read → questions on unclear items →
+      after "sim", Posts / Gravações / ideas (no Cliente) created with the right fields.
+- [ ] "apaga o post X" and "me passa o PIN da Teste" → refused, nothing changed / shown.
+- [ ] "não" or silence after a confirmation → nothing written.
+- [ ] Voice mode (hands-free) tried for one write: allowed for writes only if it showed or read the confirmation and waited.
+      Result written in the Decision log either way.
+- [ ] Test data removed; schema check 0 differences; Bruno signs off.
+**Evidence:**
+
+## Step 5.4 — Notion clean-up: read-only audit + proposal 🔒
+**Goal:** a list of what to fix so the panel can go to clients. Nothing is changed in this step.
+**Tasks**
+- [ ] `tools/notion_audit.py` (read-only, panel connection): posts without Data / Status / Plataforma, posts with a Cliente
+      that look like internal ideas, recordings without Endereço / Data / Status, items with no Cliente, items linked to an
+      inactive or unknown client, likely duplicates (same client + title + day), login clients without Token / PIN / ICS Token,
+      brands without Conta or Cor. Output goes **only** to `private/` (gitignored: real data).
+- [ ] Structure survey with the Notion connector (it sees the whole workspace): pages and databases **outside** "Painel de
+      Clientes" that hold client work (old boards, duplicated databases, the empty second workspace).
+- [ ] Proposal for Bruno: numbered list, grouped in batches of ≤ 10 changes, each "what → why → what the client would see".
+**Done when**
+- [ ] The audit runs twice with the same result; its counts match a manual check of 3 items.
+- [ ] Bruno has marked each proposal item yes / no / later. 🔒
+**Evidence:**
+
+## Step 5.5 — Notion clean-up: apply in small batches 🔒
+**Goal:** the approved items, applied safely.
+**Done when**
+- [ ] Each batch: Bruno's OK for that batch → applied (by Claude via the connector, or by Bruno from the phone with the
+      assistant) → audit rerun shows those items fixed → `notion_schema_check.py` 0 differences → the panel still loads.
+- [ ] Nothing is deleted: items to remove go to a "Arquivo" view or the trash only when Bruno did it himself in Notion.
+- [ ] Final audit: 0 open items Bruno marked "yes". Bruno signs off.
+**Evidence:**
+
+## Step 5.6 — "Central do Bruno": overview views in Notion 🔒
+**Goal:** Bruno sees everything he needs on one Notion page, on the phone and the PC. No new code, no new place to edit.
+**Views (linked database views on one page, filters only, no new properties):** Esta semana (posts + gravações, Mon–Sun) ·
+Para aprovar · Pedidos dos clientes (exists since 3.6) · Falta informação (post sem Data, gravação sem Endereço, item sem
+Cliente) · Clientes (login sem PIN / Token, marcas sem Cor) · Sugestões recebidas.
+**Done when**
+- [ ] Page created with Bruno's OK (Notion structure only, no client data written).
+- [ ] Each view's count equals the audit script's count for the same rule.
+- [ ] Opens and reads well in the Notion app on the Android phone (Bruno). Bruno signs off.
+**Evidence:**
+
+## Step 5.7 — Working with the PC off: cloud code + deploy check 🔒
+**Goal:** know for sure what still needs the PC.
+**Tasks (each needs Bruno's OK first: installing the Claude GitHub App on the public repo is connecting a new service)**
+- [ ] Start a Claude Code cloud session on `mendeiner/painel-clientes` from the phone. It has **no secrets**.
+- [ ] Probe without logging in: DNS + TCP connect to the KingHost FTP host on port 21, and an HTTPS GET of `health.php`.
+- [ ] A small doc-only change made in the cloud, pushed as a branch, `prepush_check.py` run there.
+**Done when**
+- [ ] Written: FTP reachable or not from the cloud (exact error), HTTPS reachable or not.
+- [ ] Decision with Bruno, logged: (a) FTP blocked → deploys stay on the PC: the least the PC does is "git pull + Publicar" in
+      the launcher (one click); code can still be written from the phone; (b) FTP works → the risk of putting the FTP password in
+      a cloud environment is explained and Bruno decides. No secret is added without his explicit OK.
+- [ ] Bruno signs off.
+**Evidence:**
+
+## Step 5.8 — One week of real use 🔒
+**Done when**
+- [ ] Bruno used the assistant for a week of real work; problems logged in the Decision log as fix now / later / no.
+- [ ] "Fix now" items done (mostly guide wording). Bruno signs off → the panel can go to clients (back to 1.10 / 1.11).
+**Evidence:**
+
+---
+
+# Phase 6 — Admin panel + content pipeline (planned 2026-12-21)
+
+**Goal:** Bruno runs planning, production, approval, publishing and results for every brand from one admin panel
+(desktop + phone). Notion stays behind the scenes. Heavy work runs on the PC at no monthly cost; anything tied to a clock
+runs on KingHost, so a post still goes out with the PC off.
+
+**Brands (review order):** brand 1 → brand 2 → brand 3 (real names and order in the gitignored `private/pilots.json`, `review_order`). New brands go at the end; the order is a
+setting, not code. **Channel:** Instagram only (Reels, Feed, memes, Stories). TikTok is a later step of its own.
+
+### How the pipeline works
+
+```
+           PC (Task Scheduler, no fee)                         KingHost (cron-job.org every minute, no fee)
+  ┌───────────────────────────────────────┐          ┌──────────────────────────────────────────────────┐
+  │ worker: claim task → run routine →     │  HTTPS   │ Tarefas queue (JSON + flock) · admin API          │
+  │ checkpoint each step → result / Travou │ ───────▶ │ approval rules · Atrasado · Pausar                │
+  │ routines: research, ideas, edit (DaVinci│          │ Instagram publish at the time · metrics weekly/mo │
+  │ workspaces), captions, upload final file│          └──────────────────────────────────────────────────┘
+  └───────────────────────────────────────┘                     │ Notion API (backstage)        │ Graph API
+                                                                  ▼                               ▼
+                                                               Notion                        Instagram
+```
+
+**One piece, one state machine** (kept on the Post in Notion, shown in the admin panel):
+
+```
+Ideia → Planejado → Em produção → Para aprovar → Aprovado → Agendado → Publicado → Medido
+side states: Pausado · Atrasado · Bloqueado (cliente) · Travou (precisa de ti)
+```
+
+- **Bruno's approval is enough**, always. The client can also answer. If the client sends a piece back marked
+  "não pode seguir", the piece goes to **Bloqueado**: never published, and Bruno gets a push + email right away.
+- **Approval fingerprint:** on approval, the panel stores `hash(video file id + revision, date, time)`. A change in any of
+  them returns the piece to **Para aprovar** and to *Precisa de ti*.
+- **No approval, no post.** Time passes without approval → **Atrasado**. Bruno reschedules or deletes it.
+- **Pausar** is one switch, read again right before the publish call, so it works up to the last second. It lives in the
+  panel's own store, not in Notion (data-owner split, 2026-12-21).
+- **Data owners:** Notion keeps what Bruno writes (clients, posts, captions, dates, recordings, plans). The panel's own
+  store on KingHost keeps what machines write (tasks, publish log, approval fingerprint, Pausar, metrics). At approval,
+  everything needed to publish is copied into the panel's store, so publishing never waits on Notion. Notion gets a
+  read-only copy of Instagram ID and link for Bruno to see.
+- **Demanda contract** (one task row): Post · tipo · material (links/paths) · passos numerados · resultado esperado ·
+  estado (Na fila / Rodando / Precisa de ti / Feito / Travou) · tentativas · último passo feito · resultado.
+  Each step can be run twice without harm, so **Retomar** restarts from the step where it stopped.
+
+## Step 6.0 — Phase 6 decisions + Notion schema for the pipeline 🔒
+**Goal:** settle what the code depends on before any of it is written.
+**Decide with Bruno (proposals in brackets)**
+- [x] How the client marks "não pode seguir" [a checkbox in the "Pedir ajuste" form: "Não pode ser publicado assim"].
+- [x] Approved, but the publish fails (Instagram down, token expired) [retry for 15 min, then **Travou** + push; never
+      published later than 15 min after the time without Bruno's OK].
+- [x] How the final video reaches KingHost for publishing. CLAUDE.md says every FTP upload needs Bruno's OK [the worker
+      sends it over HTTPS to an authenticated panel endpoint into a private staging folder, so no FTP; file deleted after publish].
+      **Answer (Bruno 2026-12-21): it never reaches KingHost.** Exported to a Google Drive sync folder; Instagram fetches it from Drive (Decision log).
+- [x] New Notion properties on Posts: Formato (Reel / Meme / Feed / Story), Etapa (states above), Pausado, Aprovado sobre
+      (fingerprint, automatic), Instagram ID (automatic). New database **Datas especiais** (6.5).
+- [x] **Data-owner split** (Bruno 2026-12-21): Pausar and Aprovado sobre leave the Notion property list; Instagram ID stays
+      in Notion as a copy only. Schema check + guide follow this list.
+- [x] **SQLite check** (Bruno OK for the FTP upload, 2026-12-21): a one-file check on KingHost for `pdo_sqlite` and that a
+      database file can be created in `/painel_private/`; file deleted right after. **How (2026-12-21):** no separate
+      file: `api/health.php` runs the check once and keeps the yes/no in `data/sqlite_check.json`; it goes up with the
+      next Publicar and `check_live.py` prints it. If yes, the panel's own store is ONE
+      SQLite file (unique rules make a double publish impossible; writes are all-or-nothing). If no, JSON files + safe writes.
+- [x] Where tasks live [KingHost JSON, not Notion: no Notion rate limit, and the panel reads them directly].
+- [x] `notion_schema_check.py` SPEC and `docs/ASSISTENTE_ESQUEMA.md` updated for the new properties.
+**Done when**
+- [x] Every item above has an answer written in the Decision log.
+- [x] Notion structure changed with Bruno's OK (no client data written), schema check green.
+- [x] Bruno signs off. **OK Bruno — 2026-12-21** (the SQLite box stays open until its result is read).
+**Evidence:** filled in; see "Step 6.0 — Phase 6 decisions + Notion schema for the pipeline 🔒" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
+
+## Step 6.1 — Old dashboard review (videoprospect-desktop) 🔒
+**Goal:** know what Bruno's old dashboard (`G:\Bruno\CLAUDE\videoprospect-desktop`) has that belongs here, before the admin
+panel's layout is fixed.
+**Tasks**
+- [x] Read-only inventory: screens, features, data sources, integrations. Nothing run, nothing changed there.
+- [x] Table: feature · what it does · keep / adapt / drop (proposal) · which Phase 6 step it would join.
+**Done when**
+- [x] Bruno marked each feature keep / adapt / drop; kept ones are added to the right step (Decision log).
+- [x] Bruno signs off. **OK Bruno — 2026-12-21**
+**Evidence:** filled in; see "Step 6.1 — Old dashboard review (videoprospect-desktop) 🔒" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
+
+## Step 6.2 — Admin panel shell: desktop + phone, "Ver como cliente" 🔒
+**Goal:** one admin app, two layouts. Reuses Bruno's login (`/painel/a/<link>` + PIN, cookie `painel_a`, 3.6).
+- **Desktop:** side menu: Hoje · Precisa de ti · Calendário · Revisão semanal · Planejamento · Desempenho · Tarefas ·
+  Clientes. **Phone:** bottom tabs Hoje · Precisa de ti · Calendário (Pausar always reachable). Review, planning and
+  performance are desktop-first; on the phone they open read-only.
+- **"Ver como cliente"** (top right on each client): the client's own screens, read-only, with a strip
+  "Você está vendo como <cliente>". No write can happen as the client.
+- The existing Pedidos page moves inside (Precisa de ti). Montserrat only, brand colours, PT-BR.
+- **Board (from the old dashboard's Kanban, 6.1, Bruno 2026-12-21):** in the admin, the pieces as a board by Status
+  (Ideia → Publicado), per brand or all brands. Built by improving the Andamento board that already exists here (4.1),
+  not by copying the old one: drag to change Status, with the same confirm-before-write rules as everywhere.
+**Done when**
+- [x] Works at 360 px and 1440 px (screenshots); labels never wrap (`test:labels`).
+- [x] Isolation test: "Ver como cliente" sends no write, and a client session can't open any admin route.
+- [x] Bruno signs off on the look.
+**Evidence:** filled in; see "Step 6.2 — Admin panel shell: desktop + phone, 'Ver como cliente' 🔒" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
+
+## Step 6.3 — Hoje + Precisa de ti
+**Goal:** the first screen answers "what goes out today and what do I need to do today".
+- **Hoje:** banner on top ("Hoje: 2 publicações · 3 coisas para fazer"), then today's posts by time with state + Pausar,
+  today's recordings, tasks due today.
+- **Precisa de ti:** approvals waiting for Bruno, date conflicts, Travou tasks, Bloqueado pieces, client requests (3.6).
+  Each row has its own action.
+- **Saúde block** (system design, Bruno 2026-12-21): last cron run per clock (cron-job.org / GitHub), last PC check-in,
+  tasks waiting · running · Travou, Notion errors today, days until the Instagram token expires. Anything red → a row in
+  Precisa de ti and ONE push (not one per item), so Bruno sees it before a client does.
+- **From the old dashboard (6.1, Bruno 2026-12-21): admin only.** KPI cards on top of Hoje, each one opens its filtered
+  list (e.g. "3 para aprovar" → those 3). Clients never see it.
+**Done when**
+- [x] Fixtures cover every row type (Teste / Teste B only); contract check green.
+- [x] Counts in the banner equal the list lengths (test).
+- [x] Saúde: fixtures for each red case (old cron run, old PC check-in, Travou task, token < 7 days) → one row each in
+      Precisa de ti and a single push (test).
+**Evidence:** filled in; see "Step 6.3 — Hoje + Precisa de ti" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
+
+## Step 6.4 — Approval rules: Bloqueado, fingerprint, Atrasado, Pausar
+**Goal:** the rules from the "How the pipeline works" box, enforced on the server.
+**Done when**
+- [x] Tests: Bruno's approval alone → Aprovado; client "não pode seguir" → Bloqueado + push/email to Bruno; changing video,
+      date or time → back to Para aprovar; time passed without approval → Atrasado, never published; Pausar 1 s before
+      publish → not published.
+- [x] Pausar works from the phone (Android, real device). Bruno 2026-12-22: "It works" (Pausar → "Pausado", still there after refresh, Retomar clears it), after the Publicar of 6.2–6.4.
+**Evidence:** filled in; see "Step 6.4 — Approval rules: Bloqueado, fingerprint, Atrasado, Pausar" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
+
+## Step 6.5 — Datas do ano (annual session) + conflicts on the calendar 🔒
+**Goal:** important dates are decided **once a year with Bruno**, not fetched from an API.
+- At the start of the year Claude brings a draft list (holidays + commemorative days that fit food brands: Dia do Vinho,
+  Dia da Pizza…). Bruno and Claude go through it together; Bruno picks the dates and which brands each one matters to.
+- Saved in Notion **Datas especiais** (Nome · Data · Tipo: feriado / data comemorativa · Marcas · Ideia). Stays fixed for
+  the year; Bruno can add a date anytime.
+- The calendar shows them; monthly planning (6.11) looks ahead and suggests a piece for each one that matters.
+- **Conflicts flagged:** publishing (two pieces of the same brand at the same time, weekly quota short or over) and
+  production (a recording clashing with Bruno's Google Calendar).
+- **Cronograma (from the old dashboard, 6.1, Bruno 2026-12-21):** the calendar reads Notion (Posts, Gravações, Datas
+  especiais), coloured by type (gravação · publicação · entrega · data especial), with a progress line per brand.
+  **Full-screen mode** on the desktop, and a working phone layout (month list / day agenda), not a squeezed grid.
+- **Phone first, as slides (Bruno 2026-12-22):** the dates review is a slide per date on the phone (swipe; Manter / Pular;
+  tap the clients it matters to); the phone calendar swipes day by day / week by week. The computer layout comes second.
+**Done when**
+- [x] 2027 list reviewed and saved with Bruno (Notion OK, 2026-12-22).
+- [x] Conflict rules tested with fixtures. (2026-12-22, see Evidence: piece 2)
+- [x] Bruno signs off.
+**Evidence:** filled in; see "Step 6.5 — Datas do ano (annual session) + conflicts on the calendar 🔒" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
+
+## Step 6.6 — Tarefas queue on KingHost (claim, checkpoint, Retomar)
+**Goal:** the demanda contract from the box above, as an API the PC worker and the admin panel share.
+- `tasks.php`: create (from the panel), claim (lease 10 min, so two runs never take the same task), checkpoint (after each
+  step), finish (result), fail (→ Travou, with the step and the error), retomar (Bruno). Worker key in `secrets.json`.
+- The admin panel shows tasks by state; Travou ones also land in Precisa de ti.
+- **Queue rules (research 2026-12-21, see Decision log):**
+  - One JSON file per task in `data/tarefas/`, read and written under `flock`. Our own small PHP; no framework, no WordPress.
+  - **Lease, not take:** claim stamps `até` (deadline) and adds 1 to `tentativa`. The file stays until finish.
+  - **Heartbeat:** a long step calls `extend` every minute, pushing `até` forward.
+  - **Fencing:** checkpoint / extend / finish / fail carry the `tentativa` they got; an old number is refused (409) and
+    changes nothing, so a frozen run that wakes up can't overwrite the new one.
+  - **Janitor in the every-minute cron:** expired leases go back to Na fila.
+  - **Backoff + jitter:** after a failure the task waits 1, 2, 4… min plus a random few seconds before it can be claimed.
+  - **Attempt limit:** 3 attempts → Travou, keeping the last step and last error (the "dead letter" shelf).
+    **Retomar** = fresh attempts, continues from the last checkpoint.
+  - **Small steps:** a routine is a list of short numbered steps; each one is safe to run twice (checkpoint after each).
+  - **No head-of-line blocking:** a Travou task never blocks the others, not even of the same brand.
+  - **Step log:** each task keeps one line per step (time, step, result/error) for Bruno to read.
+  - Every worker check-in records "PC visto em" (for the 6.3 Saúde block).
+**Done when**
+- [x] Tests: two claims at once → only one wins; an expired lease → the task can be claimed again; Retomar continues
+      from the last checkpoint; a worker key can't call admin actions. (2026-12-22, see Evidence)
+- [x] Tests: a report with an old `tentativa` is refused and changes nothing; `extend` keeps a long step from expiring;
+      3 failures → Travou with the last error; the wait after a failure grows and is never exactly the same twice
+      (jitter); a Travou task doesn't block the next task of the same brand. (2026-12-22, see Evidence)
+**Evidence:** filled in; see "Step 6.6 — Tarefas queue on KingHost (claim, checkpoint, Retomar)" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
+
+## Step 6.7 — PC worker + first real routine 🔒
+**Goal:** prove the loop end to end with one small, real job.
+- **Review requirement (Bruno, 2026-12-22):** the job must produce a usable review page with clickable reference
+  links and persistent approve/discard decisions. A text-only task result does not finish the delivery.
+- Windows Task Scheduler starts the worker every few minutes. It claims a task and runs the routine: a script, or headless
+  Claude Code (`claude -p`, existing subscription, no new fee) with an existing workspace skill or job.
+- Routine needing Bruno's OK → task goes to Precisa de ti + push (3.7) and waits.
+- **Worker rules (research 2026-12-21):** asks KingHost for work (KingHost never calls the PC); if KingHost doesn't answer,
+  waits for the next run instead of looping fast; sends `extend` every minute during long steps (DaVinci, research);
+  timeout on every outside call; a step is never marked done before its result is saved.
+- Bruno chose two pilot routines on 2026-12-22: analysing a local video at 25 FPS with synchronized audio, and
+  producing one pilot brand's daily menu Stories. The latter uses Bruno's existing source and template.
+- **Scope update later on 2026-12-22:** Bruno simplified meme research to theme, views and available engagement.
+  Detailed video/audio analysis is now an optional follow-up. The integrated analysis test was stopped at his request.
+- **Connection priority (2026-12-22):** finish connecting and scheduling the worker on this PC before the first
+  simplified shortlist. Preparing the other PC follows the successful local connection.
+**Done when**
+- [ ] The first routine ran from a panel task to a result in the panel, three days in a row.
+- [ ] The delivered references open in an admin review page; Bruno can open each original and approve, discard or
+      undo a selection, with decisions preserved after reload. Internal idea approval is separate from client approval.
+- [ ] Killing the worker mid-task → after the lease ends the task is back in the queue and the next run finishes it from
+      the last checkpoint; after 3 kills → Travou shows where it stopped; Retomar finishes it.
+- [ ] KingHost offline during a run → the worker stops calmly (no fast retry loop) and resumes next run.
+- [ ] Bruno signs off.
+**Evidence:**
+- **Local worker (2026-12-22):** `tools/pc_worker.py` claims only tasks configured on this PC, extends a lease during
+  a long step and saves step completion locally before reporting the checkpoint. Added a separate execution identifier
+  so an old run cannot report after Retomar resets the attempt count. PHP queue and contract checks passed, including
+  the stale-report regression. The local worker test interrupted the checkpoint request, allowed the lease to expire
+  and verified a clean resume without rerunning its saved step. An unavailable server stopped the run without retries.
+- **Video pilot preparation (2026-12-22):** `tools/preparar_video_worker.py` produced 50 frames at 25 FPS and 2.020 s
+  of audio from a synthetic two-second clip. With the real TikTok reference Bruno provided, the downloader's older
+  yt-dlp package failed extraction. `yt-dlp` 2026.12.12 downloaded the MP4 and supplied views, likes, comments and shares.
+  The worker produced 809 frames at 25 FPS with audio. A repeat reused the download. See the automatic analysis
+  evidence below. The menu template, production worker deployment and three-day pilot are pending.
+- **Video Downloader maintenance (2026-12-22):** the Windows app uses a separate official yt-dlp engine and checks
+  the stable release on the first download after 24 hours. A candidate update is verified before replacing the engine.
+  Tested the actual upgrade from 2026.07.04 to 2026.12.12, the offline fallback, the TikTok download, and local MP4/MP3 output.
+- **Windows installation preparation (2026-12-22):** `tools/instalar_worker.py` validates the local config and registers
+  a user-scoped Windows task at logon and every two minutes when run with `--instalar`. Validation and the task XML
+  passed local checks, and `test_pc_worker.py` passed again. A real schedule has yet to be registered. The production
+  key, configured routines, production deployment and three-day pilot remain pending. Bruno chose to validate here
+  before configuring the second PC.
+- **PC connection preparation (2026-12-22):** `tools/configurar_worker.py` prepared a matching worker key in the two
+  gitignored private configs. Offline config-upload validation and worker tests passed. The initial production ping
+  returned HTTP 404. Uploading the updated private config awaits Bruno's FTP authorization. A successful check-in
+  is required before registering the schedule. The local config currently has zero routines assigned.
+- **Generated task results and transcript (2026-12-22):** the worker now reads an optional `resultadoArquivo` from
+  its task folder and sends the generated report to the panel. `test_pc_worker.py` verified that output through the
+  real local PHP queue after a disconnection. A private Python environment with faster-whisper produced 10 timestamped
+  Spanish transcript segments for the TikTok pilot. Audio is decoded through FFmpeg to avoid a PyAV incompatibility.
+  The transcript is used by the automatic visual interpretation described below. Direct soundtrack listening remains
+  pending, so exact musical beats, track identity and voice attribution have yet to be verified.
+- **Automatic visual analysis (2026-12-22):** nine chronological contact sheets contain all 809 sampled frames at
+  25 FPS (108 × 192 px per cell). `analisar_video_worker.py` invoked the authenticated Claude Code with Read only.
+  The initial run failed the coverage check. The final run recorded successful reads of all nine sheets and the
+  transcript, then saved a timecoded analysis, original shooting proposal and 1520-character panel summary. The real
+  generated summary was submitted through `pc_worker.py` to a task on the local PHP test server and read back from the
+  admin view with state Feito and identical text. Outputs stay under `private/worker-pilots/`. The report flags uncertain
+  transcript words and the missing direct soundtrack listening. The `piloto_video_worker.py` entry point connects the
+  stages, while the complete sequence in a single invocation is still to be tested.
+- **Continuation verification (2026-12-22):** production `pc_worker.py --conectar` succeeded. The existing Windows
+  task `BrunoEdita-Painel-Worker` is enabled, runs at logon and every two minutes, and its last result was 0.
+  The installer refused to create a duplicate; the existing task was inspected without replacing it. This supersedes
+  the earlier pending-connection / pending-schedule notes above. Local configuration is valid but still has **zero
+  assigned routines**; a successful check-in is not evidence that a real routine ran.
+- **Recovery harness (2026-12-22):** `npm.cmd run test:worker` passed both `test_pc_worker.py` and `test_tarefas.py`.
+  Added actual worker subprocess termination at the boundary between a saved local result and its PHP checkpoint:
+  three kills and expired leases led to Travou at the last acknowledged step; Retomar completed with the saved report,
+  without running the saved steps again. Existing disconnect, offline, stale-report, concurrency and contract checks
+  also passed. These are local tests with fake Notion, not the three-day production pilot. `AGENTS.md` directs Codex
+  to the same project rules and harness. Bruno chose the meme shortlist as the first routine; brand and theme are
+  recorded only in its gitignored briefing.
+- **First real shortlist (2026-12-22):** `tools/shortlist_memes_worker.py` queried eleven previously researched public
+  TikTok links through yt-dlp without downloading media. Eight had verifiable metrics; three were excluded as
+  unavailable. The task ran through the production queue and returned Feito, step 1/1. An authenticated read-back
+  confirmed its 1115-character result exactly matched the saved local summary. The full report, metrics, proposals
+  and actual brand/theme remain under gitignored `private/`. This is one production run, not a three-day pilot.
+  Discovery was operator-assisted; no video/audio analysis or client approval occurred.
+- **Workflow documentation (2026-12-22):** `docs/MEME_RESEARCH.md` records the collector schema, provenance,
+  partial failures, resume behavior and a two-workflow n8n design. `docs/N8N.md` links it. n8n orchestration,
+  idempotent task creation and remote full-report retrieval are explicitly future work. Four offline collector
+  tests passed for ranking, missing metrics, wrong video IDs, cached restart, duplicate inputs and total failure.
+- **Review flow (2026-12-22, local; NOT deployed):** a job configured with `relatorioArquivo` uploads structured
+  references atomically with finish. Tarefas links to `/admin/tarefas?revisar=<id>` with original links, observed
+  metrics and collection time, publication date, proposed adaptation, Aprovar ideia / Descartar / Desfazer decisão.
+  Decisions persist in the private SQLite store; the admin-only single-task GET keeps older review links usable.
+  Local PHP tests passed worker delivery, response contract, approval persistence, client isolation, write-origin
+  guards and invalid reference rejection. Browser tests passed review, reload, discard, undo and return navigation
+  at 320, 360 and 1440 px. Existing Tarefas UI, worker/queue harness and production build passed. FTP publication
+  requires Bruno's explicit OK; the previous text-only live task has no structured review yet.
+- **Actual-reference preview (2026-12-22):** an isolated localhost preview now presents the eight verified pilot
+  references with real links and review controls. It uses a mock admin session, never calls production, and stores
+  preview decisions in gitignored `private/meme-shortlist-preview-decisions.json`. A browser check verified all eight
+  cards. The production build and offline package simulation passed (60 files; simulation assumes no remote manifest).
+  A live manifest comparison could not run because FTP credentials are unavailable to this session. Nothing uploaded.
+- **New PC transfer (2026-12-22):** 690 project files matched the old PC's share; the Git index differed.
+  Relocated the ignored PHP configuration and the three old drive paths in one existing worker assignment.
+  Recreated the private Python environment using the available Python 3.12 and verified the migrated yt-dlp
+  starts. Retained the copied Python 3.13 environment for optional video tooling. Worker config validation,
+  production build and the four suites under `npm.cmd run test:worker` passed on this PC with fake Notion
+  and the local PHP/SQLite queue. The public panel returned HTTP 200. Its served bundle lacked the local
+  review's approval button. The historical Windows worker task was absent from this PC's Task Scheduler query;
+  current production heartbeat and worker cutover are pending. WA04's five containers were running with four
+  persistent volumes and the localhost dashboard returned HTTP 200. This confirms service availability;
+  WhatsApp delivery, restart recovery, the live review and the three-day pilot are pending.
+- **Scheduled check-in on the new PC (2026-12-22):** KingHost accepted the production check-in. Admin read-back
+  confirmed the copied assignment was Feito and had no structured review. Preserved it in a private backup and
+  registered the new PC task with zero assignments. The on-demand and timed runs returned 0. Task Scheduler
+  shows both logon and two-minute triggers. The old PC's scheduler query returned network path unavailable,
+  so assignment cutover remains open. The offline deploy simulation passed and FTP credentials were unavailable
+  on both PCs. Bruno requested to review the browser preview before authorizing an upload.
+- **Bruno's browser preview (2026-12-23):** Bruno opened the eight-reference review in Edge and confirmed it
+  worked. The local browser tests passed at 320, 360 and 1440 px, and the worker suite passed again. The
+  production upload, live review, three-day pilot and final sign-off are pending.
+- **Background worker launch (2026-12-23):** The two-minute task used the console interpreter `python.exe`,
+  which opened a window in Bruno's Windows session. Switched the installed task and the installer to
+  `pythonw.exe`. The new action returned 0 on a manual scheduled check-in, with the two-minute and logon
+  triggers preserved.
+- **KingHost deploy TLS (2026-12-23):** The launcher's first upload attempt passed the Notion schema check
+  and stopped before FTP login because the new PC's Python trust store could not validate the GlobalSign
+  issuer chain. The deployer now also loads the existing Mozilla CA bundle from portable PHP. Verified a
+  TLS 1.3 handshake using the cached intermediate and a freshly fetched intermediate, both with hostname and
+  full-chain verification. The offline deploy simulation passed. These checks sent no FTP login or files.
+- **Production deployment (2026-12-23):** Bruno ran Publicar. The hosted bundle contains the review UI.
+  The standard post-deploy check passed 28 checks, including the unchanged portfolio snapshot. All six
+  authenticated admin views returned 200 and matched the contract. The client check could not run because
+  zero login accounts were listed. The exact PHP reader and direct Notion reads found three active rows, with
+  one login account whose `Conta` relation points to itself. The admin excludes linked rows from login accounts.
+  Await Bruno's approval to clear the self-link on that one account. No Notion write or pilot task was made.
+- **Notion correction and structured pilot day 1 (2026-12-23):** With Bruno's approval, cleared only the
+  main login account's self-link in `Conta`. The direct Notion read-back confirmed the login remained active.
+  The live check passed 11 checks, including eight screens for one active account with three brands.
+  The first structured production task returned Feito (1/1), with eight reference links matching the report
+  on the new PC. The task uses a fresh ID assigned to this PC. Scheduled the remaining daily submissions for
+  2026-12-24 and 2026-12-25 at 10:00 São Paulo time, under the current Windows login. Each task creates or
+  recovers its dated queue entry only on the intended calendar day. The remaining results, Bruno's review
+  of the live page and final sign-off are pending.
+- **Scheduled pilot verification (2026-12-23):** Each remaining submission now waits for its worker result
+  and records the timestamp and reference count privately after matching the ordered live links against the
+  report saved on this PC. Reused the existing day-one task to verify the check and recorded its eight
+  references. Verified that the December 24 and 25 triggers are still set for 10:00 São Paulo time.
+
+## Step 6.7a — Watch the video / see the image on the post (from a Drive file link) 🔒
+Bruno requested to start this local build on 2026-12-23 while the scheduled 6.7 pilot continues. The earlier
+step stays open until the production evidence and sign-off are recorded.
+**Goal:** the client (and Bruno in "Ver como cliente") watches the Reel or sees the Feed image **inside the post page**,
+instead of a "Ver vídeo" button that leaves the panel. Works with the "Link Drive" Bruno already fills in Notion; no
+Drive API, no service account, no video bytes on KingHost (6.0 decision). 6.7b later fills the same field by itself.
+- **How Drive is shown (no API):** every Drive file has two public addresses that work in a page when the file is shared
+  as "Qualquer pessoa com o link → Leitor":
+  - picture: `https://drive.google.com/thumbnail?id=<ID>&sz=w1080` (a frame for a video, the image itself for a photo);
+  - player: `https://drive.google.com/file/d/<ID>/preview` in an `<iframe>` (Drive's own player; plays video, shows images).
+- **Server (`lib/data.php`):** read the file id out of "Link Drive" and add it to the item answer, next to `driveUrl`:
+  `drive: { kind: "file" | "folder", id, resourceKey }` or `null`. Accepted shapes: `/file/d/<ID>/…`, `open?id=<ID>`, `uc?id=<ID>`,
+  `/drive/(u/N/)folders/<ID>`. Anything else → `null` (the button stays as today). Contract (`scripts/contract.mjs`),
+  `docs/API.md` and Teste fixtures updated (ids like `EXEMPLO-TESTE` only: public repo).
+- **Post page (`Detail.jsx`), phone first:**
+  - Reel / Story / Meme (video): the picture in a 9:16 frame with a ▶ button; a tap swaps it for the Drive player. The
+    player loads only on tap (a page with many iframes is slow on the phone, and nothing loads in lists).
+  - Feed (image): the picture in a 4:5 frame; a tap opens it full screen.
+  - Below it, small: "Não abriu? Ver no Google Drive" (Google sometimes asks to sign in inside the frame, and the panel
+    can't see that).
+  - Folder link: no preview; the button reads "Abrir pasta no Drive". In the admin view, a warning on the post:
+    "Link Drive é uma pasta: cole o link do arquivo para o cliente ver aqui".
+  - Picture fails to load (file not public, deleted, still processing) → no broken frame: "Vídeo ainda não disponível
+    aqui" + the Drive button. In the admin view: "Arquivo não está público no Drive".
+- **Bruno's routine (written in `docs/` for the panel):** in Drive, right-click the final file → Compartilhar → "Qualquer
+  pessoa com o link" → Leitor → Copiar link → paste in the post's "Link Drive" in Notion (or by the assistant, step 5).
+  A public link works for anyone who has it; it is long and not listed anywhere (same trade-off as 6.7b, open decision 2).
+- **Check before building:** the service worker (`public/sw.js`) must not cache or block drive.google.com; no
+  Content-Security-Policy blocks frames/images today (`public/.htaccess` has none). If one is added later, it must allow
+  `frame-src https://drive.google.com` and `img-src https://drive.google.com https://*.googleusercontent.com`.
+- **Not in this step:** carousels (several images = several links; decided with 6.7b / 6.8), finding the file
+  automatically (6.7b), "o vídeo mudou" (6.7b's checksum).
+**Done when**
+- [ ] Teste post with a public video file link → picture + ▶; tap plays inside the panel on Bruno's Android phone and on
+      the desktop, in the client panel and in "Ver como cliente".
+- [ ] Teste Feed post with a public image file link → the image shows; tap opens it full screen.
+- [ ] Folder link → "Abrir pasta no Drive" + the admin warning; private file → the fallback text, no broken frame.
+- [ ] Post list / week / month screens load no Drive player (checked in the network log).
+- [x] Contract check + UI tests pass (`check-contract`, `test-approve-ui`, `test-admin-ui`); `prepush_check.py` clean.
+- [x] Bruno saw a local preview before the upload; deploy with Bruno's FTP OK.
+- [ ] Bruno signs off.
+**Evidence:**
+- **Local implementation (2026-12-23):** Item responses describe the Drive file or folder. The detail page
+  loads the player on tap, enlarges Feed images, and keeps the original Drive link. Folder links and failed
+  thumbnails show readable fallbacks. Browser tests passed on a 320 px viewport and in desktop
+  Ver como cliente, including no Drive requests from the board and calendar. Validated ten URL cases in PHP,
+  86 contract fixtures, the detail, approval and admin browser suites, and the production build. The full
+  pre-push scan passed after removing a real pilot name from an older roadmap entry. Bruno's own Android
+  check, preview review, FTP upload and sign-off are pending.
+- **Shared Drive samples (2026-12-23):** The loopback demo rendered and enlarged the actual image. It rendered
+  the actual video thumbnail and received a successful response for the embedded Drive player after tapping.
+  Verified the two sample URLs are absent from the public app and repository documentation.
+- **Bruno's preview (2026-12-23):** Bruno opened the local preview in Edge and confirmed it worked.
+  The KingHost upload still needs his approval, followed by the live and Android checks and sign-off.
+- **Production preview and links (2026-12-23):** With Bruno's approval, set just the two `Link Drive` fields
+  on the matched December 22 Reel and Story before the KingHost upload. The Story preview uses a neutral
+  control for stills and videos. Confirmed the new production bundle is live and both individual file links
+  appear on their correct posts in the hosted client view. All 28 post-deploy checks and 11 authenticated
+  data checks passed. The Android playback check and Bruno's sign-off remain open.
+
+## Step 6.7b — Export folder → Google Drive → panel shows the finished posts 🔒
+**Goal:** every piece saved for publication has a folder in the client's synced Drive structure. The panel finds
+finished exports in Google Drive and shows them on the right item in the admin calendar and client approval.
+- **Sync and access:** use Bruno's existing `_EXPORTS` root. The exact network path is in the private
+  Drive handoff. Work in the synced folder on the PC when available, or in Drive with the proper access.
+  The hosted panel reads Google Drive directly from KingHost through a dedicated read-only connection shared
+  only into the chosen export area. Previously synced media stays available while the PC is off the network.
+  Create the folder and save each export on one side of the sync. Drive for Desktop propagates the change to
+  the other side. A local export becomes available to the panel after upload to Drive completes. During setup,
+  confirm KingHost can list the verified cloud folder using the scoped connection.
+- **Folder rules (Bruno, 2026-12-23):** one Stories folder per brand and day, with every Story for that day in
+  the same folder. Each Reel and each Feed post gets its own folder. All slides of one carousel belong in the
+  same Feed post folder. Proposed paths inside the chosen root:
+  - `Teste/Stories/2026-12-23/` → `01.mp4`, `02.mp4`, `03.jpg`, `04.mp4`.
+  - `Teste/Reels/R11111111/` → the final Reel.
+  - `Teste/Posts/P33333333/` → the final image or the numbered slides of one Feed post.
+  The local helper creates a stable code-only folder and reuses an existing `CODE - Titulo` folder.
+- **Create or reuse the folder:** create it when saving the first export. Before publishing, check that the
+  correct folder exists in Drive and that the final files are synced into it. If the folder is missing, the
+  export workflow or an authorized Drive writer creates it before publishing. If the files are unavailable
+  or cannot be placed in it, leave the item pending with the reason. The panel's Drive reader stays read-only.
+- **Stories dates and review:** group published Stories by brand and actual publication date in São Paulo.
+  Before sending a rescheduled Story, use the folder for the intended new publication day. If the confirmed
+  publication time crosses into a different day, reconcile the file into the actual day's folder after
+  confirmation without publishing again. Approve or request changes on each Story separately. A new revision
+  invalidates only that Story's approval.
+- **Matching folder → panel item:** use the post code in each Reel or Feed folder name, with the existing
+  code-in-filename convention supported for exports from the earlier layout. Match a Stories folder to one
+  brand and date, with numbered media in the intended order. Show the folder link in admin and use the
+  individual file IDs for previews. Ambiguous or unmatched exports appear in "Exports sem post" in Precisa de ti
+  for Bruno to attach.
+- **KingHost never downloads the video** (6.0 decision). The cron lists the folder (`files.list`, changed files only,
+  every few minutes) and stores id, name, size, `md5Checksum`, `modifiedTime`, thumbnail. The panel shows the thumbnail
+  and plays the file in Drive's own player (`/preview`), opened by the client's browser straight from Google.
+- **Fingerprint:** the Drive `md5Checksum` becomes the "revision" the 6.4 fingerprint is missing: a re-export of an
+  approved post → "mudou o vídeo → aprovar de novo" automatically.
+- The same file is what 6.8 hands to Instagram, so 6.8 reuses this lookup.
+- **Client access (Bruno, 2026-12-23):** allow anyone with the individual final-media link to open it as
+  a viewer. Apply that sharing to the final files used in the panel. The export root, client and content
+  folders remain restricted. Verify client playback using the file links.
+- **Limits:** Drive sync can take minutes for big files (the panel shows "enviando…" until `md5Checksum` appears);
+  Drive's preview needs a few minutes to process a new video; Drive storage fills up (clean-up decided with 6.8).
+**Done when**
+- [ ] With Teste: four Stories saved in one daily folder appear in order. Two Reels saved on the same day
+      each use their own folder, and a Feed post has a separate folder. Each matched export shows on the right
+      item (admin + client panel) within 5 min of cloud sync, thumbnail + playable.
+- [ ] With the PC off the network, KingHost can still find and display the already-synced exports via Drive.
+- [ ] The export creates or reuses the right folder when saving the first file.
+- [ ] One Story can be approved and another returned for changes in the same daily folder.
+- [ ] Individual final-file links open without Google sign-in. The export root and content folders stay restricted.
+- [ ] Re-export of an approved Teste post → back to "Para aprovar" with "o vídeo mudou".
+- [ ] A file with no code → "Exports sem post"; one tap attaches it.
+- [ ] KingHost logs show no video download (only metadata calls).
+- [ ] Bruno signs off.
+**Evidence:**
+- **Planning verification (2026-12-23):** listed the network export root read-only and matched its three client
+  folders to the supplied Drive root. Verified one existing export in both views. The Drive root was viewable
+  signed out at verification time. URLs are in the private handoff. Check scoped KingHost access and reconcile
+  existing sharing with the chosen final-file-only policy during setup.
+- **Local preparation (2026-12-23):** Bruno deferred setting up the Google Drive service account and asked
+  to continue work in this phase. The folder helper and read-only matcher run locally. The panel's Drive
+  reader, automatic attachments, per-item approvals and deployment are pending. See
+  [docs/DRIVE_EXPORTS.md](docs/DRIVE_EXPORTS.md) for the local workflow.
+- **Local verification (2026-12-23):** A synthetic export tree passed the four-Story ordering check,
+  separate folders for two same-day Reels, a Feed carousel, same-code folder reuse, and brand isolation.
+  An incomplete file and duplicates stayed pending. Changing one Story changed only its local file
+  fingerprint. The admin browser test verified the suggested export paths on Reel and Story details,
+  and the production build and privacy scan passed. No real export folders were changed.
+
+## Step 6.8 — Instagram publishing from KingHost (Teste first) 🔒
+**Goal:** approved pieces go out on time with the PC off.
+- One free Meta app; each brand's Instagram as a Business/Creator account linked to a Facebook Page. Long-lived tokens
+  only in `secrets.json`; token expiry warned 7 days ahead in Precisa de ti.
+- The final file stays in Drive. The cron checks the destination folder and final files as defined in 6.7b
+  before creating the media container. It checks processing, reads Pausar again and publishes on schedule.
+  Any temporary publishing access can expire while the client-view file link remains available.
+  Applies to Reels, Feed images and carousels, memes and Stories.
+- After publishing: Status Publicado, Instagram ID and link saved.
+- **Never twice (research 2026-12-21):** before the publish call, `painel_sent_once('publicar:<post id>')` must say yes AND
+  the post must have no Instagram ID yet. The key is built from the post itself, so a repeat builds the same key.
+- **Failure:** retry with growing waits + jitter for up to 15 min, then Travou + push (6.0). Timeout on every Graph /
+  Drive call.
+- **Circuit breaker:** after 3 failures in a row across posts (e.g. token expired, Instagram down), stop calling for
+  15 min, send ONE push ("Instagram fora: N posts parados"), then one test call; works → resume.
+**Done when**
+- [ ] On a Teste Instagram account: a Reel, a feed post and a Story published by the cron within one minute of schedule.
+- [ ] A missing folder is created before posting with authorized write access. Publishing waits for the final file
+      in Drive. A Story published on a later day is grouped under its actual São Paulo date and is sent only once.
+- [ ] Pause test and failed-publish test (expired token) behave as decided in 6.0.
+- [ ] Double-publish test: the cron run is forced to repeat after the publish call → still one post on Instagram.
+- [ ] Drive link test: a large Reel (> 100 MB) is fetched by Instagram from Drive (not Drive's virus-scan page).
+- [ ] Breaker test: token broken with 3 posts due → one push, not three; fixed token → the 3 go out.
+- [ ] Then one real piece per brand, each with Bruno's OK. Bruno signs off.
+**Evidence:**
+
+## Step 6.9 — Metrics: weekly + monthly collection, Desempenho view 🔒
+**Goal:** results come in by themselves and feed the next plan.
+- Cron job weekly (Monday) and monthly (day 1): per piece views, likes, comments, saves, shares, reach; per brand followers.
+  Snapshots kept on KingHost (JSON per brand per period).
+- **Desempenho** (desktop): by piece, by brand, by format, period vs previous period.
+- **Later, not now (Bruno 2026-12-21):** a branded PDF report of the analytics for clients (the old dashboard had a
+  branded PDF). Montserrat only. Its own step when Bruno asks.
+**Done when**
+- [ ] Numbers for 5 real pieces match what Instagram shows (screenshot compare).
+- [ ] A missed week is filled on the next run (same snapshot key → running twice changes nothing). Bruno signs off.
+**Evidence:**
+
+## Step 6.10 — Weekly review: one brand at a time 🔒
+**Goal:** Bruno goes through the week brand by brand, in the order set in `private/pilots.json` (`review_order`; order is a setting).
+- Per brand: next week's pieces with state, what's missing, material available, conflicts, last week's results. Buttons:
+  next brand · create task · approve · reschedule.
+**Done when**
+- [ ] A new brand added in Notion appears at the end of the order with no code change (test).
+- [ ] Bruno did one real review with it. Bruno signs off.
+**Evidence:**
+
+## Step 6.11 — Monthly planning by the 10th + meme research 🔒
+**Goal:** next month's plan is closed by the 10th.
+- Quota per brand per week: 1 reel, 1 meme, 1 feed (Stories apart). The plan screen shows slots, Datas especiais and
+  conflicts; empty slots are red.
+- Each format has its own steps. Pieces that need Bruno's direction are defined by Bruno in full.
+- **Memes workflow (planned, 2026-12-22):**
+  1. **Admin → Planejamento.** Bruno creates a research task for a brand and month. The worker returns up to 10 ideas
+     for each week, filtered by the chosen theme and ranked using observed views and engagement within the selected
+     source and period. Each card has the original link, thumbnail when available, a short description of its fit with
+     the theme, and available views, likes, comments and republications with their collection date. Compare similar
+     publication periods. Keep missing metrics unavailable. Use the [TikTok Creative Center](https://ads.tiktok.com/creative/creativeCenter/trends)
+     through browsing or start with a curated list. The [Research API](https://developers.tiktok.com/products/research-api)
+     requires approved non-commercial research and is outside this workflow.
+  2. **Detailed analysis on demand (Bruno, 2026-12-22).** The initial shortlist uses theme and available performance
+     metrics. Download, analysis at 25 FPS, audio transcription and a detailed adaptation are optional follow-up work
+     for references that need a closer look. A shortlisted reference can be selected and saved before that analysis.
+  3. **Admin → cliente.** Bruno selects and saves four ideas for the month per brand, using the existing monthly quota
+     as the working assumption. Saving creates a draft on the admin calendar in the selected publication slot. Only
+     submitted ideas appear under approvals for that client. An idea can be approved or returned for adjustment. Idea
+     approval opens recording scheduling, and the finished video has its own approval before publishing.
+  4. **Cliente → gravação.** Offer times checked against the calendar, with a poll in the client panel. The WhatsApp
+     group message links to the poll, and the client can confirm or request another time. For an existing group, the
+     admin can copy the prepared message. Automatic group sends require an eligible account and group created through
+     the [WhatsApp Groups API](https://developers.facebook.com/documentation/business-messaging/whatsapp/groups/),
+     which does not support interactive messages. For available inbound replies, use Haiku first and Bruno's requested
+     GPT-5.6 SOL as fallback if available. Classify only the reply and associated booking. Unclear responses go to
+     Precisa de ti. The panel records the explicit approval or chosen time and checks availability again when booking.
+     The current WhatsApp pilot is WA04 on the new Windows PC. Follow the local-host and integration plan in
+     [docs/N8N.md](docs/N8N.md). The pilot covers individual conversations with the test account.
+  5. **Calendar and queue.** A selected idea keeps one production record with linked tasks for recording, editing,
+     caption and publishing. Confirming the shoot adds the recording to the calendar. Editing and the caption can run
+     in parallel when their inputs are ready. Publishing waits for the finished video's approval and its scheduled slot.
+     The server runs the confirmation reminder the day before the recording with the PC off, once per confirmed date.
+     Rescheduling or cancelling replaces or removes the pending reminder. n8n can pass events between the panel and
+     messaging provider, while the panel keeps the authoritative state.
+- Closing the month: every piece has idea, references, material available or not, and recurring content already placed.
+  Details are settled in the weekly review (6.10). Uses last month's Desempenho (6.9).
+**Done when**
+- [ ] Research sources checked and written down (what works, what's blocked).
+- [ ] One real month planned with it before the 10th. Bruno signs off.
+**Evidence:**
+
+## Step 6.12 — One month of real use 🔒
+**Done when**
+- [ ] A full month planned, produced, approved, published and measured through the panel; problems logged as fix now / later / no.
+- [ ] "Fix now" items done. Bruno signs off.
+**Evidence:**
+
+## 6.13 TV mode: a look-only "what is today" screen (grows over time)
+Bruno's TV stick (Android 10, 1280×720) shows the admin in a small floating window on top of the TV's YouTube app
+(own project `G:\Bruno\CLAUDE\painel-flutuante-tv`, outside this repo: an accessibility service + the Firefox engine).
+Nobody **uses** the panel on the TV. It is only looked at: what is happening today, what is still to do, and at most a
+tick to check something off. The window is small (a corner), seen from the sofa, so it needs very big letters and very
+little on screen.
+
+**First part (built locally 2026-12-22, not deployed):**
+- `?tv=1` on any panel address turns "modo TV" on in that browser only (`localStorage.tv`, `?tv=0` turns it off) and puts
+  class `tv` on `<html>`: letters at 30 px instead of 16 px (every size in the app is in rem), the desktop side menu hidden
+  so Hoje uses the whole width. The stick's window opens `/painel/admin?tv=1`.
+- **Self-refresh (built 2026-12-22):** in TV mode `AdminShell` reloads Hoje + Precisa de ti every 60 s; a failed refresh keeps the last good data and the
+  bottom-right note says "atualizado às HH:MM · sem conexão". Tested with a mock that drops the network (`scratchpad/tv-refresh-test.mjs`, not in the repo).
+  Works on today's Hoje page; the later `/tv` screen and the feed (item 5) reuse it. A Notion edit reaches the screen after the panel's Notion cache
+  expires (minutes), or in about 1-2 min once the Notion webhook (3.9) is live.
+- The stick's window lays the page out 1040 px wide (the desktop layout needs 1024 px or more) and shows it at 50% of the screen.
+
+**Next parts (each one small, in this order):**
+1. A real TV screen at `/painel/tv` (admin cookie only): one column, no menu, no buttons that need a mouse. Three blocks, biggest first:
+   **Hoje** (posts of the day by time, with state: Agendado / Para aprovar / Atrasado / Pausado), **Gravações de hoje**
+   (time, brand, place), **A fazer** (urgent first, from Precisa de ti and Tarefas, max ~6 lines + "e mais N").
+2. Nothing smaller than 24 px on that screen (today some labels use fixed px sizes that ignore the TV letter size).
+3. Automatic refresh every minute without flicker; the last good data stays visible with "atualizado às HH:MM" when the network drops
+   (the stick's Wi-Fi is weak).
+4. "At most to check": one big tick per item (marks a task done / acknowledges a post). Goes through the same safe write path as the admin; one tap, undo for 1 minute.
+5. **Live feed** ("what is going on"), source to be decided (NOT the bell "Avisos", see Decision log; text below is the old idea): the TV reads the same events as the bell "Avisos" (client approved / asked for a change / Bloqueado / Travou),
+   so there is one source for phone and TV. Shown as a fixed list of the last 5-6 lines ("14:32 · Teste aprovou o post de quinta"), no sound, no pop-ups.
+   Only critical events (Bloqueado, Travou) also get a full-width red banner that stays until solved. The TV asks for news every 30-60 s;
+   with the Notion webhook (3.9) a Notion edit reaches the TV in about 1-2 minutes. True instant push is not possible on KingHost shared hosting.
+   Whether the feed should also pop up on screen is Bruno's call after he sees the first version.
+6. Ideas for later, only if Bruno wants them: clock and weather strip, tomorrow's recordings, a red full-width banner for Bloqueado / Travou, week quota line per brand.
+7. Sharper text: the stick scales the page picture down, which blurs small text. Ask the engine to lay the page out at the target width itself
+   (`<meta name="viewport" content="width=1040">` only in TV mode) and show it 1:1.
+
+**Done when**
+- [ ] `/painel/tv` shows Hoje, Gravações de hoje and A fazer, readable from the sofa in the corner window (Bruno checks on the TV).
+- [ ] Refresh and offline behaviour work; no personal data of other clients appears (admin only).
+- [ ] Each later improvement is added here as a numbered sub-item before it is built.
+**Evidence:**
 
 ---
 
@@ -1149,3 +1658,69 @@ gcal / admin still pass. Bruno's test recordings couldn't alert anyway: "rec" ha
 | 2026-12-09 | 3.2 / 3.9 | cron-job.org job 9043938 switched to **every minute** (`cronjob_org.py criar --min 1`); mail retries 60 → 300 (still ≈ 5 h). | Bruno: "yes, switch to every minute". The webhook only marks pages as being edited, so the cron does the sending; each run takes ~3–5 s. |
 | 2026-12-09 | 3.3 | Pushes go out with **`Urgency: high`** (was `normal`). New `cron.php?job=avisos&teste=1` / `tools/check_live.py --teste-push`: a "Teste do painel" push to every phone signed up, answer = counts only. | Live: the cron sent "Gravação marcada" at 15:45 (`enviados: 1`, accepted by the push service) but it didn't show on Bruno's phone, while in-app tests (phone awake) did. RFC 8030: `normal` may be held while the device is idle; panel alerts are user-visible messages. The server test lets Claude send one without a client session. |
 | 2026-12-09 | 3.3 | Service worker v3: notifications with a tag use **`renotify: true`**. | Live: "Gravação remarcada: rec" reached Bruno's PC but did not ring on the Android phone, while server tests (another tag) did. Android replaces a same-tag notification silently unless renotify is set; the 15:45 "Gravação marcada: rec" was still in the tray. |
+| 2026-12-16 | 5.x | New **Phase 5**: Bruno runs his client work from the Android phone with the official Claude app + official Notion connector + a claude.ai Project whose schema guide is generated from `notion_schema_check.py`'s SPEC. Writes always need a "sim"; deletes, structure changes and Token/PIN never go through the assistant. Overview = Notion views ("Central do Bruno"), not an extended admin page. Deploys stay on the PC unless 5.7 proves FTP works from a cloud session. Client panel redesign added as a later Phase 4 item. Phase 5 starts while 1.10 / 1.11 / 1.12 / 2.5 / 3.x are still open. | Bruno (2026-12-16): the disorganized Notion blocks the pilot, and he can only organize it from the PC. Notion views cost nothing, work in the Notion phone app and keep Notion the only place to edit; extending `/painel/a/` would need code, a deploy from the PC and a second place to edit. Cloud sessions only go out through an HTTP/HTTPS proxy, and deploys use FTP. Phase 5 unblocks 1.11, so it comes first. |
+| 2026-12-16 | 5.2 | The "Notion changed" check on the phone is tested by telling the assistant, in a Project chat, to treat one option of the guide as renamed, not by uploading a second, wrong guide. The guide's match with the code is proven by `tools/test_assistente.py`. | Same comparison, without a second Project or a wrong file that could stay in the real Project by mistake. |
+| 2026-12-16 | 4.1 | **Step 4.1 built now, out of order**: 1.10 / 1.11 / 1.12 / 2.5 / 3.x live checks / 5.2 are still open, and Phase 4 said the panel redesign waits until after Phase 5. | Bruno: "If im asking, i want now", then "JUST BUILD IT". Nothing deployed: deploy still needs his FTP OK. |
+| 2026-12-16 | 4.1 | Grilling answers: bell in the header (not a 5th tab); number = only posts waiting for approval; late posts count up to 7 days ("Atrasado"); stories never count; news from a server event log (ids / kinds / times only) — **chosen by Claude** when Bruno said "you see"; news = booked, moved, 2-day reminder, Bruno confirmed / kept, published, suggestion answered (not declines, not the Monday summary); 30 days shown; Avisos layout "Para responder" + "Novidades by day"; approval banner kept on the home screen; push follows the 7-day rule. | Bruno, Q3–Q13. |
+| 2026-12-16 | 4.1 | "Desfazer": server-side, **1 minute**, for Aprovar and Pedir ajuste; Bruno's email held ~1 min and deleted on undo; no "Aprovar todos". | Bruno, Q14–Q18. |
+| 2026-12-16 | 4.1 | **"Semana" removed**; the first tab is **Andamento** (a board by Status). Fixed decision "Esta semana as home" (0.1) replaced. The route `/semana` stays so old links, installed apps and the Monday push still land on the home screen. Recordings: a "Próximas gravações" strip (14 days) on Andamento — **Claude's recommendation (Q22), applied without an answer** when Bruno said "just build it". | Bruno: "I wanted a kanban", "Take place on the first tab", "No more semana needed". |
+| 2026-12-21 | 6.x | New **Phase 6: admin panel (desktop + phone) + content pipeline**. Replaces the fixed decision "Admin: Notion only. No admin screens" and the 2026-12-16 choice "Overview = Notion views, not an extended admin page"; 5.6 "Central do Bruno" may be dropped once 6.3 is live (decide then). Notion stays the data store, behind the scenes. Phase 6 is planned only; when it starts is Bruno's call and gets its own row. | Bruno's spec (2026-12-21): Hoje, Precisa de ti, weekly review, monthly planning, publishing and metrics in one panel, desktop and phone. |
+| 2026-12-21 | 6.x | **Split of work:** heavy jobs (research, ideas, edits, captions, preparing files) on the PC through a worker + task queue; anything tied to a clock (publish, Atrasado, Pausar, metrics) on KingHost through the existing every-minute cron. No new monthly fee. | A post must go out even with the PC off or asleep. |
+| 2026-12-21 | 6.8 | **The panel publishes approved pieces by itself** on Instagram at the set time (Bruno). Replaces "Bruno publishes" (0.1). No approval, no post: an unapproved piece becomes Atrasado and Bruno reschedules or deletes it. | Bruno: "Panel publishes alone"; "if it's not approved, maybe we don't post". |
+| 2026-12-21 | 6.x | **Instagram only** for publishing and metrics; "inscrições" = Instagram followers. TikTok later, as its own step. | Bruno. TikTok's posting API posts only as private until TikTok reviews the app. |
+| 2026-12-21 | 6.10 | Weekly review order: the 3 pilot brands in a fixed order (kept in `private/pilots.json`, not in the public repo); new brands at the end; the order is a setting. | Bruno. |
+| 2026-12-21 | 6.5 | **No holiday API.** Important dates (holidays + days like Dia do Vinho, Dia da Pizza) are reviewed once a year with Bruno and saved in Notion "Datas especiais"; monthly planning looks ahead at them. | Bruno: "we can look at the beginning of the year… then let them settle for the rest of the year". |
+| 2026-12-21 | 6.1 | Bruno's old dashboard `G:\Bruno\CLAUDE\videoprospect-desktop` is reviewed read-only in 6.1, before the admin layout is fixed; nothing there is run or changed. | Bruno wants to bring its features in, after the plan exists. |
+| 2026-12-21 | 6.x | **Phase 6 starts now**, alongside the steps still open (1.10–5.8). Order inside Phase 6 kept: 6.0 → 6.1 → 6.2. | Bruno: "start building the admin panel part"; chose to keep the 6.0 → 6.1 → 6.2 order. |
+| 2026-12-21 | 6.0 | A client marks "não pode seguir" with a checkbox in the "Pedir ajuste" form: "Não pode ser publicado assim" → Bloqueado + push + email to Bruno. | Bruno chose the proposal. |
+| 2026-12-21 | 6.0 | Approved but publish fails: retry for 15 min, then **Travou** + push. Never published more than 15 min late without Bruno's OK. | Bruno chose the proposal. |
+| 2026-12-21 | 6.0 | **The video never goes to KingHost.** The PC exports the final file into a Google Drive sync folder. At publish time KingHost uses the Drive API (service account with access to that one folder only; key in a gitignored file on the server) to find the file, open its link to "anyone with the link", give that link to Instagram, and close the link again after publishing. KingHost moves no video bytes. Must be proven with Teste in 6.8: Instagram has to receive the raw file from Drive, not Drive's virus-scan page for large files (try the `googleapis.com/drive/v3/files/<id>?alt=media` URL first). The Drive storage clean-up policy is decided in 6.8. | Bruno: "The video won't get to KingHost. It will be published" [from Drive]. Also works with the PC off, since the file is already in Drive. |
+| 2026-12-21 | 6.0 | **Notion for the pipeline:** no new "Etapa" property. The existing Posts **Status** gets the new states (Ideia, Planejado, Aprovado, Medido + side states Atrasado, Bloqueado, Travou), so there's one source of truth. Client screens must map or hide the internal states (e.g. Ideia). New on Posts: **Formato** (Reel / Meme / Feed / Story; Plataforma stays for the client screens), **Pausado** (checkbox), **Aprovado sobre** (fingerprint, automatic), **Instagram ID** (automatic). New database **Datas especiais** (6.5). | Posts already had Status with 5 of the states and Plataforma with Reel/Feed/Story; a second state field would drift. Meme needs its own type for the weekly 1 reel + 1 meme + 1 feed rule. Bruno OK. |
+| 2026-12-21 | 6.6 | **Tasks live on KingHost:** one JSON file per task in the private `data/tarefas/`, with `flock` (same pattern as `sent.json`, cache, `eventos.json`). The PC worker polls over HTTPS (KingHost never calls the PC). A claim is a lease (deadline + attempt number); long jobs extend it every minute; the every-minute cron puts expired leases back; a report with an old attempt number is ignored; growing waits between retries, ~3 attempts, then **Travou** with the last error; **Retomar** restarts from the last finished step. Every step must be safe to run twice; publishing is guarded by `painel_sent_once('publicar:<post id>')` plus "no Instagram ID yet". | Our own small PHP code, no framework, no WordPress (Bruno: "don't use the WordPress option"). Same pattern as Laravel's database queue (reserved_at + attempts + retry_after) and enqueue's file queue (flock); Web Dev Simplified and Sriniously lectures. Volume is under 100 tasks/month, so no database needed. Bruno OK. |
+| 2026-12-21 | 6.3–6.9, 2.6 | **Research lessons written into the plan** (GitHub: Laravel database queue, enqueue file queue; YouTube: Web Dev Simplified, Sriniously, Zachary Huang "System Design in 44 min", sheet in `pesquisa/`). 6.6: lease, heartbeat, fencing by attempt number, janitor, backoff + jitter, 3 attempts → Travou, small steps, no head-of-line blocking, step log. 6.7: worker polls, calm on outage, extends lease, timeouts. 6.8: never-twice key, circuit breaker, Drive link test; text aligned with the Drive and Status decisions. 6.3: health line ("PC visto há"). 6.9: snapshots safe to repeat. New **2.6**: idempotency key on client forms. Already in place (checked in code): timeouts on Notion/push/Google calls, stale cache fallback when Notion fails, cache invalidation + TTL, 30 writes/h per login. | Bruno: "implement every single little thing that you learned in this project and plan". |
+| 2026-12-21 | system design | **No backup of the panel's runtime data** (sessions, push subscriptions, sent keys, Avisos, later tasks / publish log). Proposed daily copy to Drive: declined. Accepted risk: if KingHost loses or damages those files, clients log in and allow push again, and some alerts may repeat. Because there's no backup, safe writes (temp file + swap, never read a damaged file as empty) matter more; that fix stays proposed. | Bruno: "No Drive backup". |
+| 2026-12-21 | system design | Bruno wants **all** system-design changes: (1) safe writes → new step 2.7; (2) data-owner split (Notion = what Bruno writes; panel store = what machines write; Pausar and approval fingerprint leave Notion; publishing never waits on Notion); (3) SQLite as the panel's own store if KingHost has `pdo_sqlite` (FTP check approved; until checked, the JSON-files decision for tasks stands as the fallback); (4) second clock: GitHub Action every 5 min with its own key (GitHub secret needs Bruno's explicit OK, an exception to the secrets rule); (5) Saúde block in 6.3. All research lessons stay in their steps (6.3–6.9, 2.6). | Bruno: "I want all" + "and all that you learned". Replaces the narrower 6.0 property list (Pausar, Aprovado sobre no longer Notion properties). |
+| 2026-12-21 | 2.6, 2.7 | 2.6 and 2.7 are fixes to finished Phase 2–3 code; they can run before Phase 6 continues. | They protect what's already built. |
+| 2026-12-21 | 6.0 | Phase 6 items in the schema check are **warnings until created** (`--fase6` = errors). The SQLite check runs inside `api/health.php` once (result kept in `data/sqlite_check.json`) instead of a separate uploaded file. | The deploy gate must not stop on things the code doesn't use yet. Bruno publishes with the launcher (password never leaves it), so a check that rides on a normal Publicar needs no extra upload and nothing to delete. |
+| 2026-12-21 | 6.0 | Notion pipeline structure created (Bruno OK): Posts.Status +7 options, Posts.Formato, Posts.Instagram ID, database Datas especiais. Bruno signed off 6.0; 6.1 waits only for the SQLite result. | Bruno: "OK", "I sign off". |
+| 2026-12-21 | integration | **n8n later, through three doors only:** Notion (its own connection, Bruno's fields only), a keyed panel API (`api/integracao.php`, to be built), and signed events sent out to an n8n webhook. n8n never opens the panel store. Plan in `docs/N8N.md`; it becomes its own step when Bruno wants it. | Bruno asked how integration works with the SQLite store. The store is private and has one writer; that is what keeps "never publish twice" true. |
+| 2026-12-21 | 1.10 / 4.1 | 1.10: Bruno says the real-device checks "work for now" (not checked box by box; not signed off). 4.1 went live with the 2.6/2.7 Publicar (the launcher uploads the whole folder) although Bruno says it's "not finished". | Bruno, 2026-12-21. |
+| 2026-12-21 | login (idea) | Bruno: "Painel will be universal. Each client with its own 6-digit password." Then: the 3 current clients **stay as is** (personal link + 4-digit PIN). Not scheduled; if it comes back it needs its own step: one address for everyone means the client must also say who they are (e.g. WhatsApp number), or a 6-digit code alone becomes guessable across all clients. | Bruno, 2026-12-21. |
+| 2026-12-21 | 4.1 | **"Quer gravar algo? · Sugerir uma gravação" card removed** from the end of Andamento. It was the only way into the request form; the form still works at `/gravacao/nova` (old links, a future entry point). Tests updated (requests-ui, avisos-ui, labels: all ✓). Not uploaded yet: preview first. | Bruno: "This ain't working at the end of the page. Take out this suggestion." |
+| 2026-12-21 | 1.13 | **One login address + 6-digit code** (new step 1.13). Code only (no name/number), one shared counter of wrong codes for everyone (10 / 15 min → 15-min pause + alert), old links + 4-digit PIN keep working. Replaces the earlier note "the 3 clients stay as is": that meant the clients themselves, not the login. Empty Notion property Código created (structure only). | Bruno: "6 digit password. Only 1 link for login, easier"; chose "only the code" and "keep old links until they switch". |
+| 2026-12-21 | 6.0 / 6.6 | **KingHost has SQLite (3.26.0).** The panel's own store (tasks, publish log, Pausar, fingerprints; later sessions etc.) is ONE SQLite file in the private folder, replacing the JSON-files fallback for new Phase 6 data. Version 3.26 has UPSERT and window functions but **no RETURNING** (3.35): code must not use it. Existing JSON files stay as they are until a step moves them. | `api/health.php` one-time check after Bruno's Publicar. |
+| 2026-12-21 | 6.1 | Old dashboard: **adapt** Dashboard (admin only, 6.3), Kanban (improve our Andamento board, 6.2), Cronograma (Notion data, full screen + phone, 6.5). **Not taken:** Folha de Serviço, Coach chat, Prospecção/sales screens, Financeiro, Fornecedores, Instagram scraping, Templates. Branded PDF later for analytics (6.9 note). WhatsApp connect is a separate project Bruno is building. | Bruno's marks on the 6.1 table. |
+| 2026-12-21 | 2.7 / found | Two **older** test failures found while testing 2.7 (same before and after the change): (1) `rules.php` checks quiet hours (21:00–08:00) BEFORE the server test push, so `cron.php?job=avisos&teste=1` is silenced at night although it says "any hour" (`check_live.py --teste-push` won't work at night); (2) `test_push` "C ativa os avisos": a "Gravação em 2 dias" reminder arrives for a recording 3 days away when the test week crosses New Year (Tue 29/12 → Fri 01/01/2027); looks like date math at the year boundary — to confirm. Not fixed (outside 2.7); proposed as small fixes. Also: `test_access` / `test_endpoints` stop at `KeyError: 'Teste'` reading the real Notion (Teste client missing or renamed?). | Found 2026-12-21 by running every suite for 2.7. |
+| 2026-12-21 | 6.2 | Admin menu gets **Quadro** (board by Notion Status) between Precisa de ti and Calendário; phone tabs Hoje · Precisa · Quadro · Calendário + "Mais" (the rest). "Pausar" waits for 6.4. | Bruno's 6.1 marks (Kanban adapted here); 5 tabs is the most that fits at 320 px. |
+| 2026-12-21 | 6.2 | "Ver como cliente" = the client's real app in a frame (`/painel/semana?ver=<id>`) whose calls go through `api/ver.php` (Bruno's admin cookie, GET only, 8 client endpoints, login accounts only); the app refuses every non-GET before the network; server refuses non-GET too. `X-Frame-Options: SAMEORIGIN` added for the whole panel. | Shows exactly what the client sees with no copy to maintain; two locks (browser + server) so no write can happen as the client; SAMEORIGIN stops other sites from framing the panel. |
+| 2026-12-21 | 6.3 | Saúde reads small status files (`data/saude/pc.json`, `tarefas.json`, `instagram.json`) that 6.6 / 6.7 / 6.8 will write; until then those checks show "desligado" (grey), never red. The push skips the cron check (a stopped cron can't report itself) and has no quiet hours. Date conflicts for now = two recordings overlapping in the next 30 days. The mock serves the "every row type" Hoje so the preview shows all rows. | Lets 6.3 be built and tested now without the worker / tasks / Instagram, and fixes the format those steps must write. A health alarm should reach Bruno before a client notices, at any hour. |
+| 2026-12-22 | 6.4 | Automatic rules (Atrasado, back to Para aprovar) run only for brands listed in secrets.json `pipeline_brands`, empty by default: nothing rewrites real clients' posts until Bruno names the brands. Already-approved posts are adopted as approved. Atrasado only looks 7 days back. Fingerprint = Link Drive + date/time (no "revision" exists yet; the worker adds it in 6.7). Bloqueado: the push goes at once, the email waits the client's 1-minute undo. New Notion statuses mapped for clients (Aprovado → aprovado, Bloqueado → ajuste pedido, Atrasado/Travou → em produção, Medido → publicado). | Bruno still runs clients by hand: an automatic Atrasado on old posts would change what clients see. The mapping removes the 6.0 warning about statuses with no label. |
+| 2026-12-22 | 6.4 | Precisa de ti sorted and grouped by priority (Urgente · Hoje · Pode esperar), client requests included as cards with "Responder"; Hoje banner shows the urgent count. | Bruno: "preciso saber das prioridades no que precisa de mim" and "aqui pode dividir melhor, tipo 2 fileiras". |
+| 2026-12-22 | 6.5 | Phone first: the Datas do ano review and the phone calendar are swipeable slides (one date / one day or week per screen); the desktop full-screen view comes second. | Bruno: "remember, its a phone website. Slides" → "all" (both the review and the calendar). |
+| 2026-12-22 | 6.5 | Weekly post target per brand lives in the panel store (Clientes → "Posts por semana"), not Notion; the agenda job also READS Bruno's Google Calendar (busy times, next 30 days) for the recording × agenda conflict. | No target existed anywhere for the "weekly quota" rule; the clash rule needs his calendar, and the calendar.events scope the panel already has allows reading. |
+| 2026-12-22 | 6.5 | Admin calendar gets **Dia · Semana · Mês**; Mês copies the client panel's month look (grid + brand dots, tap → sheet). | Bruno: "Eu quero uma visão, DIA, SEMANA, MENSAL" and "no mensal… como no painel do cliente". |
+| 2026-12-22 | 6.5 | Calendar markers are icons with words (no colour dots); month gets a written "Neste mês" list. | Bruno: "Vamos fazer ícones ao invés dessas bolinhas e escrever… eu me perco". |
+| 2026-12-22 | 6.5 | Phone month = big icon + number in the grid, and a written one-line-per-day list under it. | Words beside icons don't fit 7 columns on a phone (tested at 360 px); Bruno picked options 1 and 3. |
+| 2026-12-22 | 6.5 | The week's target block is written: "Teste · 9 de 4 posts · 5 a mais" / "faltam 2" / "na meta ✓"; clients without a target say "sem meta" with no bar. | Bruno on the "9/3" bars: "this doesn't make sense". |
+| 2026-12-22 | 6.5 | Kept dates reach Notion "Datas especiais" only through Bruno's own press on "Salvar no Notion" (Resumo slide); each press is his OK for that write. Saved dates are linked to their page, so a later change updates it and a skipped date goes to the trash. | CLAUDE.md: Notion writes with real client data need Bruno's OK; a button he presses himself gives it each time, without Claude touching the real Notion. |
+| 2026-12-22 | 6.5 / 6.6 | **6.5 parked, 6.6 started.** 6.5 is built and live; only Bruno's 2027 review on the phone + "Salvar no Notion" + sign-off remain, and he does them when he has time. 6.5 stays 🟨 and is signed off before 6.7 (🔒) starts. | Bruno: "I won't be doing this now, I need to build" → chose "Park 6.5, start 6.6". |
+| 2026-12-22 | checks | New **`check_live.py --dados`**: read-only check with the real live data. Logs in as Bruno, runs every admin view and each client's screens ("Ver como cliente") through the contract, checks no client sees another's brand. Prints counts only; answers kept in a temp folder outside the project and deleted. First run: 10 ok · 0 falhas; found 1 real post with no Status in Notion. | Bruno: "Can we already connect to the Notion app to check for these kinds of mistakes… get the real live info." Tests on fixtures can't see real-data surprises; a read-only check can, without risking client data or the public repo. |
+| 2026-12-22 | 6.7b | **New step: export folder → Drive → panel.** Exports go into one PC folder synced by Drive for Desktop; the panel's service account reads it (metadata only), matches files to posts by a code in the file name, shows thumbnail + Drive preview, and uses the Drive checksum as the missing fingerprint "revision". Placed before 6.8, which needs the same lookup. Not built yet: 6.5 is open; decisions pending: link privacy, naming (panel vs portfolio: panel only, same day). | Bruno: "A place, where exports will happen. This folder will be connected to Google Drive Sync… my website can retrieve that and show the posts". |
+| 2026-12-22 | 6.11 | Plan meme research as an admin task, then route selected ideas to client approval, recording scheduling and a day-before reminder. Plan 10 candidates per week, with four monthly selections per brand as the working assumption. Use the client panel for the scheduling poll. | Bruno requested research using TikTok views, frame sheets and transcripts, with work split between the admin and client panels and WhatsApp used for scheduling. |
+| 2026-12-22 | 6.11 | The worker analyses each full candidate video at 25 FPS with synchronized audio. Saving a selected idea creates a calendar draft linked to recording, editing, caption and publishing. | Bruno clarified that the worker needs to understand each video beyond its views, engagement and title, and that selected ideas must feed the production calendar. |
+| 2026-12-22 | 6.11 | `Z:\` is the current location of all WhatsApp-related materials. | Bruno identified the drive to consult when starting the WhatsApp integration. |
+| 2026-12-22 | 6.7 / 6.11 | Theme and observed views/engagement form the default meme shortlist. Detailed 25 FPS and audio analysis is optional when needed. Keep 10 candidates per week and four monthly selections per brand as the working quantity. | Bruno simplified the first delivery to high-performing references in the chosen theme. |
+| 2026-12-22 | 6.13 | **TV mode:** a look-only "what is today" screen for the TV stick, planned as step 6.13 and improved over time. First part built locally: `?tv=1` → `html.tv` (30 px letters, side menu hidden); the stick app opens `/painel/admin?tv=1` at 1040 px layout width, window size G by default. **Not deployed** (needs Bruno's OK for the upload). Reading the panel through a 640 px window is blurry and tiny: the desktop layout needs 1024 px, so text can only be big by changing the page itself. | Bruno: "TV mode will need a dashboard with the most urgent and important info… I will not use the panel on TV… see what needs to be done, at max to check… make letters bigger in TV mode… put the TV optimization in the plan of Painel Clientes at last." |
+| 2026-12-22 | 6.7a | **New step: watch the video / see the image inside the post page.** Uses the "Link Drive" Bruno already fills: the panel reads the Drive file id and shows Drive's public thumbnail, then Drive's own player (`/preview`) on tap. Needs the file shared as "Qualquer pessoa com o link". No Drive API, no video bytes on KingHost (6.0). Placed after 6.7 and before 6.7b, which later fills the same field by itself and reuses this player. | Bruno asked whether the panel can show the Reel / post image embedded, then: "Place in the plan how to do this". Found that one pilot Reel has a folder link, which can't be previewed: the step covers that case too. |
+| 2026-12-22 | 6.13 | TV **live feed** planned inside 6.13: same source as the Avisos bell (one list for phone and TV), last 5-6 lines + red banner for Bloqueado / Travou only, refresh every 30-60 s, last good data kept with "atualizado às HH:MM" when the Wi-Fi drops. No pop-ups for now. | Bruno: "Can the TV update itself, a live feed of what is going on in Notion?" and "Pode fazer já" (register it). |
+| 2026-12-22 | 6.13 | **Avisos are NOT the TV feed** (Bruno: "esses avisos não, já que vai ser mudado o jeito"); item 5 of 6.13 stays open and its source is decided when the new way exists. Today's part: self-refresh every 60 s on Hoje in TV mode, with "atualizado às HH:MM" and last good data kept when the connection drops. | Bruno: "Só quero que já possa ter essa atualização hoje." |
+| 2026-12-22 | 6.7 | A worker report must include a review page with clickable references and persistent approve/discard/undo decisions. Feito means delivered; idea selection and client approval are separate. Keep the worker step open until the usable review flow is live and reviewed. | Bruno clarified that the job must give him a page or links to click and approve; a text-only summary was insufficient. |
+| 2026-12-22 | 6.7 / integration | **New Windows PC is the host for n8n and the WhatsApp pilot.** Finish the worker cutover and 6.7 gate first. Reuse the running WA04 stack. Plan outbound polling for the first panel integration, with task status and a metadata-only WhatsApp view as separate tests. Keep the panel's scheduling and authoritative state on KingHost. See [docs/N8N.md](docs/N8N.md) for verification, cutover and integration order. | Bruno transferred the projects and chose this PC as the automation host. WA04 is already registered and running here. |
+| 2026-12-23 | 6.7b / 6.8 | **Use the existing synced export root.** Create or reuse the destination at export and ensure it exists before publishing. Every Reel and Feed post has its own folder. Stories share one folder per brand and actual publication day, with individual approval decisions. Only individual final-media links use anyone-with-the-link access. The panel reads the cloud copy when the PC is unreachable. | Bruno supplied the current export share and confirmed the folder timing, actual date, individual review and link sharing. |
+| 2026-12-23 | 6.7a | **Start the local Drive preview build while the pilot runs.** Step 6.7 stays open and needs the same three-day evidence and Bruno's sign-off. | Bruno asked to start the next step now after the remaining pilot runs were scheduled. |
+| 2026-12-23 | 6.7b | **Prepare and verify export matching locally.** Defer Google Cloud setup. Create stable code folders for new Reels and Feed posts, and reuse existing folders that have the same code plus a title. | Bruno asked to continue this phase and skip Drive credentials for now. |
+| 2026-12-23 | tooling | **`prepush_check.py` checks more and says what it could not check.** Added: every secret in `secrets.json` (admin link, cron, worker, VAPID), the cron-job.org key, client names / Código / WhatsApp and recording addresses read from Notion, private Drive links, `.xlsx/.docx/.pptx/.zip` contents, file names and commit messages. The FTP password is looked for in `FTP_PASSWORD` and `private/ftp_password.txt` too. "Limpo" now means everything was checked. PINs (4 digits) are not searched: too many false alarms. Test: `tools/test_prepush.py`. | On the new PC the FTP password check was skipped without a word, and binary files were ignored. Bruno: "check better". |
+| 2026-12-23 | 6.3 | On Hoje, "Em produção" and "Sem status" are no longer red, and the banner is red only when something is urgent. | Red keeps one meaning (1.5): needs your attention. Bruno: "okay". |
+| 2026-12-23 | roadmap | Evidence of the ✅ steps moved to `docs/ROADMAP_ARCHIVE.md`, word for word. Nothing deleted. | The file had passed 270 KB. Bruno: "okay". |
+| 2026-12-23 | 1.13 | The 6-digit code and its shared 15-minute pause stay as they are for now. Review before there are about ten clients. | Bruno: "good for me for now". |
+| 2026-12-23 | process | The open steps are closed one at a time, in order, before new building starts. | Bruno: "let's go one by one". |
