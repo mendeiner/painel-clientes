@@ -91,7 +91,7 @@ def notion_linhas(cfg, base, props):
     """Todas as linhas de uma base (só leitura)."""
     h = {"Authorization": f"Bearer {cfg['notion_token']}", "Notion-Version": cfg.get("notion_version", "2026-12-01"),
          "Content-Type": "application/json"}
-    filtro = "&".join("filter_properties[]=" + urllib.parse.quote(p) for p in props)
+    filtro = "&".join("filter_properties[]=" + urllib.parse.quote(p) for p in ["title", *props])   # o título só vem se for pedido
     url = f"https://api.notion.com/v1/data_sources/{cfg['data_sources'][base]}/query?{filtro}"
     corpo = {"page_size": 100}
     while True:
@@ -110,10 +110,13 @@ def dados_do_notion(cfg):
     fontes = cfg.get("data_sources") or {}
     if not (cfg.get("notion_token") and fontes.get("Clientes") and fontes.get("Gravações")):
         return out, "sem secrets.json/IDs: dados dos clientes no Notion"
+    sem_nome = 0
     try:
         for pg in notion_linhas(cfg, "Clientes", ["Token", "ICS Token", "Código", "WhatsApp"]):
             pr = pg.get("properties", {})
             nome = next((texto_prop(v) for v in pr.values() if v.get("type") == "title"), "")
+            if not nome:
+                sem_nome += 1
             if len(nome) >= 4 and not re.match(r"teste\b", nome, re.I):
                 out.append(("nome de cliente", palavra(nome)))
             for campo in ("Token", "ICS Token"):
@@ -132,7 +135,7 @@ def dados_do_notion(cfg):
             fim = texto_prop(pr.get("Endereço", {}))
             if len(fim) >= 10 and not re.match(r"teste\b", titulo, re.I):
                 out.append(("endereço de gravação", palavra(fim)))
-        return out, None
+        return out, f"nome de {sem_nome} cliente(s) no Notion (veio vazio)" if sem_nome else None
     except Exception as e:  # noqa: BLE001
         return out, f"Notion inacessível ({type(e).__name__}): dados dos clientes no Notion"
 

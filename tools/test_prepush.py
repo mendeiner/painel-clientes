@@ -131,6 +131,10 @@ def main():
         check("bloqueia nome na mensagem de commit", c == 1 and "mensagem do commit" in o, o)
         git("reset", "-q", "--hard", "HEAD~1")
 
+        P.notion_linhas = lambda _c, base, _p: iter([{"properties": {"Token": txt("tok" * 8)}}] if base == "Clientes" else [])
+        c, o = roda()
+        check("cliente sem nome na resposta: avisa", c == 0 and "nome de 1 cliente" in o and "Limpo" not in o, o)
+
         def sem_rede(*_a):
             raise OSError("sem rede")
         P.notion_linhas = sem_rede
