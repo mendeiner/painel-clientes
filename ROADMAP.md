@@ -39,7 +39,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 1.7 | Calendar subscription (ICS) | Claude | ✅ |
 | 1.8 | Installable app (PWA) + offline | Claude | ✅ |
 | 1.9 | Deploy tooling + first deploy | Claude (needs FTP OK) | ✅ |
-| 1.10 | Real-device verification 🔒 | Bruno + Claude | 🟨 4 of 8 checked on Bruno's phone 2026-12-23; open: video plays, next-day login, Apple Calendar, sign-off |
+| 1.10 | Real-device verification 🔒 | Bruno + Claude | 🟨 Android checked 2026-12-23; open: next-day login (2026-12-24) and sign-off. iPhone → 4.2 |
 | 1.11 | Pilot with the 3 pilot clients 🔒 | Bruno | 🟨 |
 | 1.12 | "Área do cliente" link on portfolio | Claude (needs FTP OK) | 🟨 applied locally (Bruno OK 2026-12-09); deploy open |
 | 1.13 | One login address + 6-digit code | Claude (Notion codes + upload need Bruno's OK) | 🟨 live 2026-12-21; open: a real login on Bruno's phone, then sending the code to the client |
@@ -54,7 +54,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 3.0 | Capability check for notifications | Claude (needs FTP OK) | 🟨 built + tested locally; live checks open |
 | 3.1 | Email alerts to Bruno | Claude | 🟨 built + tested locally; live checks open |
 | 3.2 | Scheduler | Claude | 🟨 built + tested locally; live checks open |
-| 3.3 | Web push to clients | Claude | 🟨 built + tested locally; live checks open |
+| 3.3 | Web push to clients | Claude | 🟨 live; test push arrived on a locked Android 2026-12-09. iPhone → 4.2 |
 | 3.4 | Notification rules | Claude | 🟨 built + tested locally; live checks open |
 | 3.5 | Recordings → Bruno's Google Calendar | Claude | 🟨 built + tested locally; live checks open |
 | 3.6 | Bruno's "Pedidos" page (answer requests) | Claude | 🟨 built + tested locally; deploy + live checks open |
@@ -63,6 +63,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 3.9 | Notion webhook: alerts ~1 min after Bruno edits | Claude | 🟨 built + tested locally; deploy + Notion setup open |
 | 4.x | Later: Instagram metrics, store apps, client panel redesign | — | ⬜ |
 | 4.1 | Bell "Avisos" + Andamento board + 1-minute "Desfazer" 🔒 | Claude | 🟨 live since the 2026-12-21 Publicar; Bruno: "not finished" |
+| 4.2 | iPhone: every check in one place 🔒 | Bruno + Claude | ⬜ waits for an iPhone; blocks no other step |
 | 5.0 | Phone assistant: research + plan 🔒 | Claude | ✅ |
 | 5.1 | Claude + Notion account setup on the phone 🔒 | Bruno (checklist by Claude) | ✅ |
 | 5.2 | Assistant guide: Project instructions + schema guide | Claude | 🟨 in progress |
@@ -136,7 +137,7 @@ the `public/api/likes.php` pattern (JSON file + `flock`), brand tokens from `tai
 
 | # | Risk | Why it matters | Settled in |
 |---|---|---|---|
-| R1 | **iPhone keeps a separate login for home-screen apps.** Safari and the installed app may not share cookies. | The client could be asked for the PIN again after installing, or land on a page with no token. | 1.8 (manifest without a fixed `start_url`, so the app opens the client's own link) · checked on a real iPhone in 1.10 |
+| R1 | **iPhone keeps a separate login for home-screen apps.** Safari and the installed app may not share cookies. | The client could be asked for the PIN again after installing, or land on a page with no token. | 1.8 (manifest without a fixed `start_url`, so the app opens the client's own link) · checked on a real iPhone in 4.2 |
 | R2 | The root site's `.htaccess` sends unknown paths to the portfolio's `index.html`. | `/painel/semana` would open the portfolio instead of the panel. | 0.2 (test that a `/painel/.htaccess` overrides the root) |
 | R3 | Secrets and cache files sit inside the public web folder. | The Notion token could be downloaded. | 0.2 (is there a folder above the web root?) · 1.9 (403 checks) |
 | R4 | The Notion API changes versions (2025 moved queries from databases to "data sources"). | The API could break silently. | 0.4 (pin the version after checking Notion's docs) · the schema check script runs before every deploy |
@@ -145,7 +146,7 @@ the `public/api/likes.php` pattern (JSON file + `flock`), brand tokens from `tai
 | R7 | Guessing the PIN: 4 digits = 10,000 combinations. | Unauthorized access. | The link token is long and random, so the PIN is a second factor. 5 tries per 15 min per link (1.3). |
 | R8 | Drive links are not public ("anyone with the link"). | Client taps "Ver vídeo" and gets "access denied". | Written into the Notion guide (0.3) · checked in the pilot (1.11) |
 | R9 | Notion rate limit (about 3 requests per second). | Slow or failed loads. | 60 s cache + retry on 429 (1.2). Fine for 1–5 clients. |
-| R10 | Push on iPhone works only for installed apps (iOS 16.4+), after the client taps "allow". | A client who never installs the app gets no alerts. Accepted: Bruno uses WhatsApp for them. | 3.3 |
+| R10 | Push on iPhone works only for installed apps (iOS 16.4+), after the client taps "allow". | A client who never installs the app gets no alerts. Accepted: Bruno uses WhatsApp for them. | 3.3 · real iPhone in 4.2 |
 | R12 | **The repo is public.** | Real client names, addresses, phones or tokens committed by accident would be exposed. | Fixtures use fake data only ("Teste", "Teste B"). Secrets are gitignored. A pre-push check greps for tokens and pilot client names (0.5) |
 | R11 | Deploy scripts upload only and never delete. | Old files pile up, but neither site can wipe the other. Accepted. | 1.9 |
 
@@ -386,19 +387,19 @@ of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B sta
 **Evidence:** filled in; see "Step 1.9 — Deploy tooling + first deploy" in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md).
 
 ## Step 1.10 — Real-device verification 🔒
-**Bruno tests on a real iPhone (Safari) and a real Android (Chrome), with the Teste link:**
+**Bruno tests on a real Android (Chrome).** The iPhone (Safari) checks moved to step 4.2 (2026-12-23).
 - [x] Open the link → PIN → week shown correctly.
 - [x] Add to home screen → open from the icon → lands on Teste's panel, PIN asked at most once (R1).
 - [ ] Close and reopen the next day → still logged in.
 - [x] Edit a post in Notion → visible in the panel within about a minute.
 - [x] Airplane mode → last data shown with the offline banner.
-- [ ] "Ver vídeo" opens the Drive file without "access denied" (R8).
-- [ ] Calendar subscription added on both phones. **Apple Calendar on the iPhone is the open check carried over from 1.9.** (Google already works.)
+- [x] The video on the post plays, without "access denied" (R8).
+- [x] Calendar subscription works in Google Calendar (2026-12-09). Apple Calendar → step 4.2.
 - [ ] Bruno signs off.
 **Evidence:**
 - **Bruno's phone (2026-12-23), his answers:** the week is correct after the PIN; opened from the home-screen icon, "works once";
-  a Notion edit showed up; airplane mode kept the last data. The video "showed up" on the post: whether it **plays** is to be
-  confirmed, so that box stays open. Also open: still logged in the next day (2026-12-24), Apple Calendar on an iPhone, sign-off.
+  a Notion edit showed up; airplane mode kept the last data. the video on the post plays. Still logged in later the
+  same day. Open: still logged in on 2026-12-24, and sign-off.
 
 ## Step 1.11 — Pilot with the 3 pilot clients 🔒
 **Pilot setup (2026-12-09):** ONE pilot login with its 2 brands, one calendar for all 3; already has Token, PIN, ICS Token, Ativo and a color per brand. Bruno fills the real posts himself. Message: `docs/MENSAGEM_PILOTO.md` (one message + PIN).
@@ -641,9 +642,9 @@ Subscriptions are stored per client. A test push arrives on an installed iPhone 
   endpoints outside the known push services / bad keys → 400; a test push reaches only that login's phones, decrypts with
   RFC 8291 and carries a valid VAPID JWT; **410 removes the subscription by itself**; max 10 phones per login; no VAPID → off.
 - [x] VAPID keys generated into the local `private/secrets.json` (`tools/configurar_fase3.py chaves`, never shown).
-- [ ] A test push arrives on an installed iPhone and on Android (Bruno, guide Passo 6). **Android ✓ (2026-12-09):** in-app
+- [x] A test push arrives on Android (Bruno, guide Passo 6); iPhone → step 4.2. **Android ✓ (2026-12-09):** in-app
   test arrived; server test (`check_live.py --teste-push`, `Urgency: high`) at 16:01 → sent 2 (PC + phone), shown on the PC
-  only; Bruno changed the phone's settings; 16:03 → arrived on the **locked** Android phone. iPhone still to test. Deploy + secrets done 2026-12-09:
+  only; Bruno changed the phone's settings; 16:03 → arrived on the **locked** Android phone. iPhone → step 4.2. Deploy + secrets done 2026-12-09:
   the server reports `push: True` (the Conta card itself not checked yet: needs a login on a phone).
 
 ## Step 3.4 — Notification rules
@@ -806,6 +807,23 @@ gcal / admin still pass. Bruno's test recordings couldn't alert anyway: "rec" ha
   320–412 px), test:approve-ui, test:suggest-ui, test:requests-ui, test:push-ui, test:admin-ui, test:pwa, check:contract.
 - Approval message changed "Aprovado! O Bruno já recebeu sua resposta." → "Aprovado! Sua resposta vai para o Bruno." (the email
   now waits a minute, so "já recebeu" was no longer true).
+
+---
+
+## Step 4.2 — iPhone: every check in one place 🔒
+**Why:** Bruno has no iPhone to test with yet (2026-12-23). All iPhone checks wait here and block no other step. A new iPhone
+check from any later step is added to this list. Starts when Bruno has an iPhone at hand, or with the first client who uses one.
+**Until then:** iPhone support is built and tested only in a simulated browser. Tell a client with an iPhone that it's new.
+**Done when** (real iPhone, Safari, iOS 16.4 or later)
+- [ ] (1.10) Open the link → PIN → the week is correct.
+- [ ] (1.10, R1) Add to home screen → open from the icon → the client's own panel, PIN asked at most once; still logged in the next day.
+- [ ] (1.10) Airplane mode → last data shown with the offline banner.
+- [ ] (1.7 → 1.9 → 1.10) Calendar subscription works in Apple Calendar.
+- [ ] (1.13) Login with the 6-digit code.
+- [ ] (3.3, R10) With the app installed: "Ativar avisos" → a test push arrives on the locked phone.
+- [ ] (6.7a) The video on a post plays inside the panel; a Feed image opens full screen.
+- [ ] Bruno signs off.
+**Evidence:**
 
 ---
 
@@ -1727,3 +1745,4 @@ little on screen.
 | 2026-12-23 | roadmap | Evidence of the ✅ steps moved to `docs/ROADMAP_ARCHIVE.md`, word for word. Nothing deleted. | The file had passed 270 KB. Bruno: "okay". |
 | 2026-12-23 | 1.13 | The 6-digit code and its shared 15-minute pause stay as they are for now. Review before there are about ten clients. | Bruno: "good for me for now". |
 | 2026-12-23 | process | The open steps are closed one at a time, in order, before new building starts. | Bruno: "let's go one by one". |
+| 2026-12-23 | 1.10, 3.3 → 4.2 | **All iPhone checks moved to one future step, 4.2.** It blocks no other step; 1.10 and 3.3 close on Android alone. | Bruno has no iPhone to test with yet: "make the iphone integration a step aside in the future for all". |
