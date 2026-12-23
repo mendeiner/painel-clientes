@@ -1021,7 +1021,7 @@ const SAUDE_RED = [
   { key: 'pc', state: 'vermelho', detail: 'O computador não dá sinal há 1 h.' },
   { key: 'tarefas', state: 'vermelho', detail: '2 esperando · 1 rodando · 2 travou.' },
   { key: 'notion', state: 'vermelho', detail: '3 falhas hoje.' },
-  { key: 'instagram', state: 'vermelho', detail: 'O token vence em 3 dias.' },
+  { key: 'instagram', state: 'vermelho', detail: 'O Instagram recusou o acesso de 1 conta. Gere um token novo.' },
 ]
 const SAUDE_LABEL = { cron: 'Cron', pc: 'Computador', tarefas: 'Tarefas', notion: 'Notion', instagram: 'Instagram' }
 const notionUrl = (i) => `https://www.notion.so/${i}`

@@ -209,7 +209,7 @@
       "kind": "saude",
       "key": "instagram",
       "title": "Instagram",
-      "detail": "O token vence em 3 dias.",
+      "detail": "O Instagram recusou o acesso de 1 conta. Gere um token novo.",
       "brand": null,
       "notionUrl": null,
       "to": null,
@@ -406,7 +406,7 @@
     {
       "key": "instagram",
       "state": "vermelho",
-      "detail": "O token vence em 3 dias."
+      "detail": "O Instagram recusou o acesso de 1 conta. Gere um token novo."
     }
   ],
   "brands": [

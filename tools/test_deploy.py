@@ -342,7 +342,8 @@ try:
     fase3 = {**good, "cron_key": "c" * 40, "alert_email": {"to": "a@b.c", "from": "p@b.c", "smtp_host": "h", "smtp_port": 587,
              "smtp_user": "p@b.c", "smtp_pass": "x"}, "vapid": {"public": "p", "private": "q", "subject": "mailto:a@b.c"},
              "google": {"client_email": "s@x.iam.gserviceaccount.com", "private_key": "k", "calendar_id": "c"},
-             "admin": {"token": "A" * 40, "pin": "4321"}}
+             "admin": {"token": "A" * 40, "pin": "4321"}, "pipeline_brands": ["a" * 32],
+             "instagram": {"a" * 32: {"user_id": "17840000000000001", "token": "t" * 60}}}
     json.dump(fase3, open(sec, "w", encoding="utf-8"))
     try:
         D.upload_secrets(FakeRemote(), simulate=True, log=quiet, path=sec)
@@ -357,6 +358,9 @@ try:
                       ("admin com token curto", {**good, "admin": {"token": "curto", "pin": "4321"}}),
                       ("admin com PIN de 6 dígitos", {**good, "admin": {"token": "A" * 40, "pin": "123456"}}),
                       ("admin com campo extra", {**good, "admin": {"token": "A" * 40, "pin": "4321", "senha": "x"}}),
+                      ("pipeline_brands com um nome", {**good, "pipeline_brands": ["Teste"]}),
+                      ("instagram sem token", {**good, "instagram": {"a" * 32: {"user_id": "17840000000000001"}}}),
+                      ("instagram com campo extra", {**good, "instagram": {"a" * 32: {"user_id": "17840000000000001", "token": "t" * 60, "senha": "x"}}}),
                       ("sem Posts", {**good, "data_sources": {"Clientes": "a", "Gravações": "c"}})]:
         json.dump(bad, open(sec, "w", encoding="utf-8"))
         try:

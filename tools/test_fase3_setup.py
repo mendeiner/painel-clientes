@@ -51,7 +51,7 @@ def main():
 
     print("status / chaves")
     rc, out = run(sec, "status")
-    ok("status: tudo da Fase 3 'não' num arquivo novo", rc == 0 and out.count(": não") == 5, out)
+    ok("status: tudo da Fase 3 'não' num arquivo novo", rc == 0 and out.count(": não") == 6, out)
     rc, out = run(sec, "chaves")
     d = json.load(open(sec, encoding="utf-8"))
     ok("chaves: cria cron_key (32+) e vapid", rc == 0 and len(d.get("cron_key", "")) >= 32
@@ -160,6 +160,44 @@ def main():
     ok("admin --novo-link: link novo, avisa que o antigo para", rc == 0 and d["admin"]["token"] != tok and "antigo" in out, out)
     rc, out = run(nokey, "status")
     ok("status mostra a página de pedidos 'sim'", rc == 0 and "pedidos, link + PIN (3.6): sim" in out, out)
+
+    print("Instagram (6.8)")
+    marca, tk = "a" * 32, "tokenfalso" * 6
+    base_ig = ["instagram", "--marca-id", marca, "--conta", "17840000000000001"]
+    h = digest(nokey)
+    rc, out = run(nokey, *base_ig, stdin="curto\n")
+    ok("token curto: nada muda", rc != 0 and digest(nokey) == h, out)
+    rc, out = run(nokey, *base_ig, "--lixo", stdin=tk + "\n")
+    ok("opção desconhecida: nada muda", rc != 0 and digest(nokey) == h, out)
+    rc, out = run(nokey, *base_ig, stdin=tk + "\n")
+    d = json.load(open(nokey, encoding="utf-8"))
+    ok("salva a conta e liga as regras da marca, sem mostrar o token", rc == 0 and d["instagram"][marca]["token"] == tk
+       and d["pipeline_brands"] == [marca] and tk not in out, out)
+    rc, out = run(nokey, *base_ig, stdin=tk + "\n")
+    ok("de novo: a marca não se repete", json.load(open(nokey, encoding="utf-8"))["pipeline_brands"] == [marca], out)
+    h = digest(nokey)
+    rc, out = run(nokey, "instagram", "--marca-id", "b" * 32, "--conta", "17840000000000001", stdin=tk + "\n")
+    ok("a mesma conta em outra marca: nada muda", rc != 0 and digest(nokey) == h and "outra marca" in out, out)
+    rc, out = run(nokey, "instagram", "--marca-id", marca, "--desligar")
+    d = json.load(open(nokey, encoding="utf-8"))
+    ok("--desligar: tira só a conta", rc == 0 and d["instagram"] == {} and d["pipeline_brands"] == [marca], out)
+
+    import configurar_fase3 as C
+    guarda = sys.stdin, C.__dict__.get("input")
+    class Tty:
+        isatty = staticmethod(lambda: True)
+    contas = [{"id": "111111", "username": "teste_um"}, {"id": "222222", "username": "teste_dois"}]
+    def escolhe(resposta, lista):
+        sys.stdin, C.input = Tty(), lambda *_: resposta
+        try:
+            return C.escolher_conta(lista)
+        except SystemExit:
+            return None
+        finally:
+            sys.stdin = guarda[0]
+            del C.input
+    ok("várias contas no token: vale a escolhida; Enter, 0, 3 ou nenhuma conta → nada",
+       escolhe("2", contas) == "222222" and [escolhe(x, contas) for x in ("", "0", "3", "s")] == [None] * 4 and escolhe("1", []) is None)
 
     ok("o private/secrets.json real não foi tocado", digest(REAL) == real_before)
     print(f"\n{'OK' if not FALHAS else 'FALHOU'}: {len(FALHAS)} falha(s)")

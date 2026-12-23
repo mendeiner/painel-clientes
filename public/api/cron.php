@@ -1,6 +1,7 @@
 <?php
 // GET /painel/api/cron.php with header "X-Cron-Key: <secrets.json cron_key>" (step 3.2).
 // cron-job.org calls it every minute (job 9043938, tools/cronjob_org.py); that visit runs the timed jobs:
+//   publicar — approved posts go out on Instagram at their time (6.8). First: it is the one tied to the minute
 //   email   — alerts to Bruno that couldn't be sent right away (3.1)
 //   eventos — what changed for each client (recording booked / moved / in 2 days, post published, suggestion answered)
 //             → data/eventos.json, read by the bell's news list (4.1)
@@ -18,6 +19,7 @@ declare(strict_types=1);
 require __DIR__ . '/lib/jobs.php';
 
 const PAINEL_CRON_JOBS = [
+    'publicar' => ['lib/publicar.php', 'painel_job_publish'],
     'email' => ['lib/mail.php', 'painel_job_email'],
     'eventos' => ['lib/avisos.php', 'painel_job_events'],
     'avisos' => ['lib/rules.php', 'painel_job_rules'],

@@ -29,6 +29,7 @@ require __DIR__ . '/lib/webpush.php';
 require __DIR__ . '/lib/avisos.php';
 require __DIR__ . '/lib/saude.php';
 require __DIR__ . '/lib/pipeline.php';
+require __DIR__ . '/lib/publicar.php';    // 6.8: why a post didn't go out
 require __DIR__ . '/lib/datas.php';
 require __DIR__ . '/lib/tarefas.php';     // 6.6 Tarefas queue
 require __DIR__ . '/lib/conflitos.php';   // 6.5 conflicts    // 6.5 Datas do ano
@@ -341,6 +342,10 @@ function admin_hoje(): array {
     }
 
     $byId = array_column($posts, null, 'id');
+    foreach (painel_pub_stuck() as $id => $why) {   // 6.8: until Bruno moves it out of Travou
+        $p = $byId[$id] ?? null;
+        if ($p !== null && $p['status'] === 'Travou') $need('travou', "publicar:$id", $p['title'], $why ?: 'Não foi publicado.', $p['brand'], painel_notion_url($id), '/admin/quadro?status=Travou', $p['date']);
+    }
     foreach (painel_changed_rows() as $ch) {
         $p = $byId[$ch['post']] ?? null;
         if ($p === null) continue;

@@ -5,7 +5,7 @@
 //   tarefas    data/saude/tarefas.json {"esperando": n, "rodando": n, "travou": [{"id","title"}]} (from step 6.6).
 //              Red: anything Travou (each one is its own row in Precisa de ti).
 //   notion     today's Notion failures in data/painel.log (5xx / network). Red: 3 or more today.
-//   instagram  data/saude/instagram.json {"expires": "YYYY-MM-DD"} — the token's end (from step 6.8). Red: < 7 days.
+//   instagram  data/saude/instagram.json {"contas": n, "recusadas": n} (from step 6.8). Red: Instagram refused a token.
 // A file that doesn't exist yet = "desligado" (that part isn't built / set up yet), never red.
 // The cron job "saude" sends Bruno ONE push when something turns red that wasn't red on the last run (not one per item,
 // and not again every minute). Back to normal and red again → a new push.
@@ -15,7 +15,6 @@ require_once __DIR__ . '/jobs.php';
 const PAINEL_SAUDE_CRON_MIN = 10;
 const PAINEL_SAUDE_PC_MIN = 30;
 const PAINEL_SAUDE_NOTION_ERRORS = 3;
-const PAINEL_SAUDE_TOKEN_DAYS = 7;
 
 function painel_saude_file(string $name): string {
     return painel_data_dir() . "/saude/$name.json";
@@ -92,11 +91,11 @@ function painel_saude(): array {
     $ig = painel_saude_read(painel_saude_file('instagram'));
     if ($ig === null) $add('instagram', 'desligado', 'Ainda não ligado (etapa 6.8).');
     else {
-        $exp = is_string($ig['expires'] ?? null) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $ig['expires']) ? $ig['expires'] : null;
-        $days = $exp === null ? null : (int) painel_now()->setTime(0, 0)->diff(new DateTimeImmutable($exp, new DateTimeZone(PAINEL_TZ)))->format('%r%a');
-        if ($days === null) $add('instagram', 'vermelho', 'Não sei quando o token vence.');
-        elseif ($days < PAINEL_SAUDE_TOKEN_DAYS) $add('instagram', 'vermelho', $days < 0 ? 'O token venceu.' : "O token vence em $days " . ($days === 1 ? 'dia.' : 'dias.'));
-        else $add('instagram', 'ok', "O token vence em $days dias.");
+        $bad = is_int($ig['recusadas'] ?? null) ? $ig['recusadas'] : -1;
+        $n = (int) ($ig['contas'] ?? 0);
+        if ($bad < 0) $add('instagram', 'vermelho', 'Não sei se o acesso ao Instagram funciona.');
+        elseif ($bad > 0) $add('instagram', 'vermelho', 'O Instagram recusou o acesso de ' . ($bad === 1 ? '1 conta' : "$bad contas") . '. Gere um token novo.');
+        else $add('instagram', 'ok', 'Acesso funcionando em ' . ($n === 1 ? '1 conta.' : "$n contas."));
     }
     return ['checks' => $checks, 'travou' => $travou];
 }

@@ -314,13 +314,13 @@ def main():
             st, b, _ = E.req("GET", "admin.php?view=hoje", cookie=ck_adm)
             return st, b
 
-        def saude_files(cron_min=1, cron_ok=True, pc_min=None, travou=(), token_days=None):
+        def saude_files(cron_min=1, cron_ok=True, pc_min=None, travou=(), ig_recusadas=None):
             agora_ = datetime.datetime.now(R.SP)
             json.dump({"at": (agora_ - datetime.timedelta(minutes=cron_min)).isoformat(), "ok": cron_ok, "ms": 1, "jobs": {}, "errors": []},
                       open(E.data("cron_last.json"), "w"))
             for nome, conteudo in (("pc", None if pc_min is None else {"at": (agora_ - datetime.timedelta(minutes=pc_min)).isoformat()}),
                                    ("tarefas", {"esperando": 2, "rodando": 1, "travou": [{"id": t, "title": f"Render {t}"} for t in travou]}),
-                                   ("instagram", None if token_days is None else {"expires": (R.HOJE + datetime.timedelta(days=token_days)).isoformat()})):
+                                   ("instagram", None if ig_recusadas is None else {"contas": 2, "recusadas": ig_recusadas})):
                 f = E.data("saude", nome + ".json")
                 if conteudo is None:
                     if os.path.exists(f):
@@ -360,7 +360,7 @@ def main():
         ok(st == 401, "hoje com cookie de cliente → 401", str(st))
 
         print("6.3 Saúde vermelha")
-        saude_files(cron_min=25, pc_min=90, travou=("t1", "t2"), token_days=3)
+        saude_files(cron_min=25, pc_min=90, travou=("t1", "t2"), ig_recusadas=1)
         with open(E.data("painel.log"), "a", encoding="utf-8") as f:
             for _ in range(3):
                 f.write(f"{datetime.datetime.now(R.SP).strftime('%Y-%m-%dT%H:%M:%S-03:00')} INFO notion POST /data_sources/x/query → 502 (300 ms)\n")
@@ -387,7 +387,7 @@ def main():
            "aviso: 'Painel: 5 coisas precisam de você' → abre Precisa de ti", str(msg))
         st, r, got = cron_saude()
         ok(r == {"vermelhos": 5, "novos": 0, "enviados": 0} and not got, "próximo minuto, nada novo → nenhum aviso", f"{r} {list(got)}")
-        saude_files(cron_min=1, pc_min=90, travou=("t1", "t2", "t3"), token_days=3)
+        saude_files(cron_min=1, pc_min=90, travou=("t1", "t2", "t3"), ig_recusadas=1)
         st, r, got = cron_saude()
         ok(r == {"vermelhos": 6, "novos": 1, "enviados": 1} and len(got) == 1, "uma tarefa nova travou → mais UM aviso", f"{r} {list(got)}")
         saude_files()

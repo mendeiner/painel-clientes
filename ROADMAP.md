@@ -53,7 +53,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 2.7 | Safe writes for the panel's data files | Claude | ✅ |
 | 3.0 | Capability check for notifications | Claude (needs FTP OK) | ⏸ skipped for now (Bruno, 2026-12-23); only the test email from the server is open, it goes with 3.1 |
 | 3.1 | Email alerts to Bruno | Claude | ⏸ skipped for now (Bruno, 2026-12-23); not done. Built + tested locally, switched off until the mailbox exists |
-| 3.2 | Scheduler | Claude | 🟨 built + tested locally; live checks open |
+| 3.2 | Scheduler | Claude | ⏸ skipped for now (Bruno, 2026-12-23); cron-job.org keeps running every minute. Open: second clock (GitHub), 24 h check, failure-email test |
 | 3.3 | Web push to clients | Claude | 🟨 live; test push arrived on a locked Android 2026-12-09. iPhone → 4.2 |
 | 3.4 | Notification rules | Claude | 🟨 built + tested locally; live checks open |
 | 3.5 | Recordings → Bruno's Google Calendar | Claude | 🟨 built + tested locally; live checks open |
@@ -83,7 +83,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 6.7 | PC worker + first real routine 🔒 | Claude + Codex | 🟨 review deployed; structured pilot day 1 verified, days 2–3 scheduled |
 | 6.7a | Watch the video / see the image on the post (from a Drive file link) 🔒 | Claude + Bruno | 🟨 live; Android playback check and sign-off pending |
 | 6.7b | Export folder → Google Drive → panel shows the finished posts 🔒 | Claude + Bruno | 🟨 local folder preparation and matching; Drive credentials deferred |
-| 6.8 | Instagram publishing from KingHost (Teste first) 🔒 | Claude (needs Meta app + FTP OK) | ⬜ |
+| 6.8 | Instagram publishing from KingHost (Teste first) 🔒 | Claude (needs Meta app + FTP OK) | 🟨 built + tested locally, switched off; Meta app created 2026-12-23; account connection, deploy + live tests (on real accounts) open |
 | 6.9 | Metrics: weekly + monthly collection, Desempenho view 🔒 | Claude | ⬜ |
 | 6.10 | Weekly review: one brand at a time 🔒 | Claude | ⬜ |
 | 6.11 | Monthly planning by the 10th + meme research 🔒 | Claude + Bruno | ⬜ |
@@ -1477,6 +1477,24 @@ finished exports in Google Drive and shows them on the right item in the admin c
 - [ ] Breaker test: token broken with 3 posts due → one push, not three; fixed token → the 3 go out.
 - [ ] Then one real piece per brand, each with Bruno's OK. Bruno signs off.
 **Evidence:**
+- **Local build (2026-12-23), NOT deployed, off without an account in `secrets.json`:** `lib/instagram.php`, `lib/publicar.php`,
+  cron job `publicar` (runs first), reasons in Precisa de ti, `configurar_fase3.py instagram`, guide `docs/INSTAGRAM_SETUP.md`.
+- **Tests, all with a fake Instagram / Drive / Notion:** `tools/test_publicar.py` all ✓: Reel, Feed image and Story in the minute
+  of the schedule; never twice (lost answer, killed PHP, Notion put back by hand); Pausar up to the publish call; > 15 min late
+  → Travou + one push; private / PNG / too large / folder / wrong format caught 15 min before with the reason; Notion down →
+  still goes out; breaker → one push, new token → the 3 posts go out; one brand's failure doesn't stop another; token renewal;
+  no token or caption in the log. `test_deploy` 89 ✓, `test_fase3_setup` 39 ✓, 14 other PHP suites, `admin-shell`, `admin-ui`,
+  build and 86 fixtures ✓. `prepush_check`: nothing found (FTP password not checked: not saved on this PC).
+- **Drive, checked for real (1 KB read of 2 shared files):** `drive.usercontent.google.com/download` gives the raw file, also for a
+  421 MB video; `drive.google.com/uc` gives the warning page. Whether Instagram fetches from it is still open (needs the live test).
+- **Moved to Unified Login (2026-12-23, local, NOT deployed):** Bruno's new Meta app doesn't offer Instagram Login ("não está
+  disponível para apps mais recentes"). Now `graph.facebook.com` v27.0; the token doesn't expire, so the renewal code is gone.
+  Instead the panel asks once a day whether each token still works (Saúde: red when refused). `configurar_fase3.py instagram`
+  lists the accounts a token opens and refuses one already used by another brand. Rerun: `test_publicar`, `test_deploy` 89,
+  `test_fase3_setup`, `test_admin` ✓. Meta app created in Bruno's Facebook account and connected to a business portfolio. Login
+  configuration created with 3 permissions (basic, publish, messages); no token or Instagram account connected yet.
+- **Not covered yet:** carousels and stories rows with several files (need the 6.7b folder lookup), creating a missing folder,
+  grouping a late Story under its actual date. The Done-when boxes above need the live test account.
 
 ## Step 6.9 — Metrics: weekly + monthly collection, Desempenho view 🔒
 **Goal:** results come in by themselves and feed the next plan.
@@ -1768,3 +1786,14 @@ little on screen.
 | 2026-12-23 | tooling | Launcher, **Publicar** now saves and sends to GitHub first, then publishes the site. If the scan, commit or push fails, nothing is published. One dialog confirms both. | Bruno: "make the git come before I publish". The site had versions with no copy outside the PC. |
 | 2026-12-23 | 1.11 | **Pilot skipped for now**, not done: its boxes stay open and it does not hold up the next steps. The clients keep not having the panel until it is picked up again, so 2.5 (pilot round 2) and "send the code" in 1.13 wait with it. | Bruno: "Skip this step 1.11". |
 | 2026-12-23 | 3.0, 3.1 | **Email alerts skipped for now**, not done: their boxes stay open and they do not hold up the next steps. Email stays off on the server and nothing is queued. To pick it up: guide Passo 2 (mailbox, SPF, DKIM), then "Enviar segredos". | Bruno: "I want to skip this step". |
+| 2026-12-23 | 3.2 | **Rest of the scheduler step skipped for now**, not done: its boxes stay open and it does not hold up the next steps. The cron-job.org job stays on as it is (last 50 runs all 200; its history only covers ~50 min). The second clock (GitHub Action) was started, not tested, and set aside in a local git stash named "3.2 second clock"; nothing uploaded, no key created. | Bruno: "I dont want to do this cron job now". |
+| 2026-12-23 | 6.8 | **6.8 started now, out of order**: 6.7, 6.7a and 6.7b stay open with their own evidence and sign-off. | Bruno chose "Instagram publishing (6.8)" as the next build. |
+| 2026-12-23 | 6.8 | **Instagram API with Instagram Login**, not Facebook Login: no Facebook Page, and no App Review for accounts Bruno owns or manages. Pinned to v25.0. Replaces "linked to a Facebook Page" in the step text. | Meta's docs, read 2026-12-23. Fewer accounts to set up. |
+| 2026-12-23 | 6.8 | The file comes from the post's public **Link Drive**; no Drive credentials. One file per post for now. | Google Cloud setup is deferred (6.7b), and a public file link is already the 6.7a rule. |
+| 2026-12-23 | 6.8 | Goes out: Status Aprovado or Agendado, with a time, brand in both `instagram` and `pipeline_brands`. A client's "aprovar" alone waits for Bruno to move the Status. Posts due before the account was turned on are never published. | Bruno keeps the last word (2.2), and turning it on can't release old posts. |
+| 2026-12-23 | 6.8 | Circuit breaker pause = **5 min**, per account (plan said 15 min, for all). A new token closes it at once. | A post may only go out up to 15 min late: a 15-min pause would lose every post in a short outage. |
+| 2026-12-23 | 6.8 | A renewed token is kept in the panel's private store on the server; the one in `secrets.json` wins when Bruno changes it. | Tokens end after 60 days and the server can't rewrite the PC's `secrets.json`. |
+| 2026-12-23 | 6.8 | **Instagram API with Unified Login** replaces Instagram Login, and the 60-day renewal above is dropped. The token also carries the messages permission, which Meta makes mandatory; the panel doesn't use it. | Meta gives new apps only this login (docs and app dashboard, 2026-12-23). Its system-user token doesn't expire. |
+| 2026-12-23 | 6.8 | The Meta app belongs to a **client's business portfolio**, not one of Bruno's. A brand with a different owner gets a separate app. | Unified Login requires a portfolio; the first three accounts have the same owner (Bruno). Risk accepted: that owner controls the app. |
+| 2026-12-23 | 6.8 | **Live tests run on the real brand accounts with real posts**, not on a Teste account. One account and one piece first, each piece with Bruno's OK. The Done-when tests that break things on purpose (bad token, forced repeat) must not risk a wrong public post. | Bruno: "Use the accounts, we can test with real posts". |
+| 2026-12-23 | 6.8 | The token comes from a **system user made in the business portfolio** (Employee role; app: test only; Instagram account: content only), not from the app dashboard. Another portfolio admin had to approve it. The first token carries 13 permissions (ads, comments, insights and others), not the planned 3; replace it with a 3-permission one later. | The dashboard's popup closes without showing the token. The first account's token then answered on the real API: account, publishing limit and permissions. |

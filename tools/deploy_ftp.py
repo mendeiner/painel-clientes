@@ -62,6 +62,8 @@ OPTIONAL_SECRETS = {
     "google": {"client_email", "private_key", "calendar_id"},                      # 3.5
     "admin": {"token", "pin"},                                                     # 3.6: link + PIN do Bruno
 }
+# 6.4 / 6.8, conferidas à parte (formato próprio): lista de marcas com regras automáticas e contas do Instagram por marca
+PIPELINE_SECRETS = {"pipeline_brands", "instagram"}
 
 # Enviados por último, nesta ordem: quando index.html muda, tudo que ele referencia já está lá.
 LAST = ["manifest.webmanifest", "sw.js", "index.html"]
@@ -400,7 +402,7 @@ def secrets_payload(path=None):
     if not os.path.isfile(path):
         raise DeployError("private/secrets.json não existe.")
     data = json.load(open(path, encoding="utf-8"))
-    extra = set(data) - SECRET_KEYS - set(OPTIONAL_SECRETS)
+    extra = set(data) - SECRET_KEYS - set(OPTIONAL_SECRETS) - PIPELINE_SECRETS
     if extra:
         raise DeployError(f"secrets.json tem chaves inesperadas: {sorted(extra)}. "
                           f"Só vão {sorted(SECRET_KEYS)} e, opcionais, {sorted(OPTIONAL_SECRETS)}.")
@@ -420,6 +422,16 @@ def secrets_payload(path=None):
     if adm is not None and not (re.fullmatch(r"[A-Za-z0-9]{32,64}", str(adm.get("token", "")))
                                 and re.fullmatch(r"[0-9]{4}", str(adm.get("pin", "")))):
         raise DeployError("admin precisa de token (32 a 64 letras/números) e pin (4 dígitos).")
+    marcas = data.get("pipeline_brands", [])
+    if not isinstance(marcas, list) or not all(isinstance(m, str) and re.fullmatch(r"[0-9a-f]{32}", m) for m in marcas):
+        raise DeployError("pipeline_brands precisa ser uma lista de IDs de marca (32 letras/números cada).")
+    contas = data.get("instagram", {})
+    if not isinstance(contas, dict):
+        raise DeployError("instagram precisa ser um objeto {marca: {...}}.")
+    for marca, c in contas.items():
+        if not re.fullmatch(r"[0-9a-f]{32}", marca) or not isinstance(c, dict) or set(c) - {"user_id", "token"} \
+                or not re.fullmatch(r"[0-9]{5,30}", str(c.get("user_id", ""))) or len(str(c.get("token", ""))) < 20:
+            raise DeployError("instagram: cada marca precisa só de user_id e token.")
     missing = [k for k in SECRET_KEYS if not data.get(k)]
     ds = data.get("data_sources") or {}
     missing += [f"data_sources.{k}" for k in ("Clientes", "Posts", "Gravações") if not ds.get(k)]

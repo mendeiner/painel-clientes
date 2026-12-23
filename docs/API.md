@@ -496,6 +496,7 @@ under ~20 s and writes `data/cron_last.json` (time, result, error class names).
 
 | Job | Counts | What it does |
 |---|---|---|
+| `publicar` (6.8) | `publicados`, `travou` (+ `preparando`, `prontos`, `segurados`, `tentando`, `conferindo`, `parados`, `esperando`, `adiados`, `erros`) | Approved posts → Instagram at their time, for the brands in secrets.json `instagram` + `pipeline_brands`. See `lib/publicar.php` and [INSTAGRAM_SETUP.md](INSTAGRAM_SETUP.md). |
 | `email` (3.1) | `enviados`, `pendentes`, `desistiu` | Sends alert emails still in `data/outbox/` (normally they leave right after the client's action, after the response). After 20 failed tries a message moves to `data/outbox/falhou/`. |
 | `avisos` (3.4) | `aprovar`, `lembrete`, `semana`, `enviados` (+ `silencio`) | Push rules, see below. |
 | `agenda` (3.5) | `criados`, `atualizados`, `removidos`, `iguais` | Every recording with a Data → an event in Bruno's Google Calendar. |

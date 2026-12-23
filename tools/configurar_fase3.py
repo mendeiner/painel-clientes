@@ -11,12 +11,15 @@
   python tools/configurar_fase3.py admin             # sua página "Pedidos": pede um PIN de 4 dígitos, cria o seu link
                                                      # (se ainda não existe) e o copia. --novo-link troca o link
   python tools/configurar_fase3.py copiar-link-admin # copia o seu link de novo (para abrir no celular)
+  python tools/configurar_fase3.py instagram "MARCA" # 6.8: pede o token do Instagram dessa marca, confere a conta e salva.
+                                                     # Liga também as regras automáticas dela. --desligar tira a conta
 
   --sem-teste   salva sem o teste online (email / google)
 
 Depois de mudar algo: Launcher → "Enviar segredos" (manda o secrets.json para o servidor).
 Se o secrets.json ficar inválido para o deploy, a versão anterior é restaurada.
 """
+import datetime
 import getpass
 import json
 import os
@@ -24,6 +27,8 @@ import secrets as rnd
 import shutil
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.stderr.reconfigure(encoding="utf-8", errors="replace")
@@ -97,6 +102,7 @@ def cmd_status(args):
         ("E-mail de avisos para você (3.1)", bool(ae.get("to") and ae.get("from") and (ae.get("smtp_pass") or ae.get("transport") == "mail"))),
         ("Avisos no celular / VAPID (3.3, 3.4)", bool((d.get("vapid") or {}).get("private"))),
         ("Google Agenda (3.5)", bool((d.get("google") or {}).get("private_key"))),
+        (f"Instagram (6.8), {len(d.get('instagram') or {})} conta(s)", bool(d.get("instagram"))),
         ("Sua página de pedidos, link + PIN (3.6)", bool((d.get("admin") or {}).get("token"))),
     ]
     for name, ok in rows:
@@ -277,8 +283,86 @@ def cmd_copiar_admin(args):
     copy_admin_link(token)
 
 
+def http_json(url, headers, body=None):
+    req = urllib.request.Request(url, headers=headers, data=json.dumps(body).encode() if body is not None else None)
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        fail(f"{url.split('/')[2]} respondeu {e.code}" + (" (token recusado ou incompleto)" if e.code in (400, 401) else "") + ". Nada foi salvo.")
+    except OSError as e:
+        fail(f"sem resposta de {url.split('/')[2]} ({type(e).__name__}). Nada foi salvo.")
+
+
+def brand_id(d, name):
+    """O ID da marca no Notion pelo nome exato (só leitura)."""
+    r = http_json(f"https://api.notion.com/v1/data_sources/{d['data_sources']['Clientes']}/query?filter_properties[]=title",
+                  {"Authorization": f"Bearer {d['notion_token']}", "Notion-Version": d["notion_version"], "Content-Type": "application/json"},
+                  {"page_size": 100})
+    found = []
+    for pg in r.get("results", []):
+        title = next(("".join(x["plain_text"] for x in v["title"]) for v in pg["properties"].values() if v.get("type") == "title"), "")
+        if title.strip().lower() == name.strip().lower():
+            found.append(pg["id"].replace("-", ""))
+    if len(found) != 1:
+        fail(f"achei {len(found)} marcas com esse nome no Notion (precisa ser 1, nome exato). Nada foi salvo.")
+    return found[0]
+
+
+def escolher_conta(contas):
+    """Um token pode abrir várias contas do mesmo BM, com nomes parecidos: Bruno sempre escolhe pelo @."""
+    contas = [c for c in contas if str(c.get("id") or "").isdigit()]
+    if not contas:
+        fail("esse token não abre nenhuma conta do Instagram (nada foi salvo)")
+    if not sys.stdin.isatty():
+        fail("rode este comando no terminal, para escolher a conta (nada foi salvo)")
+    print("  Contas que esse token abre:")
+    for i, c in enumerate(contas, 1):
+        print(f"    {i}. @{c.get('username')}")
+    n = input("  Qual é a desta marca? (número, Enter = nenhuma) ").strip()
+    if not n.isdigit() or not 1 <= int(n) <= len(contas):
+        fail("nada foi salvo")
+    return str(contas[int(n) - 1]["id"])
+
+
+def cmd_instagram(args):
+    off = "--desligar" in args
+    marca = opt(args, "--marca-id")   # só nos testes, com --conta: nada vai para a internet
+    conta = opt(args, "--conta")
+    args = [a for a in args if a != "--desligar"]
+    if len(args) != (0 if marca else 1) or (args and args[0].startswith("--")):
+        fail('use: instagram "NOME DA MARCA" [--desligar]   (nada foi feito)')
+    d = load()
+    marca = marca or brand_id(d, args[0])
+    accounts, rules = dict(d.get("instagram") or {}), list(d.get("pipeline_brands") or [])
+    if off:
+        if marca not in accounts:
+            fail("essa marca não tem conta do Instagram ligada (nada foi feito)")
+        del accounts[marca]
+        d["instagram"] = accounts
+        save(d)
+        print("✓ Conta retirada. Vale depois de: Launcher → \"Enviar segredos\". As regras automáticas da marca continuam ligadas.")
+        return
+    token = getpass.getpass("Token do Instagram (não aparece na tela): ").strip() if sys.stdin.isatty() else sys.stdin.readline().strip()
+    if len(token) < 20 or not token.isascii() or " " in token:
+        fail("isso não parece um token (nada foi feito)")
+    if conta is None:
+        conta = escolher_conta(http_json("https://graph.facebook.com/v27.0/me/assigned_instagram_accounts?fields=id,username&limit=100",
+                                         {"Authorization": f"Bearer {token}"}).get("data") or [])
+    if any(m != marca and c.get("user_id") == conta for m, c in accounts.items()):
+        fail("essa conta do Instagram já está ligada a outra marca (nada foi salvo)")
+    accounts[marca] = {"user_id": conta, "token": token}
+    d["instagram"] = accounts
+    d["pipeline_brands"] = rules if marca in rules else rules + [marca]
+    save(d)
+    print("✓ Salvo em private/secrets.json (token não mostrado). Agora: Launcher → \"Enviar segredos\".")
+    print("  A partir daí, para esta marca: post Aprovado ou Agendado com horário sai sozinho; o que passar da hora sem")
+    print("  aprovação vira Atrasado; o que mudar depois de aprovado volta para Para aprovar.")
+
+
 COMMANDS = {"status": cmd_status, "chaves": cmd_chaves, "email": cmd_email, "google": cmd_google,
-            "copiar-cron-key": cmd_copiar, "admin": cmd_admin, "copiar-link-admin": cmd_copiar_admin}
+            "copiar-cron-key": cmd_copiar, "admin": cmd_admin, "copiar-link-admin": cmd_copiar_admin,
+            "instagram": cmd_instagram}
 
 if __name__ == "__main__":
     a = sys.argv[1:]
