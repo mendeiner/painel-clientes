@@ -39,7 +39,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 1.7 | Calendar subscription (ICS) | Claude | ✅ |
 | 1.8 | Installable app (PWA) + offline | Claude | ✅ |
 | 1.9 | Deploy tooling + first deploy | Claude (needs FTP OK) | ✅ |
-| 1.10 | Real-device verification 🔒 | Bruno + Claude | 🟨 Android checked 2026-12-23; open: next-day login (2026-12-24) and sign-off. iPhone → 4.2 |
+| 1.10 | Real-device verification 🔒 | Bruno + Claude | 🟨 Android checked 2026-12-23; OK Bruno received; open: next-day login (2026-12-24). iPhone → 4.2 |
 | 1.11 | Pilot with the 3 pilot clients 🔒 | Bruno | 🟨 |
 | 1.12 | "Área do cliente" link on portfolio | Claude (needs FTP OK) | 🟨 applied locally (Bruno OK 2026-12-09); deploy open |
 | 1.13 | One login address + 6-digit code | Claude (Notion codes + upload need Bruno's OK) | 🟨 live 2026-12-21; open: a real login on Bruno's phone, then sending the code to the client |
@@ -398,8 +398,9 @@ of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B sta
 - [ ] Bruno signs off.
 **Evidence:**
 - **Bruno's phone (2026-12-23), his answers:** the week is correct after the PIN; opened from the home-screen icon, "works once";
-  a Notion edit showed up; airplane mode kept the last data. the video on the post plays. Still logged in later the
-  same day. Open: still logged in on 2026-12-24, and sign-off.
+  a Notion edit showed up; airplane mode kept the last data; the video on the post plays. Still logged in later the
+  same day.
+- **OK Bruno — 2026-12-24** (his words, sent on 2026-12-23 at 12:39). The step closes when he confirms the next-day login on 2026-12-24.
 
 ## Step 1.11 — Pilot with the 3 pilot clients 🔒
 **Pilot setup (2026-12-09):** ONE pilot login with its 2 brands, one calendar for all 3; already has Token, PIN, ICS Token, Ativo and a color per brand. Bruno fills the real posts himself. Message: `docs/MENSAGEM_PILOTO.md` (one message + PIN).
@@ -1746,3 +1747,4 @@ little on screen.
 | 2026-12-23 | 1.13 | The 6-digit code and its shared 15-minute pause stay as they are for now. Review before there are about ten clients. | Bruno: "good for me for now". |
 | 2026-12-23 | process | The open steps are closed one at a time, in order, before new building starts. | Bruno: "let's go one by one". |
 | 2026-12-23 | 1.10, 3.3 → 4.2 | **All iPhone checks moved to one future step, 4.2.** It blocks no other step; 1.10 and 3.3 close on Android alone. | Bruno has no iPhone to test with yet: "make the iphone integration a step aside in the future for all". |
+| 2026-12-23 | tooling | Added `E:/_PAINEL_CLIENTES` to git's global `safe.directory` on the new PC, and pushed the work since 2026-12-09 to GitHub. | E: records no file owners (same as G: in 0.4). Bruno: "yes, can add". |
