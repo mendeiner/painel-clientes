@@ -12,6 +12,8 @@ const LINK_KEY = 'painel_link'
 
 export const rememberLink = (token) => { try { localStorage.setItem(LINK_KEY, token) } catch { /* private mode */ } pointManifest(token) }
 export const savedLink = () => { try { return localStorage.getItem(LINK_KEY) } catch { return null } }
+/** Where the install help lives: on the client's own link, or on the one login address for a code login (1.13). */
+export const installPath = () => { const link = savedLink(); return link ? `/c/${link}?instalar=1` : '/?instalar=1' }
 const forgetLink = () => { try { localStorage.removeItem(LINK_KEY) } catch { /* ignore */ } pointManifest(null) }
 
 pointManifest(savedLink()) // app start: this phone already knows the client's link

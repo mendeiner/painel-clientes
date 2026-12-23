@@ -31,7 +31,7 @@ ok(newsText({ kind: 'sugestao', detail: 'nao_desta_vez', item: { id: 'x', title:
 ok(undoLeft(1_000_000, 1_000_000 + 18_500) === 42 && undoLeft(1_000_000, 1_000_000 + 61_000) === 0 && undoLeft(null) === 0, 'undoLeft: 60 s')
 
 mkdirSync(OUT, { recursive: true })
-const vite = spawn('npx', ['vite', '--mode', 'mock', '--port', String(PORT), '--strictPort'], { shell: true, stdio: 'ignore' })
+const vite = spawn('npx', ['vite', '--mode', 'mock', '--port', String(PORT), '--strictPort', '--bypass-lock'], { shell: true, stdio: 'ignore' })
 const stop = () => { try { execSync(`taskkill /pid ${vite.pid} /T /F`, { stdio: 'ignore' }) } catch { /* gone */ } }
 let page
 async function shot(name) {

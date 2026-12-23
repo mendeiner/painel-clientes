@@ -15,7 +15,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const STEP = process.argv[2] || '1.8'
 const OUT = join(ROOT, 'docs', 'screens', STEP)
 mkdirSync(OUT, { recursive: true })
-const PORT = 5198
+const PORT = 5196
 const BASE = `http://localhost:${PORT}/painel`
 const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 const UA = {

@@ -1,10 +1,12 @@
 // Routes that need a session, and the screens shown when there isn't one.
-import { Navigate } from 'react-router'
+import { Navigate, useSearchParams } from 'react-router'
 import { savedLink, useSession } from '../lib/session'
 import { waLink } from '../lib/whatsapp'
 import Message, { PillLink } from '../components/Message'
 import Shell from '../components/Shell'
 import Splash from '../components/Splash'
+import { isStandalone } from '../lib/device'
+import Install from './Install'
 import Pin from './Pin'
 
 export function RequireSession() {
@@ -20,8 +22,10 @@ export function RequireSession() {
 // "/" : session → week; else the client's saved link (old private links keep working); else the code login (1.13).
 export function Home() {
   const { status } = useSession()
+  const [params] = useSearchParams()
   if (status === 'loading') return <Splash />
-  if (status === 'in') return <Navigate to="/semana" replace />
+  // ?instalar=1: the install help for a code login (1.13); the installed icon opens this address
+  if (status === 'in') return params.has('instalar') && !isStandalone() ? <Install /> : <Navigate to="/semana" replace />
   if (status === 'suspended') return <Suspended />
   if (status === 'offline') return <Offline />
   const link = savedLink()

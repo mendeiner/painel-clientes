@@ -1,7 +1,8 @@
 // /conta: the client's account page (Bruno, 2026-12-08). Who is logged in, their brands, the calendar
 // subscription (step 1.7), push notifications (step 3.3), installing the app (step 1.8) and "Sair".
 import { Link } from 'react-router'
-import { useSession, savedLink } from '../lib/session'
+import { viewingAs } from '../lib/api'
+import { installPath, savedLink, useSession } from '../lib/session'
 import { isStandalone, platformOf } from '../lib/device'
 import { waLink } from '../lib/whatsapp'
 import CalendarCard from '../components/CalendarCard'
@@ -18,7 +19,7 @@ function Row({ to, href, onClick, children, danger }) {
 export default function Conta() {
   const { session, logout } = useSession()
   const link = savedLink()
-  const canInstall = link && !isStandalone() && platformOf() !== 'desktop'
+  const canInstall = !viewingAs() && !isStandalone() && platformOf() !== 'desktop'
   const brands = session?.brands || []
   return (
     <>
@@ -40,12 +41,12 @@ export default function Conta() {
       <PushCard />
 
       <div className="mx-5 mt-5 rounded-2xl border border-navy/10 divide-y divide-navy/10">
-        {canInstall && <Row to={`/c/${link}?instalar=1`}>Instalar o painel no celular</Row>}
+        {canInstall && <Row to={installPath()}>Instalar o painel no celular</Row>}
         <Row href={waLink('Oi Bruno, ')}>Falar com o Bruno no WhatsApp</Row>
         <Row onClick={logout} danger>Sair deste celular</Row>
       </div>
       <p className="px-5 pt-3 pb-6 text-[11px] text-navy/45 leading-relaxed">
-        Ao sair, os dados salvos neste celular são apagados. Para entrar de novo, abra o seu link e digite o PIN.
+        Ao sair, os dados salvos neste celular são apagados. Para entrar de novo, {link ? 'abra o seu link e digite o PIN' : 'digite o seu código de 6 dígitos'}.
       </p>
     </>
   )

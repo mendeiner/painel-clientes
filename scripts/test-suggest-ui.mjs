@@ -8,7 +8,7 @@ import { chromium } from 'playwright-core'
 import { MOCK_LINK_TOKEN, MOCK_LINK_TOKEN_CAFE, MOCK_PIN } from './fixtures-data.mjs'
 
 const OUT = join('docs', 'screens', '2.3')
-const PORT = 5199
+const PORT = 5192
 const BASE = `http://localhost:${PORT}/painel`
 const CHROME = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -18,7 +18,7 @@ const id = (s) => s.padStart(32, '0')
 const LOJA = id('d103')
 
 mkdirSync(OUT, { recursive: true })
-const vite = spawn('npx', ['vite', '--mode', 'mock', '--port', String(PORT), '--strictPort'], { shell: true, stdio: 'ignore' })
+const vite = spawn('npx', ['vite', '--mode', 'mock', '--port', String(PORT), '--strictPort', '--bypass-lock'], { shell: true, stdio: 'ignore' })
 const stop = () => { try { execSync(`taskkill /pid ${vite.pid} /T /F`, { stdio: 'ignore' }) } catch { /* gone */ } }
 
 let fails = 0

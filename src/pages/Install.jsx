@@ -1,9 +1,10 @@
-// /c/<token>?instalar=1 while logged in (step 1.8). The app is installed FROM THIS ADDRESS, so the home-screen icon
+// /c/<token>?instalar=1 (link login) or /?instalar=1 (code login, 1.13), while logged in (step 1.8). The app is installed FROM THIS ADDRESS, so the home-screen icon
 // opens the client's own link (R1): the first time it asks the PIN once (the installed app on iPhone has its own,
 // empty storage), then it goes straight to the week.
 import { Link } from 'react-router'
 import Message, { PillLink } from '../components/Message'
 import { platformOf } from '../lib/device'
+import { savedLink } from '../lib/session'
 import { runInstallPrompt, useInstallPrompt } from '../lib/pwa'
 
 const Share = () => (
@@ -36,7 +37,7 @@ export default function Install() {
         <Steps items={[
           <>No Safari, toque em <b className="text-paper">Compartilhar</b> <Share /> (embaixo, no meio).</>,
           <>Role e toque em <b className="text-paper">Adicionar à Tela de Início</b>.</>,
-          <>Toque em <b className="text-paper">Adicionar</b>. Na primeira vez que abrir pelo ícone, digite o seu PIN.</>,
+          <>Toque em <b className="text-paper">Adicionar</b>. Na primeira vez que abrir pelo ícone, digite o seu {savedLink() ? 'PIN' : 'código'}.</>,
         ]} />
       </Message>
     )
@@ -56,8 +57,8 @@ export default function Install() {
     )
   }
   return (
-    <Message kicker="Instalar o painel" title="Abra este link no celular" action={back}>
-      O painel foi feito para o celular. Abra o seu link no iPhone ou Android e siga as instruções para colocá-lo na tela inicial.
+    <Message kicker="Instalar o painel" title="Abra o painel no celular" action={back}>
+      O painel foi feito para o celular. Abra este endereço no iPhone ou Android e siga as instruções para colocá-lo na tela inicial.
     </Message>
   )
 }

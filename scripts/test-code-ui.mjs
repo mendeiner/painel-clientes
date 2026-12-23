@@ -10,7 +10,7 @@ import { chromium } from 'playwright-core'
 import { MOCK_CODE, MOCK_CODE_CAFE, MOCK_LINK_TOKEN } from './fixtures-data.mjs'
 
 const OUT = join('docs', 'screens', '1.13')
-const PORT = 5198
+const PORT = 5195
 const BASE = `http://localhost:${PORT}/painel`
 const CHROME = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -21,7 +21,7 @@ let fails = 0
 const ok = (cond, name) => { if (!cond) fails++; console.log(`${cond ? '  ✓' : '  ✗'} ${name}`) }
 
 mkdirSync(OUT, { recursive: true })
-const vite = spawn('npx', ['vite', '--mode', 'mock', '--port', String(PORT), '--strictPort'], { shell: true, stdio: 'ignore' })
+const vite = spawn('npx', ['vite', '--mode', 'mock', '--port', String(PORT), '--strictPort', '--bypass-lock'], { shell: true, stdio: 'ignore' })
 const stop = () => { try { execSync(`taskkill /pid ${vite.pid} /T /F`, { stdio: 'ignore' }) } catch { /* gone */ } }
 let page
 async function shot(name) {
@@ -82,6 +82,32 @@ try {
   if (await confirma.isVisible().catch(() => false)) await confirma.click().catch(() => {})
   await page.getByRole('heading', { name: 'Digite seu código' }).waitFor()
   ok(true, 'Sair → volta para "Digite seu código"')
+
+  console.log('Instalar (quem entra com o código não tem link)')
+  for (const [dev, ua, want] of [
+    ['android', 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36', /Instalar app|Instalar/],
+    ['iphone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', 'Adicionar à Tela de Início'],
+  ]) {
+    await ctx.close()
+    ctx = await browser.newContext({ ...phone, userAgent: ua })
+    page = await ctx.newPage()
+    page.on('pageerror', (e) => { fails++; console.error('  [erro na página]', e.message) })
+    await page.goto(`${BASE}/`)
+    await page.getByRole('heading', { name: 'Digite seu código' }).waitFor()
+    await type(MOCK_CODE)
+    await page.waitForURL('**/semana')
+    await page.getByRole('link', { name: /Instale o painel no celular/ }).click()
+    await page.waitForURL((u) => /^\/painel\/?$/.test(u.pathname) && u.search === '?instalar=1')
+    ok(await page.getByText(want).first().isVisible(), `${dev}: a barra "Instale o painel" abre as instruções no endereço único`)
+    if (dev === 'iphone') ok(await page.getByText(/digite o seu código/).isVisible(), 'iphone: fala em código, não em PIN')
+    ok((await page.locator('link[rel="manifest"]').getAttribute('href')).endsWith('manifest.webmanifest'), `${dev}: o ícone abre o endereço único`)
+    await shot(`${dev}-04-instalar`)
+    await page.goto(`${BASE}/conta`)
+    await page.getByRole('button', { name: /Sair deste celular/ }).waitFor()
+    await shot(`${dev}-05-conta`)
+    ok(await page.getByRole('link', { name: /Instalar o painel no celular/ }).isVisible(), `${dev}: Conta tem "Instalar o painel no celular"`)
+    ok(await page.getByText(/digite o seu código de 6 dígitos/).isVisible(), `${dev}: Conta explica como entrar de novo com o código`)
+  }
 
   console.log('Outra marca, 320 px')
   await ctx.close()

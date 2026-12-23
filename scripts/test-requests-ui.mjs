@@ -9,7 +9,7 @@ import { chromium } from 'playwright-core'
 import { MOCK_LINK_TOKEN, MOCK_LINK_TOKEN_CAFE, MOCK_PIN } from './fixtures-data.mjs'
 
 const OUT = join('docs', 'screens', '2.4')
-const PORT = 5198
+const PORT = 5194
 const BASE = `http://localhost:${PORT}/painel`
 const CHROME = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -20,7 +20,7 @@ const LOJA = id('d103')
 const NOW = new Date('2026-12-08T10:05:00-03:00') // MOCK_TODAY, as in the mock API
 
 mkdirSync(OUT, { recursive: true })
-const vite = spawn('npx', ['vite', '--mode', 'mock', '--port', String(PORT), '--strictPort'], { shell: true, stdio: 'ignore' })
+const vite = spawn('npx', ['vite', '--mode', 'mock', '--port', String(PORT), '--strictPort', '--bypass-lock'], { shell: true, stdio: 'ignore' })
 const stop = () => { try { execSync(`taskkill /pid ${vite.pid} /T /F`, { stdio: 'ignore' }) } catch { /* gone */ } }
 
 let fails = 0

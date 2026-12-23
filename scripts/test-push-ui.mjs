@@ -10,7 +10,7 @@ import { chromium } from 'playwright-core'
 import { MOCK_LINK_TOKEN, MOCK_PIN } from './fixtures-data.mjs'
 
 const OUT = join('docs', 'screens', '3.3')
-const PORT = 5199
+const PORT = 5193
 const BASE = `http://localhost:${PORT}/painel`
 const CHROME = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -19,7 +19,7 @@ const CHROME = [
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 
 mkdirSync(OUT, { recursive: true })
-const vite = spawn('npx', ['vite', '--mode', 'mock', '--port', String(PORT), '--strictPort'], { shell: true, stdio: 'ignore' })
+const vite = spawn('npx', ['vite', '--mode', 'mock', '--port', String(PORT), '--strictPort', '--bypass-lock'], { shell: true, stdio: 'ignore' })
 const stop = () => { try { execSync(`taskkill /pid ${vite.pid} /T /F`, { stdio: 'ignore' }) } catch { /* gone */ } }
 
 let fails = 0
