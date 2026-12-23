@@ -42,7 +42,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 1.10 | Real-device verification 🔒 | Bruno + Claude | 🟨 Android checked 2026-12-23; OK Bruno received; open: next-day login (2026-12-24). iPhone → 4.2 |
 | 1.11 | Pilot with the 3 pilot clients 🔒 | Bruno | ⏸ skipped for now (Bruno, 2026-12-23); not done. App and message ready; missing: coming content |
 | 1.12 | "Área do cliente" link on portfolio | Claude (needs FTP OK) | ✅ live, checked 2026-12-23 |
-| 1.13 | One login address + 6-digit code | Claude (Notion codes + upload need Bruno's OK) | 🟨 live 2026-12-21; open: a real login on Bruno's phone, then sending the code to the client |
+| 1.13 | One login address + 6-digit code | Claude (Notion codes + upload need Bruno's OK) | 🟨 live; login checked on Bruno's phone 2026-12-23. Open: sending the code to the client, waits for the pilot (1.11 ⏸) |
 | 2.0 | Notion schema for client actions 🔒 | Bruno | ✅ |
 | 2.1 | Safe write path (PHP → Notion) | Claude | ✅ |
 | 2.2 | Post approvals | Claude | ✅ |
@@ -474,7 +474,7 @@ links + 4-digit PIN **keep working** until each client switches.
 - [x] Bruno sees the preview and says OK ("ok", 2026-12-21; code screen, removed card, old link).
 - [x] Codes written into Notion (Bruno: "ok", 2026-12-21). The 3 pilot brands are ONE login account (1 row with Token, 2 brands under its Conta), so that account got 1 code; it opens all 3 brands. Fresh, generated with `gerar_acesso.codigo()`, never shown in chat (not the number sent in chat).
 - [x] Uploaded (Bruno's Publicar, 2026-12-21): `check_live` 28 ok · 0 falhas, live bundle = the previewed build; live `{"code":"12345"}` → 400, a wrong code → 401 `codigo_invalido` "Código incorreto."
-- [ ] A real login with the code on Bruno's phone (Bruno).
+- [x] A real login with the code on Bruno's phone (Bruno: "works", 2026-12-23; asked about the three brands and "Instale o painel").
 - [ ] Bruno sends each client the address + code; old links switched off later only when Bruno says so.
 **Evidence (2026-12-21, local):**
 - `python tools/test_login_code.py` → all ✓: right code → that client only; wrong → 401 (= fixture); bad formats and
