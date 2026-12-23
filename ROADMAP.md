@@ -39,7 +39,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 1.7 | Calendar subscription (ICS) | Claude | ✅ |
 | 1.8 | Installable app (PWA) + offline | Claude | ✅ |
 | 1.9 | Deploy tooling + first deploy | Claude (needs FTP OK) | ✅ |
-| 1.10 | Real-device verification 🔒 | Bruno + Claude | 🟨 Bruno: "works for now" (2026-12-21); boxes not checked one by one |
+| 1.10 | Real-device verification 🔒 | Bruno + Claude | 🟨 4 of 8 checked on Bruno's phone 2026-12-23; open: video plays, next-day login, Apple Calendar, sign-off |
 | 1.11 | Pilot with the 3 pilot clients 🔒 | Bruno | 🟨 |
 | 1.12 | "Área do cliente" link on portfolio | Claude (needs FTP OK) | 🟨 applied locally (Bruno OK 2026-12-09); deploy open |
 | 1.13 | One login address + 6-digit code | Claude (Notion codes + upload need Bruno's OK) | 🟨 live 2026-12-21; open: a real login on Bruno's phone, then sending the code to the client |
@@ -387,15 +387,18 @@ of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B sta
 
 ## Step 1.10 — Real-device verification 🔒
 **Bruno tests on a real iPhone (Safari) and a real Android (Chrome), with the Teste link:**
-- [ ] Open the link → PIN → week shown correctly.
-- [ ] Add to home screen → open from the icon → lands on Teste's panel, PIN asked at most once (R1).
+- [x] Open the link → PIN → week shown correctly.
+- [x] Add to home screen → open from the icon → lands on Teste's panel, PIN asked at most once (R1).
 - [ ] Close and reopen the next day → still logged in.
-- [ ] Edit a post in Notion → visible in the panel within about a minute.
-- [ ] Airplane mode → last data shown with the offline banner.
+- [x] Edit a post in Notion → visible in the panel within about a minute.
+- [x] Airplane mode → last data shown with the offline banner.
 - [ ] "Ver vídeo" opens the Drive file without "access denied" (R8).
 - [ ] Calendar subscription added on both phones. **Apple Calendar on the iPhone is the open check carried over from 1.9.** (Google already works.)
 - [ ] Bruno signs off.
 **Evidence:**
+- **Bruno's phone (2026-12-23), his answers:** the week is correct after the PIN; opened from the home-screen icon, "works once";
+  a Notion edit showed up; airplane mode kept the last data. The video "showed up" on the post: whether it **plays** is to be
+  confirmed, so that box stays open. Also open: still logged in the next day (2026-12-24), Apple Calendar on an iPhone, sign-off.
 
 ## Step 1.11 — Pilot with the 3 pilot clients 🔒
 **Pilot setup (2026-12-09):** ONE pilot login with its 2 brands, one calendar for all 3; already has Token, PIN, ICS Token, Ativo and a color per brand. Bruno fills the real posts himself. Message: `docs/MENSAGEM_PILOTO.md` (one message + PIN).
