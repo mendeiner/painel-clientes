@@ -18,7 +18,7 @@ and get notifications. Bruno edits everything in **Notion**. KingHost serves the
 5. **Keep the Status board current.** Update it at the start and end of every step.
 6. **Evidence of finished steps** lives in [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md), to keep this file readable.
 
-Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blocked`
+Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blocked` · `⏸ skipped for now by Bruno`
 
 ## Status board
 
@@ -40,7 +40,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 1.8 | Installable app (PWA) + offline | Claude | ✅ |
 | 1.9 | Deploy tooling + first deploy | Claude (needs FTP OK) | ✅ |
 | 1.10 | Real-device verification 🔒 | Bruno + Claude | 🟨 Android checked 2026-12-23; OK Bruno received; open: next-day login (2026-12-24). iPhone → 4.2 |
-| 1.11 | Pilot with the 3 pilot clients 🔒 | Bruno | 🟨 message ready; old posts cleaned in Notion; install fix live; before sending: add coming content |
+| 1.11 | Pilot with the 3 pilot clients 🔒 | Bruno | ⏸ skipped for now (Bruno, 2026-12-23); not done. App and message ready; missing: coming content |
 | 1.12 | "Área do cliente" link on portfolio | Claude (needs FTP OK) | 🟨 applied locally (Bruno OK 2026-12-09); deploy open |
 | 1.13 | One login address + 6-digit code | Claude (Notion codes + upload need Bruno's OK) | 🟨 live 2026-12-21; open: a real login on Bruno's phone, then sending the code to the client |
 | 2.0 | Notion schema for client actions 🔒 | Bruno | ✅ |
@@ -1762,3 +1762,4 @@ little on screen.
 | 2026-12-23 | tooling | UI tests: one port per suite and `--bypass-lock`, so suites can run side by side. `prepush_check.py`: client names are now really read from Notion (the title has to be requested), with a warning if they come empty. | Vite 8 allows one dev server per project; the first version of the name check found no names and didn't say so. |
 | 2026-12-23 | tooling | Launcher, **Salvar e enviar**: finds Git and Node on the new PC, explains the GitHub sign-in window, and says it is sent only after GitHub confirms the same commit. | The new PC had no GitHub sign-in, and a failed send was easy to miss. Bruno asked to have it in the launcher. |
 | 2026-12-23 | tooling | Launcher, **Publicar** now saves and sends to GitHub first, then publishes the site. If the scan, commit or push fails, nothing is published. One dialog confirms both. | Bruno: "make the git come before I publish". The site had versions with no copy outside the PC. |
+| 2026-12-23 | 1.11 | **Pilot skipped for now**, not done: its boxes stay open and it does not hold up the next steps. The clients keep not having the panel until it is picked up again, so 2.5 (pilot round 2) and "send the code" in 1.13 wait with it. | Bruno: "Skip this step 1.11". |
