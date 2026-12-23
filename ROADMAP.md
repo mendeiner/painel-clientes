@@ -51,8 +51,8 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 2.5 | Pilot round 2 🔒 | Bruno | ⬜ |
 | 2.6 | Duplicate-send guard on client forms (idempotency key) | Claude | ✅ |
 | 2.7 | Safe writes for the panel's data files | Claude | ✅ |
-| 3.0 | Capability check for notifications | Claude (needs FTP OK) | 🟨 built + tested locally; live checks open |
-| 3.1 | Email alerts to Bruno | Claude | 🟨 built + tested locally; live checks open |
+| 3.0 | Capability check for notifications | Claude (needs FTP OK) | ⏸ skipped for now (Bruno, 2026-12-23); only the test email from the server is open, it goes with 3.1 |
+| 3.1 | Email alerts to Bruno | Claude | ⏸ skipped for now (Bruno, 2026-12-23); not done. Built + tested locally, switched off until the mailbox exists |
 | 3.2 | Scheduler | Claude | 🟨 built + tested locally; live checks open |
 | 3.3 | Web push to clients | Claude | 🟨 live; test push arrived on a locked Android 2026-12-09. iPhone → 4.2 |
 | 3.4 | Notification rules | Claude | 🟨 built + tested locally; live checks open |
@@ -1767,3 +1767,4 @@ little on screen.
 | 2026-12-23 | tooling | Launcher, **Salvar e enviar**: finds Git and Node on the new PC, explains the GitHub sign-in window, and says it is sent only after GitHub confirms the same commit. | The new PC had no GitHub sign-in, and a failed send was easy to miss. Bruno asked to have it in the launcher. |
 | 2026-12-23 | tooling | Launcher, **Publicar** now saves and sends to GitHub first, then publishes the site. If the scan, commit or push fails, nothing is published. One dialog confirms both. | Bruno: "make the git come before I publish". The site had versions with no copy outside the PC. |
 | 2026-12-23 | 1.11 | **Pilot skipped for now**, not done: its boxes stay open and it does not hold up the next steps. The clients keep not having the panel until it is picked up again, so 2.5 (pilot round 2) and "send the code" in 1.13 wait with it. | Bruno: "Skip this step 1.11". |
+| 2026-12-23 | 3.0, 3.1 | **Email alerts skipped for now**, not done: their boxes stay open and they do not hold up the next steps. Email stays off on the server and nothing is queued. To pick it up: guide Passo 2 (mailbox, SPF, DKIM), then "Enviar segredos". | Bruno: "I want to skip this step". |
