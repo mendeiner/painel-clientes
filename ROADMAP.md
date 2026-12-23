@@ -441,7 +441,7 @@ of the 3. "Teste C", an unlinked brand, must never appear for Teste. Teste B sta
   a click / tap loads `/painel/` as a full page (not the portfolio router); `/`, `/work/melissa`, `/contact` → 200; no
   sideways scroll. Deploy: see below.
 - **Live check (2026-12-23, Chrome on brunoedita.com.br; the deploy was found already done, its date is not recorded here):**
-  computer: one visible "Área do cliente", a click opens the panel's code screen; phone (simulated): menu → the same. All 16
+  computer: one visible "Área do cliente", a click opens the panel's code screen; phone (simulated): menu → the same. All 17
   distinct pages reached by following the site's links answered 200 with content and no page error; `/work` and `/about`
   redirect to the first project and to the home page. The portfolio's source is not on this PC, so nothing there was changed.
 
