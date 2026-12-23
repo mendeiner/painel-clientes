@@ -7,7 +7,7 @@ Adapted from portfolio-v3/launcher.py. Open it with "Painel Launcher.bat".
 Safety: "Enviar ao GitHub" ALWAYS runs tools/prepush_check.py first and refuses to push
 if it finds a secret, a client token or a client name (the repo is PUBLIC).
 Deploy to KingHost (step 1.9): tools/deploy_ftp.py; the FTP password is typed here and passed only to that
-process (never saved). "Publicar" = build -> photo of the portfolio -> deploy -> check the live site.
+process (never saved). "Publicar" = GitHub (same as "Salvar e enviar") -> build -> photo of the portfolio -> deploy -> check the live site.
 """
 import os
 import queue
@@ -91,7 +91,7 @@ class App(tk.Tk):
 
         dep = self._card(" 4 · Publicar no site (KingHost) ")
         self._step(dep, "Simular", "Build e lista o que seria enviado/apagado (não grava nada)")
-        self._step(dep, "Publicar", "Confere o Notion → envia só para /www/painel → confere o site")
+        self._step(dep, "Publicar", "Salva no GitHub → envia o site → confere")
         row4 = tk.Frame(dep, bg=CARD); row4.pack(fill="x", pady=(10, 4))
         tk.Label(row4, text="Senha do FTP:", font=FONT, bg=CARD, fg=FG).pack(side="left")
         self.pw = tk.Entry(row4, show="•", font=MONO, bg=INPUT, fg=FG, insertbackground=FG, relief="flat", bd=5, width=22)
@@ -210,30 +210,34 @@ class App(tk.Tk):
 
     def _save_push(self):
         msg = self.msg.get().strip() or "atualiza painel"
+        self._thread(lambda: self._git_send(msg))
 
-        def do():
-            if not self._exec([PY, "tools/prepush_check.py"], "verificação de segurança"):
-                self._write("\nNada foi salvo nem enviado. Corrija os itens acima.\n", "err")
-                return
-            self._exec(["git", "add", "-A"], "git add -A")
-            staged = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=WORK_DIR).returncode != 0
-            if staged:
-                if not self._exec(["git", "commit", "-m", msg], f'git commit -m "{msg}"'):
-                    return
-            else:
-                self._write("(nenhuma mudança nova para salvar)\n")
-            # pushes go through the pre-push hook too, which reruns the check
-            self._write("\nSe abrir uma janela do GitHub, entre com a conta mendeiner. Só pede na primeira vez.\n")
-            if not self._exec(["git", "push", "origin", "HEAD:main"], "git push"):
-                self._write("\nNÃO foi enviado ao GitHub. Está salvo só neste PC. Veja a mensagem acima e tente de novo.\n", "err")
-                return
-            # don't trust the exit code alone: ask GitHub which commit it has
-            here, there = self._out("git", "rev-parse", "HEAD"), self._out("git", "ls-remote", "origin", "refs/heads/main").split("\t")[0]
-            if here and here == there:
-                self._write(f"\n✓ GitHub em dia: tudo enviado ({here[:7]}).\n", "ok")
-            else:
-                self._write("\nO envio terminou, mas não consegui confirmar no GitHub. Clique em Salvar e enviar de novo.\n", "err")
-        self._thread(do)
+    def _git_send(self, msg):
+        """Scan -> commit -> push -> ask GitHub which commit it has. True only when GitHub has everything."""
+        if not self._exec([PY, "tools/prepush_check.py"], "verificação de segurança"):
+            self._write("\nNada foi salvo nem enviado. Corrija os itens acima.\n", "err")
+            return False
+        if not self._exec(["git", "add", "-A"], "git add -A"):
+            return False
+        staged = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=WORK_DIR,
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode != 0
+        if staged:
+            if not self._exec(["git", "commit", "-m", msg], f'git commit -m "{msg}"'):
+                return False
+        else:
+            self._write("(nenhuma mudança nova para salvar)\n")
+        # pushes go through the pre-push hook too, which reruns the check
+        self._write("\nSe abrir uma janela do GitHub, entre com a conta mendeiner. Só pede na primeira vez.\n")
+        if not self._exec(["git", "push", "origin", "HEAD:main"], "git push"):
+            self._write("\nNÃO foi enviado ao GitHub. Está salvo só neste PC. Veja a mensagem acima e tente de novo.\n", "err")
+            return False
+        # don't trust the exit code alone: ask GitHub which commit it has
+        here, there = self._out("git", "rev-parse", "HEAD"), self._out("git", "ls-remote", "origin", "refs/heads/main").split("\t")[0]
+        if here and here == there:
+            self._write(f"\n✓ GitHub em dia: tudo enviado ({here[:7]}).\n", "ok")
+            return True
+        self._write("\nO envio terminou, mas não consegui confirmar no GitHub. Tente de novo.\n", "err")
+        return False
 
     def _notion(self):
         self._thread(lambda: self._exec([PY, "tools/notion_schema_check.py", "--dados"], "conferir Notion"))
@@ -263,10 +267,15 @@ class App(tk.Tk):
         env = self._ftp_env()
         if env is None:
             return
-        if not messagebox.askyesno("Publicar", "Enviar o painel para brunoedita.com.br/painel agora?"):
+        if not messagebox.askyesno("Publicar", "1. Salvar e enviar o código ao GitHub (público)\n2. Enviar o painel para brunoedita.com.br/painel\n\nFazer os dois agora?"):
             return
+        msg = self.msg.get().strip() or "atualiza painel"
 
         def do():
+            # GitHub first (Bruno, 2026-12-23): the site never gets a version that has no copy outside this PC
+            if not self._git_send(msg):
+                self._write("\nO site NÃO foi publicado: primeiro o GitHub precisa dar certo (veja acima).\n", "err")
+                return
             if not self._exec([NPM, "run", "build"], "npm run build"):
                 return
             if not self._exec([PY, "tools/check_live.py", "--antes"], "foto do portfolio (antes)"):
