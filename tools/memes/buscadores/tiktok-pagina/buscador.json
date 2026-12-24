@@ -1,0 +1,12 @@
+{
+ "nome": "TikTok (página)",
+ "estado": "pronto",
+ "redes": [
+  "tiktok"
+ ],
+ "alvos": [
+  "link"
+ ],
+ "sobre": "Abre a página pública do vídeo num Chrome separado, sem login, e lê números, texto da tela e legenda. Não acha vídeos novos.",
+ "origem": "próprio"
+}

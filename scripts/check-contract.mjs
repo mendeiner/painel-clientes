@@ -73,6 +73,9 @@ function schemaFor(f, data) {
   if (/^admin\/desempenho(-[a-z-]+)?\.json$/.test(f)) return SCHEMAS.adminDesempenho
   if (f === 'admin/tarefa.json' || f === 'admin/retomar.json') return SCHEMAS.adminTask
   if (f === 'admin/planejamento.json') return SCHEMAS.adminPlanejamento
+  if (f === 'admin/memes.json') return SCHEMAS.adminMemes
+  if (f === 'admin/meme-voto.json') return SCHEMAS.adminMemeVoto
+  if (f === 'admin/memes-buscar.json') return SCHEMAS.adminTask
   if (f === 'admin/plano.json') return SCHEMAS.adminPlano
   if (f === 'admin/plano-apagar.json') return SCHEMAS.adminPlanoApagar
   if (f === 'admin/plano-enviar.json') return SCHEMAS.adminPlanoEnviar

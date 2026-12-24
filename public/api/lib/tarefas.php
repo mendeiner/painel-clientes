@@ -123,16 +123,19 @@ function painel_task_clean(array $b): array {
 
 function painel_task_create(array $b): array {
     $t = painel_task_clean($b);
-    return painel_task_tx(function (PDO $db) use ($t) {
-        $id = bin2hex(random_bytes(8));
-        $now = painel_db_now();
-        $db->prepare('INSERT INTO tarefas (id, tipo, titulo, post, brand, material, passos, esperado, estado, criado, at, log)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, \'fila\', ?, ?, ?)')
-            ->execute([$id, $t['tipo'], $t['titulo'], $t['post'], $t['brand'], json_encode($t['material'], JSON_UNESCAPED_UNICODE),
-                json_encode($t['passos'], JSON_UNESCAPED_UNICODE), $t['esperado'], $now, $now,
-                json_encode([['at' => $now, 'passo' => 0, 'texto' => 'Criada.']], JSON_UNESCAPED_UNICODE)]);
-        return painel_task_public(painel_task_row($db, $id));
-    });
+    return painel_task_tx(fn (PDO $db) => painel_task_insert($db, $t));
+}
+
+/** Puts clean fields in the queue. Call it inside painel_task_tx. */
+function painel_task_insert(PDO $db, array $t): array {
+    $id = bin2hex(random_bytes(8));
+    $now = painel_db_now();
+    $db->prepare('INSERT INTO tarefas (id, tipo, titulo, post, brand, material, passos, esperado, estado, criado, at, log)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, \'fila\', ?, ?, ?)')
+        ->execute([$id, $t['tipo'], $t['titulo'], $t['post'], $t['brand'], json_encode($t['material'], JSON_UNESCAPED_UNICODE),
+            json_encode($t['passos'], JSON_UNESCAPED_UNICODE), $t['esperado'], $now, $now,
+            json_encode([['at' => $now, 'passo' => 0, 'texto' => 'Criada.']], JSON_UNESCAPED_UNICODE)]);
+    return painel_task_public(painel_task_row($db, $id));
 }
 
 /** Janitor: expired leases go back to the queue (or Travou after the last attempt). Returns how many it moved. */
@@ -158,12 +161,15 @@ function painel_job_tasks(): array {
     return ['devolvidas' => $n];
 }
 
-/** Claim the oldest claimable task: [task] or null. Two claims at once never get the same task. */
-function painel_task_claim(?array $ids = null): ?array {
-    return painel_task_tx(function (PDO $db) use ($ids) {
+/**
+ * Claim the oldest claimable task: [task] or null. Two claims at once never get the same task.
+ * $memes = only meme searches (6.9.2), which the PC runs with one fixed program. Without ids, every other claim leaves them alone.
+ */
+function painel_task_claim(?array $ids = null, bool $memes = false): ?array {
+    return painel_task_tx(function (PDO $db) use ($ids, $memes) {
         painel_tasks_janitor_in($db);
         $now = painel_task_ts();
-        $filter = $ids === null ? '' : ' AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')';
+        $filter = $memes ? " AND tipo = 'memes'" : ($ids === null ? " AND tipo != 'memes'" : ' AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')');
         $st = $db->prepare("SELECT * FROM tarefas WHERE estado = 'fila' AND espera <= ?$filter ORDER BY criado, rowid LIMIT 1");
         $st->execute([$now, ...($ids ?? [])]);
         $r = $st->fetch(PDO::FETCH_ASSOC);

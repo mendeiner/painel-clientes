@@ -12,6 +12,7 @@ require_once __DIR__ . '/datas.php';
 require_once __DIR__ . '/tarefas.php';     // + shortlist
 require_once __DIR__ . '/conflitos.php';
 require_once __DIR__ . '/metricas.php';
+require_once __DIR__ . '/memes.php';       // 6.9.2 the ideas Bruno liked
 
 /** key => [Notion Posts.Formato, Notion Posts.Plataforma] */
 const PAINEL_PLANO_FORMATOS = ['reel' => ['Reel', 'IG Reel'], 'meme' => ['Meme', 'IG Reel'], 'feed' => ['Feed', 'IG Feed']];
@@ -83,13 +84,14 @@ function painel_plano_when(array $r): ?string {
     return $r['hora'] ? (new DateTimeImmutable("{$r['dia']} {$r['hora']}", new DateTimeZone(PAINEL_TZ)))->format('Y-m-d\TH:i:sP') : $r['dia'];
 }
 
-/** Ideas waiting for a slot: approved meme references (6.7) and the clients' open suggestions, minus those already used. */
+/** Ideas waiting for a slot: memes Bruno liked (6.9.2), approved meme references (6.7) and the clients' open suggestions, minus those already used. */
 function painel_plano_ideas(array $suggestions, array $used): array {
     $out = [];
     $add = function (?string $brand, string $origem, string $title, ?string $note, ?string $link) use (&$out, $used) {
         foreach ($used as [$b, $o]) if ($o === $origem && ($brand === null || $b === $brand)) return;
         $out[] = ['brand' => $brand, 'origem' => $origem, 'titulo' => mb_substr($title, 0, 120), 'nota' => $note === null ? null : mb_substr($note, 0, 500), 'link' => $link];
     };
+    foreach (painel_memes_liked() as $i) $add($i['brand'], $i['origem'], $i['titulo'], $i['nota'], $i['link']);
     foreach ($suggestions as $brand => $list) {
         foreach ($list as $s) {
             if ($s['post'] !== null || !in_array($s['status'], ['Recebida', 'Em análise', 'Vai virar post'], true)) continue;
@@ -181,7 +183,7 @@ function painel_plano_save(array $b, array $brandKeys): ?array {
     if (!is_string($b['formato'] ?? null) || !isset(PAINEL_PLANO_FORMATOS[$b['formato']])) painel_error('parametro_invalido');
     if (!in_array($b['brand'] ?? null, $brandKeys, true)) painel_error('nao_encontrado');
     $origem = $b['origem'] ?? null;
-    if ($origem !== null && (!is_string($origem) || !preg_match('/^(data:[a-z0-9-]{1,40}|meme:[0-9]{1,30}|cliente:[0-9a-f]{32})\z/', $origem))) painel_error('parametro_invalido');
+    if ($origem !== null && (!is_string($origem) || !preg_match('/^(data:[a-z0-9-]{1,40}|meme:[0-9]{1,30}|ideia:[0-9a-f]{16}|cliente:[0-9a-f]{32})\z/', $origem))) painel_error('parametro_invalido');
     $material = $b['material'] ?? null;
     if ($material !== null && !is_bool($material)) painel_error('parametro_invalido');
     $ideia = preg_replace('/\s+/u', ' ', painel_valid_text($b['ideia'] ?? null, 120));   // it becomes the post's title: one line

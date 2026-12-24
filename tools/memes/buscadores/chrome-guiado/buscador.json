@@ -1,0 +1,13 @@
+{
+ "nome": "Chrome guiado",
+ "estado": "precisa_agente",
+ "redes": [
+  "tiktok",
+  "instagram"
+ ],
+ "alvos": [
+  "links"
+ ],
+ "sobre": "Um agente olha a busca no Chrome do Bruno (só olhar) e traz os links; o TikTok (página) lê cada um. Ver AGENTE.md.",
+ "origem": "próprio"
+}

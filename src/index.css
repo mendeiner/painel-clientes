@@ -27,6 +27,7 @@
    the whole width. The desktop layout itself still depends on the window width (1024px or more), which the
    stick's app sets. */
 html.tv { zoom: 1.8; }
+html.tv-tela { zoom: 1 !important; overflow: hidden; } /* /tv sizes itself (src/tv.css) */
 html.tv aside[aria-label="Menu"] { display: none; }
 .tv-only { display: none; }
 html.tv .tv-only { display: block; }

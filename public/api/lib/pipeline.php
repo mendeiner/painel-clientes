@@ -29,6 +29,25 @@ function painel_db(): PDO {
     return $db;
 }
 
+/**
+ * 6.9.1.1: the whole painel.sqlite, for the PC's daily copy (tasks.php "painel"); null when there is none yet. The write
+ * lock keeps everybody from changing the file while it is read. (VACUUM INTO needs SQLite 3.27; KingHost has 3.26.)
+ */
+function painel_db_copy(): ?string {
+    $file = painel_data_dir() . '/painel.sqlite';
+    if (!is_file($file)) return null;
+    $db = painel_db();
+    // In WAL mode saved data may still be outside this file: better no copy than one with holes.
+    if ($db->query('PRAGMA journal_mode')->fetchColumn() === 'wal') throw new RuntimeException('painel.sqlite em WAL');
+    $db->exec('BEGIN IMMEDIATE');
+    try {
+        $raw = file_get_contents($file);
+    } finally {
+        $db->exec('ROLLBACK');
+    }
+    return $raw === false ? null : $raw;
+}
+
 function painel_db_now(): string { return painel_now()->format('Y-m-d\TH:i:sP'); }
 
 /** The fingerprint of a post row (painel_post_row shape: driveUrl, revision?, date). */

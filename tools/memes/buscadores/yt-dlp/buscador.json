@@ -1,0 +1,15 @@
+{
+ "nome": "yt-dlp",
+ "estado": "pronto",
+ "redes": [
+  "youtube",
+  "tiktok"
+ ],
+ "alvos": [
+  "tema",
+  "perfil",
+  "link"
+ ],
+ "sobre": "Procura no YouTube por tema ou perfil e lê a fala. Perfil do TikTok às vezes falha. Já instalado.",
+ "origem": "https://github.com/yt-dlp/yt-dlp"
+}

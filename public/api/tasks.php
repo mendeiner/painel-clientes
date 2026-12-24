@@ -10,11 +10,15 @@
 //   POST {"action":"fail","id","tentativa","erro"}           → {"task":Task}               (wait 1/2/4… min + jitter, or Travou)
 //   POST {"action":"precisa","id","tentativa","texto"}       → {"task":Task}               (asks Bruno; Precisa de ti)
 //   POST {"action":"metricas"}                               → the metrics store, a SQLite file (weekly copy to the PC, 6.9)
+//   POST {"action":"painel"}                                 → the panel's own store, painel.sqlite (daily copy, 6.9.1.1)
+//   POST {"action":"memes_claim"}                            → {"task":Task|null}          (only meme searches, 6.9.2)
+//   POST {"action":"memes","ideias"?:[…]}                    → {"votos":[{id,voto,motivo}]} (delivers ideas; Bruno's answers so far)
 // An old "tentativa" (another run owns the task now) or a task not running → 409 {"error":"conflito"}: nothing changed.
 // Claim can restrict the search to local task ids. Reports include execucao from claim, which stays unique after Retomar.
 // Every call records "PC visto em" for the Saúde block.
 declare(strict_types=1);
 require __DIR__ . '/lib/tarefas.php';
+require __DIR__ . '/lib/memes.php';
 
 function painel_tasks_not_found(): never {
     http_response_code(404);
@@ -28,14 +32,14 @@ if (strlen($key) < 32 || !hash_equals($key, $sent)) painel_tasks_not_found();
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') painel_tasks_not_found();
 
 painel_run(function () {
-    $b = painel_json_body(65536); // bounded structured shortlist, saved atomically with finish
+    $b = painel_json_body(1048576); // the PC key only: a shortlist, or up to 20 meme ideas with their small pictures
     if ($b === null) painel_error('parametro_invalido');
     painel_pc_seen();
     $action = $b['action'] ?? null;
     if ($action === 'ping') painel_json(200, ['ok' => true]);
-    if ($action === 'metricas') {
-        require_once __DIR__ . '/lib/metricas.php';
-        $raw = painel_met_copy();
+    if ($action === 'metricas' || $action === 'painel') {
+        if ($action === 'metricas') require_once __DIR__ . '/lib/metricas.php';
+        $raw = $action === 'metricas' ? painel_met_copy() : painel_db_copy();
         if ($raw === null) painel_error('nao_encontrado');
         header('Content-Type: application/octet-stream');
         header('X-Content-Type-Options: nosniff');
@@ -43,6 +47,14 @@ painel_run(function () {
         header('Content-Length: ' . strlen($raw));
         echo $raw;
         exit;
+    }
+    if ($action === 'memes_claim') painel_json(200, ['task' => painel_task_claim(null, true)]);
+    if ($action === 'memes') {
+        try {
+            painel_json(200, ['votos' => painel_memes_receive($b['ideias'] ?? [])]);
+        } catch (InvalidArgumentException) {
+            painel_error('parametro_invalido');
+        }
     }
     if ($action === 'claim') {
         $ids = $b['ids'] ?? null;

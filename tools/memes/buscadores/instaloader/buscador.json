@@ -1,0 +1,13 @@
+{
+ "nome": "Instaloader",
+ "estado": "indisponivel",
+ "motivo": "Falta instalar e testar sem login (precisa do OK do Bruno).",
+ "redes": [
+  "instagram"
+ ],
+ "alvos": [
+  "perfil"
+ ],
+ "sobre": "Lê Reels públicos de um perfil.",
+ "origem": "https://github.com/instaloader/instaloader"
+}

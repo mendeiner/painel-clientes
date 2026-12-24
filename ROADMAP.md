@@ -84,11 +84,15 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 6.7a | Watch the video / see the image on the post (from a Drive file link) 🔒 | Claude + Bruno | 🟨 live; Android playback check and sign-off pending |
 | 6.7b | Export folder → Google Drive → panel shows the finished posts 🔒 | Claude + Bruno | 🟨 local folder preparation and matching; Drive credentials deferred |
 | 6.8 | Instagram publishing from KingHost (Teste first) 🔒 | Claude (needs Meta app + FTP OK) | 🟨 live, three real accounts connected, first Story published on time 2026-12-23. Open: Reel + feed post, one real piece on each of the other two, the other live tests |
-| 6.9 | Metrics: weekly + monthly collection, Desempenho view 🔒 | Claude | 🟨 live 2026-12-23 with Business Suite readings for three connected brands. Built on this PC, upload pending: compact look, logos, Monday push, weekly PC copy. Open: Insights access, five-piece comparison, Medido OK, clients' version and sign-off |
+| 6.9 | Metrics: weekly + monthly collection, Desempenho view 🔒 | Claude | 🟨 live 2026-12-23 with Business Suite readings for three connected brands. Compact look, logos, Monday push and weekly PC copy live since the upload of 2026-12-23 23:58. Open: Insights access, five-piece comparison, Medido OK, clients' version and sign-off |
+| 6.9.1 | Safety: daily copy of the panel database + restore test | Claude (upload needs Bruno's OK) | 🟨 daily copy built and tested on this PC 2026-12-24. Open: server upload + first real copy, then the restore test |
+| 6.9.2 | Meme search: pick the app (Buscador), search from the web, review, into a week 🔒 | Claude + Bruno | 🟨 search from Planejamento → PC → ideas → Gostei / Não gostei → week, built and tested locally 2026-12-24. Open: upload (Bruno's OK), one real search from the phone, Bruno marks ideas, other apps |
+| 6.9.3 | Fixes from the 2026-12-24 review | Claude | ⬜ |
+| 6.9.4 | Leftovers of 6.7–6.13 and old unchecked boxes 🔒 | Claude + Bruno | ⬜ |
 | 6.10 | Weekly review: one brand at a time 🔒 | Claude | ⬜ |
-| 6.11 | Monthly planning by the 10th + meme research 🔒 | Claude + Bruno | 🟨 planning screen built + tested locally 2026-12-23 (before 6.10, at Bruno's request). Open: upload, one real month, research sources, client approval of ideas, recording poll |
+| 6.11 | Monthly planning by the 10th + meme research 🔒 | Claude + Bruno | 🟨 planning screen live 2026-12-23 (before 6.10, at Bruno's request). Meme search: step 6.9.2. Open: one real month, research sources, client approval of ideas, recording poll |
 | 6.12 | One month of real use 🔒 | Bruno | ⬜ |
-| 6.13 | TV mode: a look-only "what is today" screen for the TV stick (grows over time) | Claude + Bruno | 🟨 first part built locally (bigger letters); screen + deploy open |
+| 6.13 | TV mode: a look-only "what is today" screen for the TV stick (grows over time) | Claude + Bruno | 🟨 `/tv` built + tested locally 2026-12-24 (four pages, 30 s each). Open: upload, Bruno's look on the TV |
 
 ---
 
@@ -1567,6 +1571,222 @@ finished exports in Google Drive and shows them on the right item in the admin c
   (89 ok), contract (90 fixtures) ✓. `test_push` had failed at 23:33: the manual test push was blocked by quiet hours, against its
   own rule ("any hour"); fixed in `lib/rules.php`.
 
+## Plan 6.9.1 to 6.9.4 — meme search and fixes, in small steps (approved by Bruno 2026-12-24)
+**Order = number.** One small step at a time; stop and report after each. 6.9.1 safety → 6.9.2 meme search → 6.9.3 fixes → 6.9.4 leftovers →
+agency features (own plan each). These blocks run while 6.7–6.9 still have open checks; those checks are tracked in 6.9.4.
+
+### What the research showed
+**GitHub (READMEs and issues read, nothing installed)**
+
+| Project | How it works | Verdict for us |
+|---|---|---|
+| [TikTok-Api](https://github.com/davidteather/TikTok-Api) (Python, MIT, Dockerfile) | Hidden browser + cookie | **Don't depend on it.** Profile lists return empty since July 2026 ([#1311](https://github.com/davidteather/TikTok-Api/issues/1311), still open); a comment says hashtags too. The workaround there is useful: open the real page and read the answers it receives |
+| [Douyin_TikTok_Download_API](https://github.com/Evil0ctal/Douyin_TikTok_Download_API) (Apache 2.0, Docker Compose) | Own server + PostgreSQL + Redis | The Docker option. Covers profiles and hashtags. Keyword search needs a logged-in account, no Instagram, Windows not mentioned. **Plan B only** |
+| [OpenOutlier](https://github.com/codelasak/openoutlier) (extension, MIT) | Reads what the open page already loaded; TikTok, Reels, YouTube | **First choice to try:** score = views ÷ the account's own median; 2× or more is an outlier. Very small project, server part made for Mac, so Windows has to be tested |
+| [Outlyr](https://github.com/aixisstudio/Outlyr) (YouTube, MIT) | Official YouTube API | **Try it as an app.** Good rules: Shorts and long videos have separate medians; low confidence when there are few videos |
+
+Also checked: [Instaloader](https://github.com/instaloader/instaloader) (Python, MIT) has a Reels option. It joins the choices; Instagram may limit it without login.
+
+None of the four states Windows support. What we already have runs on Windows: yt-dlp and `playwright-core` + installed Chrome.
+
+**YouTube (captions read; long ones in part)**
+
+| Video | What to take from it |
+|---|---|
+| [Instagram Viral Reel Finder](https://www.youtube.com/watch?v=XNBSqoIJX5U) | List of creators → last 15 days → top 2 of each. **Start from a list of profiles, not hashtags** |
+| [How to Find Viral Reels in Seconds](https://www.youtube.com/watch?v=gqkLzOXsrbQ) | Same idea, top 5 per creator; suggests running it on a daily schedule |
+| [Viral Video Topic Finder](https://www.youtube.com/watch?v=uub34oy_SOI) | Search by theme, last 7 days, filter by language, remove repeats. Its score uses subscribers; median is fairer |
+
+A fourth, [TikTok Trend Analysis](https://www.youtube.com/watch?v=q5djnUWYcUE), uses AI to adapt a trend to each brand. All three
+Instagram/TikTok videos use **Apify**, an outside scraping service, for the difficult part.
+
+**Tested on this PC (2026-12-24):** YouTube theme search works in 1–2 s. TikTok profile worked 1 time in 3. TikTok hashtag is
+broken in yt-dlp. Instagram's official API refuses other accounts' Reels.
+
+**Choices that follow**
+- **The real apps are the choices** (Bruno, 2026-12-24). Each GitHub project gets its own folder and runs as itself; Bruno picks which one
+  searches, like choosing a Claude model, and can run several side by side. In the panel they are called **Buscador**.
+- A small adapter per app turns its answer into the same card, so the panel doesn't care which app found the video.
+- An app that doesn't work on this PC stays in the list as "indisponível", with the reason. It can be tried again later.
+- Main source: a **list of profiles per brand**, read ahead every day and kept. YouTube Shorts adds search by theme.
+- **TikTok automatic reading: later, not now** (Bruno, 2026-12-24). The profile list and data keep a place for it. When it comes back:
+  yt-dlp first, then the public page in a separate Chrome profile. A pasted TikTok link still works.
+- **Never** log in with Bruno's or a client's account. No captcha or block bypass: blocked means "sem resposta", try later.
+- Instagram: links pasted by hand at first. Automatic reading only if the test in 6.9.2.1 proves reliable without login.
+- **Docker only for the app that needs it** (Douyin_TikTok), and later. Not installed, needs PostgreSQL and Redis on a PC with about 5 GB of RAM free, and doesn't solve Instagram.
+- No paid service unless Bruno asks.
+
+### Rules for these steps
+**Watch out:** the TV session has uncommitted changes in `admin.php`, `api.js`, `App.jsx`, `index.css`, the contract and fixtures.
+Check `git status` before each step, and commit or finish that work before steps that touch them. The PC worker runs
+from this folder every 2 min, so test edits on a copy first.
+
+**Bruno's OK is needed for:** profile lists (6.9.2.1.1), any upload, push, install or download, and each 🔒.
+
+### Verification
+
+- **Every step:** its own test plus the related suites (`test_pc_worker`, `test_tarefas`, `test_shortlist_memes`,
+  `test_shortlist_review`, `test_plano`, `test_admin`), the contract, and UI suites at 320 / 390 / 1440 px, run in parallel. Screens looked at.
+- **Sources:** automated tests use saved fake answers, so they don't depend on YouTube or Instagram. Real reads are counted separately.
+- **Whole path (6.9.2.8):** phone → "Buscar memes" → this PC → ideas → draft in a week, checked on the live site after an approved upload.
+- **Before a push:** `tools/prepush_check.py`, with Teste data only.
+
+## Step 6.9.1 — Safety first
+- [ ] **6.9.1.1 Weekly → daily copy of `painel.sqlite` to this PC.** New `tasks.php` action `painel`, same pattern as `metricas`
+  (`painel_met_copy`, `tools/metricas_copia.py`). Checked with SQLite before it is kept, in gitignored `private/backup/painel/`.
+  *Done when:* a real copy exists; a broken download is refused; a failure doesn't disturb tasks.
+- [ ] **6.9.1.2 Restore test.** Open the copy in a local panel and compare drafts, approvals, dates and tasks. Write the restore
+  steps in docs. *Done when:* counts match and the steps were followed once.
+
+**Evidence:**
+- **6.9.1.1 built, server part NOT uploaded (2026-12-24).** `tasks.php` action `painel` (PC key only) sends the whole `painel.sqlite`, read under
+  the write lock; the store is not in WAL mode, and if it ever were the server refuses instead of sending a copy with holes. `tools/metricas_copia.py`
+  now serves both copies: panel daily, metrics weekly. Kept only if the size matches the file's own header, SQLite's `quick_check` passes and
+  the tables are there. Old copies are never deleted; a failure waits 6 h and touches neither the tasks nor the other copy.
+- **Found by the test:** SQLite accepted a copy whose last page was cut short. The size check closes that, for the metrics copy too.
+- **Tests:** `test_pc_worker` (copy equal to the server's database, a task made just before is in it, one a day, no key → 404, cut / empty / HTML /
+  other database refused, server without the action, folder that can't be written), `test_metricas`, `test_tarefas`, `test_admin`, contract (94) ✓.
+- **Live worker with the new code:** scheduled run of 00:32 gave result 0. The live server doesn't know `painel` yet, so no real copy exists.
+  The next try is 6 h after the last one.
+
+## Step 6.9.2 — Meme search 🔒
+**6.9.2.0 Humour first (before any app)**
+- [x] 6.9.2.0.1 Study two creators Bruno likes: what is said, what is on screen and the numbers, strong **and** weak videos. First version of the
+  humour guide in `private/buscadores/GUIA_DE_HUMOR.md` (2026-12-24: 128 videos with numbers, speech read in 23, from TikTok's own captions; no video downloaded).
+- [x] 6.9.2.0.1b Wider than two comedians, at Bruno's request: food businesses on TikTok (6 searches, 36 videos with numbers, speech read in 25) and
+  Instagram (8 posts; no view counts there). `private/buscadores/GUIA_PIZZA.md`. Nothing downloaded. Only a first sample; few weak videos in it.
+- [ ] 6.9.2.0.2 Bruno corrects the guide: which kinds of humour are really theirs, which are not.
+- [x] 6.9.2.0.3 Every Buscador reads the guide: it reads the speech, names the kind of humour, and only then looks at the numbers.
+  Shares ÷ views counts more than views. A video whose joke wasn't understood is never suggested. (2026-12-24, see Evidence. An agent does the
+  understanding, following `tools/memes/AGENTE.md`; the program refuses to rank or use a video nobody understood.)
+- [ ] 6.9.2.0.4 Bruno's yes / no on each idea goes back into the guide.
+
+**6.9.2.1 Prove the sources (no screen yet)**
+- [ ] 6.9.2.1.1 Bruno gives **5–10 profiles per brand** (YouTube / Instagram) for the pilot brand first. Kept out of the public repo.
+  - *Started 2026-12-24:* Bruno named two TikTok creators; nine more candidates came from the people they credit ("ib: @…") or film with
+    (list in `private/buscadores/perfis.json`, not judged by Bruno yet). TikTok without login: yt-dlp read one creator (40 videos with views) and
+    failed on the other; in Chrome both pages opened, but a login box came up when scrolling. Paid ads (#publi) must stay out: one had 157M views.
+- [ ] 6.9.2.1.2 Install and try the apps **one at a time**, each in its own folder `private/buscadores/<name>/` with its own
+  packages. Before each install Bruno sees name, source and size. A fixed version is used, and its code is read before it runs.
+- [ ] 6.9.2.1.3 Each app reads the same profiles, 3 rounds at different hours. Record success rate, time, and which numbers come.
+
+| Order | Buscador | Network | What the trial must answer |
+|---|---|---|---|
+| 1 | `yt-dlp` (already here) | YouTube | Starting point; works today |
+| 2 | `instaloader` | Instagram | Do public Reels with views come **without login**, and how many before Instagram blocks? |
+| 3 | `openoutlier` | Instagram, YouTube | It is a browser extension: does it run in a separate Chrome profile on Windows, can the PC start it, and can we take its results out? |
+| 4 | `outlyr` | YouTube | Needs a free YouTube key, which Bruno creates. Does its ranking come out through its own API? |
+| Later | `tiktok-api` | TikTok | Profile lists broken now (#1311). Try again when fixed |
+| Later | `douyin-tiktok` | TikTok | Needs Docker |
+
+  The three video workflows use Apify, an outside service, so they aren't an app to install. Their method (last 15 days, top 2 per profile)
+  becomes a ranking option in 6.9.2.5.
+- [ ] 6.9.2.1.4 Write the result in ROADMAP. *Done when:* each app is marked **use / backup / indisponível** with its numbers. "Use" needs at least
+  8 good reads in 10. If Instagram only works with a login, stop and ask Bruno: a separate account just for this, or pasted links.
+  Bruno's and clients' accounts are never used.
+
+**6.9.2.2 Profile list in the panel**
+- [ ] 6.9.2.2.1 Table `perfis` (brand, network, handle, active, last good read) + admin endpoints.
+- [ ] 6.9.2.2.2 Small list inside Planejamento: add by pasting a link, pause, remove. Shows "lido há 3 h" or "sem resposta".
+- [ ] *Done when:* a bad link is refused, a repeated profile isn't added twice, and clients can't see the list.
+
+**6.9.2.3 The PC reads ahead every day**
+- [ ] 6.9.2.3.1 One adapter per approved app, same output shape (id, link, title, picture, views, likes, date, duration).
+- [ ] 6.9.2.3.2 Local store in `private/memes.sqlite`: one row per video and app (so apps can be compared), with a new reading of the numbers each time.
+- [ ] 6.9.2.3.3 Runs daily from `pc_worker.py`, a few profiles per run, with pauses and a time limit, never holding up other tasks.
+- [ ] *Done when:* two days of readings exist; a source that is down keeps the old data and its date; running twice duplicates nothing.
+
+**6.9.2.4 Start it from the web, safely**
+- [ ] 6.9.2.4.1 New task type `memes` in `lib/tarefas.php`, carrying **only** brand, theme, period, app and ranking (both from fixed lists).
+- [ ] 6.9.2.4.2 `tasks.php` claim accepts this kind; `pc_worker.py` maps it to one fixed local program. **The web never sends a command,
+  path or address to run.**
+- [ ] *Done when:* a task made on the phone is picked up within about 2 min; extra or strange fields are refused; hand-registered tasks still work.
+
+**6.9.2.5 Ranking (the second, optional choice)**
+- [ ] 6.9.2.5.1 **Do próprio app** (default): OpenOutlier and Outlyr use their own score. Apps that only collect (`yt-dlp`, `instaloader`) use ours:
+  views ÷ the profile's median. Fewer than 8 videos → "pouca base".
+- [ ] 6.9.2.5.2 **Mesma régua**: the same median score for every app, for a fair comparison.
+- [ ] 6.9.2.5.3 **Top recentes** (from the videos): last 15 days, top 2 per profile.
+- [ ] 6.9.2.5.4 For all: Shorts separate from long, no repeats, nothing already discarded or used, at most 2 per profile.
+- [ ] *Done when:* invented numbers give the expected order; every card says why it was picked; missing data is said, never guessed.
+
+**6.9.2.6 "Buscar memes" button in Planejamento**
+- [ ] 6.9.2.6.1 Brand already chosen on the page + theme + period + **Buscador** (each with its networks and state) → button. Ranking sits under "Mais opções".
+- [ ] 6.9.2.6.2 **"Comparar"**: tick two or more apps. They search the same profiles; an idea found by two apps appears once, credited to both.
+- [ ] 6.9.2.6.3 Clear states: na fila · buscando · pronto · nada encontrado · PC desligado (from "PC visto em").
+- [ ] *Done when:* double tap makes one search, the page can be closed and reopened, and it works at 320 px.
+
+**6.9.2.7 Review the ideas**
+- [ ] 6.9.2.7.1 `lib/shortlist.php` accepts YouTube and Instagram links too (today only TikTok), and up to 20 ideas in a comparison
+  (today 10; 4 apps × 5). Old reports still open.
+- [ ] 6.9.2.7.2 `ShortlistReview.jsx`: picture, network, "× o normal", views, date. Tap plays it in the official player or opens the original.
+- [ ] 6.9.2.7.3 Buttons: **Usar numa semana** (creates the existing draft, `painel_plano_save`), **Guardar**, **Descartar**.
+- [ ] 6.9.2.7.4 "Colar link" for something Bruno found alone, including Instagram.
+- [ ] *Done when:* an idea goes from search to a week in 2 taps, and a missing picture doesn't break the card.
+
+**6.9.2.8 One real search with Bruno 🔒**
+- [ ] 6.9.2.8.1 Pilot brand, real theme, "Comparar", up to 5 ideas per app. The app's name and its reason stay **hidden** until
+  Bruno marks each idea good or bad, so they don't influence the choice. Theme-search videos are compared only between apps that search by theme.
+- [ ] 6.9.2.8.2 Scoreboard per app: good ideas ÷ ideas shown, reads that failed, and time. Compare apps on the same network. Repeat with a second theme; the best becomes the default. It keeps counting
+  with real use, since two rounds is a small sample.
+- [ ] *Done when:* **at least 4 usable ideas** (one month's quota), and Bruno signs off. Only then the other brands' profiles go in.
+
+*Not in this block:* automatic TikTok reading, AI adapting ideas to each brand, and clients approving ideas. All come after 6.9.2.8.
+
+**Evidence:**
+- **First working version on this PC, no screen yet (2026-12-24, not committed).** `tools/memes/`: one folder per Buscador, one store (`private/memes/memes.sqlite`),
+  four rankings, nine ways to open a video (`ganchos.json`), idea checks (no copied text, a reference that was understood) and a month draft with
+  the fields the panel's plan accepts. `AGENTE.md` is the step-by-step for an agent to do it alone. `tools/test_memes.py`: 38 checks ✓, no network.
+- **Buscadores today:** `yt-dlp` works (YouTube by theme with speech; both TikTok profiles answered this time, 60–100 videos each, numbers only).
+  `tiktok-pagina`, our own (separate Chrome, no login, no video downloaded): 42 different videos read, none failed, speech in 35. One evening only, so the 3 rounds of 6.9.2.1.3 are
+  still open. `chrome-guiado` needs an agent and Bruno's OK to look. `instaloader`, `openoutlier`, `outlyr`: not installed, listed as "indisponível".
+- **Real run:** 34 jokes read (31 understood, 3 not), 9 new sketches in 8 kinds, January 2027 draft with 4 weeks filled and 5 reserves
+  (`private/memes/planos/`). Not judged by Bruno yet: the humour marks are Claude's.
+- **In the panel, not uploaded (2026-12-24).** Planejamento has a Memes section: theme + Buscador → the PC picks the search up (`tools/memes/rotina.py`) →
+  ideas with the full script → Gostei / Não gostei (+ why) → "Usar numa semana" or fill the empty weeks, as drafts. Server: `lib/memes.php`,
+  `admin.php`, `tasks.php`, `lib/tarefas.php`, `lib/plano.php`. Claude reads and writes text-only, no tools, on Bruno's subscription.
+  Real run of the three PC steps on a copy of the store: 80 s, 8 sketches. Tests ✓: `test_memes`, `test_memes_painel` (real PHP, invented searches
+  and answers), `test:memes-ui` (320 / 390 / 1440, screens in `docs/screens/6.9.2/`), plus tarefas, plano, admin, pc_worker, shortlist and the admin
+  screen suites. **Not checked:** the whole path on the live site, and a phone. The boxes of 6.9.2.4–6.9.2.7 stay open until then.
+- **Ideas open on the page, with pictures (2026-12-24, Bruno's request).** No window to open: each idea shows its script and the reference video's cover
+  (tapping it opens the video); a planned meme keeps the picture in its week. 8 real covers (4 TikTok, 4 YouTube) fetched in 7 s, 10–15 KB each.
+  Re-run ✓: `test_memes`, `test_memes_painel`, plano, admin, pc_worker, tarefas, shortlist review, 97 fixtures, `test:memes-ui`, planejamento (a timing fault
+  in the test fixed), tarefas, datas and admin screen suites, build, prepush. Screens looked at: 390 and 1440.
+
+## Step 6.9.3 — Fixes from the review
+- [ ] **6.9.3.1 "Publicar" with two sessions.** `launcher.py` sends every changed file, including half-finished work from another
+  session. Show the list of files before sending and require the tests and `prepush_check`. *Done when:* unfinished files can't go by surprise.
+- [ ] **6.9.3.2 "Nova tarefa" that nobody runs.** Mark each task "Automática (PC)" or "Manual". A manual one gets a "Feito" button
+  and never sits waiting for the PC.
+- [ ] **6.9.3.3 "Precisa de ti" in two parts:** *Clientes e posts* and *Sistema*. One spelling everywhere: "Precisa de você".
+- [ ] **6.9.3.4 Client suggestion used in the plan** stops showing "Recebida" to the client. The new wording needs Bruno's OK, and the
+  Notion write happens only when Bruno presses the button.
+- [ ] **6.9.3.5 Edit a post in the panel:** 6.9.3.5.1 title and caption · 6.9.3.5.2 date and time · 6.9.3.5.3 video link. Shows before/after;
+  warns if Notion changed meanwhile; an approved post returns to approval under the existing 6.4 rules.
+- [ ] **6.9.3.6 Slow first open of Planejamento** (9.6 s). Measure, then load the needed Notion lists together or warm them from cron.
+  *Target:* under 3 s, or show the last saved data at once.
+- [ ] **6.9.3.7 "Revisão semanal"** is an empty page: hide it from the menu until 6.10 is built.
+- [ ] **6.9.3.8 First-time guide:** one short "Como funciona" page (planejar → gravar → editar → aprovar → publicar → medir) and
+  useful empty states with the next button.
+- [ ] **6.9.3.9 Second review** of all screens, phone and computer, as programmer, director and newcomer. New problems become 6.9.3.10+.
+
+**Evidence:**
+
+## Step 6.9.4 — Leftovers, so they don't get lost 🔒
+- [ ] 6.9.4.1 **6.7** pilot days 2–3 (24 and 25 Dec) and sign-off; 6.7a Android playback; 6.7b Drive access.
+- [ ] 6.9.4.2 **6.8** Reel + feed test, and one real piece on each of the other two brands, each with Bruno's OK.
+- [ ] 6.9.4.3 **6.9** Insights access; compare 5 pieces with Instagram (1 done); clients' version; sign-off.
+- [ ] 6.9.4.4 **6.13** TV: belongs to the other session. Its files stay untouched here; needs upload and Bruno's look at the TV.
+- [ ] 6.9.4.5 **6.10** weekly review, then the rest of **6.11** (one real month, clients approving ideas, recording poll, WhatsApp).
+- [ ] 6.9.4.6 **1.10** next-day login check, and an audit of old unchecked boxes from phases 1–5: done, still needed, or dropped.
+
+**Evidence:**
+
+### Later: what an agency would still miss (own plan each)
+
+1. Video comments at an exact second, with V1/V2. 2. Monthly client report. 3. Reminder when a client hasn't approved.
+4. Shot list and script per recording. 5. Agreed vs delivered pieces. 6. Brand page. 7. Team logins. 8. Add a client without Claude.
+
 ## Step 6.10 — Weekly review: one brand at a time 🔒
 **Goal:** Bruno goes through the week brand by brand, in the order set in `private/pilots.json` (`review_order`; order is a setting).
 - Per brand: next week's pieces with state, what's missing, material available, conflicts, last week's results. Buttons:
@@ -1616,7 +1836,7 @@ finished exports in Google Drive and shows them on the right item in the admin c
 **Done when**
 - [ ] Research sources checked and written down (what works, what's blocked).
 - [ ] One real month planned with it before the 10th. Bruno signs off.
-**Evidence:** (2026-12-23, first part: the planning screen; local only, not uploaded)
+**Evidence:** (2026-12-23, first part: the planning screen; uploaded by Bruno's Publicar the same night, live site serves the same build)
 - `src/pages/AdminPlanejamento.jsx`, `public/api/lib/plano.php`, contract in docs/API.md. Month ‹ ›, brand pills with "4/12", weeks with 3 slots (empty =
   red), kept dates + recordings of the week, drafts with idea, day, time, material, link and note, ideas to start from, top posts of the last 30 days.
 - `tools/test_plano.py` ✓ all: drafts never reach Notion nor the client; double save, 4 presses at once and a lost answer make one page; Notion down
@@ -1624,6 +1844,12 @@ finished exports in Google Drive and shows them on the right item in the admin c
 - `scripts/test-planejamento-ui.mjs` ✓ all, 320 / 390 / 820 / 1440 px. Screens in `docs/screens/6.11`, looked at.
 - Read only against the real Notion: December's 11 posts fall in the right week and slot; January 2027 has none yet. First open with no cache took 9.6 s
   from this PC, 0.1 s after.
+- **Sources checked from this PC (2026-12-24, public pages, read only):** TikTok hashtag: does not work (yt-dlp marks it broken). TikTok profile: gives views,
+  likes, date and picture, but slow and unreliable (1 of 3 tries worked, 17 s; two timed out). YouTube search: works in 1 to 2 s, views + picture, no
+  date. Other accounts' Reels through Instagram's official API: refused, "(#10) Application does not have permission", for all three connected accounts.
+- **Why a search can't start from the web today:** the PC worker only claims task ids written by hand in its private file, and the routine only reads the
+  numbers of links somebody already found.
+- **Meme search:** approved plan in Step 6.9.2 (replaces the five-point order that was here).
 - Not done yet in this step: starting a meme search from this page, clients approving ideas, the recording poll, WhatsApp.
 
 ## Step 6.12 — One month of real use 🔒
@@ -1649,6 +1875,14 @@ little on screen.
   expires (minutes), or in about 1-2 min once the Notion webhook (3.9) is live.
 - The stick's window lays the page out 1040 px wide (the desktop layout needs 1024 px or more) and shows it at 50% of the screen.
 
+**Second part (built locally 2026-12-24, not deployed): `/painel/tv`, from Bruno's drawing.** Replaces items 1 and 2 below; item 3 is done in it.
+Four pages that slide to the right by themselves, 30 s each: **Postagens** (Hoje + Amanhã, one card per post with the one thing still missing, Stories
+posted per brand) · **Desempenho** (30-day line; one brand per lap, views then followers) · **Calendário** (four weeks) · **Resumo** (7-day strip,
+Precisa de você, recordings of the week). In TV mode `/admin` opens it, so the stick's app needs no change. Remote or keyboard: ← → page,
+↑ ↓ brand on the chart, Enter pauses. `?tela=1…4` and `?seg=5…300` for testing.
+Also (2026-12-24): **Agora** on Resumo (the next post that waits for Bruno), a red strip on every page while a post is Bloqueado or failed to go out,
+a system light in the footer, and the open screen takes a new version by itself within 5 min of Publicar. **Never any sound** (Bruno).
+
 **Next parts (each one small, in this order):**
 1. A real TV screen at `/painel/tv` (admin cookie only): one column, no menu, no buttons that need a mouse. Three blocks, biggest first:
    **Hoje** (posts of the day by time, with state: Agendado / Para aprovar / Atrasado / Pausado), **Gravações de hoje**
@@ -1670,7 +1904,15 @@ little on screen.
 - [ ] `/painel/tv` shows Hoje, Gravações de hoje and A fazer, readable from the sofa in the corner window (Bruno checks on the TV).
 - [ ] Refresh and offline behaviour work; no personal data of other clients appears (admin only).
 - [ ] Each later improvement is added here as a numbered sub-item before it is built.
-**Evidence:**
+**Evidence:** (2026-12-24, second part; local only, not uploaded, not yet seen on the TV)
+- `src/pages/Tv.jsx`, `src/tv.css`, `src/lib/tv.js`; `admin.php?view=calendario` posts also carry platforms, approval, hasCaption, stories.
+- `npm run test:tv` ✓ all: page change, brand change, pause, no network and back; at 1040×655, 1280×720 and 1920×1080 nothing cut and no text under
+  24 px. Screens in `docs/screens/6.13`, looked at. `test:admin-shell`, `test:admin-look`, `check:contract`, build ✓.
+- Seen live on the TV 2026-12-24 (screenshots from the stick): pages change, data loads. Bruno: only the graph was wrong. Real accounts had no daily
+  views and one day of followers, so the line was a single dot. Now one bar per post until there are 7 days of numbers. Local, upload pending.
+- Arrivals animated in plain CSS, no library (2026-12-24): under 2 s each, then nothing moves; the test checks both. Heat on the stick not measured yet.
+- `npm run test:tv-reload` ✓ all, on a real build: same version stays, a half-done upload waits, a new one reloads once.
+- `tools/test_admin.py` ✓ all, run in a temporary copy (this PC sees the project as Z:, `php.ini` points to E:).
 
 ---
 
@@ -1886,3 +2128,14 @@ little on screen.
 | 2026-12-23 | 6.11 | **A planned piece is private until Bruno sends it**: drafts live in the panel's store, and "Mandar para o Notion" (with a confirm) creates the post as Planejado. Replaces "saving creates a calendar draft". | A Notion post with a Cliente is visible to that client at once. |
 | 2026-12-23 | 6.11 | A week belongs to the month of its Thursday; 3 slots per week (Reel, Meme, Feed), extra pieces allowed, Stories apart. | Every week is in exactly one month, so nothing is planned twice. |
 | 2026-12-23 | 6.11 | `Formato` is read apart from the posts, never by client endpoints. | A test showed that a renamed column would have taken the clients' calendar down. |
+| 2026-12-24 | 6.13 | **The TV gets four pages that change by themselves every 30 s** (Postagens, Desempenho, Calendário, Resumo) instead of one fixed screen. The chart changes brand by itself. | Bruno's drawing: "have multiple pages… after 30 seconds each… I will not be touching it. I just want to be looking and know what I have to do". |
+| 2026-12-24 | 6.13 | TV: self-reload after Publicar, "Agora", red strip and system light added. **No sound of any kind.** | Bruno: "I don't want any kind of sound… the alerts can go as well". |
+| 2026-12-24 | 6.13 | TV: arrival animations (rise, grow, line drawing, pop) removed; only the page slide moves. `npm run test:tv` ✓. Local, not uploaded; not yet seen on the stick. | Bruno: "animations now are slow"; stick at 91–94 °C with about 5% processor free. |
+| 2026-12-24 | 6.9.1–6.9.4 | **Meme search and fixes get their own small numbered steps**, done in order before new features. They run while 6.7–6.9 still have open checks, which are listed in 6.9.4. | Bruno: "a step-by-step… onto little steps so it doesn't get lost like you did with 6.9, 6.11, 6.13". |
+| 2026-12-24 | 6.9.2 | **The GitHub apps themselves are the search choices** ("Buscador"): each in its own folder, chosen from a list, and comparable side by side with the app's name hidden until Bruno judges the idea. | Bruno: "I want to be able to do this in all these ways", to test which one is better. |
+| 2026-12-24 | 6.9.2 | **TikTok automatic reading waits**; YouTube and Instagram first. No login with Bruno's or a client's account; no paid service. | Bruno: "for TikTok we're not using right now, but in the future, yes". Its readers are also failing today. |
+| 2026-12-24 | 6.9.2 | **The search starts from Bruno's taste, not from keywords**: creators Bruno likes, then the people they credit or film with, then what Bruno keeps or discards. | Bruno: "I look at 40 or 50… save like 3 or 5… I understand what makes me laugh"; keywords "don't work like that". |
+| 2026-12-24 | 6.9.2.0 | **Study the humour before the apps**: a humour guide (kinds of joke matched with numbers) that every Buscador reads first. What is said in the video counts, not only the caption. | Bruno: "you gotta study the humor… see the numbers and match… when you choose the harness already understand the humor"; "what they say is very important". |
+| 2026-12-24 | 6.9.2 | **The local meme tools are built now, across several small steps at once**, before the profile lists and the other apps. TikTok reading comes back into the first version (this replaces the row that made it wait), without login. Hooks and the month draft join the search. | Bruno: "start building the harnesses and the other different programs, so we can start the planning phase and then the planning hooks… so an agent can get all of that and do it by themselves". TikTok now answers, and Bruno's favourite creators are there. |
+| 2026-12-24 | 6.9.2 | **Meme ideas show on the Planejamento page itself, each with a picture** (the reference video's cover, stored small in the panel). | Bruno: "I like how posts appear without me having to click to view, and thumbnails for easier understanding". |
+| 2026-12-24 | 6.9.2 | **Memes are used inside the panel.** Search, review and planning are built in Planejamento before the profile list and the other apps. Claude on this PC (subscription, text only) reads the speech and writes the ideas. | Bruno: "what about working inside the panel... Não cometa erros." |

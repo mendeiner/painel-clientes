@@ -24,6 +24,8 @@
 //        → {periodo, escopo, marcas:[…]} (lib/metricas.php) · GET ?view=capa&id=<media id> → the piece's small cover (JPEG)
 //        GET ?view=logo&id=<brand> → the brand's logo (JPEG, lib/logos.php; 404 = none)
 //        GET ?view=item&id=<post or recording> → {kind, item, brand}: everything about it, for the admin's own page (/admin/item/:id)
+//   6.9.2: GET ?view=memes&brand=<key> → {brand, ideias, buscadores, busca, pcLigado} (lib/memes.php; never touches Notion) · ?view=meme_capa&id=<idea> → JPEG
+//        POST {"action":"memes_buscar", brand, tema, buscadores:[…]} → {"result":"ok","task"} · {"action":"meme_voto", id, voto, motivo?}
 // Every answer to a request returns {"result":"ok"|"ja_respondido","message","requests":[…]}. "ja_respondido" = it is no
 // longer an open request (answered in Notion, trashed, unknown id): nothing written.
 // POSTs: X-Painel + same-origin Origin; actions after login: Bruno's session + 30 per hour; audit log with ids only.
@@ -38,7 +40,7 @@ require __DIR__ . '/lib/metricas.php';    // 6.9 Desempenho
 require __DIR__ . '/lib/datas.php';
 require __DIR__ . '/lib/tarefas.php';     // 6.6 Tarefas queue
 require __DIR__ . '/lib/conflitos.php';   // 6.5 conflicts
-require __DIR__ . '/lib/plano.php';       // 6.11 Planejamento
+require __DIR__ . '/lib/plano.php';       // 6.11 Planejamento (+ 6.9.2 memes)
 
 const ADMIN_MESSAGES = [
     'confirmar' => 'Gravação confirmada. O cliente já vê a data no painel.',
@@ -153,7 +155,8 @@ function admin_calendario(): array {
     foreach ($posts as $p) {
         if (!$in($p['date'])) continue;
         $items[] = ['type' => 'post', 'id' => $p['id'], 'title' => $p['title'], 'brands' => [$p['brand']], 'start' => $p['date'], 'end' => null,
-            'status' => $p['status'], 'paused' => isset($paused[$p['id']])];
+            'status' => $p['status'], 'paused' => isset($paused[$p['id']]), 'platforms' => $p['platforms'], 'approval' => $p['approval'],
+            'hasCaption' => $p['caption'] !== null, 'stories' => painel_stories($p)];   // 6.13: what is still missing, for the TV
     }
     foreach ($recs as $r) {
         if (!$r['start'] || substr($r['end'] ?? $r['start'], 0, 10) < $f || substr($r['start'], 0, 10) >= $t) continue;
@@ -256,6 +259,26 @@ function admin_plano(array $admin, string $action, array $b): never {
     $item = painel_plano_save($b, array_column(admin_active_brands(), 'key'));
     if ($item === null) painel_json(409, $gone);
     painel_audit($admin, 'admin_plano', $item['id'], 'ok');
+    painel_json(200, ['result' => 'ok', 'item' => $item]);
+}
+
+/** 6.9.2 GET view=memes&brand=<key>. */
+function admin_memes(mixed $brand): array {
+    if (!is_string($brand) || !preg_match('/^[0-9a-f]{32}\z/', $brand)) painel_error('parametro_invalido');
+    if (!in_array($brand, array_column(admin_active_brands(), 'key'), true)) painel_error('nao_encontrado');
+    return painel_memes_view($brand);
+}
+
+/** 6.9.2 POST memes_buscar / meme_voto: the panel's store only. */
+function admin_memes_write(array $admin, string $action, array $b): never {
+    if ($action === 'memes_buscar') {
+        $t = painel_memes_search($b, array_column(admin_active_brands(), 'key'));
+        painel_audit($admin, 'admin_memes_buscar', $t['id'], 'ok');
+        painel_json(200, ['result' => 'ok', 'task' => $t]);
+    }
+    $item = painel_meme_vote($b['id'] ?? null, $b['voto'] ?? null, $b['motivo'] ?? null);
+    if ($item === null) painel_error('nao_encontrado');
+    painel_audit($admin, 'admin_meme_voto', $item['id'], $item['voto'] === null ? 'desfazer' : ($item['voto'] ? 'sim' : 'nao'));
     painel_json(200, ['result' => 'ok', 'item' => $item]);
 }
 
@@ -565,6 +588,8 @@ painel_run(function () {
         if ($view === 'datas') painel_json(200, admin_datas());
         if ($view === 'calendario') painel_json(200, admin_calendario());
         if ($view === 'planejamento') painel_json(200, admin_planejamento($_GET['mes'] ?? null));
+        if ($view === 'meme_capa') painel_meme_capa($_GET['id'] ?? null);
+        if ($view === 'memes') painel_json(200, admin_memes($_GET['brand'] ?? null));
         if ($view === 'tarefas') painel_json(200, painel_tasks_list());
         if ($view === 'desempenho') painel_json(200, painel_met_view(admin_active_brands(), $_GET));
         if ($view === 'capa') painel_met_cover($_GET['id'] ?? null);
@@ -616,6 +641,10 @@ painel_run(function () {
     if ($action === 'plano' || $action === 'plano_apagar') {   // 6.11 drafts: the panel's store only
         painel_write_rate($admin, 'd', ADMIN_DATAS_WRITE_LIMIT);
         admin_plano($admin, $action, $b);
+    }
+    if ($action === 'meme_voto' || $action === 'memes_buscar') {   // 6.9.2: the panel's store only
+        painel_write_rate($admin, $action === 'meme_voto' ? 'd' : 'm', $action === 'meme_voto' ? ADMIN_DATAS_WRITE_LIMIT : 20);
+        admin_memes_write($admin, $action, $b);
     }
     painel_write_rate($admin);
     if ($action === 'plano_enviar') admin_plano_send($admin, $b['ids'] ?? null);

@@ -8,6 +8,8 @@ from contextlib import closing
 from pathlib import Path
 
 import harness3 as harness
+import pc_worker
+from metricas_copia import copy_panel
 from pc_worker import Queue, QueueError, run_once, validate_jobs
 from test_tarefas import ADMIN_PIN, ADMIN_TOKEN, WORKER
 
@@ -133,6 +135,66 @@ run_once(Barrier(), json.loads(sys.argv[4]), Path(sys.argv[5]))
         assert resumed["resultado"] == "Relatorio gerado pela rotina."
         assert (work / killed_id / "passos.txt").read_text() == "12"
         print("✓ Três processos mortos: lease expira, Travou preserva o checkpoint; Retomar conclui sem duplicar passos.")
+
+        # 6.9.1.1: daily copy of painel.sqlite, through the worker's own main() and the real PHP
+        for headers in ({}, {"X-Worker-Key": "x" * 40}):
+            status, body, _ = env.req("POST", "tasks.php", {"action": "painel"}, headers=headers)
+            assert status == 404 and not body, "sem a chave do PC não há cópia"
+        config = Path(env.priv) / "pc_worker_teste.json"
+        config.write_text(json.dumps({"url": queue.url, "worker_key": WORKER, "tarefas": {}}), encoding="utf-8")
+        copies, metrics = Path(env.priv) / "copias-painel", Path(env.priv) / "copias-metricas"
+        last = new_task("Teste: criada logo antes da cópia")
+
+        def worker():
+            old = sys.argv
+            sys.argv = ["pc_worker.py", "--config", str(config), "--work-dir", str(work), "--copias", str(metrics),
+                        "--copias-painel", str(copies)]
+            try:
+                return pc_worker.main()
+            finally:
+                sys.argv = old
+
+        def dump(path):
+            with closing(sqlite3.connect(path)) as db:
+                return list(db.iterdump())
+
+        assert worker() == 0
+        kept = list(copies.glob("painel-*.sqlite"))
+        assert len(kept) == 1 and dump(kept[0]) == dump(env.data("painel.sqlite"))
+        with closing(sqlite3.connect(kept[0])) as db:
+            assert db.execute("SELECT COUNT(*) FROM tarefas WHERE id = ?", (last,)).fetchone()[0] == 1
+        assert not list(metrics.glob("*.sqlite"))   # this server has no metrics: that failure did not stop the panel's copy
+        assert worker() == 0 and list(copies.glob("painel-*.sqlite")) == kept
+        print("✓ Cópia do painel: igual ao banco do servidor, uma por dia, mesmo com a cópia das métricas falhando.")
+
+        now = kept[0].stat().st_mtime
+        good = kept[0].read_bytes()
+        other = Path(env.priv) / "outro.sqlite"
+        with closing(sqlite3.connect(other)) as db:
+            db.execute("CREATE TABLE outra (x)")
+            db.commit()
+        for day, bad in enumerate((good[:-3000], b"", b"<html>erro</html>", other.read_bytes()), 1):
+            line = copy_panel(lambda: bad, copies, now + day * 86400 + 60)
+            assert "incompleto" in line, line
+            assert list(copies.glob("painel-*.sqlite")) == kept and kept[0].read_bytes() == good
+            assert not (copies / "painel.parte").exists()
+        failed = now + 10 * 86400
+        try:   # today's live server does not know this action yet
+            copy_panel(lambda: queue.download("acao_desconhecida"), copies, failed)
+        except QueueError:
+            pass
+        else:
+            raise AssertionError("servidor sem a ação deve falhar")
+        assert copy_panel(lambda: good, copies, failed + 3600) is None
+        assert "guardada" in copy_panel(lambda: queue.download("painel"), copies, failed + 6 * 3600)
+        assert len(list(copies.glob("painel-*.sqlite"))) == 2 and kept[0].read_bytes() == good
+        print("✓ Cópia cortada, vazia ou de outro banco: recusada. Falha espera 6 h; as cópias antigas ficam.")
+
+        blocked = Path(env.priv) / "nao-e-pasta"
+        blocked.write_text("x")
+        copies = blocked
+        assert worker() == 0
+        print("✓ Cópia impossível de gravar não derruba o worker.")
 
         unavailable = Queue("http://127.0.0.1:1/painel/api/tasks.php", WORKER)
         try:

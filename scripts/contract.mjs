@@ -59,7 +59,13 @@ const DATA_ROW = obj({
 export const PLANO_FORMATOS = ['reel', 'meme', 'feed']
 const PIECE = obj({ id: str({ pattern: /^[0-9a-f]{16}$/ }), brand: str({ pattern: RE.id }), semana: str({ pattern: RE.date }), formato: str({ enum: PLANO_FORMATOS }),
   ideia: str({ min: 1 }), dia: nul(str({ pattern: RE.date })), hora: nul(str({ pattern: /^\d{2}:\d{2}$/ })), link: nul(str({ pattern: RE.https })), nota: nul(str({ min: 1 })),
-  material: nul(bool), origem: nul(str({ pattern: /^(data|meme|cliente):/ })) })
+  material: nul(bool), origem: nul(str({ pattern: /^(data|meme|ideia|cliente):/ })) })
+// 6.9.2 one meme idea (lib/memes.php painel_meme_public). buscador stays null until Bruno answers.
+export const MEME_TIPOS = ['atendimento', 'absurdo', 'trabalho', 'virada', 'discurso', 'medo', 'pessoa', 'lista', 'casal', 'oficio']
+const MEME = obj({ id: str({ pattern: /^[0-9a-f]{16}$/ }), tipo: str({ enum: MEME_TIPOS }), gancho: str({ min: 1, max: 80 }), falas: arr(str({ min: 1, max: 240 }), { min: 2, max: 12 }),
+  virada: str({ min: 1, max: 240 }), segundos: int({ min: 5, max: 60 }), precisa: str({ min: 1, max: 200 }), nota: str({ min: 1, max: 500 }),
+  refs: arr(obj({ link: str({ pattern: RE.https }), views: nul(int({ min: 0 })), porque: arr(str({ min: 1, max: 80 })) }), { min: 1, max: 3 }),
+  voto: nul(bool), motivo: nul(str({ min: 1, max: 200 })), buscador: nul(str({ min: 1 })), usada: bool, capa: bool })
 // 6.6 one task of the Tarefas queue (lib/tarefas.php painel_task_public)
 export const TASK_STATES = ['fila', 'rodando', 'precisa', 'feito', 'travou']
 const SHORTLIST = obj({
@@ -73,7 +79,7 @@ const SHORTLIST = obj({
   }), { min: 1, max: 10 }),
 })
 const TASK = obj({
-  id: str({ pattern: /^[0-9a-f]{16}$/ }), tipo: str({ enum: ['render', 'exportar', 'publicar', 'medir', 'outro'] }),
+  id: str({ pattern: /^[0-9a-f]{16}$/ }), tipo: str({ enum: ['render', 'exportar', 'publicar', 'medir', 'outro', 'memes'] }),
   title: str({ min: 1, max: 120 }), post: nul(str({ pattern: /^[0-9a-f]{32}$/ })), brand: nul(str({ pattern: /^[0-9a-f]{32}$/ })),
   material: arr(str({ min: 1 })), passos: arr(str({ min: 1 }), { min: 1 }), esperado: str(),
   estado: str({ enum: TASK_STATES }), tentativa: int({ min: 0 }), maxTentativas: int({ min: 1 }), passo: int({ min: 0 }),
@@ -207,6 +213,9 @@ export const SCHEMAS = {
       type: str({ enum: ['post', 'gravacao', 'data', 'agenda'] }), id: str({ min: 1 }), title: str({ min: 1 }),
       brands: arr(str({ pattern: RE.id })), start: str({ pattern: /^\d{4}-\d{2}-\d{2}/ }), end: nul(str({ pattern: /^\d{4}-\d{2}-\d{2}/ })),
       status: nul(str({ min: 1 })), paused: bool,
+      // 6.13 posts only: what is still missing (the TV screen)
+      platforms: { ...arr(str({ min: 1 })), optional: true }, approval: { ...nul(str({ min: 1 })), optional: true }, hasCaption: { ...bool, optional: true },
+      stories: { ...nul(obj({ total: int({ min: 1 }), posted: int({ min: 0 }) })), optional: true },
     })),
     clash: arr(str({ pattern: RE.id })),
     metas: { type: 'object', keys: RE.id, values: int({ min: 1, max: 21 }) }, // brand → posts per week (only targets > 0)
@@ -235,11 +244,17 @@ export const SCHEMAS = {
     recordings: arr(obj({ id: str({ pattern: RE.id }), brand: str({ pattern: RE.id }), title: str({ min: 1 }), start: str({ pattern: /^\d{4}-\d{2}-\d{2}/ }), status: nul(str({ min: 1 })) })),
     dates: arr(obj({ id: str({ pattern: /^[a-z0-9-]{1,40}$/ }), date: str({ pattern: RE.date }), name: str({ min: 1 }), idea: str(), brands: arr(str({ pattern: RE.id })) })),
     datesOpen: int({ min: 0 }),
-    ideas: arr(obj({ brand: nul(str({ pattern: RE.id })), origem: str({ pattern: /^(meme:\d{1,30}|cliente:[0-9a-f]{32})$/ }), titulo: str({ min: 1 }), nota: nul(str({ min: 1 })), link: nul(str({ pattern: RE.https })) })),
-    used: arr(str({ pattern: /^[0-9a-f]{32}\|(data|meme|cliente):/ })),
+    ideas: arr(obj({ brand: nul(str({ pattern: RE.id })), origem: str({ pattern: /^(meme:\d{1,30}|ideia:[0-9a-f]{16}|cliente:[0-9a-f]{32})$/ }), titulo: str({ min: 1 }), nota: nul(str({ min: 1 })), link: nul(str({ pattern: RE.https })) })),
+    used: arr(str({ pattern: /^[0-9a-f]{32}\|(data|meme|ideia|cliente):/ })),
     best: arr(obj({ brand: str({ pattern: RE.id }), id: str({ min: 1 }), title: str({ min: 1 }), tipo: MET_TYPE, views: int({ min: 0 }), acima: nul(num({ min: 0 })), link: nul(str({ pattern: RE.https })) })),
     clash: arr(str({ min: 16 })),
   }),
+  // 6.9.2 admin.php ?view=memes&brand=<key>; POST meme_voto (memes_buscar answers like adminTask)
+  adminMemes: obj({ brand: str({ pattern: RE.id }), ideias: arr(MEME), pcLigado: bool,
+    buscadores: arr(obj({ id: str({ min: 1 }), nome: str({ min: 1 }), sobre: str({ min: 1 }), motivo: nul(str({ min: 1 })) }), { min: 1 }),
+    busca: nul(obj({ id: str({ pattern: /^[0-9a-f]{16}$/ }), estado: str({ enum: TASK_STATES }), tema: str({ min: 1 }), passo: int({ min: 0 }), passos: arr(str({ min: 1 }), { min: 1 }),
+      erro: nul(str({ min: 1 })), resultado: nul(str({ min: 1 })), at: str({ pattern: RE.datetime }) })) }),
+  adminMemeVoto: obj({ result: lit('ok'), item: MEME }),
   adminPlano: obj({ result: lit('ok'), item: PIECE }),
   adminPlanoApagar: obj({ result: lit('ok'), id: str({ pattern: /^[0-9a-f]{16}$/ }) }),
   adminPlanoEnviar: obj({ result: str({ enum: ['ok', 'parcial'] }), enviadas: int({ min: 0 }), falhas: int({ min: 0 }), puladas: int({ min: 0 }) }),

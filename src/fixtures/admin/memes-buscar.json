@@ -1,0 +1,38 @@
+{
+  "result": "ok",
+  "task": {
+    "id": "0000000000000021",
+    "tipo": "memes",
+    "title": "Buscar memes: loja de roupa, provador",
+    "post": null,
+    "brand": "0000000000000000000000000000d101",
+    "material": [
+      "loja de roupa, provador",
+      "yt-dlp",
+      "tiktok-pagina"
+    ],
+    "passos": [
+      "Procurar vídeos",
+      "Ouvir e entender as piadas",
+      "Escrever ideias novas"
+    ],
+    "esperado": "Ideias em Planejamento → Memes.",
+    "estado": "fila",
+    "tentativa": 0,
+    "maxTentativas": 3,
+    "passo": 0,
+    "erro": null,
+    "resultado": null,
+    "log": [
+      {
+        "at": "2026-12-08T08:00:00-03:00",
+        "passo": 0,
+        "texto": "Criada."
+      }
+    ],
+    "ate": null,
+    "espera": null,
+    "criado": "2026-12-08T09:00:00-03:00",
+    "at": "2026-12-08T09:00:00-03:00"
+  }
+}

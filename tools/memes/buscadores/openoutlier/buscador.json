@@ -1,0 +1,15 @@
+{
+ "nome": "OpenOutlier",
+ "estado": "indisponivel",
+ "motivo": "Falta instalar e testar no Windows (precisa do OK do Bruno).",
+ "redes": [
+  "instagram",
+  "tiktok",
+  "youtube"
+ ],
+ "alvos": [
+  "perfil"
+ ],
+ "sobre": "Extensão que mostra quanto um vídeo passou do normal do perfil.",
+ "origem": "https://github.com/codelasak/openoutlier"
+}

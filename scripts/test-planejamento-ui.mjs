@@ -105,6 +105,8 @@ try {
   ok(posts.at(-1).action === 'plano', 'apagar pergunta antes')
   await edit.getByRole('button', { name: 'Apagar', exact: true }).click()
   await page.getByText('Peça apagada.').waitFor()
+  await week('2027-01-04').getByText('Quando o cliente pede').waitFor({ state: 'detached' })
+  await page.waitForFunction((el) => el.innerText === 'Faltam 8 peças', await faltam.elementHandle(), { timeout: 8000 }).catch(() => {})
   ok(await faltam.innerText() === 'Faltam 8 peças', 'apagada → a vaga volta a faltar')
 
   console.log('6.11 Mandar para o Notion')

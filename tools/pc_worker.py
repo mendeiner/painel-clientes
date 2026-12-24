@@ -12,7 +12,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from metricas_copia import copy_metrics
+from metricas_copia import copy_metrics, copy_panel
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -132,6 +132,38 @@ def run_step(command, folder, step, execution, timeout, heartbeat):
         raise WorkerError(f"Não consegui executar ou registrar o passo {step}. Consulte a configuração local.") from None
 
 
+MEMES_BUSCADORES = {"yt-dlp", "tiktok-pagina"}
+
+
+def run_memes(queue, options, work_dir):
+    """6.9.2: a meme search asked for in the panel. It always runs the same local program; the task only brings data."""
+    task = queue.call("memes_claim").get("task")
+    if task is None:
+        return None
+    if not isinstance(task, dict) or not TASK_ID.fullmatch(str(task.get("id"))) or task.get("tipo") != "memes":
+        raise QueueError("A fila retornou uma busca de memes inválida.")
+    theme, *searchers = task.get("material") or [""]
+    folder = work_dir / task["id"]
+
+    def prepare():
+        if not re.fullmatch(r"[0-9a-f]{32}", str(task.get("brand"))) or not isinstance(theme, str) or not 3 <= len(theme) <= 80 \
+                or not searchers or not set(searchers) <= MEMES_BUSCADORES:
+            raise WorkerError("O pedido desta busca não é válido neste computador.")
+        order = {"marca": task["brand"], "tema": theme, "buscadores": searchers, "votos": queue.call("memes").get("votos", []), "claude": options.get("claude")}
+        (folder / "pedido.json").write_text(json.dumps(order, ensure_ascii=False), encoding="utf-8")
+        (folder / "erro.txt").unlink(missing_ok=True)
+
+    def deliver():
+        queue.call("memes", ideias=json.loads((folder / "ideias.json").read_text(encoding="utf-8")))
+
+    python = Path(sys.executable).with_name("python.exe")
+    python = str(python if python.is_file() else sys.executable)
+    script = options.get("rotina") or str(ROOT / "tools" / "memes" / "rotina.py")
+    job = {"passos": [[python, script, step] for step in ("procurar", "ler", "criar")], "timeout": 900, "resultado": "Ideias em Planejamento.",
+           "resultadoArquivo": "resultado.txt"}
+    return execute(queue, task, job, work_dir, prepare, deliver)
+
+
 def run_once(queue, jobs, work_dir):
     if not jobs:
         queue.call("ping")
@@ -141,6 +173,10 @@ def run_once(queue, jobs, work_dir):
         return "Nenhuma tarefa deste PC disponível."
     if not isinstance(task, dict) or task.get("id") not in jobs:
         raise QueueError("A fila retornou uma tarefa que não foi cadastrada neste PC.")
+    return execute(queue, task, jobs[task["id"]], work_dir)
+
+
+def execute(queue, task, job, work_dir, prepare=None, deliver=None):
     task_id = task["id"]
     attempt, execution, done = (task.get(key) for key in ("tentativa", "execucao", "passo"))
     if any(type(value) is not int for value in (attempt, execution, done)) or min(attempt, execution) < 1 or done < 0:
@@ -149,7 +185,6 @@ def run_once(queue, jobs, work_dir):
     def report(action, **fields):
         return queue.call(action, id=task_id, tentativa=attempt, execucao=execution, **fields)
 
-    job = jobs[task_id]
     steps = job["passos"]
     panel_steps = task.get("passos")
     if not isinstance(panel_steps, list) or len(panel_steps) != len(steps) or done > len(steps):
@@ -159,6 +194,8 @@ def run_once(queue, jobs, work_dir):
     folder = work_dir / task_id
     try:
         folder.mkdir(parents=True, exist_ok=True)
+        if prepare:
+            prepare()
         for step, command in enumerate(steps[done:], done + 1):
             marker = folder / f"passo-{step}.feito"
             if not marker.is_file():
@@ -187,10 +224,14 @@ def run_once(queue, jobs, work_dir):
                 extra["relatorio"] = json.loads(raw)
             except (ValueError, UnicodeError):
                 raise WorkerError("O relatório estruturado não contém JSON válido.") from None
+        if deliver:   # before "finish": when the panel says it is done, the result is already there
+            deliver()
     except QueueError:
         raise
     except (WorkerError, OSError) as error:
         message = str(error) if isinstance(error, WorkerError) else "Não consegui gravar o progresso no disco local."
+        if prepare and (folder / "erro.txt").is_file():   # the program's own words, for Bruno
+            message = (folder / "erro.txt").read_text(encoding="utf-8")[:500].strip() or message
         report("fail", erro=message)
         return f"Tarefa {task_id}: {message}"
 
@@ -203,6 +244,8 @@ def main():
     parser.add_argument("--config", type=Path, default=ROOT / "private" / "pc_worker.json")
     parser.add_argument("--work-dir", type=Path, default=ROOT / "private" / "worker_runs")
     parser.add_argument("--copias", type=Path, default=ROOT / "private" / "backup" / "metricas", help="Pasta da cópia semanal das métricas.")
+    parser.add_argument("--copias-painel", type=Path, default=ROOT / "private" / "backup" / "painel", help="Pasta da cópia diária do banco do painel.")
+    parser.add_argument("--memes-enviar", type=Path, help="Manda ao painel as ideias de memes de um arquivo (memes.py exportar).")
     parser.add_argument("--verificar", action="store_true", help="Valida os caminhos e a configuração local.")
     parser.add_argument("--conectar", action="store_true", help="Testa a conexão com o painel e registra PC visto em.")
     args = parser.parse_args()
@@ -219,6 +262,11 @@ def main():
                 raise QueueError('O painel não confirmou a conexão do PC.')
             print('PC conectado ao painel. O servidor recebeu o check-in do worker.')
             return 0
+        if args.memes_enviar:
+            ideas = json.loads(args.memes_enviar.read_text(encoding="utf-8"))
+            queue.call("memes", ideias=ideas)
+            print(f"{len(ideas)} ideias no painel.")
+            return 0
         if args.verificar:
             for job in jobs.values():
                 for command in job["passos"]:
@@ -227,12 +275,23 @@ def main():
             print(f"Configuração válida: {len(jobs)} tarefa(s) cadastrada(s) neste PC.")
             return 0
         print(run_once(queue, jobs, args.work_dir.resolve()))
-        try:   # 6.9: weekly; a failure here never counts as a failed task run
-            line = copy_metrics(lambda: queue.download("metricas"), args.copias.resolve())
-        except (OSError, WorkerError) as error:
-            line = f"Cópia das métricas adiada: {error}"
-        if line:
-            print(line)
+        memes = config.get("memes")   # {"claude": folder}. Without it this PC never asks for meme searches
+        if isinstance(memes, dict):
+            try:
+                line = run_memes(queue, memes, args.work_dir.resolve())
+            except (OSError, ValueError, WorkerError) as error:
+                line = f"Memes: {error}"
+            if line:
+                print(line)
+        # 6.9.1.1 daily, 6.9 weekly. Each on its own: a failure here never counts as a failed task run nor stops the other copy
+        for copy, action, label, folder in ((copy_panel, "painel", "do painel", args.copias_painel),
+                                            (copy_metrics, "metricas", "das métricas", args.copias)):
+            try:
+                line = copy(lambda: queue.download(action), folder.resolve())
+            except (OSError, WorkerError) as error:
+                line = f"Cópia {label} adiada: {error}"
+            if line:
+                print(line)
     except (OSError, ValueError, WorkerError) as error:
         message = str(error) if isinstance(error, WorkerError) else "Não consegui ler a configuração privada do worker."
         print(message, file=sys.stderr)

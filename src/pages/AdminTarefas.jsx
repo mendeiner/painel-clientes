@@ -21,7 +21,7 @@ const GROUPS = [
   ['feito', 'Feitas'],
 ]
 const TIPOS = [['render', 'Render'], ['exportar', 'Exportar'], ['publicar', 'Publicar'], ['medir', 'Medir'], ['outro', 'Outro']]
-const TIPO = Object.fromEntries(TIPOS)
+const TIPO = { ...Object.fromEntries(TIPOS), memes: 'Memes' } // memes: asked for in Planejamento, not here
 const hm = (iso) => iso?.slice(11, 16)
 const dm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 

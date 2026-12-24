@@ -990,7 +990,8 @@ export function buildAdminCalendario({ today = MOCK_TODAY, answers = DATAS_ANSWE
   const keys = new Set(board.brands.map((b) => b.key))
   const items = []
   const posts = POSTS.filter((p) => keys.has(p.client) && p.date)
-  for (const p of posts.filter((p) => inWin(p.date))) items.push({ type: 'post', id: p.id, title: p.title, brands: [p.client], start: p.date, end: null, status: p.status ?? null, paused: PAUSED.has(p.id) })
+  for (const p of posts.filter((p) => inWin(p.date))) items.push({ type: 'post', id: p.id, title: p.title, brands: [p.client], start: p.date, end: null, status: p.status ?? null, paused: PAUSED.has(p.id),
+    platforms: p.platforms, approval: p.approval ?? null, hasCaption: Boolean(nn(p.caption)), stories: p.storiesTotal >= 1 ? { total: p.storiesTotal, posted: Math.min(p.storiesTotal, Math.max(0, p.storiesPosted ?? 0)) } : null })
   const recs = RECORDINGS.filter((r) => keys.has(r.client) && r.start)
   for (const r of recs.filter((r) => (r.end ?? r.start).slice(0, 10) >= from && r.start.slice(0, 10) < to)) items.push({ type: 'gravacao', id: r.id, title: r.title, brands: [r.client], start: r.start, end: r.end ?? null, status: r.status ?? null, paused: false })
   for (const d of DATAS_DRAFT.dates) {
@@ -1043,6 +1044,7 @@ export function buildAdminPlanejamento({ mes = null, today = MOCK_TODAY, plano =
   const used = plano.filter((r) => r.origem).map((r) => `${r.brand}|${r.origem}`)
   const dates = DATAS_DRAFT.dates.filter((d) => inWin(d.date))
   const ideas = [
+    ...MEMES.filter((m) => m.voto === true).map((m) => ({ brand: m.brand, origem: `ideia:${m.id}`, titulo: m.gancho, nota: memeNota(m), link: m.refs[0].link })),
     ...SUGGESTIONS.filter((s) => keys.has(s.client) && !s.post && ['Recebida', 'Em análise', 'Vai virar post'].includes(s.status))
       .map((s) => ({ brand: s.client, origem: `cliente:${s.id}`, titulo: s.title, nota: s.note, link: s.link })),
     ...MOCK_TASKS.filter((t) => t.estado === 'feito' && t.shortlist).flatMap((t) => t.shortlist.referencias.filter((r) => r.decisao === 'aprovada')
@@ -1067,6 +1069,58 @@ export function buildAdminPlanejamento({ mes = null, today = MOCK_TODAY, plano =
     clash: [...clash],
   } }
 }
+// 6.9.2 Memes (PHP: lib/memes.php). In the mock server each GET moves an open search one step on.
+const MEME_BUSCADORES = [['yt-dlp', 'YouTube', 'Procura vídeos pelo tema', null], ['tiktok-pagina', 'TikTok', 'Vê os criadores que você gosta', null],
+  ['instaloader', 'Instaloader', 'Instagram', 'Falta instalar'], ['openoutlier', 'OpenOutlier', 'Instagram, TikTok e YouTube', 'Falta instalar'], ['outlyr', 'Outlyr', 'YouTube', 'Falta instalar']]
+  .map(([id, nome, sobre, motivo]) => ({ id, nome, sobre, motivo }))
+const MEME_PASSOS = ['Procurar vídeos', 'Ouvir e entender as piadas', 'Escrever ideias novas']
+const mm = (n, o) => ({ id: `00000000000000d${n}`, brand: T, tipo: 'atendimento', falas: ['Cliente: Tem em outra cor?', 'Atendente olha para a peça, muito séria.', 'Cliente: Qualquer cor.'],
+  virada: 'Atendente apaga a luz: Agora é preto.', segundos: 14, precisa: 'balcão, uma peça, 2 pessoas', buscador: 'yt-dlp', voto: null, motivo: null,
+  refs: [{ link: `https://www.tiktok.com/@teste/video/10${n}`, views: 230000, porque: ['3,1x o normal do perfil', '2,0% enviaram'] }], ...o })
+export const MEMES = [
+  mm(1, { gancho: 'Cliente: "Tem em outra cor?"' }),
+  mm(2, { gancho: 'Quando o patrão pede para sorrir mais', tipo: 'trabalho', buscador: 'tiktok-pagina' }),
+  mm(3, { capa: false, gancho: 'Quatro amigas. Uma última peça no tamanho certo.', tipo: 'discurso', refs: [{ link: 'https://www.youtube.com/shorts/EXEMPLO0001', views: null, porque: [] }] }),
+]
+export const MEME_BUSCAS = []
+const memeNota = (m) => [...m.falas, `Virada: ${m.virada}`, `${m.segundos} s. Precisa: ${m.precisa}`].join('\n')
+const memePublic = (m) => ({ id: m.id, tipo: m.tipo, gancho: m.gancho, falas: m.falas, virada: m.virada, segundos: m.segundos, precisa: m.precisa, nota: memeNota(m), refs: m.refs,
+  voto: m.voto, motivo: m.motivo, buscador: m.voto === null ? null : m.buscador, usada: PLANO.some((r) => r.brand === m.brand && r.origem === `ideia:${m.id}`), capa: m.capa ?? true })
+export function buildAdminMemes({ brand, apply = false, pcLigado = true }) {
+  if (!/^[0-9a-f]{32}$/.test(brand ?? '')) return { status: 400, body: ERRORS[400] }
+  if (!datasBrands().some((b) => b.key === brand)) return { status: 404, body: ERRORS[404] }
+  const t = MEME_BUSCAS.filter((x) => x.brand === brand).at(-1)
+  const busca = t ? { id: t.id, estado: t.estado, tema: t.material[0], passo: t.passo, passos: MEME_PASSOS, erro: t.erro, resultado: t.resultado, at: t.at } : null
+  const body = { brand, ideias: MEMES.filter((m) => m.brand === brand).map(memePublic), buscadores: MEME_BUSCADORES, pcLigado, busca }
+  if (apply && pcLigado && t && t.estado !== 'feito') {
+    if (t.estado === 'fila') t.estado = 'rodando'
+    else if (t.passo < 2) t.passo++
+    else { Object.assign(t, { estado: 'feito', passo: 3, resultado: '1 ideia nova em Planejamento.' }); MEMES.unshift(mm(3 + MEME_BUSCAS.length, { brand, gancho: `Ideia nova: ${t.material[0]}`.slice(0, 80), tipo: 'virada' })) }
+  }
+  return { status: 200, body }
+}
+export function buildAdminMemesBuscar(body, { apply = false } = {}) {
+  if (!datasBrands().some((b) => b.key === body?.brand)) return { status: 404, body: ERRORS[404] }
+  const list = body.buscadores
+  if (!Array.isArray(list) || !list.length || list.some((x) => !MEME_BUSCADORES.some((b) => b.id === x && !b.motivo))) return { status: 400, body: ERRORS[400] }
+  const tema = String(body.tema ?? '').trim()
+  if (tema.length < 3 || tema.length > 80) return { status: 422, body: { ...ERRORS[422], field: 'text' } }
+  const waiting = MEME_BUSCAS.find((x) => x.brand === body.brand && ['fila', 'rodando'].includes(x.estado))
+  if (waiting) return { status: 200, body: { result: 'ok', task: waiting } }
+  const t = mockTask({ id: tk(taskSeq++), tipo: 'memes', title: `Buscar memes: ${tema}`, brand: body.brand, estado: 'fila', passos: MEME_PASSOS, material: [tema, ...list],
+    esperado: 'Ideias em Planejamento → Memes.', criado: at(T_DAY, '09:00') })
+  if (apply) MEME_BUSCAS.push(t)
+  return { status: 200, body: { result: 'ok', task: t } }
+}
+export function buildAdminMemeVoto(body, { apply = false } = {}) {
+  if (!/^[0-9a-f]{16}$/.test(body?.id ?? '') || ![true, false, null].includes(body.voto)) return { status: 400, body: ERRORS[400] }
+  const m = MEMES.find((x) => x.id === body.id)
+  if (!m) return { status: 404, body: ERRORS[404] }
+  const next = { ...m, voto: body.voto, motivo: body.voto === null ? null : body.motivo || null }
+  if (apply) Object.assign(m, next)
+  return { status: 200, body: { result: 'ok', item: memePublic(next) } }
+}
+
 /** POST admin.php {action:"plano" | "plano_apagar" | "plano_enviar"}. apply: change the fake plan (mock server). */
 export function buildAdminPlano(body, { apply = false, today = MOCK_TODAY, plano = PLANO } = {}) {
   const e422 = (field) => ({ status: 422, body: { ...ERRORS[422], field } })

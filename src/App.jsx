@@ -6,8 +6,9 @@
 //   /avisos          the bell's page (4.1)
 //   /post/:id  /gravacao/:id  /gravacao/nova (2.4 "Sugerir gravação")
 //   /                session → /semana; else the saved link; else the code login (1.13: one address, 6-digit code)
+//   /tv              6.13 the TV's own screen (admin cookie): four pages that change by themselves. In TV mode /admin opens it.
 //   *                404
-import { Route, Routes } from 'react-router'
+import { Navigate, Route, Routes } from 'react-router'
 import { SessionProvider } from './lib/session'
 import Pin from './pages/Pin'
 import { Home, NotFound, RequireSession } from './pages/Guards'
@@ -22,7 +23,10 @@ import Precisa from './pages/Admin'
 import AdminShell from './pages/AdminShell'
 import Datas from './pages/AdminDatas'
 import AdminItem from './pages/AdminItem'
+import Tv from './pages/Tv'
 import { Calendario, Clientes, Desempenho, Hoje, Planejamento, Quadro, Revisao, Tarefas, VerComo } from './pages/AdminPages'
+
+const tvMode = () => document.documentElement.classList.contains('tv') // set by main.jsx (?tv=1)
 
 export default function App() {
   return (
@@ -32,7 +36,7 @@ export default function App() {
         <Route path="/c/:token" element={<Pin />} />
         <Route path="/a/:token" element={<Pin admin />} />
         <Route path="/admin" element={<AdminShell />}>
-          <Route index element={<Hoje />} />
+          <Route index element={tvMode() ? <Navigate to="/tv" replace /> : <Hoje />} />
           <Route path="precisa" element={<Precisa />} />
           <Route path="quadro" element={<Quadro />} />
           <Route path="calendario" element={<Calendario />} />
@@ -45,6 +49,7 @@ export default function App() {
           <Route path="item/:id" element={<AdminItem />} />
           <Route path="ver/:id" element={<VerComo />} />
         </Route>
+        <Route path="/tv" element={<Tv />} />
         <Route element={<RequireSession />}>
           <Route path="/semana" element={<Andamento />} />
           <Route path="/avisos" element={<Avisos />} />

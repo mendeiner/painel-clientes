@@ -1,0 +1,102 @@
+/* 6.13 /tv. Everything is in em of ONE size that follows the window (the stick's corner window is laid out 1040 px wide,
+   about 16:10). The canvas is at least 64em × 40em. Nothing under 1.5em (= 24 px at 1040): it is read from the sofa.
+   No endless animation on purpose: the stick runs hot. Things move once, when they arrive, for under 2 s, and only with
+   transform / opacity (plus the chart's line being drawn). */
+.tvs { position: fixed; inset: 0; overflow: hidden; display: flex; flex-direction: column; background: #01224D; color: #FFFEFE; font-size: min(1.5625vw, 2.5vh); line-height: 1.15; cursor: none; }
+.tvs b { font-weight: 800; }
+.tvs .t { font-size: 1.5em; font-weight: 600; }
+.tvs .t2 { font-size: 1.8em; font-weight: 700; }
+.tvs .cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.tvs .soft { color: #BFCBDD; }
+
+.tv-top { display: flex; align-items: center; gap: 1.4em; padding: 1.1em 1.6em 0; flex: none; }
+.tv-top h1 { font-size: 2.5em; font-weight: 900; letter-spacing: -0.02em; white-space: nowrap; }
+.tv-top .clock { font-size: 2.5em; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tv-top .right { margin-left: auto; display: flex; align-items: center; gap: 1.2em; white-space: nowrap; }
+.tv-pill { font-size: 1.5em; font-weight: 800; background: #FE214D; border-radius: 99em; padding: .3em .8em; }
+
+.tv-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.tv-page { position: absolute; inset: 0; padding: 1em 1.6em .4em; display: flex; flex-direction: column; min-height: 0; }
+.tv-page.in-next { animation: tv-in .7s cubic-bezier(.3, .8, .3, 1) both; }
+.tv-page.out-next { animation: tv-out .7s cubic-bezier(.3, .8, .3, 1) both; }
+.tv-page.in-back { animation: tv-out .7s cubic-bezier(.3, .8, .3, 1) reverse both; }
+.tv-page.out-back { animation: tv-in .7s cubic-bezier(.3, .8, .3, 1) reverse both; }
+@keyframes tv-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes tv-out { from { transform: none; } to { transform: translateX(-100%); } }
+
+/* Only the page slide moves: arrival animations made the TV stick stutter (hot, processor nearly full). */
+.tv-foot i { transition: transform .3s, background .3s; }
+.tv-foot i.on { transform: scale(1.25); }
+@media (prefers-reduced-motion: reduce) { .tvs :not(.tv-page) { animation: none !important; } }
+
+.tv-foot { flex: none; height: 2.8em; display: flex; align-items: center; justify-content: center; gap: .9em; position: relative; }
+.tv-foot i { width: 1em; height: 1em; border-radius: 50%; border: .15em solid #FFFEFE; }
+.tv-foot i.on { background: #FFFEFE; }
+.tv-foot .at { position: absolute; right: 1.1em; }
+.tv-foot .sys { position: absolute; left: 1.1em; max-width: 14em; }
+.tv-foot .sys u { display: inline-block; width: .7em; height: .7em; border-radius: 50%; margin-right: .45em; }
+
+.tv-alarm { flex: none; display: flex; align-items: center; gap: 1em; margin: .7em 1.6em 0; padding: .45em 1em; border-radius: .7em; background: #FE214D; min-width: 0; }
+.tv-alarm b { white-space: nowrap; }
+.tvs .bad { color: #FF8FA6; }
+
+/* 1 Postagens */
+.tv-day { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.tv-day + .tv-day { margin-top: .9em; }
+.tv-day h2 { font-size: 2em; font-weight: 800; display: flex; align-items: baseline; gap: .6em; margin-bottom: .35em; }
+.tv-day h2 small { font-size: .75em; font-weight: 600; }
+.tv-cards { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9em; }
+.tv-card { border-radius: 1.1em; background: #0D3364; padding: .8em .9em; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.tv-card .who { display: flex; align-items: center; gap: .6em; min-width: 0; }
+.tv-card .what { display: flex; justify-content: space-between; align-items: baseline; margin-top: .35em; }
+.tv-card .title { margin-top: .15em; }
+.tv-state { margin-top: auto; border-radius: .5em; padding: .32em .5em; font-size: 1.55em; font-weight: 800; text-align: center; white-space: nowrap; background: #FFFEFE; color: #01224D; }
+.tv-state.ok { background: #17A673; color: #00152F; }
+.tv-state.red { background: #FE214D; color: #FFFEFE; }
+.tv-state.quiet { background: #274B7A; color: #FFFEFE; }
+.tv-card.urgent { box-shadow: inset 0 0 0 .3em #FE214D; }
+.tv-card li { display: flex; align-items: center; gap: .6em; margin-top: .4em; }
+.tv-empty { display: grid; place-items: center; flex: 1; border-radius: 1.1em; background: #0D3364; text-align: center; padding: 1em; }
+
+/* 2 Desempenho */
+.tv-perf { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 19em; gap: 1.4em; }
+.tv-perf .plot { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.tv-perf .big { font-size: 4.2em; font-weight: 900; letter-spacing: -0.03em; line-height: 1; }
+.tv-perf .head { display: flex; align-items: center; gap: 1.1em; margin-bottom: .8em; }
+.tv-perf svg.line { flex: 1; min-height: 0; width: 100%; }
+.tv-brands { display: flex; flex-direction: column; gap: .6em; }
+.tv-brands li { display: flex; align-items: center; gap: .7em; border-radius: .9em; padding: .6em .8em; background: #0D3364; }
+.tv-brands li.fans { margin-top: auto; background: none; border-top: .15em solid #274B7A; border-radius: 0; }
+.tv-brands li.on { background: #FFFEFE; color: #01224D; }
+
+/* 3 Calendário */
+.tv-cal { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto repeat(4, minmax(0, 1fr)); gap: .45em; }
+.tv-cal .dow { text-align: center; }
+.tv-cell { border-radius: .7em; background: #0D3364; padding: .35em .5em; min-width: 0; overflow: hidden; }
+.tv-cell.past { opacity: .45; }
+.tv-cell.today { background: #FFFEFE; color: #01224D; }
+.tv-cell .row { display: flex; flex-wrap: wrap; gap: .3em; margin-top: .25em; }
+.tv-mark { position: relative; display: inline-grid; }
+.tv-mark em { position: absolute; right: -.25em; bottom: -.25em; width: .95em; height: .95em; border-radius: 50%; border: .13em solid #01224D; }
+.tv-mark em.ok { background: #2FD494; }
+.tv-mark em.red { background: #FE214D; }
+.tv-rec { width: 2.1em; height: 2.1em; border-radius: .5em; background: #FFFEFE; color: #01224D; display: grid; place-items: center; }
+.tv-cell.today .tv-rec { background: #01224D; color: #FFFEFE; }
+.tv-legend { display: flex; gap: 1.6em; justify-content: center; margin-top: .5em; }
+.tv-legend span { display: inline-flex; align-items: center; gap: .4em; }
+.tv-legend i { width: .7em; height: .7em; border-radius: 50%; }
+
+/* 4 Resumo */
+.tv-now { flex: none; display: flex; align-items: center; gap: 1.1em; border-radius: .9em; padding: .6em 1em; margin-bottom: .7em; background: #FFFEFE; color: #01224D; min-width: 0; }
+.tv-now.red { background: #FE214D; color: #FFFEFE; }
+.tv-now.ok { background: #17A673; color: #00152F; }
+.tv-now > .t2:first-child { font-weight: 900; }
+.tv-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .6em; flex: none; }
+.tv-week li { border-radius: .8em; background: #0D3364; text-align: center; padding: .5em .2em; }
+.tv-week li.now { background: #FFFEFE; color: #01224D; }
+.tv-two { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.4em; margin-top: .8em; }
+.tv-two > section { min-width: 0; min-height: 0; overflow: hidden; }
+.tv-two h2 { font-size: 1.8em; font-weight: 800; margin-bottom: .3em; }
+.tv-list li { display: flex; align-items: center; gap: .8em; padding: .45em .7em; border-radius: .7em; background: #0D3364; margin-bottom: .4em; min-width: 0; }
+.tv-list li.red { box-shadow: inset .4em 0 0 #FE214D; padding-left: 1.1em; }
+.tv-list li > div { min-width: 0; flex: 1; }

@@ -10,7 +10,7 @@ import { MOCK_VAPID_PUBLIC,
   CLIENTS, ERRORS, MOCK_LINK_TOKEN, MOCK_LINK_TOKEN_CAFE, MOCK_PIN, MOCK_CODE, MOCK_CODE_CAFE, MOCK_TODAY,
   buildWeek, buildMonth, buildItem, buildSession, buildIcs, buildApprove, buildSuggestions, buildSuggest, isMonday, mondayOf,
   buildRequests, buildRequest, buildReschedule, buildAdmin, buildAdminAnswer, buildBoard, buildAvisos,
-  buildAdminClients, buildAdminBoard, buildAdminHoje, buildAdminItem, buildAdminPause, buildAdminDatas, buildAdminData, buildAdminDatasSalvar, buildAdminTarefas, buildAdminDesempenho, buildAdminTarefa, buildAdminRetomar, buildAdminReview, buildAdminMeta, buildAdminCalendario, buildAdminStatus, buildAdminPlanejamento, buildAdminPlano,
+  buildAdminClients, buildAdminBoard, buildAdminHoje, buildAdminItem, buildAdminPause, buildAdminDatas, buildAdminData, buildAdminDatasSalvar, buildAdminTarefas, buildAdminDesempenho, buildAdminTarefa, buildAdminRetomar, buildAdminReview, buildAdminMeta, buildAdminCalendario, buildAdminStatus, buildAdminPlanejamento, buildAdminPlano, buildAdminMemes, buildAdminMemesBuscar, buildAdminMemeVoto,
 } from './fixtures-data.mjs'
 
 const ADMIN_COOKIE = 'painel_a'
@@ -159,6 +159,11 @@ export default function mockApi() {
             }
             if (view === 'calendario') return send(res, 200, buildAdminCalendario())
             if (view === 'planejamento') { const r = buildAdminPlanejamento({ mes: url.searchParams.get('mes') }); return send(res, r.status, r.body) } // 6.11
+            if (view === 'meme_capa') { // a made-up picture
+              res.writeHead(200, { 'Content-Type': 'image/svg+xml' })
+              return res.end('<svg xmlns="http://www.w3.org/2000/svg" width="180" height="320"><rect width="180" height="320" fill="#5B6B86"/><circle cx="90" cy="120" r="34" fill="#FFFEFE"/><rect x="40" y="170" width="100" height="90" rx="40" fill="#FFFEFE"/></svg>')
+            }
+            if (view === 'memes') { const r = buildAdminMemes({ brand: url.searchParams.get('brand'), apply: true, pcLigado: force !== 'pc-desligado' }); return send(res, r.status, r.body) } // 6.9.2
             if (view !== null) return err(res, 400)
             return send(res, 200, buildAdmin({ publicKey: force === 'push-off' ? null : MOCK_VAPID_PUBLIC }))
           }
@@ -187,6 +192,8 @@ export default function mockApi() {
           if (body?.action === 'data') { const r = buildAdminData(body, { apply: true }); return send(res, r.status, r.body) }
           if (body?.action === 'datas_salvar') { const r = buildAdminDatasSalvar({ apply: true }); return send(res, r.status, r.body) }
           if (['plano', 'plano_apagar', 'plano_enviar'].includes(body?.action)) { const r = buildAdminPlano(body, { apply: true }); return send(res, r.status, r.body) }
+          if (body?.action === 'memes_buscar') { const r = buildAdminMemesBuscar(body, { apply: true }); return send(res, r.status, r.body) }
+          if (body?.action === 'meme_voto') { const r = buildAdminMemeVoto(body, { apply: true }); return send(res, r.status, r.body) }
           if (body?.action === 'tarefa') { const r = buildAdminTarefa(body, { apply: true }); return send(res, r.status, r.body) }
           if (body?.action === 'retomar') { const r = buildAdminRetomar(body, { apply: true }); return send(res, r.status, r.body) }
           if (body?.action === 'revisar_referencia') { const r = buildAdminReview(body, { apply: true }); return send(res, r.status, r.body) }

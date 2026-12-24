@@ -1,0 +1,123 @@
+{
+  "brand": "0000000000000000000000000000d101",
+  "ideias": [
+    {
+      "id": "00000000000000d1",
+      "tipo": "atendimento",
+      "gancho": "Cliente: \"Tem em outra cor?\"",
+      "falas": [
+        "Cliente: Tem em outra cor?",
+        "Atendente olha para a peça, muito séria.",
+        "Cliente: Qualquer cor."
+      ],
+      "virada": "Atendente apaga a luz: Agora é preto.",
+      "segundos": 14,
+      "precisa": "balcão, uma peça, 2 pessoas",
+      "nota": "Cliente: Tem em outra cor?\nAtendente olha para a peça, muito séria.\nCliente: Qualquer cor.\nVirada: Atendente apaga a luz: Agora é preto.\n14 s. Precisa: balcão, uma peça, 2 pessoas",
+      "refs": [
+        {
+          "link": "https://www.tiktok.com/@teste/video/101",
+          "views": 230000,
+          "porque": [
+            "3,1x o normal do perfil",
+            "2,0% enviaram"
+          ]
+        }
+      ],
+      "voto": null,
+      "motivo": null,
+      "buscador": null,
+      "usada": false,
+      "capa": true
+    },
+    {
+      "id": "00000000000000d2",
+      "tipo": "trabalho",
+      "gancho": "Quando o patrão pede para sorrir mais",
+      "falas": [
+        "Cliente: Tem em outra cor?",
+        "Atendente olha para a peça, muito séria.",
+        "Cliente: Qualquer cor."
+      ],
+      "virada": "Atendente apaga a luz: Agora é preto.",
+      "segundos": 14,
+      "precisa": "balcão, uma peça, 2 pessoas",
+      "nota": "Cliente: Tem em outra cor?\nAtendente olha para a peça, muito séria.\nCliente: Qualquer cor.\nVirada: Atendente apaga a luz: Agora é preto.\n14 s. Precisa: balcão, uma peça, 2 pessoas",
+      "refs": [
+        {
+          "link": "https://www.tiktok.com/@teste/video/102",
+          "views": 230000,
+          "porque": [
+            "3,1x o normal do perfil",
+            "2,0% enviaram"
+          ]
+        }
+      ],
+      "voto": null,
+      "motivo": null,
+      "buscador": null,
+      "usada": false,
+      "capa": true
+    },
+    {
+      "id": "00000000000000d3",
+      "tipo": "discurso",
+      "gancho": "Quatro amigas. Uma última peça no tamanho certo.",
+      "falas": [
+        "Cliente: Tem em outra cor?",
+        "Atendente olha para a peça, muito séria.",
+        "Cliente: Qualquer cor."
+      ],
+      "virada": "Atendente apaga a luz: Agora é preto.",
+      "segundos": 14,
+      "precisa": "balcão, uma peça, 2 pessoas",
+      "nota": "Cliente: Tem em outra cor?\nAtendente olha para a peça, muito séria.\nCliente: Qualquer cor.\nVirada: Atendente apaga a luz: Agora é preto.\n14 s. Precisa: balcão, uma peça, 2 pessoas",
+      "refs": [
+        {
+          "link": "https://www.youtube.com/shorts/EXEMPLO0001",
+          "views": null,
+          "porque": []
+        }
+      ],
+      "voto": null,
+      "motivo": null,
+      "buscador": null,
+      "usada": false,
+      "capa": false
+    }
+  ],
+  "buscadores": [
+    {
+      "id": "yt-dlp",
+      "nome": "YouTube",
+      "sobre": "Procura vídeos pelo tema",
+      "motivo": null
+    },
+    {
+      "id": "tiktok-pagina",
+      "nome": "TikTok",
+      "sobre": "Vê os criadores que você gosta",
+      "motivo": null
+    },
+    {
+      "id": "instaloader",
+      "nome": "Instaloader",
+      "sobre": "Instagram",
+      "motivo": "Falta instalar"
+    },
+    {
+      "id": "openoutlier",
+      "nome": "OpenOutlier",
+      "sobre": "Instagram, TikTok e YouTube",
+      "motivo": "Falta instalar"
+    },
+    {
+      "id": "outlyr",
+      "nome": "Outlyr",
+      "sobre": "YouTube",
+      "motivo": "Falta instalar"
+    }
+  ],
+  "pcLigado": true,
+  "busca": null
+}

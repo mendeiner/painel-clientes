@@ -1,0 +1,79 @@
+[
+ {
+  "id": "pedido-impossivel",
+  "molde": "Cliente: \"[pedido impossível, dito com calma]\"",
+  "quando": "Atendente x cliente. A pessoa quer ver a resposta.",
+  "tipos": [
+   "atendimento",
+   "absurdo"
+  ]
+ },
+ {
+  "id": "quando-patrao",
+  "molde": "Quando o patrão pede [coisa simples]:",
+  "quando": "Vida no trabalho. A cena entrega o contrário do pedido.",
+  "tipos": [
+   "trabalho",
+   "virada"
+  ]
+ },
+ {
+  "id": "pov-disfarce",
+  "molde": "POV: eu sou [coisa] disfarçado de humano",
+  "quando": "Absurdo levado a sério. O público procura a hora em que a pessoa se entrega.",
+  "tipos": [
+   "absurdo"
+  ]
+ },
+ {
+  "id": "o-que-acho",
+  "molde": "O que eu acho que vai acontecer se eu [ação comum]:",
+  "quando": "Medo dito em voz alta. Os outros falam exatamente o que a pessoa teme.",
+  "tipos": [
+   "medo"
+  ]
+ },
+ {
+  "id": "aquele-tipo",
+  "molde": "Aquele [amigo / cliente] que [hábito que todos conhecem]:",
+  "quando": "Tipo de pessoa. Dá vontade de marcar alguém.",
+  "tipos": [
+   "pessoa",
+   "casal"
+  ]
+ },
+ {
+  "id": "discurso",
+  "molde": "[Frase de filme épico sobre algo bobo]",
+  "quando": "Discurso sério para coisa pequena. Sem texto explicando.",
+  "tipos": [
+   "discurso"
+  ]
+ },
+ {
+  "id": "provando",
+  "molde": "Provando que [frase que divide opiniões]",
+  "quando": "Desafio ou jogo. A primeira frase promete o final.",
+  "tipos": [
+   "pessoa",
+   "casal"
+  ]
+ },
+ {
+  "id": "cargo-do-dia",
+  "molde": "1º dia: [cargo]",
+  "quando": "Lista que aumenta. O mesmo funcionário em cada função.",
+  "tipos": [
+   "lista",
+   "trabalho"
+  ]
+ },
+ {
+  "id": "ninguem-fala",
+  "molde": "Pouco se fala de [profissão]",
+  "quando": "Orgulho do ofício, com trabalho de verdade na imagem.",
+  "tipos": [
+   "oficio"
+  ]
+ }
+]

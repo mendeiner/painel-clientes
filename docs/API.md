@@ -580,6 +580,7 @@ server: `404` with no body. The worker key opens only this file; `admin.php` nev
 | `{"action":"fail","id","tentativa","execucao","erro"}` | `{"task":Task}` | back to the queue after 1 / 2 min + 1–30 s; the 3rd failure → Travou |
 | `{"action":"precisa","id","tentativa","execucao","texto"}` | `{"task":Task}` | the worker asks Bruno → Precisa de ti |
 | `{"action":"metricas"}` | the SQLite file (bytes) | the metrics store, for the weekly copy on the PC (6.9); `404` when nothing was collected yet |
+| `{"action":"painel"}` | the SQLite file (bytes) | the panel's own store (`painel.sqlite`: approvals, pauses, drafts, dates, tasks), for the daily copy on the PC in `private/backup/painel/painel-<date>.sqlite` (6.9.1.1) |
 
 An old `execucao` or `tentativa`, or a stopped task, returns `409 {"error":"conflito"}`. Retomar resets the attempt count
 and preserves the execution sequence. Older callers that omit `execucao` are accepted while the two numbers match.
@@ -611,6 +612,30 @@ Task fields: see `TASK` in `scripts/contract.mjs`.
   `Planejado`, `Formato`, `Plataforma` (Reel / Meme → IG Reel, Feed → IG Feed); link, material and note go in the page body. **From then on the
   client sees the title and the date.** Safe to press twice: a piece is claimed before the call, its page id is kept, and after an unanswered try the
   page is looked for before a new one is made.
+
+#### Memes (6.9.2)
+
+The PC searches and writes; Bruno judges in Planejamento. Panel store only (table `meme_ideias`); no client endpoint reads it, nothing goes to Notion.
+
+`GET admin.php?view=memes&brand=<key>` → `{brand, ideias, buscadores, busca, pcLigado}`. `buscadores` = `{id, nome, sobre, motivo}` (`motivo` set = not
+usable yet). `busca` = the brand's last search `{id, estado, tema, passo, passos, erro, resultado, at}` or null. `pcLigado` = the PC called in the last
+10 min. An idea: `{id, tipo, gancho, falas, virada, segundos, precisa, nota, refs:[{link, views, porque}], voto, motivo, buscador, usada, capa}`;
+`buscador` stays null until Bruno answers. `capa` true = the reference video has a picture:
+`GET admin.php?view=meme_capa&id=<idea>` → JPEG (Bruno's session only; 404 without one).
+
+`POST admin.php`:
+- `{"action":"memes_buscar","brand","tema" (3–80),"buscadores":[…]}` → `{result, task}`: a task of type `memes`. One open search per brand. 20 per hour.
+- `{"action":"meme_voto","id","voto": true|false|null,"motivo"?}` → `{result, item}`. null = undo.
+
+A planned piece may carry `origem: "ideia:<id>"`; liked ideas show among the planning `ideas`.
+
+`POST tasks.php` (PC key):
+- `{"action":"memes_claim"}` → `{task|null}`: only meme searches. A plain `claim` without `ids` never takes them.
+- `{"action":"memes","ideias"?:[… + brand, buscador]}` (≤ 20, all or none; same id twice = one) → `{votos:[{id, voto, motivo}]}`.
+  An idea may carry `capa` (base64 JPEG, ≤ 40 000 characters); delivering again without it keeps the stored one. Body limit 1 MB.
+
+On the PC, `"memes": {"claude": "<VS Code extensions folder>"}` in `private/pc_worker.json` turns searches on. The task brings only data: the worker
+always runs `tools/memes/rotina.py` (procurar → ler → criar; `capas.mjs` shrinks the reference covers to 180×320, TikTok and YouTube image hosts only). Claude is called text-only (no tools, files or web) on Bruno's subscription.
 
 #### Desempenho (6.9)
 

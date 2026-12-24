@@ -1,0 +1,32 @@
+{
+  "result": "ok",
+  "item": {
+    "id": "00000000000000d1",
+    "tipo": "atendimento",
+    "gancho": "Cliente: \"Tem em outra cor?\"",
+    "falas": [
+      "Cliente: Tem em outra cor?",
+      "Atendente olha para a peça, muito séria.",
+      "Cliente: Qualquer cor."
+    ],
+    "virada": "Atendente apaga a luz: Agora é preto.",
+    "segundos": 14,
+    "precisa": "balcão, uma peça, 2 pessoas",
+    "nota": "Cliente: Tem em outra cor?\nAtendente olha para a peça, muito séria.\nCliente: Qualquer cor.\nVirada: Atendente apaga a luz: Agora é preto.\n14 s. Precisa: balcão, uma peça, 2 pessoas",
+    "refs": [
+      {
+        "link": "https://www.tiktok.com/@teste/video/101",
+        "views": 230000,
+        "porque": [
+          "3,1x o normal do perfil",
+          "2,0% enviaram"
+        ]
+      }
+    ],
+    "voto": true,
+    "motivo": "A última fala.",
+    "buscador": "yt-dlp",
+    "usada": false,
+    "capa": true
+  }
+}

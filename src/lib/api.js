@@ -60,7 +60,7 @@ async function call(path, { method = 'GET', body } = {}) {
 export const capaUrl = (id) => `${BASE}admin.php?view=capa&id=${encodeURIComponent(id)}` // 6.9 a piece's small cover
 
 /** 6.9 a brand's logo: Bruno's session on the admin pages (and in "Ver como cliente"), the client's own elsewhere. */
-export const logoUrl = (brand) => `${BASE}${viewAs || window.location.pathname.includes('/admin') ? 'admin.php?view=logo&' : 'logo.php?'}id=${encodeURIComponent(brand)}`
+export const logoUrl = (brand) => `${BASE}${viewAs || /\/(admin|tv)(\/|$)/.test(window.location.pathname) ? 'admin.php?view=logo&' : 'logo.php?'}id=${encodeURIComponent(brand)}`
 
 export const api = {
   session: () => call('session.php'),
@@ -112,6 +112,11 @@ export const api = {
   adminPlano: (piece) => call('admin.php', { method: 'POST', body: { action: 'plano', ...piece } }),
   adminPlanoApagar: (id) => call('admin.php', { method: 'POST', body: { action: 'plano_apagar', id } }),
   adminPlanoEnviar: (ids) => call('admin.php', { method: 'POST', body: { action: 'plano_enviar', ids } }),
+  // 6.9.2 Memes: the PC searches and writes, Bruno answers yes / no. Panel only, never Notion.
+  adminMemes: (brand) => call(`admin.php?view=memes&brand=${encodeURIComponent(brand)}`),
+  adminMemeCapaUrl: (id) => `${BASE}admin.php?view=meme_capa&id=${encodeURIComponent(id)}`,
+  adminMemesBuscar: (brand, tema, buscadores) => call('admin.php', { method: 'POST', body: { action: 'memes_buscar', brand, tema, buscadores } }),
+  adminMemeVoto: (id, voto, motivo = null) => call('admin.php', { method: 'POST', body: { action: 'meme_voto', id, voto, motivo } }),
   adminTarefas: () => call('admin.php?view=tarefas'), // 6.6 the queue
   adminTarefaDetalhe: (id) => call(`admin.php?view=tarefa&id=${encodeURIComponent(id)}`),
   adminTarefa: (task) => call('admin.php', { method: 'POST', body: { action: 'tarefa', ...task } }),

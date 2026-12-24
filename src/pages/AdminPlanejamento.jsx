@@ -8,6 +8,7 @@ import { Link, useSearchParams } from 'react-router'
 import { api, newSendKey } from '../lib/api'
 import { full, times } from '../lib/metrics'
 import BrandLogo from '../components/BrandLogo'
+import { Memes, memePiece, useMemes } from '../components/MemeIdeias'
 import { StatusPill, card } from '../components/HojeExtras'
 
 const FORMATS = [['reel', 'Reel'], ['meme', 'Meme'], ['feed', 'Feed']]
@@ -45,6 +46,7 @@ function plan(data, brand) {
   })
   return { weeks, missing: weeks.reduce((n, w) => n + w.missing, 0), filled: weeks.reduce((n, w) => n + w.filled, 0), total: weeks.length * FORMATS.length }
 }
+const isMeme = (i) => /^(meme|ideia):/.test(i.origem)
 const isReady = (p, today) => Boolean(p.dia) && p.dia >= today
 
 function Badge({ formato, tone = 'bg-navy/[0.06] text-navy' }) {
@@ -57,8 +59,10 @@ function Row({ item, clash, today, onEdit }) {
   const title = item.post ? item.title : item.ideia
   const late = !item.post && item.dia && item.dia < today
   const day = item.post ? when(item.start) : item.dia ? when(item.hora ? `${item.dia}T${item.hora}` : item.dia) : 'Falta o dia'
+  const idea = /^ideia:([0-9a-f]{16})$/.exec(item.origem ?? '')?.[1]
   const inner = (<>
     <Badge formato={item.formato} />
+    {idea && <img src={api.adminMemeCapaUrl(idea)} alt="" loading="lazy" width="27" height="48" onError={(e) => { e.currentTarget.hidden = true }} className="h-12 w-[27px] shrink-0 rounded-md object-cover" />}
     <span className="min-w-0 flex-1">
       <span className="block truncate text-[13px] font-semibold leading-snug">{title}</span>
       <span className="block truncate text-[12px] leading-snug text-navy/70">
@@ -141,9 +145,9 @@ function PieceForm({ start, isNew, data, brand, onClose, onSaved, onDeleted }) {
   const ideas = [
     ...data.dates.filter((d) => d.brands.includes(brand.key) && d.date >= p.semana && d.date <= addDays(p.semana, 6) && !used.has(`${brand.key}|data:${d.id}`))
       .map((d) => ({ origem: `data:${d.id}`, de: `Data · ${dm(d.date)}`, titulo: d.name, nota: d.idea || null, link: null })),
-    ...data.ideas.filter((i) => i.brand === null || i.brand === brand.key)
-      .sort((a, b) => (p.formato === 'meme' ? Number(b.origem.startsWith('meme:')) - Number(a.origem.startsWith('meme:')) : 0))
-      .map((i) => ({ ...i, de: i.origem.startsWith('meme:') ? 'Meme aprovado' : 'Pedido do cliente' })),
+    ...data.ideas.filter((i) => (i.brand === null || i.brand === brand.key) && (p.formato === 'meme' || !i.origem.startsWith('ideia:')))
+      .sort((a, b) => (p.formato === 'meme' ? Number(isMeme(b)) - Number(isMeme(a)) : 0))
+      .map((i) => ({ ...i, de: i.origem.startsWith('ideia:') ? 'Meme que você gostou' : isMeme(i) ? 'Meme aprovado' : 'Pedido do cliente' })),
   ]
   const save = async (e) => {
     e.preventDefault()
@@ -313,6 +317,7 @@ export default function Planejamento() {
   const brand = data?.brands.find((b) => b.key === q.get('marca')) ?? data?.brands[0]
   const plans = useMemo(() => Object.fromEntries((data?.brands ?? []).map((b) => [b.key, plan(data, b.key)])), [data])
   const go = (patch) => { setMsg(null); setQ((cur) => { const n = new URLSearchParams(cur); for (const [k, v] of Object.entries(patch)) n.set(k, v); return n }, { replace: true }) }
+  const memes = useMemes(brand?.key)
   const closeForm = useCallback(() => setForm(null), [])
   const closeSend = useCallback(() => setSending(false), [])
 
@@ -342,6 +347,10 @@ export default function Planejamento() {
   const ready = drafts.filter((p) => isReady(p, data.today))
   const clash = new Set(data.clash)
   const openNew = (semana, formato) => { setMsg(null); setForm({ isNew: true, piece: { id: newSendKey().slice(0, 16), brand: brand.key, semana, formato, ideia: '', dia: null, hora: null, link: null, nota: null, material: null, origem: null } }) }
+  const memeWeeks = cur.weeks.filter((w) => !w.over)
+  const emptyMeme = memeWeeks.filter((w) => !w.slots.find((s) => s.formato === 'meme').items.length).map((w) => w.week)
+  const putMeme = (i) => { setMsg(null); setForm({ isNew: true, piece: memePiece(i, brand.key, emptyMeme[0] ?? memeWeeks[0].week) }) }
+  const filled = (n) => { setMsg({ text: `${n} ${n === 1 ? 'meme entrou' : 'memes entraram'} no plano, em rascunho. Falta escolher o dia.` }); reload(); memes.load() }
   const sent = (r) => {
     setSending(false)
     setMsg(r.falhas ? { bad: true, text: `${r.enviadas ? `${pieces(r.enviadas)} no Notion. ` : ''}${pieces(r.falhas)} não ${r.falhas === 1 ? 'foi' : 'foram'}. Toque em Mandar de novo: nada fica repetido.` }
@@ -386,10 +395,11 @@ export default function Planejamento() {
           {cur.weeks.map((w) => <Week key={w.week} w={w} data={data} brand={brand.key} clash={clash} onNew={openNew} onEdit={(piece) => { setMsg(null); setForm({ piece, isNew: false }) }} />)}
           <Best list={data.best.filter((b) => b.brand === brand.key)} />
         </div>
+        <Memes key={brand.key} memes={memes} brand={brand} emptyWeeks={emptyMeme} canUse={memeWeeks.length > 0} onUse={putMeme} onFilled={filled} />
       </div>
 
       {form && <PieceForm key={form.piece.id} start={form.piece} isNew={form.isNew} data={data} brand={brand} onClose={closeForm}
-        onSaved={() => { setForm(null); reload() }} onDeleted={() => { setForm(null); setMsg({ text: 'Peça apagada.' }); reload() }} />}
+        onSaved={() => { setForm(null); reload(); memes.load() }} onDeleted={() => { setForm(null); setMsg({ text: 'Peça apagada.' }); reload(); memes.load() }} />}
       {sending && <ConfirmSend brand={brand} ready={ready} waiting={drafts.length - ready.length} onClose={closeSend} onDone={sent} />}
     </div>
   )
