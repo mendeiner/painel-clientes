@@ -61,6 +61,39 @@ with tempfile.TemporaryDirectory() as tmp:
     refuses("buscador não instalado não roda", lambda: n.carregar("instaloader"))
     refuses("buscador inventado não roda", lambda: n.carregar("../x"))
 
+    # OpenOutlier and Outlyr: invented answers, no app opened
+    oo, ou = n.modulo("openoutlier"), n.modulo("outlyr")
+    lista = [{"id": f"video{i:06d}", "titulo": "Teste", "views": 1000 * i, "nota": i} for i in range(1, 11)] + [{"id": "../../x", "views": 1}, {"id": None}]
+    lido = lambda e: None if e["id"] == "video000010" else {**oo.linhas([{"id": e["id"], "views": 9001}], "teste")[0], "fala": "fala lida", "publicado": int(NOW)}
+    vs, falhas = oo.buscar("perfil", "https://www.youtube.com/@teste", 3, lambda nome: lista if nome == "teste" else 1 / 0, lambda v, lim: n.completar_youtube(v, lim, lido))
+    ok("OpenOutlier: todos os Shorts entram, só os 3 melhores são lidos, id estranho fica fora", len(vs) == 10 and [v["id"][3:] for v in vs if v["fala"]] == ["video000008", "video000009"])
+    ok("OpenOutlier: o que não abriu fica com o número da lista", falhas == ["https://www.youtube.com/shorts/video000010"] and vs[9]["views"] == 10000 and vs[8]["nota"] == 9)
+    n.guardar(db, vs, "openoutlier", NOW)
+    n.guardar(db, [vs[8]], "yt-dlp", NOW + 5)
+    ok("a nota do próprio app fica guardada", db.execute("SELECT nota FROM achados WHERE id = 'yt:video000009' AND buscador = 'openoutlier'").fetchone()[0] == 9)
+    v9 = next(v for v in n.todos(db) if v["id"] == "yt:video000009")
+    ok("o crédito é de quem achou primeiro, entre os pedidos", [n.quem_achou(db, v9, p) for p in (None, ["yt-dlp"], ["outlyr"])] == ["openoutlier", "yt-dlp", "yt-dlp"])
+    for alvo in ("https://www.tiktok.com/@teste", "https://www.youtube.com/@teste/../x", "https://evil.com/@teste", "--help"):
+        try:
+            oo.buscar("perfil", alvo, 3, lambda _: 1 / 0)
+            ok("OpenOutlier recusa " + alvo, False)
+        except ValueError:
+            ok("OpenOutlier recusa " + alvo, True)
+    item = {"id": "video000099", "title": "Teste", "durationSeconds": 20, "publishedAt": "2026-12-01T10:00:00Z", "views": 500, "likes": 5, "comments": 1, "thumbnailUrl": None,
+            "channel": {"title": "Canal Teste", "subscriberCount": 0}, "metrics": {"outlyrScore": 71}}
+    v = ou.linhas({"mode": "live", "items": [item, {**item, "id": "x"}]})
+    ok("Outlyr: resposta real vira vídeo com a nota do app", len(v) == 1 and v[0]["nota"] == 71 and v[0]["seguidores"] is None)
+    for nome, faz in (("exemplos inventados são recusados", lambda: ou.linhas({"mode": "demo", "items": [item]})), ("sem chave nem abre o app", lambda: ou.buscar("tema", "x", 3, lambda *_: 1 / 0))):
+        ou.CHAVE = Path(tmp) / "nao-existe.txt"
+        try:
+            faz()
+            ok("Outlyr: " + nome, False)
+        except RuntimeError:
+            ok("Outlyr: " + nome, True)
+    for tabela in ("videos", "achados", "numeros"):
+        db.execute(f"DELETE FROM {tabela} WHERE id LIKE 'yt:%'")
+    db.commit()
+
     # reading
     n.guardar(db, [video(2, autor="outro", fala="", tela=""), video(3, autor="ads", publi=True, views=9_000_000), video(4, autor="ads", titulo="Oi #publi", views=9_000_000)], "yt-dlp", NOW)
     q = {x["id"]: x for x in n.fila(db, 10)}

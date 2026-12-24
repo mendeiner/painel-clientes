@@ -14,7 +14,7 @@
 //   POST {"action":"memes_claim"}                            → {"task":Task|null}          (only meme searches, 6.9.2)
 //   POST {"action":"pesquisa_claim"} / {"action":"pesquisa","pautas"?,"relatorio"?} → the same, for the weekly research (6.9.6)
 //   POST {"action":"memes","ideias"?:[…]}                    → {"votos":[{id,voto,motivo}]} (delivers ideas; Bruno's answers so far)
-//   POST {"action":"perfis"} → {"perfis":[{rede,nome}]} · {"action":"perfis_lidos","perfis":[{rede,nome,videos,erro?}]} → {"ok":n}  (daily read-ahead, 6.9.2.3)
+//   POST {"action":"perfis","brand"?} → {"perfis":[{rede,nome}]} · {"action":"perfis_lidos","perfis":[{rede,nome,videos,erro?}]} → {"ok":n}  (daily read-ahead, 6.9.2.3)
 // An old "tentativa" (another run owns the task now) or a task not running → 409 {"error":"conflito"}: nothing changed.
 // Claim can restrict the search to local task ids. Reports include execucao from claim, which stays unique after Retomar.
 // Every call records "PC visto em" for the Saúde block.
@@ -59,7 +59,13 @@ painel_run(function () {
             painel_error('parametro_invalido');
         }
     }
-    if ($action === 'perfis') painel_json(200, ['perfis' => painel_perfis_pc()]);
+    if ($action === 'perfis') {
+        try {
+            painel_json(200, ['perfis' => painel_perfis_pc($b['brand'] ?? null)]);
+        } catch (InvalidArgumentException) {
+            painel_error('parametro_invalido');
+        }
+    }
     if ($action === 'perfis_lidos') {
         try {
             painel_json(200, ['ok' => painel_perfis_lidos($b['perfis'] ?? null)]);

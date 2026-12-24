@@ -117,6 +117,8 @@ def main():
            "o computador recebe só os ligados, uma vez cada, sem marca", str(b))
         ok(pc(action="perfis_lidos", perfis=[{"rede": "youtube", "nome": "@testecanal", "videos": 12}, {"rede": "instagram", "nome": "teste_c", "videos": None, "erro": "O Instagram pediu login"}])[1] == {"ok": 3}, "o computador conta o que leu")
         pc(action="perfis_lidos", perfis=[{"rede": "youtube", "nome": "@testecanal", "videos": None, "erro": "Sem resposta"}])
+        st, b = pc(action="perfis", brand=R.CL_B)
+        ok(st == 200 and all(p["rede"] == "youtube" for p in b["perfis"]) and len(b["perfis"]) < 3 and pc(action="perfis", brand="x")[0] == 400, "busca de memes: o PC recebe só os perfis da marca pedida", str(b))
         p = next(p for p in plano()["perfis"] if p["brand"] == R.CL_A and p["nome"] == "@testecanal")
         ok(p["lido"] and p["videos"] == 12 and p["erro"] == "Sem resposta", "uma leitura que falha mantém a data da última boa", str(p))
         ok(pc(action="perfis_lidos", perfis=[{"rede": "x", "nome": "y", "videos": 1}])[0] == 400, "leitura estranha → 400")

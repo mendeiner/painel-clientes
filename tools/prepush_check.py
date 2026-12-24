@@ -4,7 +4,7 @@ Uso:  python tools/prepush_check.py            (verifica arquivos + histórico d
       python tools/prepush_check.py --offline  (não consulta o Notion)
 
 Procura, em todos os arquivos que iriam para o GitHub E em todo o histórico de commits:
-  - chaves do Notion (ntn_… / secret_…) e TODOS os segredos de private/secrets.json, pc_worker.json e cronjob_api_key.txt
+  - chaves do Notion (ntn_… / secret_…) e TODOS os segredos de private/secrets.json, pc_worker.json, cronjob_api_key.txt e youtube_api_key.txt
   - a senha do FTP (FTP_PASSWORD, private/ftp_password.txt ou portfolio-v3/.kinghost-ftp.local.json)
   - de TODOS os clientes no Notion: nome, Token, ICS Token, Código e WhatsApp; e o Endereço das Gravações
   - nomes dos clientes piloto (private/pilots.json) e links do Drive anotados em private/drive-*
@@ -166,6 +166,9 @@ def montar_padroes(offline):
     cron = ler_texto(os.path.join(PRIVATE, "cronjob_api_key.txt")).strip()
     if cron:
         exato("chave do cron-job.org", cron)
+    youtube = ler_texto(os.path.join(PRIVATE, "youtube_api_key.txt")).strip()
+    if youtube:
+        exato("chave do YouTube", youtube)
     ftp = senha_ftp()
     if ftp:
         exato("senha do FTP", ftp)

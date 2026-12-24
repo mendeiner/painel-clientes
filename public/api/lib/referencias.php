@@ -130,9 +130,12 @@ function painel_ref_delete(string $table, string $id): void {
 }
 
 // ── the PC's side (tasks.php "perfis" / "perfis_lidos") ──────────────────────────────────────────────────────────────
-/** Every profile that is on, once per network and name (two brands may follow the same one). No brand goes to the PC. */
-function painel_perfis_pc(): array {
-    return painel_ref_db()->query('SELECT DISTINCT rede, nome FROM perfis WHERE ativo = 1 ORDER BY rede, nome')->fetchAll(PDO::FETCH_ASSOC);
+/** Every profile that is on, once per network and name (two brands may follow the same one). With a brand (a meme search): only its own. */
+function painel_perfis_pc(mixed $brand = null): array {
+    if ($brand !== null && (!is_string($brand) || !preg_match('/^[0-9a-f]{32}\z/', $brand))) throw new InvalidArgumentException('brand');
+    $st = painel_ref_db()->prepare('SELECT DISTINCT rede, nome FROM perfis WHERE ativo = 1' . ($brand === null ? '' : ' AND brand = ?') . ' ORDER BY rede, nome');
+    $st->execute($brand === null ? [] : [$brand]);
+    return $st->fetchAll(PDO::FETCH_ASSOC);
 }
 
 /** [{rede, nome, videos: n | null, erro?}]. A failed read keeps the last good date. */

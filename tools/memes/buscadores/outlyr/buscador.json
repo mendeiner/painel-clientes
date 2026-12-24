@@ -1,7 +1,6 @@
 {
  "nome": "Outlyr",
  "estado": "indisponivel",
- "motivo": "Falta instalar e uma chave gratuita do YouTube, criada pelo Bruno.",
  "redes": [
   "youtube"
  ],
@@ -9,5 +8,6 @@
   "tema"
  ],
  "sobre": "Procura vídeos do YouTube acima do normal do canal.",
- "origem": "https://github.com/aixisstudio/Outlyr"
+ "origem": "https://github.com/aixisstudio/Outlyr",
+ "motivo": "Instalado neste PC. Falta a chave gratuita do YouTube em private/youtube_api_key.txt."
 }

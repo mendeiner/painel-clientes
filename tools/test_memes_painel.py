@@ -98,6 +98,22 @@ def test_routine():
     rotina.criar(db, order, folder, baixar=lambda x: [None] * len(x), pergunta=lambda *a: (writer(*a) if not calls else [sketch(f"Nova {i}", calls[0]["referencias"][0]["id"]) for i in range(6)]))
     ok(calls[0]["bruno_gostou"] == [{"gancho": "Ideia 0", "tipo": "atendimento", "porque": "A última fala"}] and calls[0]["bruno_nao_gostou"][0]["gancho"] == "Ideia 1",
        "a próxima busca conta ao Claude o que Bruno gostou e por quê", str(calls[0]["bruno_gostou"]))
+    velho = n.buscar
+    pedidos = []
+    n.buscar = lambda _db, nome, tipo, alvo, limite: pedidos.append((nome, tipo, alvo)) or ([], [], "")
+    so_oo = {**order, "buscadores": ["openoutlier"], "perfis": [{"rede": "youtube", "nome": "@teste"}, {"rede": "tiktok", "nome": "teste"}]}
+    try:
+        rotina.procurar(db, so_oo, folder)
+        ok(False, "OpenOutlier sozinho não usa vídeos achados por outro buscador")
+    except n.MemeError:
+        ok(pedidos == [("openoutlier", "perfil", "https://www.youtube.com/@teste")], "OpenOutlier abre só os perfis do YouTube da marca, e não usa vídeo achado por outro", str(pedidos))
+    try:
+        rotina.procurar(db, {**so_oo, "perfis": []}, folder)
+        ok(False, "OpenOutlier sem perfil")
+    except n.MemeError as error:
+        ok("precisa de um perfil do YouTube" in str(error), "OpenOutlier sem perfil: diz o que falta", str(error))
+    finally:
+        n.buscar = velho
     n.aplicar_votos(db, [])
     ok(db.execute("SELECT COUNT(*) FROM ideias WHERE voto IS NOT NULL").fetchone()[0] == 0, "voto desfeito no painel é desfeito aqui")
     db.close()
@@ -137,9 +153,11 @@ def main():
         ok(st == 200 and v["ideias"] == [] and v["busca"] is None and v["pcLigado"] is False, "marca sem memes; PC nunca visto = desligado", str(v)[:200])
         ok(view(cookie=ck_a)[0] == 401 and search(cookie=ck_a)[0] == 401 and adm({"action": "meme_voto", "id": "a" * 16, "voto": True}, ck_a)[0] == 401, "cliente não vê, não busca e não vota → 401")
         ok(view("x")[0] == 400 and view(R.CL_A3)[0] == 404, "marca estranha → 400, inativa → 404")
-        for extra, st_e, name in (({"buscadores": []}, 400, "sem buscador"), ({"buscadores": ["instaloader"]}, 400, "buscador não instalado"), ({"buscadores": ["../x"]}, 400, "buscador inventado"),
+        for extra, st_e, name in (({"buscadores": []}, 400, "sem buscador"), ({"buscadores": ["instaloader"]}, 400, "buscador não instalado"), ({"buscadores": ["outlyr"]}, 400, "buscador sem chave"), ({"buscadores": ["../x"]}, 400, "buscador inventado"),
                                   ({"tema": "ab"}, 422, "tema curto"), ({"tema": "x" * 81}, 422, "tema longo"), ({"tema": ["x"]}, 422, "tema que não é texto"), ({"brand": R.CL_A3}, 404, "marca inativa")):
             ok(search(**extra)[0] == st_e, f"{name} → {st_e}")
+        for brand, link in ((R.CL_A, "https://www.youtube.com/@testecanal"), (R.CL_B, "https://www.youtube.com/@outramarca")):
+            ok(adm({"action": "perfil", "brand": brand, "link": link})[0] == 200, "perfil guardado")
         with concurrent.futures.ThreadPoolExecutor(3) as pool:
             tasks = [r[1]["task"]["id"] for r in pool.map(lambda _: search(comando="calc.exe", passos=["x"]), range(3))]
         st, b = search()
@@ -154,7 +172,7 @@ def main():
         fake.write_text(f"""import json, sys, shutil
 from pathlib import Path
 p = json.loads(Path('pedido.json').read_text(encoding='utf-8'))
-assert p['marca'] == '{R.CL_A}' and p['tema'] == 'restaurante, garçom', p
+assert p['marca'] == '{R.CL_A}' and p['tema'] == 'restaurante, garçom' and p['perfis'] == [{{'rede': 'youtube', 'nome': '@testecanal'}}], p
 if Path(r'{OUT}', 'falhar').exists():
     Path('erro.txt').write_text('O YouTube não respondeu.', encoding='utf-8'); sys.exit(1)
 if sys.argv[1] == 'criar':
@@ -220,6 +238,41 @@ if sys.argv[1] == 'criar':
         adm({"action": "plano_apagar", "id": "1" * 16})
         ok([i["usada"] for i in view()[1]["ideias"] if i["id"] == a] == [False], "peça apagada: a ideia fica livre")
         ok(adm({"action": "meme_voto", "id": a, "voto": None})[1]["item"]["voto"] is None and len(queue.call("memes")["votos"]) == 1, "voto pode ser desfeito")
+
+        print("Leitura diária dos perfis")
+        lista = lambda: {(p["nome"]): p for p in E.req("GET", "admin.php?view=planejamento", cookie=ck)[1]["perfis"]}
+        adm({"action": "perfil", "brand": R.CL_A, "link": "https://www.instagram.com/teste_insta/"})
+        fake.write_text(f"""import json, sys
+from pathlib import Path
+assert sys.argv[1] == 'perfil'
+with open(r'{OUT / 'lidos.txt'}', 'a', encoding='utf-8') as f: f.write(' '.join(sys.argv[2:]) + chr(10))
+print('aviso qualquer')
+print(json.dumps({{'videos': None, 'erro': 'Sem resposta hoje.'}} if Path(r'{OUT}', 'falhar').exists() else {{'videos': 43}}, ensure_ascii=False))
+""", encoding="utf-8")
+        leituras = lambda: (OUT / "lidos.txt").read_text(encoding="utf-8").split("\n")[:-1]
+        t0 = time.time()
+        linhas = [pc_worker.run_perfis(queue, options, work, t0 + i * 120) for i in range(5)]
+        ok(sorted(leituras()) == ["instagram teste_insta", "youtube @outramarca", "youtube @testecanal"] and linhas[3] is None, "um perfil por rodada, cada um uma vez no dia", str(linhas))
+        ok(lista()["@testecanal"]["videos"] == 43 and lista()["@testecanal"]["lido"] and not lista()["@testecanal"]["erro"], "o painel mostra a leitura")
+        bom = lista()["@testecanal"]["lido"]
+        (OUT / "falhar").touch()
+        ok(pc_worker.run_perfis(queue, options, work, t0 + 19 * 3600) is None and len(leituras()) == 3, "no mesmo dia não lê de novo")
+        ok("Sem resposta" in pc_worker.run_perfis(queue, options, work, t0 + 21 * 3600) and len(leituras()) == 4, "no dia seguinte lê de novo")
+        for i in range(1, 4):
+            pc_worker.run_perfis(queue, options, work, t0 + 21 * 3600 + i * 120)
+        ok(len(leituras()) == 6 and lista()["@testecanal"] | {"erro": None} == lista()["@testecanal"] | {"erro": None, "lido": bom, "videos": 43} and lista()["@testecanal"]["erro"] == "Sem resposta hoje.",
+           "fonte fora do ar: guarda a última leitura boa e espera 6 h", str(lista()["@testecanal"]))
+        (OUT / "falhar").unlink()
+        ok(pc_worker.valid_profiles([{"rede": "youtube", "nome": "--help"}, {"rede": "youtube", "nome": "@a/../b"}, {"rede": "x", "nome": "a"}, {"rede": "tiktok", "nome": "a b"}, "x"]) == [], "nome de perfil estranho não chega ao programa")
+        db = n.abrir(OUT / "loja2" / "memes.sqlite")
+        velho, chamados = n.buscar, []
+        n.buscar = lambda _d, nome, tipo, alvo, limite: chamados.append((nome, alvo)) or (([], [], "fora") if nome == "openoutlier" else ([video(1)], [], ""))
+        try:
+            ok(rotina.ler_perfil(db, "youtube", "@teste") == {"videos": 1} and [c[0] for c in chamados] == ["openoutlier", "yt-dlp"], "OpenOutlier fora do ar: o yt-dlp lê no lugar")
+            ok(rotina.ler_perfil(db, "instagram", "teste")["videos"] is None and len(chamados) == 2, "Instagram: não tenta, diz que precisa de login")
+        finally:
+            n.buscar = velho
+            db.close()
 
         print("PC e servidor em versões diferentes")
 

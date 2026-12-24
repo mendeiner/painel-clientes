@@ -1,15 +1,12 @@
 {
  "nome": "OpenOutlier",
- "estado": "indisponivel",
- "motivo": "Falta instalar e testar no Windows (precisa do OK do Bruno).",
+ "estado": "pronto",
  "redes": [
-  "instagram",
-  "tiktok",
   "youtube"
  ],
  "alvos": [
   "perfil"
  ],
- "sobre": "Extensão que mostra quanto um vídeo passou do normal do perfil.",
+ "sobre": "Lê os Shorts de um perfil do YouTube e diz quanto cada um passou do normal do canal. Instagram e TikTok não respondem sem login.",
  "origem": "https://github.com/codelasak/openoutlier"
 }

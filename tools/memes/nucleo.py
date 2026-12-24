@@ -11,6 +11,7 @@ import re
 import sqlite3
 import statistics
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -22,6 +23,7 @@ TIPOS = {
     "lista": "Lista em que cada item fica mais absurdo", "casal": "Situação de casal ou amizade que todos reconhecem", "oficio": "Sem piada: o trabalho bem feito",
 }
 RANKINGS = ("equilibrado", "mesma-regua", "envios", "top-recentes")
+DO_YOUTUBE = ("yt-dlp", "openoutlier", "outlyr")
 MIN_BASE = 8          # videos of one profile needed to know its normal
 MAX_POR_AUTOR = 2
 MAX_POR_TIPO = 2      # per month plan
@@ -51,6 +53,9 @@ def abrir(path):
     if "porque" not in {r["name"] for r in db.execute("PRAGMA table_info(ideias)")}:
         db.execute("ALTER TABLE ideias ADD COLUMN porque TEXT NOT NULL DEFAULT ''")
         db.commit()
+    if "nota" not in {r["name"] for r in db.execute("PRAGMA table_info(achados)")}:   # the searcher's own score, in its own scale
+        db.execute("ALTER TABLE achados ADD COLUMN nota REAL")
+        db.commit()
     return db
 
 
@@ -59,16 +64,29 @@ def buscadores():
     return {p.parent.name: json.loads(p.read_text(encoding="utf-8")) for p in sorted((HERE / "buscadores").glob("*/buscador.json"))}
 
 
+def modulo(nome):
+    spec = importlib.util.spec_from_file_location("buscador_" + nome.replace("-", "_"), HERE / "buscadores" / nome / "buscar.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def carregar(nome):
     info = buscadores().get(nome)
     if info is None:
         raise MemeError("Buscador desconhecido. Veja: memes.py buscadores")
     if info["estado"] != "pronto":
         raise MemeError(f"{info['nome']} não roda sozinho: {info.get('motivo') or info['sobre']}")
-    spec = importlib.util.spec_from_file_location("buscador_" + nome.replace("-", "_"), HERE / "buscadores" / nome / "buscar.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module.buscar
+    return modulo(nome).buscar
+
+
+def completar_youtube(videos, limite, ler=None):
+    """For searchers that only list: yt-dlp reads date, exact numbers and speech of the best `limite`. The others stay as listed."""
+    ler = ler or modulo("yt-dlp").full
+    melhores = sorted(videos, key=lambda v: (-(v["nota"] or 0), -(v["views"] or 0)))[:limite]
+    with ThreadPoolExecutor(4) as pool:
+        lidos = dict(zip([v["id"] for v in melhores], pool.map(lambda v: ler({"id": v["id"][3:]}), melhores)))
+    return [{**lidos[v["id"]], "nota": v["nota"]} if lidos.get(v["id"]) else v for v in videos], [v["link"] for v in melhores if not lidos[v["id"]]]
 
 
 def guardar(db, videos, buscador, now=None):
@@ -82,7 +100,8 @@ def guardar(db, videos, buscador, now=None):
                     fala = CASE excluded.fala WHEN '' THEN fala ELSE excluded.fala END, capa = COALESCE(excluded.capa, capa)""",
                        (v["id"], v["rede"], v["autor"], v["link"], v["titulo"], v["duracao"], v["publicado"], int(v["publi"] or bool(re.search(r"#publi(?!c)", v["titulo"], re.I))),
                         v["tela"], v["fala"], v["capa"]))
-            db.execute("INSERT OR IGNORE INTO achados VALUES (?,?,?)", (v["id"], buscador, now))
+            db.execute("""INSERT INTO achados (id, buscador, em, nota) VALUES (?,?,?,?)
+                ON CONFLICT(id, buscador) DO UPDATE SET nota = COALESCE(excluded.nota, nota)""", (v["id"], buscador, now, v.get("nota")))
             db.execute("""INSERT INTO numeros VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id, dia) DO UPDATE SET views = COALESCE(excluded.views, views),
                 likes = COALESCE(excluded.likes, likes), comentarios = COALESCE(excluded.comentarios, comentarios), envios = COALESCE(excluded.envios, envios),
                 salvos = COALESCE(excluded.salvos, salvos), seguidores = COALESCE(excluded.seguidores, seguidores)""",
@@ -326,7 +345,15 @@ def id_no_painel(marca, gancho):
     return hashlib.sha256(f"{marca}\0{gancho}".encode()).hexdigest()[:16]
 
 
-def exportar(db, marca, nomes=None, videos=None):
+def quem_achou(db, video, pedidos=None):
+    """The searcher that found a YouTube video first, among the ones asked for. TikTok is always read by its page."""
+    if video["rede"] != "youtube":
+        return "tiktok-pagina"
+    nomes = [r["buscador"] for r in db.execute("SELECT buscador FROM achados WHERE id = ? ORDER BY em, rowid", (video["id"],))]
+    return next((b for b in nomes if b in DO_YOUTUBE and (pedidos is None or b in pedidos)), "yt-dlp")
+
+
+def exportar(db, marca, nomes=None, videos=None, pedidos=None):
     """Ideas in the shape the panel accepts (lib/memes.php painel_meme_clean). `marca` is the brand's key there."""
     videos = videos or {v["id"]: v for v in todos(db)}
     base, out = normal(list(videos.values())), []
@@ -336,7 +363,7 @@ def exportar(db, marca, nomes=None, videos=None):
         d = json.loads(r["dados"])
         sources = [videos[s] for s in d["inspirado_em"][:3]]
         out.append({"id": id_no_painel(marca, r["gancho"]), "brand": marca, **{k: d[k] for k in ("tipo", "gancho", "falas", "virada", "segundos", "precisa")},
-                    "buscador": "yt-dlp" if sources[0]["rede"] == "youtube" else "tiktok-pagina",
+                    "buscador": quem_achou(db, sources[0], pedidos),
                     "refs": [{"link": v["link"], "views": v["views"], "porque": forca(v, base)[1]} for v in sources]})
     return out
 

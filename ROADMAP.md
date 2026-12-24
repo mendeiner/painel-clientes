@@ -85,16 +85,16 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 6.7b | Export folder → Google Drive → panel shows the finished posts 🔒 | Claude + Bruno | 🟨 local folder preparation and matching; Drive credentials deferred |
 | 6.8 | Instagram publishing from KingHost (Teste first) 🔒 | Claude (needs Meta app + FTP OK) | 🟨 live, three real accounts connected, first Story published on time 2026-12-23. Open: Reel + feed post, one real piece on each of the other two, the other live tests |
 | 6.9 | Metrics: weekly + monthly collection, Desempenho view 🔒 | Claude | 🟨 live 2026-12-23 with Business Suite readings for three connected brands. Compact look, logos, Monday push and weekly PC copy live since the upload of 2026-12-23 23:58. Open: Insights access, five-piece comparison, Medido OK, clients' version and sign-off |
-| 6.9.1 | Safety: daily copy of the panel database + restore test | Claude (upload needs Bruno's OK) | 🟨 daily copy built and tested on this PC 2026-12-24. Open: server upload + first real copy, then the restore test |
-| 6.9.2 | Meme search: pick the app (Buscador), search from the web, review, into a week 🔒 | Claude + Bruno | 🟨 local search and review tested. Instaloader, OpenOutlier and Outlyr sources downloaded and verified. Open: install and test the apps, upload, real search from the phone, Bruno marks ideas |
-| 6.9.3 | Fixes from the 2026-12-24 review | Claude | 🟨 6.9.3.1–6.9.3.8 built + tested locally 2026-12-24, not uploaded. Open: measuring the first open on the live site, second review (6.9.3.9) |
+| 6.9.1 | Safety: daily copy of the panel database + restore test | Claude (upload needs Bruno's OK) | ✅ 2026-12-24: first real copy taken, restored in a local panel with every row the same |
+| 6.9.2 | Meme search: pick the app (Buscador), search from the web, review, into a week 🔒 | Claude + Bruno | 🟨 one search asked on the live site finished on this PC. OpenOutlier (YouTube profiles) and Outlyr installed and connected 2026-12-24, their panel choice not uploaded. Open: upload, YouTube key for Outlyr, profile lists (the daily reading starts with them), Bruno marks ideas |
+| 6.9.3 | Fixes from the 2026-12-24 review | Claude | 🟨 6.9.3.1–6.9.3.8 built + tested locally 2026-12-24, live since the upload of 2026-12-24 11:35. Open: measuring the first open on the live site, second review (6.9.3.9) |
 | 6.9.4 | Leftovers of 6.7–6.13 and old unchecked boxes 🔒 | Claude + Bruno | ⬜ |
-| 6.9.5 | Client panel: post thumbnails + more information 🔒 | Claude + Bruno | 🟨 6.9.5.1–6.9.5.5 built + tested locally 2026-12-24, not uploaded; waits for Bruno's look and sign-off |
-| 6.9.6 | Pesquisa da semana: questions, searches and videos → 5 pautas | Claude | 🟨 built + tested locally 2026-12-24, one real run on this PC. Open: upload, run from the live site |
-| 6.9.7 | Fluxograma: how everything works, live, in the admin | Claude | 🟨 built + tested locally 2026-12-24. Open: upload, Bruno's look |
-| 6.9.8 | n8n joined to the panel (Door B + 4 workflows) | Claude | 🟨 built + tested locally 2026-12-24; workflows installed in WA04, switched off. Open: upload, send the key, activate |
-| 6.10 | Weekly review: one brand at a time 🔒 | Claude | 🟨 built + tested locally 2026-12-24, not uploaded. Open: one real review by Bruno, sign-off |
-| 6.11 | Monthly planning by the 10th + meme research 🔒 | Claude + Bruno | 🟨 planning screen live 2026-12-23 (before 6.10, at Bruno's request). Meme search: step 6.9.2. Client approval of ideas and the recording poll built + tested locally 2026-12-24, not uploaded. Open: one real month, WhatsApp |
+| 6.9.5 | Client panel: post thumbnails + more information 🔒 | Claude + Bruno | 🟨 6.9.5.1–6.9.5.5 built + tested locally 2026-12-24, live since the upload of 2026-12-24 11:35; waits for Bruno's look and sign-off |
+| 6.9.6 | Pesquisa da semana: questions, searches and videos → 5 pautas | Claude | 🟨 built + tested locally 2026-12-24, one real run on this PC. Live since the upload of 2026-12-24 11:35. Open: run from the live site |
+| 6.9.7 | Fluxograma: how everything works, live, in the admin | Claude | 🟨 built + tested locally 2026-12-24. Live since the upload of 2026-12-24 11:35. Open: Bruno's look |
+| 6.9.8 | n8n joined to the panel (Door B + 4 workflows) | Claude | 🟨 key on the server and 4 workflows activated 2026-12-24, but **not working yet**: the WA04 n8n has no network on purpose. Open: Bruno's OK to give it internet and to keep WA04 running, then see each one work |
+| 6.10 | Weekly review: one brand at a time 🔒 | Claude | 🟨 built + tested locally 2026-12-24, live since the upload of 2026-12-24 11:35. Open: one real review by Bruno, sign-off |
+| 6.11 | Monthly planning by the 10th + meme research 🔒 | Claude + Bruno | 🟨 planning screen live 2026-12-23 (before 6.10, at Bruno's request). Meme search: step 6.9.2. Client approval of ideas and the recording poll built + tested locally 2026-12-24, live since the upload of 2026-12-24 11:35. Open: one real month, WhatsApp |
 | 6.12 | One month of real use 🔒 | Bruno | ⬜ |
 | 6.13 | TV mode: a look-only "what is today" screen for the TV stick (grows over time) | Claude + Bruno | 🟨 `/tv` built + tested locally 2026-12-24 (four pages, 30 s each). Open: upload, Bruno's look on the TV |
 
@@ -1636,10 +1636,10 @@ from this folder every 2 min, so test edits on a copy first.
 - **Before a push:** `tools/prepush_check.py`, with Teste data only.
 
 ## Step 6.9.1 — Safety first
-- [ ] **6.9.1.1 Weekly → daily copy of `painel.sqlite` to this PC.** New `tasks.php` action `painel`, same pattern as `metricas`
+- [x] **6.9.1.1 Weekly → daily copy of `painel.sqlite` to this PC.** New `tasks.php` action `painel`, same pattern as `metricas`
   (`painel_met_copy`, `tools/metricas_copia.py`). Checked with SQLite before it is kept, in gitignored `private/backup/painel/`.
   *Done when:* a real copy exists; a broken download is refused; a failure doesn't disturb tasks.
-- [ ] **6.9.1.2 Restore test.** Open the copy in a local panel and compare drafts, approvals, dates and tasks. Write the restore
+- [x] **6.9.1.2 Restore test.** Open the copy in a local panel and compare drafts, approvals, dates and tasks. Write the restore
   steps in docs. *Done when:* counts match and the steps were followed once.
 
 **Evidence:**
@@ -1652,6 +1652,10 @@ from this folder every 2 min, so test edits on a copy first.
   other database refused, server without the action, folder that can't be written), `test_metricas`, `test_tarefas`, `test_admin`, contract (94) ✓.
 - **Live worker with the new code:** scheduled run of 00:32 gave result 0. The live server doesn't know `painel` yet, so no real copy exists.
   The next try is 6 h after the last one.
+- **First real copy: 2026-12-24 06:34** (270,336 bytes, `quick_check` ok). One copy so far; the next one is due 2026-12-25.
+- **6.9.1.2 done 2026-12-24.** `tools/testar_restauracao.py` put that copy into a local panel: 11 tables, every row the same (approvals 4, dates 37, tasks 3,
+  ideas 8, publish log 3), three admin pages answer 200, Tarefas shows 3 of 3. Against the live database of the same day: nothing in the copy was missing there.
+  Steps in [docs/RESTAURAR.md](docs/RESTAURAR.md). **Followed here only:** the steps on the real server were never tried.
 
 ## Step 6.9.2 — Meme search 🔒
 **6.9.2.0 Humour first (before any app)**
@@ -1670,7 +1674,7 @@ from this folder every 2 min, so test edits on a copy first.
   - *Started 2026-12-24:* Bruno named two TikTok creators; nine more candidates came from the people they credit ("ib: @…") or film with
     (list in `private/buscadores/perfis.json`, not judged by Bruno yet). TikTok without login: yt-dlp read one creator (40 videos with views) and
     failed on the other; in Chrome both pages opened, but a login box came up when scrolling. Paid ads (#publi) must stay out: one had 157M views.
-- [ ] 6.9.2.1.2 Install and try the apps **one at a time**, each in its own folder `private/buscadores/<name>/` with its own
+- [x] 6.9.2.1.2 Install and try the apps **one at a time**, each in its own folder `private/buscadores/<name>/` with its own
   packages. Before each install Bruno sees name, source and size. A fixed version is used, and its code is read before it runs.
 - [ ] 6.9.2.1.3 Each app reads the same profiles, 3 rounds at different hours. Record success rate, time, and which numbers come.
 
@@ -1695,10 +1699,13 @@ from this folder every 2 min, so test edits on a copy first.
 - [x] *Done when:* a bad link is refused, a repeated profile isn't added twice, and clients can't see the list.
 
 **6.9.2.3 The PC reads ahead every day**
-- [ ] 6.9.2.3.1 One adapter per approved app, same output shape (id, link, title, picture, views, likes, date, duration).
-- [ ] 6.9.2.3.2 Local store in `private/memes.sqlite`: one row per video and app (so apps can be compared), with a new reading of the numbers each time.
-- [ ] 6.9.2.3.3 Runs daily from `pc_worker.py`, a few profiles per run, with pauses and a time limit, never holding up other tasks.
+- [x] 6.9.2.3.1 One adapter per approved app, same output shape (id, link, title, picture, views, likes, date, duration).
+- [x] 6.9.2.3.2 Local store in `private/memes.sqlite`: one row per video and app (so apps can be compared), with a new reading of the numbers each time.
+- [x] 6.9.2.3.3 Runs daily from `pc_worker.py`, a few profiles per run, with pauses and a time limit, never holding up other tasks.
 - [ ] *Done when:* two days of readings exist; a source that is down keeps the old data and its date; running twice duplicates nothing.
+  - *Built and switched on in this PC's worker 2026-12-24:* one profile per run, after the tasks, at most 150 s, about once a day each; a failure waits 6 h. YouTube by
+    OpenOutlier, or yt-dlp when it is down; TikTok by yt-dlp; Instagram is not tried and says why. Tests ✓ (`test_memes_painel`). **The panel's list is still empty**, so there are no
+    readings yet: it starts by itself when Bruno saves a profile. (The store is `private/memes/memes.sqlite`.)
 
 **6.9.2.4 Start it from the web, safely**
 - [ ] 6.9.2.4.1 New task type `memes` in `lib/tarefas.php`, carrying **only** brand, theme, period, app and ranking (both from fixed lists).
@@ -1752,14 +1759,16 @@ from this folder every 2 min, so test edits on a copy first.
 | App | On disk in `tools/memes/buscadores/` | What is needed |
 |---|---|---|
 | Instaloader | unavailable for dashboard searches | v4.16.1 (`1edcfb49130506d222d53ea283ae94334f99252c`, 354,833 bytes) installed in its private venv. On 2026-12-24 one anonymous trial read the public Instagram profile metadata. The Reel listing returned HTTP 401 asking to try later. Zero Reels returned. Retry in another trial window. |
-| OpenOutlier | description file only, "indisponível" | Source `90d56905c8209cd6eec69166f9ce9332a57bfdc6` (34,264,371 bytes). Install approval, then the Windows test |
-| Outlyr | description file only, "indisponível" | Source `af77c8f9b390b2d01101bf02412add7f393c88b8` (2,771,072 bytes). Install approval and a YouTube API key |
+| OpenOutlier | **ready, YouTube profiles only** | Pinned source `90d56905c8209cd6eec69166f9ce9332a57bfdc6`, own browser and data in its folder. 2026-12-24, public test profile, no login: YouTube 43 Shorts with its own score in 5–8 s (3 reads of 3). Instagram: "Profile not found". TikTok: captcha, not bypassed |
+| Outlyr | installed and connected, waits for a key | Pinned source `af77c8f9b390b2d01101bf02412add7f393c88b8` + one local file (`postcss.config.mjs`, empty, so its build ignores ours). Its 44 tests and build pass, 0 known vulnerabilities. Opens in 1.3 s on 127.0.0.1 only during a search. Needs `private/youtube_api_key.txt`; no real search done yet |
 | TikTok-Api | nothing | Planned "later": profile lists are broken upstream (#1311) |
 | Douyin_TikTok_Download_API | nothing | Planned "later": needs Docker, PostgreSQL and Redis |
 
 What works today: `yt-dlp` and our own `tiktok-pagina`. Side-by-side "Comparar" (6.9.2.6.2) waits for at least the first three.
 
 Implementation findings (2026-12-24): OpenOutlier's pinned manifest uses a Chrome service worker, with a local bridge in `mcp/bridge-daemon.mjs`. Its Windows round trip is pending. Outlyr exposes `POST /api/search` and returns demo results without a key. Accept only verified live results into Planning.
+
+**Connected 2026-12-24** (`openoutlier/buscar.py` + `coletar.mjs`, `outlyr/buscar.py`): both return the common shape; yt-dlp then reads the speech of the best ones. Every listed Short is stored, so a profile's normal stays honest. The app's own score is kept in `achados.nota`. A search uses only YouTube videos found by a searcher that was ticked, and OpenOutlier opens only that brand's YouTube profiles (at most 4). Demo answers, a missing key and a refused key are errors in plain words. Tests ✓: `test_memes`, `test_memes_painel`, `test_combinar`, `test:memes-ui`, publish gate (contract + 21 suites).
 
 **Evidence:**
 - **First working version on this PC, no screen yet (2026-12-24, not committed).** `tools/memes/`: one folder per Buscador, one store (`private/memes/memes.sqlite`),
@@ -1903,6 +1912,7 @@ and keep the added text short. Real posts show a picture only when "Link Drive" 
 - [x] Without the key: an empty 404. Same key twice = one task. No client text leaves (test).
 - [x] The four workflows are installed in WA04, switched off, with the key in n8n's credential store.
 - [ ] Upload + key on the server, workflows activated, and each one seen working in the Fluxograma.
+  - *2026-12-24:* upload and key confirmed (`integracao.php` answers 200 with the key), the four published in n8n after a backup and shown as active. **They cannot reach the panel:** `compose.yaml` of the WhatsApp pilot sets `network_mode: none` for n8n, a deliberate protection. WA04 also stops by itself when nothing holds it open. Both need Bruno's OK.
 **Evidence:** `integracao.php`, `n8n/*.json`, `tools/n8n_instalar.py`. `test_integracao` ✓. Backup of n8n made before the install, in `private/backup/`.
 
 ## Step 6.10 — Weekly review: one brand at a time 🔒
@@ -2284,3 +2294,5 @@ Seen on the TV: Desempenho, Calendário and Resumo with real data, Postagens wit
 | 2026-12-24 | 6.9.3.4 | A used suggestion shows "Vai virar post", words the panel already had. Bruno's OK is still open. | No new wording invented for clients. |
 | 2026-12-24 | 6.11 | Ideas shown to a client and polls live in the panel's store; only "Marcar gravação" writes to Notion. | Notion keeps only what is agreed. |
 | 2026-12-24 | 6.9.3.7 | Not done: superseded, 6.10 is built. | The page is no longer empty. |
+| 2026-12-24 | 6.9.2.1.2 | OpenOutlier and Outlyr installed. OpenOutlier is used for **YouTube only**; Outlyr waits for a key. | Bruno: "yessss". Without login Instagram and TikTok refuse, and blocks are never bypassed. |
+| 2026-12-24 | 6.9.8 | Workflows activated, n8n's missing network **left as it is** until Bruno decides. | Bruno approved switching them on; removing a protection of the WhatsApp pilot was not part of that. |

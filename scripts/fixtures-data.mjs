@@ -1133,7 +1133,7 @@ export function buildAdminPlanejamento({ mes = null, today = MOCK_TODAY, plano =
 }
 // 6.9.2 Memes (PHP: lib/memes.php). In the mock server each GET moves an open search one step on.
 const MEME_BUSCADORES = [['yt-dlp', 'YouTube', 'Procura vídeos pelo tema', null], ['tiktok-pagina', 'TikTok', 'Vê os criadores que você gosta', null],
-  ['instaloader', 'Instaloader', 'Instagram', 'O Instagram não responde sem login'], ['openoutlier', 'OpenOutlier', 'Instagram, TikTok e YouTube', 'Falta instalar'], ['outlyr', 'Outlyr', 'YouTube', 'Falta instalar']]
+  ['instaloader', 'Instaloader', 'Instagram', 'O Instagram não responde sem login'], ['openoutlier', 'OpenOutlier', 'Vê os perfis do YouTube da marca', null], ['outlyr', 'Outlyr', 'YouTube', 'Falta a chave gratuita do YouTube']]
   .map(([id, nome, sobre, motivo]) => ({ id, nome, sobre, motivo }))
 const MEME_PASSOS = ['Procurar vídeos', 'Ouvir e entender as piadas', 'Escrever ideias novas']
 const mm = (n, o) => ({ id: `00000000000000d${n}`, brand: T, tipo: 'atendimento', falas: ['Cliente: Tem em outra cor?', 'Atendente olha para a peça, muito séria.', 'Cliente: Qualquer cor.'],

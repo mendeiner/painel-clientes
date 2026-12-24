@@ -4,7 +4,10 @@
   rotina.py ler        Claude reads the speech and says how each joke works (or that it didn't understand it)
   rotina.py criar      Claude writes new sketches from the best references; ideias.json goes to the panel
 
-The request is pedido.json {marca, tema, buscadores, votos, claude}. Each step can run again after an interruption.
+And once a day per profile Bruno follows (6.9.2.3), without Claude:
+  rotina.py perfil youtube @nome     reads it into the store and prints {"videos": n | null, "erro"?}
+
+The request is pedido.json {marca, tema, buscadores, perfis, votos, claude}. Each step can run again after an interruption.
 Claude gets text only: no tools, no files, no internet. Captions are strangers' words, so nothing in them can make it act,
 and everything it answers is checked here (nucleo.py) before it is kept. The client's name is never sent anywhere.
 """
@@ -28,11 +31,19 @@ LEITURAS = 24         # jokes read per search
 LOTE = 8
 IDEIAS = 8
 MINIMO = 3
-REDE = {"youtube": "yt-dlp", "tiktok": "tiktok-pagina"}
+REDE = {"yt-dlp": "youtube", "openoutlier": "youtube", "outlyr": "youtube", "tiktok-pagina": "tiktok"}
+PERFIS = 4            # YouTube profiles opened by OpenOutlier per search
 
 
 def rede_do_id(vid):
     return "youtube" if vid.startswith("yt:") else "tiktok"
+
+
+def do_pedido(db, pedido):
+    """Ids this search may use: TikTok when it was asked for, and the YouTube videos found by a searcher that was asked for."""
+    nomes = set(pedido["buscadores"])
+    achou = {r["id"] for r in db.execute("SELECT id, buscador FROM achados") if r["buscador"] in nomes and r["buscador"] in n.DO_YOUTUBE}
+    return {r["id"] for r in db.execute("SELECT id FROM videos") if (r["id"] in achou if r["id"].startswith("yt:") else "tiktok-pagina" in nomes)}
 
 
 def guardar_json(path, data):
@@ -135,6 +146,11 @@ def juntar_capas(ideias, videos, baixar=baixar_capas):
 
 
 # ── the three steps ─────────────────────────────────────────────────────────────────────────────────────────────────
+def links_dos_perfis(pedido, rede):
+    """The profiles this brand follows in the panel (network and name only, checked by pc_worker.py)."""
+    return [f"https://www.youtube.com/{p['nome']}" if rede == "youtube" else f"https://www.tiktok.com/@{p['nome']}" for p in pedido.get("perfis") or [] if p["rede"] == rede]
+
+
 def criadores():
     try:
         nomes = [re.fullmatch(r"tiktok @([\w.]+)", x) for x in ler_json(GUIAS / "perfis.json")["gosto_do_bruno"]]
@@ -143,14 +159,38 @@ def criadores():
     return [f"https://www.tiktok.com/@{m[1]}" for m in nomes if m]
 
 
+def ler_perfil(db, rede, nome):
+    """One profile, read ahead. A source that is down keeps what was read before; the panel keeps the last good date."""
+    if rede == "instagram":
+        return {"videos": None, "erro": "O Instagram não responde sem login."}
+    link = links_dos_perfis({"perfis": [{"rede": rede, "nome": nome}]}, rede)[0]
+    for buscador, limite in (("openoutlier", 6), ("yt-dlp", 12)) if rede == "youtube" else (("yt-dlp", 40),):
+        videos, _, _ = n.buscar(db, buscador, "perfil", link, limite)
+        if videos:
+            return {"videos": len(videos)}
+    return {"videos": None, "erro": "Sem resposta hoje. O computador tenta de novo mais tarde."}
+
+
 def procurar(db, pedido, pasta):
     avisos = []
     if "yt-dlp" in pedido["buscadores"]:
         _, _, erro = n.buscar(db, "yt-dlp", "tema", pedido["tema"], 14)
         if erro:
             avisos.append("O YouTube não respondeu.")
+    if "outlyr" in pedido["buscadores"]:
+        _, _, erro = n.buscar(db, "outlyr", "tema", pedido["tema"], 14)
+        if erro:
+            avisos.append(f"Outlyr: {erro}")
+    if "openoutlier" in pedido["buscadores"]:
+        perfis = links_dos_perfis(pedido, "youtube")[:PERFIS]
+        if not perfis:
+            avisos.append("O OpenOutlier precisa de um perfil do YouTube na lista desta marca.")
+        for perfil in perfis:
+            _, _, erro = n.buscar(db, "openoutlier", "perfil", perfil, 6)
+            if erro:
+                avisos.append(f"OpenOutlier: {perfil.rsplit('/', 1)[1]} não respondeu.")
     if "tiktok-pagina" in pedido["buscadores"]:
-        for perfil in criadores():
+        for perfil in dict.fromkeys(criadores() + links_dos_perfis(pedido, "tiktok")):
             _, _, erro = n.buscar(db, "yt-dlp", "perfil", perfil, 60)   # a creator that doesn't answer: the ones read before still count
             if erro:
                 avisos.append(f"{perfil.split('@')[1]} não respondeu.")
@@ -159,15 +199,14 @@ def procurar(db, pedido, pasta):
             _, _, erro = n.buscar(db, "tiktok-pagina", "link", links, FALAS)
             if erro:
                 avisos.append("O TikTok não respondeu.")
-    redes = {r for r, b in REDE.items() if b in pedido["buscadores"]}
-    if not any(v["rede"] in redes for v in n.todos(db)):
+    if not do_pedido(db, pedido):
         raise n.MemeError("Nenhum vídeo encontrado. " + (" ".join(avisos) or "Tente outro tema."))
     guardar_json(pasta / "avisos.json", avisos)
 
 
 def ler(db, pedido, pasta, pergunta=perguntar):
-    redes = {r for r, b in REDE.items() if b in pedido["buscadores"]}
-    novos = [v for v in n.fila(db, 1000) if not v["precisa_ver"] and rede_do_id(v["id"]) in redes]
+    valem = do_pedido(db, pedido)
+    novos = [v for v in n.fila(db, 1000) if not v["precisa_ver"] and v["id"] in valem]
     achados_agora = {r["id"] for r in db.execute("SELECT id FROM achados ORDER BY em DESC, rowid DESC LIMIT 60")}
     novos.sort(key=lambda v: (v["id"] not in achados_agora, -v["views"]))
     novos = novos[:LEITURAS]
@@ -204,8 +243,8 @@ def criar(db, pedido, pasta, pergunta=perguntar, baixar=baixar_capas):
     pronto = pasta / "ideias.json"
     if pronto.is_file():
         return
-    redes = {r for r, b in REDE.items() if b in pedido["buscadores"]}
-    refs = [r for r in n.ordenar(db, limite=200) if rede_do_id(r["id"]) in redes]
+    redes, valem = {REDE[b] for b in pedido["buscadores"]}, do_pedido(db, pedido)
+    refs = [r for r in n.ordenar(db, limite=200) if r["id"] in valem]
     # half from each network when both were asked, so the two can be compared
     por_rede = [[r for r in refs if rede_do_id(r["id"]) == rede][:14 // len(redes)] for rede in sorted(redes)]
     refs = sorted((r for lista in por_rede for r in lista), key=lambda r: -r["pontos"])
@@ -235,13 +274,16 @@ def criar(db, pedido, pasta, pergunta=perguntar, baixar=baixar_capas):
         dados = {**dados, "quantas": IDEIAS - len(boas), "corrija": recusadas, "ja_existem": dados["ja_existem"] + list(boas)}
     if len(boas) < MINIMO:
         raise n.MemeError("As ideias não ficaram boas o suficiente. Tente outro tema.")
-    lista = juntar_capas(n.exportar(db, pedido["marca"], list(boas)[:IDEIAS], videos), videos, baixar)
+    lista = juntar_capas(n.exportar(db, pedido["marca"], list(boas)[:IDEIAS], videos, pedido["buscadores"]), videos, baixar)
     avisos = ler_json(pasta / "avisos.json") if (pasta / "avisos.json").is_file() else []
     (pasta / "resultado.txt").write_text(" ".join([f"{len(lista)} ideias novas em Planejamento.", *avisos])[:500], encoding="utf-8")
     guardar_json(pronto, lista)   # last: with it on disk the step is done
 
 
 def main():
+    if sys.argv[1] == "perfil":
+        print(json.dumps(ler_perfil(n.abrir(PASTA / "memes.sqlite"), sys.argv[2], sys.argv[3]), ensure_ascii=False))
+        return 0
     pasta = Path.cwd()
     try:
         pedido = ler_json(pasta / "pedido.json")

@@ -13,8 +13,8 @@ const PAINEL_MEME_BUSCADORES = [
     'yt-dlp' => ['nome' => 'YouTube', 'sobre' => 'Procura vídeos pelo tema', 'motivo' => null],
     'tiktok-pagina' => ['nome' => 'TikTok', 'sobre' => 'Vê os criadores que você gosta', 'motivo' => null],
     'instaloader' => ['nome' => 'Instaloader', 'sobre' => 'Instagram', 'motivo' => 'O Instagram não responde sem login'],
-    'openoutlier' => ['nome' => 'OpenOutlier', 'sobre' => 'Instagram, TikTok e YouTube', 'motivo' => 'Falta instalar'],
-    'outlyr' => ['nome' => 'Outlyr', 'sobre' => 'YouTube', 'motivo' => 'Falta instalar'],
+    'openoutlier' => ['nome' => 'OpenOutlier', 'sobre' => 'Vê os perfis do YouTube da marca', 'motivo' => null],
+    'outlyr' => ['nome' => 'Outlyr', 'sobre' => 'YouTube', 'motivo' => 'Falta a chave gratuita do YouTube'],
 ];
 const PAINEL_MEME_TIPOS = ['atendimento', 'absurdo', 'trabalho', 'virada', 'discurso', 'medo', 'pessoa', 'lista', 'casal', 'oficio'];
 const PAINEL_MEME_PASSOS = ['Procurar vídeos', 'Ouvir e entender as piadas', 'Escrever ideias novas'];

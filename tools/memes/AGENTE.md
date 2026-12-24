@@ -21,6 +21,7 @@ What Bruno wrote under "Gosto do Bruno" weighs more than any number.
 `memes.py buscadores` lists the searchers. Only `pronto` ones run. Start from creators Bruno likes; themes come second.
 
 - Profile: `buscar yt-dlp perfil https://www.tiktok.com/@nome -n 60` (numbers), then `falas -n 12` (what they say).
+- YouTube profile, ordered by the app's own score: `buscar openoutlier perfil https://www.youtube.com/@nome -n 6`.
 - YouTube theme: `buscar yt-dlp tema "humor restaurante" -n 12`.
 - **Chrome guiado** (TikTok or Instagram search): if Bruno allowed Chrome in this session, open the search page, scroll, collect the full
   TikTok video links into a text file, one per line, then `buscar tiktok-pagina links arquivo.txt`. **Look only**: no like, follow, comment,

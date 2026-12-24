@@ -132,13 +132,73 @@ def run_step(command, folder, step, execution, timeout, heartbeat):
         raise WorkerError(f"Não consegui executar ou registrar o passo {step}. Consulte a configuração local.") from None
 
 
-MEMES_BUSCADORES = {"yt-dlp", "tiktok-pagina"}
+MEMES_BUSCADORES = {"yt-dlp", "tiktok-pagina", "openoutlier", "outlyr"}
+PERFIL = {"youtube": r"@[\w.\-]{3,30}|channel/UC[\w-]{22}", "tiktok": r"[A-Za-z0-9_.]{2,24}", "instagram": r"[A-Za-z0-9_.]{1,30}"}   # same rule as painel_perfil_parse
+
+
+def valid_profiles(found):
+    return [{"rede": p["rede"], "nome": p["nome"]} for p in found if isinstance(p, dict) and re.fullmatch(PERFIL.get(p.get("rede"), "(?!)"), str(p.get("nome")))]
+
+
+def read_profile(options, rede, nome):
+    python = Path(sys.executable).with_name("python.exe")
+    script = options.get("rotina") or str(ROOT / "tools" / "memes" / "rotina.py")
+    env = {k: v for k, v in os.environ.items() if k.upper() not in {"FTP_PASSWORD", "PAINEL_WORKER_KEY"}}
+    try:
+        run = subprocess.run([str(python if python.is_file() else sys.executable), script, "perfil", rede, nome], capture_output=True, encoding="utf-8", timeout=150,
+                             stdin=subprocess.DEVNULL, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        answer = json.loads(run.stdout.strip().splitlines()[-1])
+        if type(answer["videos"]) is int:
+            return {"videos": answer["videos"]}
+        return {"videos": None, "erro": str(answer["erro"])[:200]}
+    except (subprocess.TimeoutExpired, ValueError, KeyError, TypeError, IndexError):
+        return {"videos": None, "erro": "O computador não conseguiu ler agora."}
+
+
+def run_perfis(queue, options, work_dir, now=None):
+    """6.9.2.3: the profiles of the panel's list, read once a day. One per run, after the tasks, so it never holds them up."""
+    now = now or time.time()
+    file = work_dir / "perfis-lidos.json"
+    try:
+        state = json.loads(file.read_text(encoding="utf-8"))
+        read, wait = dict(state["lidos"]), float(state["esperar"])
+    except (OSError, ValueError, KeyError, TypeError):
+        read, wait = {}, 0
+    if now < wait <= now + 600:   # nothing was due a moment ago: the list is asked for again every 10 min
+        return None
+
+    def keep(wait):
+        work_dir.mkdir(parents=True, exist_ok=True)
+        part = file.with_suffix(".parte")
+        part.write_text(json.dumps({"lidos": read, "esperar": wait}), encoding="utf-8")
+        os.replace(part, file)
+
+    keep(now + 600)   # also when the server doesn't answer
+    profiles = valid_profiles(queue.call("perfis").get("perfis") or [])
+    names = {f"{p['rede']} {p['nome']}": p for p in profiles}
+    read = {k: v for k, v in read.items() if k in names}
+    due = sorted((k for k in names if now >= read.get(k, 0)), key=lambda k: read.get(k, 0))
+    if not due:
+        keep(now + 600)
+        return None
+    p = names[due[0]]
+    answer = read_profile(options, **p)
+    read[due[0]] = now + (20 if answer["videos"] is not None else 6) * 3600   # 20 h: about the same hour every day, never drifting past it
+    keep(0)
+    queue.call("perfis_lidos", perfis=[{**p, **answer}])
+    return f"Perfil lido: {answer['videos']} vídeos." if answer["videos"] is not None else f"Perfil: {answer['erro']}"
 
 
 def run_memes(queue, options, work_dir):
     """6.9.2: a meme search asked for in the panel."""
     def order(task, theme, *searchers):
-        return {"buscadores": searchers} if searchers and set(searchers) <= MEMES_BUSCADORES else None
+        if not searchers or not set(searchers) <= MEMES_BUSCADORES:
+            return None
+        try:
+            found = queue.call("perfis", brand=task["brand"]).get("perfis") or []
+        except QueueError:   # an older server: the search still runs
+            found = []
+        return {"buscadores": searchers, "perfis": valid_profiles(found)}
     return run_routine(queue, options, work_dir, "memes", ROOT / "tools" / "memes" / "rotina.py", ("procurar", "ler", "criar"), order,
                        lambda folder: {"ideias": json.loads((folder / "ideias.json").read_text(encoding="utf-8"))})
 
@@ -288,7 +348,7 @@ def main():
         print(run_once(queue, jobs, args.work_dir.resolve()))
         memes = config.get("memes")   # {"claude": folder}. Without it this PC never asks for meme searches nor the weekly research
         if isinstance(memes, dict):
-            for name, routine in (("Memes", run_memes), ("Pesquisa", run_pesquisa)):
+            for name, routine in (("Memes", run_memes), ("Pesquisa", run_pesquisa), ("Perfis", run_perfis)):
                 try:
                     line = routine(queue, memes, args.work_dir.resolve())
                 except (OSError, ValueError, WorkerError) as error:   # also a server that doesn't know this kind yet
