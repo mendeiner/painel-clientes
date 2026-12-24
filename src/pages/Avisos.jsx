@@ -8,6 +8,7 @@
 import { Link, useOutletContext } from 'react-router'
 import { useBrands } from '../lib/brands'
 import BrandLogo from '../components/BrandLogo'
+import PostThumb from '../components/PostThumb'
 import { groupNews, newsText, shortWhen } from '../lib/avisos'
 import { PLATFORM } from '../lib/labels'
 import { Back } from './Detail'
@@ -23,9 +24,10 @@ function PendingRow({ p, brand }) {
   return (
     <li>
       <Link to={`/post/${p.id}`} className="flex items-center gap-3 rounded-xl border border-navy/10 border-l-4 border-l-signal bg-paper px-3 py-2 active:scale-[0.99] transition">
+        <PostThumb item={p} brand={brand} lg />
         <span className="min-w-0 flex-1">
           <span className="block text-[12px] font-semibold text-navy/70 truncate">
-            <Dot brand={brand} />{p.platforms.map((x) => PLATFORM[x]).join(' · ') || 'Post'}
+            {p.platforms.map((x) => PLATFORM[x]).join(' · ') || 'Post'}
           </span>
           <span className="block text-[15px] font-semibold leading-snug mt-0.5 break-words">{p.title}</span>
           <span className="block text-[13px] text-navy/70 mt-0.5 tabular-nums">Aprovar · {shortWhen(p.start)}</span>
@@ -40,11 +42,15 @@ function PendingRow({ p, brand }) {
 function NewsRow({ n, brand }) {
   const t = newsText(n)
   const url = n.kind === 'publicado' ? n.item.publishedUrl : null
+  const post = n.item.kind === 'post'
   return (
     <li className="flex items-start gap-2">
-      <Link to={t.to} className="min-w-0 flex-1 block rounded-xl px-3 py-2 bg-paper border border-navy/10 active:scale-[0.99] transition">
-        <span className="block text-[14px] font-bold leading-snug"><Dot brand={brand} />{t.title}</span>
-        {t.text && <span className="block text-[13px] text-navy/75 leading-snug mt-0.5 break-words">{t.text}</span>}
+      <Link to={t.to} className="min-w-0 flex-1 flex items-center gap-3 rounded-xl px-3 py-2 bg-paper border border-navy/10 active:scale-[0.99] transition">
+        {post && <PostThumb item={n.item} brand={brand} />}
+        <span className="min-w-0 flex-1">
+          <span className="block text-[14px] font-bold leading-snug">{!post && <Dot brand={brand} />}{t.title}</span>
+          {t.text && <span className="block text-[13px] text-navy/75 leading-snug mt-0.5 break-words">{t.text}</span>}
+        </span>
       </Link>
       {url && (
         <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Ver post publicado: ${n.item.title}`}

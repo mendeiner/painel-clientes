@@ -17,7 +17,7 @@ const broken = (page) => page.evaluate(() => {
   if (document.scrollingElement.scrollWidth > document.scrollingElement.clientWidth + 1) out.push('rola para o lado')
   for (const b of root.querySelectorAll('button, a, input, select, summary')) {
     if (!b.offsetParent) continue
-    const r = b.getBoundingClientRect()
+    const r = (b.matches('input[type=checkbox]') ? b.closest('label') ?? b : b).getBoundingClientRect()
     if (r.height < 39.5) out.push(`"${(b.innerText || b.getAttribute('aria-label') || b.tagName).slice(0, 30)}" ${Math.round(r.height)}px`)
     if (b.tagName === 'BUTTON' && b.scrollWidth > b.clientWidth + 1) out.push(`"${b.innerText.slice(0, 30)}" cortado`)
   }

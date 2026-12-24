@@ -13,6 +13,8 @@ require_once __DIR__ . '/tarefas.php';     // + shortlist
 require_once __DIR__ . '/conflitos.php';
 require_once __DIR__ . '/metricas.php';
 require_once __DIR__ . '/memes.php';       // 6.9.2 the ideas Bruno liked
+require_once __DIR__ . '/pesquisa.php';    // 6.9.6 the pautas Bruno liked
+require_once __DIR__ . '/referencias.php'; // 6.9.2.7.4 saved links + 6.9.2.2 profiles
 
 /** key => [Notion Posts.Formato, Notion Posts.Plataforma] */
 const PAINEL_PLANO_FORMATOS = ['reel' => ['Reel', 'IG Reel'], 'meme' => ['Meme', 'IG Reel'], 'feed' => ['Feed', 'IG Feed']];
@@ -26,6 +28,11 @@ function painel_plano_db(): PDO {
         ideia TEXT NOT NULL, dia TEXT NOT NULL DEFAULT '', hora TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', nota TEXT NOT NULL DEFAULT '',
         material INTEGER, origem TEXT NOT NULL DEFAULT '', post TEXT NOT NULL DEFAULT '', enviando INTEGER NOT NULL DEFAULT 0,
         tentou INTEGER NOT NULL DEFAULT 0, at TEXT NOT NULL)");
+    // 6.11 what the client was asked about this draft (lib/combinar.php); '' = private, as always
+    $have = array_column($db->query('PRAGMA table_info(plano)')->fetchAll(PDO::FETCH_ASSOC), 'name');
+    foreach (array_diff(['cliente', 'cliente_texto', 'cliente_nota', 'cliente_at'], $have) as $c) {
+        try { $db->exec("ALTER TABLE plano ADD COLUMN $c TEXT NOT NULL DEFAULT ''"); } catch (PDOException $e) { if (!str_contains($e->getMessage(), 'duplicate column')) throw $e; }
+    }
     return $db;
 }
 
@@ -76,7 +83,8 @@ function painel_plano_format(array $p): ?string {
 function painel_plano_piece(array $r): array {
     $n = fn (string $k) => $r[$k] === '' ? null : $r[$k];
     return ['id' => $r['id'], 'brand' => $r['brand'], 'semana' => $r['semana'], 'formato' => $r['formato'], 'ideia' => $r['ideia'], 'dia' => $n('dia'),
-        'hora' => $n('hora'), 'link' => $n('link'), 'nota' => $n('nota'), 'material' => $r['material'] === null ? null : (int) $r['material'] === 1, 'origem' => $n('origem')];
+        'hora' => $n('hora'), 'link' => $n('link'), 'nota' => $n('nota'), 'material' => $r['material'] === null ? null : (int) $r['material'] === 1, 'origem' => $n('origem'),
+        'cliente' => $n('cliente'), 'clienteTexto' => $n('cliente_texto'), 'clienteNota' => $n('cliente_nota')];
 }
 
 function painel_plano_when(array $r): ?string {
@@ -91,7 +99,9 @@ function painel_plano_ideas(array $suggestions, array $used): array {
         foreach ($used as [$b, $o]) if ($o === $origem && ($brand === null || $b === $brand)) return;
         $out[] = ['brand' => $brand, 'origem' => $origem, 'titulo' => mb_substr($title, 0, 120), 'nota' => $note === null ? null : mb_substr($note, 0, 500), 'link' => $link];
     };
-    foreach (painel_memes_liked() as $i) $add($i['brand'], $i['origem'], $i['titulo'], $i['nota'], $i['link']);
+    foreach ([...painel_pautas_liked(), ...painel_memes_liked()] as $i) $add($i['brand'], $i['origem'], $i['titulo'], $i['nota'], $i['link']);
+    $keys = array_map('strval', array_keys($suggestions));
+    foreach (painel_guardados($keys, []) as $g) $add($g['brand'], 'link:' . $g['id'], painel_guardado_titulo($g), $g['nota'], $g['link']);
     foreach ($suggestions as $brand => $list) {
         foreach ($list as $s) {
             if ($s['post'] !== null || !in_array($s['status'], ['Recebida', 'Em análise', 'Vai virar post'], true)) continue;
@@ -171,9 +181,12 @@ function painel_plano_view(string $mes, array $posts, array $recs, array $brands
     foreach (painel_conflicts_same_time($all, $now, 31 * (PAINEL_PLANO_MONTHS + 1)) as $c) { $clash[$c['a']['id']] = true; $clash[$c['b']['id']] = true; }
 
     $used = array_values(array_map(fn ($r) => [$r['brand'], $r['origem']], array_filter($rows, fn ($r) => $r['origem'] !== '')));
+    $usedKeys = array_flip(array_map(fn ($u) => "$u[0]|$u[1]", $used));
+    $brandKeys = array_map('strval', array_keys($keys));
     return ['mes' => $mes, 'today' => $now->format('Y-m-d'), 'weeks' => $weeks, 'brands' => $brands, 'pieces' => $pieces, 'posts' => $made, 'recordings' => $days,
         'dates' => $dates, 'datesOpen' => $open, 'ideas' => painel_plano_ideas($suggestions, $used), 'used' => array_map(fn ($u) => "$u[0]|$u[1]", $used),
-        'best' => painel_plano_best($brands), 'clash' => array_map('strval', array_keys($clash))];
+        'best' => painel_plano_best($brands), 'clash' => array_map('strval', array_keys($clash)),
+        'guardados' => painel_guardados($brandKeys, $usedKeys), 'perfis' => painel_perfis($brandKeys), 'enquetes' => painel_enquetes($brandKeys)];
 }
 
 /** Creates or changes one piece. The app makes the id, so the same save sent twice is one piece. null = it can't be changed any more. */
@@ -183,7 +196,7 @@ function painel_plano_save(array $b, array $brandKeys): ?array {
     if (!is_string($b['formato'] ?? null) || !isset(PAINEL_PLANO_FORMATOS[$b['formato']])) painel_error('parametro_invalido');
     if (!in_array($b['brand'] ?? null, $brandKeys, true)) painel_error('nao_encontrado');
     $origem = $b['origem'] ?? null;
-    if ($origem !== null && (!is_string($origem) || !preg_match('/^(data:[a-z0-9-]{1,40}|meme:[0-9]{1,30}|ideia:[0-9a-f]{16}|cliente:[0-9a-f]{32})\z/', $origem))) painel_error('parametro_invalido');
+    if ($origem !== null && (!is_string($origem) || !preg_match('/^(data:[a-z0-9-]{1,40}|meme:[0-9]{1,30}|(?:ideia|pauta|link):[0-9a-f]{16}|cliente:[0-9a-f]{32})\z/', $origem))) painel_error('parametro_invalido');
     $material = $b['material'] ?? null;
     if ($material !== null && !is_bool($material)) painel_error('parametro_invalido');
     $ideia = preg_replace('/\s+/u', ' ', painel_valid_text($b['ideia'] ?? null, 120));   // it becomes the post's title: one line
@@ -203,7 +216,8 @@ function painel_plano_save(array $b, array $brandKeys): ?array {
     $db = painel_plano_db();
     $st = $db->prepare("INSERT INTO plano (id, brand, semana, formato, ideia, dia, hora, link, nota, material, origem, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET brand = excluded.brand, semana = excluded.semana, formato = excluded.formato, ideia = excluded.ideia, dia = excluded.dia, hora = excluded.hora,
-            link = excluded.link, nota = excluded.nota, material = excluded.material, origem = excluded.origem, at = excluded.at
+            link = excluded.link, nota = excluded.nota, material = excluded.material, origem = excluded.origem, at = excluded.at,
+            cliente = CASE WHEN ideia = excluded.ideia AND brand = excluded.brand THEN cliente ELSE '' END
         WHERE post = '' AND enviando < " . (time() - PAINEL_PLANO_LOCK));
     $st->execute([$id, $b['brand'], $semana, $b['formato'], $ideia, $dia ?? '', $hora ?? '', $link ?? '', $nota ?? '',
         $material === null ? null : (int) $material, $origem ?? '', painel_db_now()]);
@@ -254,6 +268,21 @@ function painel_plano_find(array $r, string $clientPage): ?array {
 }
 
 /**
+ * 6.9.3.4: the piece came from a client's suggestion → that suggestion becomes "Vai virar post", linked to the post, so the client
+ * stops reading "Recebida". Same words Bruno already uses in Notion, and only on Bruno's "Mandar". The post is already made: a
+ * failure here is only logged.
+ */
+function painel_plano_suggestion_used(array $r, string $post): void {
+    if (!preg_match('/^cliente:([0-9a-f]{32})\z/', $r['origem'], $m)) return;
+    try {
+        $page = notion_update_page($m[1], [P('Status') => ['select' => ['name' => 'Vai virar post']], P('Post gerado') => ['relation' => [['id' => $post]]]]);
+        if (!isset($page['properties']) || !painel_cache_sync_suggestion($page)) painel_cache_expire('sugestoes_' . $r['brand']);
+    } catch (Throwable $e) {
+        painel_log('warn', 'plano: a sugestão usada não mudou de status: ' . get_class($e));
+    }
+}
+
+/**
  * Bruno's "Mandar para o Notion": each ready piece (day from today on) becomes a Posts page with Status Planejado.
  * One piece at a time, its page id kept as soon as Notion answers: a failure halfway loses nothing and creates nothing twice.
  * @param array<string,string> $brandNotion brand key => Clientes page id
@@ -285,6 +314,7 @@ function painel_plano_send(array $ids, array $brandNotion): array {
         $db->prepare('UPDATE plano SET post = ?, enviando = 0, at = ? WHERE id = ?')->execute([painel_id((string) $page['id']), painel_db_now(), $id]);
         if (!isset($page['properties']) || !painel_cache_sync_post($page)) painel_cache_expire('posts_' . $r['brand']);
         $out['enviadas']++;
+        painel_plano_suggestion_used($r, painel_id((string) $page['id']));
     }
     return $out;
 }

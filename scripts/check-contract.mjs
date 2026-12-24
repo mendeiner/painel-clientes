@@ -53,6 +53,17 @@ function keys(v, out = []) {
 function schemaFor(f, data) {
   if (f.startsWith('errors/')) return SCHEMAS.error
   if (f.endsWith('session.json')) return SCHEMAS.session
+  if (f.endsWith('resultados.json')) return SCHEMAS.resultados
+  if (f === 'combinar/combinar.json') return SCHEMAS.combinar
+  if (f.startsWith('combinar/')) return SCHEMAS.combinarResposta
+  if (f === 'admin/guardar.json') return SCHEMAS.adminGuardar
+  if (f === 'admin/perfil.json') return SCHEMAS.adminPerfil
+  if (f === 'admin/enquete.json') return SCHEMAS.adminEnquete
+  if (f === 'admin/enquete-marcar.json') return SCHEMAS.adminEnqueteMarcar
+  if (f === 'admin/editar.json') return SCHEMAS.adminEditar
+  if (f === 'admin/revisao.json') return SCHEMAS.adminRevisao
+  if (f === 'admin/plano-cliente.json') return SCHEMAS.adminPlano
+  if (f === 'admin/numeros.json') return SCHEMAS.adminNumeros
   if (f === 'logout.json') return SCHEMAS.logout
   if (f.startsWith('approve/')) return SCHEMAS.approve
   if (f.endsWith('suggestions.json')) return SCHEMAS.suggestions
@@ -75,7 +86,10 @@ function schemaFor(f, data) {
   if (f === 'admin/planejamento.json') return SCHEMAS.adminPlanejamento
   if (f === 'admin/memes.json') return SCHEMAS.adminMemes
   if (f === 'admin/meme-voto.json') return SCHEMAS.adminMemeVoto
-  if (f === 'admin/memes-buscar.json') return SCHEMAS.adminTask
+  if (f === 'admin/memes-buscar.json' || f === 'admin/pesquisa-buscar.json') return SCHEMAS.adminTask
+  if (f === 'admin/pesquisa.json') return SCHEMAS.adminPesquisa
+  if (f === 'admin/pauta-voto.json') return SCHEMAS.adminPautaVoto
+  if (/^admin\/fluxos(-[a-z-]+)?\.json$/.test(f)) return SCHEMAS.adminFluxos
   if (f === 'admin/plano.json') return SCHEMAS.adminPlano
   if (f === 'admin/plano-apagar.json') return SCHEMAS.adminPlanoApagar
   if (f === 'admin/plano-enviar.json') return SCHEMAS.adminPlanoEnviar
@@ -101,7 +115,7 @@ for (const f of files) {
   const raw = readFileSync(join(DIR, f), 'utf8')
   // 6.2 / 6.3: the admin board / status / hoje answers show Notion's own Status words to Bruno, on purpose (the Notion-label rule
   // is about what CLIENTS get). Secrets and API addresses are still forbidden there.
-  const adminNotionWords = ['admin/quadro.json', 'admin/status.json', 'admin/calendario.json', 'admin/planejamento.json', 'admin/tarefas.json', 'admin/tarefa.json', 'admin/retomar.json'].includes(f) || /^admin\/(hoje|item-)/.test(f)
+  const adminNotionWords = ['admin/quadro.json', 'admin/status.json', 'admin/calendario.json', 'admin/planejamento.json', 'admin/tarefas.json', 'admin/tarefa.json', 'admin/retomar.json'].includes(f) || /^admin\/(hoje|item-|editar|revisao)/.test(f)
   for (const re of FORBIDDEN_TEXT) if (re.test(raw) && !(adminNotionWords && String(re).includes('Para aprovar'))) fail(f, `contém texto proibido ${re}`)
   for (const id of NO_CLIENT) if (raw.includes(id)) fail(f, 'contém o post SEM Cliente')
   const login = loginOf(f)
@@ -122,7 +136,7 @@ for (const f of files) {
   if (!schema) { fail(f, 'arquivo sem schema no contrato'); continue }
   for (const e of validate(data, schema)) fail(f, e)
   for (const e of checkTimes(data)) fail(f, e)
-  for (const k of keys(data)) if (FORBIDDEN_KEYS.test(k) && !(isAdmin && (k === 'notionUrl' || (f === 'admin/clientes.json' && k === 'active')))) fail(f, `campo proibido "${k}"`)
+  for (const k of keys(data)) if (FORBIDDEN_KEYS.test(k) && !(isAdmin && (k === 'notionUrl' || (f === 'admin/clientes.json' && k === 'active') || (k === 'cliente' && /^admin\/(plano|planejamento|revisao)/.test(f)) || (k === 'ativo' && /^admin\/(perfil|planejamento)/.test(f))))) fail(f, `campo proibido "${k}"`)
   for (const st of storiesIn(data)) if (st.posted > st.total) fail(f, `stories.posted ${st.posted} > total ${st.total}`)
   if (!LIVE && !isAdmin) for (const b of brandsIn(data)) if (!acc.has(b)) fail(f, `brand ${b} fora da conta`)
   if (schema === SCHEMAS.session) {

@@ -1,0 +1,54 @@
+{
+  "periodo": {
+    "tipo": "30",
+    "de": "2026-11-08",
+    "ate": "2026-12-07"
+  },
+  "marcas": [
+    {
+      "brand": "0000000000000000000000000000d101",
+      "atualizadoEm": "2026-12-08T05:02:00-03:00",
+      "totais": {
+        "posts": 16,
+        "views": 34911,
+        "interacoes": 2247,
+        "seguidores": 2681,
+        "seguidoresDelta": 93
+      },
+      "anterior": {
+        "posts": 13,
+        "views": 19483,
+        "interacoes": 1553
+      },
+      "melhores": [
+        {
+          "id": "179000000000026",
+          "title": "Teste: pergunta do cliente",
+          "publicado": "2026-11-20T18:00:00-03:00",
+          "link": "https://www.instagram.com/p/teste179000000000026/",
+          "capa": true,
+          "views": 8015,
+          "interacoes": 380
+        },
+        {
+          "id": "179000000000025",
+          "title": "Teste: meme da segunda",
+          "publicado": "2026-11-18T12:00:00-03:00",
+          "link": "https://www.instagram.com/p/teste179000000000025/",
+          "capa": true,
+          "views": 2998,
+          "interacoes": 184
+        },
+        {
+          "id": "179000000000033",
+          "title": "Teste: novidade da semana",
+          "publicado": "2026-12-03T12:00:00-03:00",
+          "link": "https://www.instagram.com/p/teste179000000000033/",
+          "capa": false,
+          "views": 2811,
+          "interacoes": 265
+        }
+      ]
+    }
+  ]
+}

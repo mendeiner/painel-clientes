@@ -316,7 +316,7 @@ def main():
         st, b = get(ck_adm)
         ok(st == 200, "o login do Bruno continua valendo depois do ver.php")
 
-        print("6.3 Hoje + Precisa de ti (admin.php ?view=hoje)")
+        print("6.3 Hoje + Precisa de você (admin.php ?view=hoje)")
         hoje = R.HOJE.isoformat()
         T1, T2, T3, T4, T5 = (R.uid(0x630 + i) for i in range(5))
         R.PAGES[T1] = R.post(T1, R.CL_A, "Post de hoje", "Agendado", data=R.utc(hoje, "12:00"))
@@ -407,7 +407,7 @@ def main():
         ok(st == 200 and r == {"vermelhos": 5, "novos": 5, "enviados": 1} and list(got) == ["/sub/bruno"], "5 vermelhos novos → UM aviso só", f"{st} {r} {list(got)}")
         msg = got.get("/sub/bruno", {})
         ok(msg.get("title") == "Painel: 5 coisas precisam de você" and msg.get("url") == "/painel/admin/precisa" and msg.get("tag") == "saude",
-           "aviso: 'Painel: 5 coisas precisam de você' → abre Precisa de ti", str(msg))
+           "aviso: 'Painel: 5 coisas precisam de você' → abre Precisa de você", str(msg))
         st, r, got = cron_saude()
         ok(r == {"vermelhos": 5, "novos": 0, "enviados": 0} and not got, "próximo minuto, nada novo → nenhum aviso", f"{r} {list(got)}")
         saude_files(cron_min=1, pc_min=90, travou=("t1", "t2", "t3"), ig_recusadas=1)
@@ -484,7 +484,7 @@ def main():
         st, h = hoje_view()
         mud = {n["key"]: n["detail"] for n in h["needs"] if n["kind"] == "mudou"}
         ok(mud.get(f"mudou:{Q1}", "").startswith("Mudou o horário") and mud.get(f"mudou:{Q2}", "").startswith("Mudou o vídeo"),
-           "Precisa de ti: 'Mudou o horário…' e 'Mudou o vídeo…'", str(mud))
+           "Precisa de você: 'Mudou o horário…' e 'Mudou o vídeo…'", str(mud))
         keep("hoje-mudou.json", h)
         adm({"action": "status", "id": Q1, "status": "Aprovado"}, ck_adm)
         st, h = hoje_view()

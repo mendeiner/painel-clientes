@@ -94,8 +94,8 @@ try {
   ok(await page.getByRole('button', { name: 'Aprovar' }).count() === 0, 'os botões somem')
   await shot('03-ajuste-enviado')
   await page.goto(`${BASE}/semana`)
-  await page.getByRole('link', { name: /Teste: para aprovar/ }).waitFor()
-  ok(/Ajuste pedido/i.test(await page.getByRole('link', { name: /Teste: para aprovar/ }).innerText()), 'na semana o post mostra "Ajuste pedido"')
+  await page.getByRole('link', { name: /Teste: para aprovar/ }).first().waitFor()
+  ok(/Ajuste pedido/i.test(await page.getByRole('region', { name: 'Para aprovar' }).getByRole('link', { name: /Teste: para aprovar/ }).innerText()), 'no quadro o post mostra "Ajuste pedido"')
 
   console.log('Aprovar (marca Teste Loja, com recado)')
   await page.goto(`${BASE}/post/${P_LOJA}`)

@@ -1,0 +1,14 @@
+{
+  "result": "ok",
+  "item": {
+    "id": "0000000000000051",
+    "brand": "0000000000000000000000000000d101",
+    "rede": "youtube",
+    "nome": "@testenovo",
+    "link": "https://www.youtube.com/@testenovo",
+    "lido": null,
+    "videos": null,
+    "erro": null,
+    "ativo": true
+  }
+}

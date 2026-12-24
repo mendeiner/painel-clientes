@@ -1,0 +1,19 @@
+{
+  "result": "ok",
+  "item": {
+    "id": "00000000000000a1",
+    "brand": "0000000000000000000000000000d101",
+    "link": null,
+    "nota": "Abrir com a costura em câmera lenta.",
+    "material": true,
+    "origem": null,
+    "dia": "2027-01-06",
+    "hora": "18:00",
+    "cliente": "enviada",
+    "clienteTexto": "Topam mostrar os bastidores?",
+    "clienteNota": null,
+    "formato": "reel",
+    "ideia": "Bastidores da coleção de verão",
+    "semana": "2027-01-04"
+  }
+}

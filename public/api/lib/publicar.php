@@ -50,7 +50,7 @@ function painel_pub_set(array &$row, array $v): void {
     $row = array_merge($row, $v);
 }
 
-/** Travou rows for Precisa de ti: post id => reason. */
+/** Travou rows for Precisa de você: post id => reason. */
 function painel_pub_stuck(): array {
     return array_column(painel_pub_db()->query("SELECT post, erro FROM publish WHERE state = 'travou'")->fetchAll(PDO::FETCH_ASSOC), 'erro', 'post');
 }

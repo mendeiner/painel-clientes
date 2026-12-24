@@ -169,9 +169,9 @@ def main():
         ok(st == 200 and b["task"]["estado"] == "travou" and b["task"]["erro"] == "Disco cheio" and b["task"]["passo"] == 1,
            "3ª falha → Travou, guardando o último passo e o último erro")
         sau = json.load(open(E.data("saude", "tarefas.json")))
-        ok(sau["travou"] == [{"id": t2["id"], "title": "Teste: falha sempre"}], "Saúde: a tarefa travada aparece (vira 'Precisa de ti')", str(sau))
+        ok(sau["travou"] == [{"id": t2["id"], "title": "Teste: falha sempre"}], "Saúde: a tarefa travada aparece (vira 'Precisa de você')", str(sau))
         st, hoje, _ = E.req("GET", "admin.php?view=hoje", cookie=ck)
-        ok(any(n["key"] == f"travou:{t2['id']}" and n["priority"] == "urgente" for n in hoje["needs"]), "Hoje: 'Tarefa travou' em Precisa de ti, urgente")
+        ok(any(n["key"] == f"travou:{t2['id']}" and n["priority"] == "urgente" for n in hoje["needs"]), "Hoje: 'Tarefa travou' em Precisa de você, urgente")
         ok(any(x["id"] == t3["id"] for x in hoje["tasks"]), "Hoje: a tarefa rodando aparece em 'Tarefas de hoje'")
         t4 = nova(ck, "Teste: depois da travada")
         c = w({"action": "claim"})[1]["task"]
@@ -204,9 +204,9 @@ def main():
         st, _ = w({"action": "finish", "id": t2["id"], "tentativa": 1, "execucao": 1})
         ok(st == 409, "a tentativa 1 anterior ao Retomar não pode terminar a nova execução")
         st, b = w({"action": "precisa", "id": t2["id"], "tentativa": 1, "execucao": cj["execucao"], "texto": "Qual música usar?"})
-        ok(st == 200 and b["task"]["estado"] == "precisa", "o computador pergunta → Precisa de ti")
+        ok(st == 200 and b["task"]["estado"] == "precisa", "o computador pergunta → Precisa de você")
         st, hoje, _ = E.req("GET", "admin.php?view=hoje", cookie=ck)
-        ok(any(n["key"] == f"precisa:{t2['id']}" and "Qual música usar?" in n["detail"] for n in hoje["needs"]), "Hoje: a pergunta aparece em Precisa de ti")
+        ok(any(n["key"] == f"precisa:{t2['id']}" and "Qual música usar?" in n["detail"] for n in hoje["needs"]), "Hoje: a pergunta aparece em Precisa de você")
         st, b = adm({"action": "retomar", "id": t2["id"]}, ck)
         ok(st == 200 and b["task"]["estado"] == "fila", "Retomar depois de responder → fila")
         st, b = lista(ck)

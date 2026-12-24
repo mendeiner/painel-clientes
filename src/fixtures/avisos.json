@@ -13,6 +13,8 @@
         "ig_feed"
       ],
       "stories": null,
+      "thumb": null,
+      "capa": null,
       "late": false
     },
     {
@@ -28,6 +30,11 @@
         "tiktok"
       ],
       "stories": null,
+      "thumb": {
+        "id": "EXEMPLO-TESTE",
+        "resourceKey": null
+      },
+      "capa": null,
       "late": false
     }
   ],
@@ -64,6 +71,8 @@
           "ig_story"
         ],
         "stories": null,
+        "thumb": null,
+        "capa": "17900000000001",
         "publishedUrl": "https://www.instagram.com/p/EXEMPLO-TESTE/"
       }
     },

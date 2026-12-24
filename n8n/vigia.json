@@ -1,0 +1,186 @@
+{
+  "id": "PainelVigia00001",
+  "name": "Painel · Vigia",
+  "active": false,
+  "nodes": [
+    {
+      "id": "vigia-1",
+      "name": "A cada 15 minutos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "vigia-2",
+      "name": "Perguntar a saúde do painel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "method": "POST",
+        "url": "https://brunoedita.com.br/painel/api/integracao.php",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"action\":\"saude\"}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PainelIntegracao",
+          "name": "Painel integracao"
+        }
+      }
+    },
+    {
+      "id": "vigia-3",
+      "name": "Separar o que está vermelho",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const ruins = $input.first().json.checks.filter(c => c.state === 'vermelho')\nreturn [{ json: { vermelhos: ruins.map(c => `${c.key}: ${c.detail}`) } }]"
+      }
+    },
+    {
+      "id": "vigia-4",
+      "name": "Algo vermelho?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.vermelhos.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "vigia-5",
+      "name": "O painel avisou o celular",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        880,
+        -100
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "vigia-6",
+      "name": "Tudo funcionando",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        880,
+        100
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "A cada 15 minutos": {
+      "main": [
+        [
+          {
+            "node": "Perguntar a saúde do painel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Perguntar a saúde do painel": {
+      "main": [
+        [
+          {
+            "node": "Separar o que está vermelho",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separar o que está vermelho": {
+      "main": [
+        [
+          {
+            "node": "Algo vermelho?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Algo vermelho?": {
+      "main": [
+        [
+          {
+            "node": "O painel avisou o celular",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tudo funcionando",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveDataSuccessExecution": "none"
+  },
+  "pinData": {}
+}

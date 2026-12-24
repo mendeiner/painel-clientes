@@ -15,18 +15,18 @@ const field = 'w-full rounded-xl border border-navy/15 bg-white px-3 h-11 text-[
 const kicker = 'text-[12px] font-semibold text-navy/70'
 const RED = 'text-[#C8102E]'
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
-const open = (b) => b?.estado === 'fila' || b?.estado === 'rodando'
+export const open = (b) => b?.estado === 'fila' || b?.estado === 'rodando'
 
-/** One brand's memes. While a search is open it asks again every few seconds (only with the page visible). */
-export function useMemes(brand) {
+/** One brand's ideas. While a search is open it asks again every few seconds (only with the page visible). field = the list inside the answer. */
+export function useIdeas(brand, ask, field) {
   const [state, setState] = useState({ brand: null, data: null, error: false })
   const last = useRef(0)
   const load = useCallback(() => {
     const turn = ++last.current
-    return api.adminMemes(brand).then(
+    return ask(brand).then(
       (data) => turn === last.current && setState({ brand, data, error: false }),
       () => turn === last.current && setState((s) => ({ brand, data: s.brand === brand ? s.data : null, error: true })))
-  }, [brand])
+  }, [brand, ask])
   useEffect(() => { if (brand) load(); return () => { last.current++ } }, [brand, load])
   const data = state.brand === brand ? state.data : null
   const waiting = open(data?.busca)
@@ -35,8 +35,9 @@ export function useMemes(brand) {
     const t = setInterval(() => { if (!document.hidden) load() }, POLL)
     return () => clearInterval(t)
   }, [waiting, load])
-  return { data, error: state.brand === brand && state.error, load, patch: (item) => { last.current++; setState((s) => ({ ...s, data: s.data && { ...s.data, ideias: s.data.ideias.map((i) => (i.id === item.id ? item : i)) } })) } }
+  return { data, error: state.brand === brand && state.error, load, patch: (item) => { last.current++; setState((s) => ({ ...s, data: s.data && { ...s.data, [field]: s.data[field].map((i) => (i.id === item.id ? item : i)) } })) } }
 }
+export const useMemes = (brand) => useIdeas(brand, api.adminMemes, 'ideias')
 
 function statusText(d) {
   const b = d.busca
@@ -48,7 +49,7 @@ function statusText(d) {
   return { text: `A busca parou. ${b.erro ?? ''}`, bad: true }
 }
 
-function Status({ data }) {
+export function Status({ data }) {
   const s = statusText(data)
   if (!s) return null
   return (

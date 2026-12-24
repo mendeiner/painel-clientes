@@ -44,9 +44,8 @@ painel_run(function () {
             P('Pedido do cliente') => ['rich_text' => notion_rich_text($text)],
         ]);
         painel_write_done($w, $id, isset($updated['properties']) ? $updated : null, 'Gravações');
-        if (painel_alerts_on()) {   // 3.1
-            painel_alert('remarcacao', ['brand' => painel_page_brand($page, $w['client']), 'title' => $row['title'], 'text' => $text, 'id' => $id]);
-        }
+        // 3.1; also n8n's event (6.9.8)
+        painel_alert('remarcacao', ['brand' => painel_page_brand($page, $w['client']), 'title' => $row['title'], 'text' => $text, 'id' => $id]);
         painel_admin_notify(['title' => 'Remarcação pedida: ' . painel_page_brand($page, $w['client']),
             'body' => $row['title'] . ' · ' . painel_options_short($options)]);   // 3.7
     } else {

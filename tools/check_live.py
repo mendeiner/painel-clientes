@@ -190,7 +190,7 @@ def dados_mode(exigir_tarefas=False):
             for n in h["needs"]:
                 kinds[n["kind"]] = kinds.get(n["kind"], 0) + 1
             print(f"  · Hoje: {len(h['posts'])} posts hoje · {len(h['recordings'])} gravações · {len(h['tasks'])} tarefas · "
-                  f"Precisa de ti {len(h['needs'])} {kinds}")
+                  f"Precisa de você {len(h['needs'])} {kinds}")
         if "quadro" in got:
             cols = {c["status"] or "sem status": len(c["items"]) for c in got["quadro"]["columns"] if c["items"]}
             print(f"  · Quadro: {sum(cols.values())} posts {cols}")

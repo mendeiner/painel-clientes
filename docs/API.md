@@ -39,6 +39,7 @@ Base URL: `https://brunoedita.com.br/painel/api/` (dev: `http://localhost:5173/p
 | `status` | enum or null | yes | `"em_producao"` | `gravacao` · `em_producao` · `para_aprovar` · `aprovado` · `ajuste_pedido` · `agendado` · `publicado`. `null` if not set in Notion. `aprovado` / `ajuste_pedido` (step 2.2) = Notion Status "Para aprovar" **and** Notion "Aprovação" = Aprovado / Ajuste pedido (the client answered; Bruno hasn't moved the post on yet). "Pendente" or empty "Aprovação" = still `para_aprovar`. |
 | `platforms` | enum[] | `[]` | `["ig_feed","tiktok"]` | `ig_reel` · `ig_feed` · `ig_story` · `tiktok` |
 | `stories` | `{total, posted}` or null | yes | `{"total":2,"posted":1}` | A "stories of the day" row (step 1.5a): Notion "Stories" ≥ 1 → `total`; "Stories postados" → `posted`, clamped to 0…`total` (decimals rounded down). `null` = a normal post. |
+| `thumb` | `{id, resourceKey}` or null | yes | `{"id":"EXEMPLO-TESTE","resourceKey":null}` | 6.9.5: the single Drive file in "Link Drive", for the picture in lists. `null` = no link, a folder or another kind of link. The app asks Google Drive for the picture; it shows only if the file is shared by link. |
 
 ### `RecordingSummary`
 
@@ -578,7 +579,7 @@ server: `404` with no body. The worker key opens only this file; `admin.php` nev
 | `{"action":"checkpoint","id","tentativa","execucao","passo","texto"?}` | `{"task":Task}` | step `passo` (1…N) done; never goes back; lease + 10 min |
 | `{"action":"finish","id","tentativa","execucao","resultado"?}` | `{"task":Task}` | Feito |
 | `{"action":"fail","id","tentativa","execucao","erro"}` | `{"task":Task}` | back to the queue after 1 / 2 min + 1–30 s; the 3rd failure → Travou |
-| `{"action":"precisa","id","tentativa","execucao","texto"}` | `{"task":Task}` | the worker asks Bruno → Precisa de ti |
+| `{"action":"precisa","id","tentativa","execucao","texto"}` | `{"task":Task}` | the worker asks Bruno → Precisa de você |
 | `{"action":"metricas"}` | the SQLite file (bytes) | the metrics store, for the weekly copy on the PC (6.9); `404` when nothing was collected yet |
 | `{"action":"painel"}` | the SQLite file (bytes) | the panel's own store (`painel.sqlite`: approvals, pauses, drafts, dates, tasks), for the daily copy on the PC in `private/backup/painel/painel-<date>.sqlite` (6.9.1.1) |
 
@@ -718,6 +719,42 @@ reversible internal selection. It requires the admin cookie and write-origin gua
 cannot use it. Repeating the same decision preserves its timestamp. This uses its own 300/hour internal-action
 budget and never writes to Notion or approves a client post. State `feito` describes delivery, not human approval.
 See [MEME_RESEARCH.md](MEME_RESEARCH.md) for the input schema, evidence rules, recovery and planned n8n integration.
+
+## Added on 2026-12-24 (steps 6.9.2 to 6.11)
+
+Exact shapes: `scripts/contract.mjs`, with one fixture each. Every admin action needs the admin cookie and the write guard. "Store" = the panel's own
+SQLite, never Notion.
+
+**Client**
+
+- `GET capa.php?id=<media id>`: the Instagram cover of one of this account's published posts. Post summaries carry `thumb` (Drive) and `capa` (Instagram).
+- `GET resultados.php?periodo=30|mes|mes_passado`: this account's numbers, only for brands Bruno switched on (`session.numeros`). A number Instagram
+  didn't give is `null`, never 0.
+- `GET combinar.php` → `{ideias, enquetes}`. `POST {"tipo":"ideia","id","resposta":"aprovada"|"ajuste","comentario"?}` or
+  `POST {"tipo":"enquete","id","opcao":n|-1,"comentario"?}`. `ajuste` and `-1` need the comment. `result: "encerrada"` = Bruno already moved on. Store only.
+- `board.php` also gives `stories` (posted and planned this week, per brand).
+
+**Admin, reading:** `?view=revisao[&semana=<Monday>]` · `pesquisa&brand=` · `fluxos` · `planejamento` (also `guardados`, `perfis`, `enquetes`; pieces carry
+`cliente`, `clienteTexto`, `clienteNota`).
+
+**Admin, writing**
+
+| Action | Body | Writes to |
+|---|---|---|
+| `guardar` / `guardar_apagar` | brand, link, nota / id | Store |
+| `perfil` / `perfil_ativo` / `perfil_apagar` | brand, link / id, on / id | Store |
+| `plano_cliente` | id, on, texto | Store; the client sees title, format, week and texto |
+| `enquete` / `enquete_cancelar` | brand, titulo, minutos, endereco, opcoes (2–6) / id | Store; each time is checked against recordings and agenda |
+| `enquete_marcar` | id | **Notion**: creates the recording, after checking the time again |
+| `revisao_ordem` / `revisao_feita` | marcas / brand, semana, on | Store |
+| `editar` | id, antes, novo (only the changed ones of title, caption, date, driveUrl) | **Notion**. 409 if `antes` is no longer what Notion has. A new date or video on an approved post returns it to "Para aprovar" |
+| `tarefa` with `manual: true` / `tarefa_feito` | as `tarefa` / id | Store; the PC never takes a manual task |
+| `pesquisa_buscar` / `pesquisa_semanal` / `pauta_voto` | brand, tema / brand, on / id, voto | Store |
+| `numeros` | brand, on | Store; shows or hides "Resultados" for that brand's client |
+
+**PC worker** (`tasks.php`, `X-Worker-Key`): `pesquisa_claim`, `pesquisa`, `perfis`, `perfis_lidos`, `painel` (the daily copy of the store).
+
+**n8n** (`integracao.php`, `X-Integracao-Key`): see [N8N.md](N8N.md), Door B.
 
 ## Mock mode (`npm run dev:mock`)
 

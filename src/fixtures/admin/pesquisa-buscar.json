@@ -1,0 +1,38 @@
+{
+  "result": "ok",
+  "task": {
+    "id": "0000000000000020",
+    "tipo": "pesquisa",
+    "title": "Pesquisa: loja de roupa",
+    "post": null,
+    "brand": "0000000000000000000000000000d101",
+    "material": [
+      "loja de roupa"
+    ],
+    "passos": [
+      "Ouvir perguntas e dores",
+      "Ver o que as pessoas digitam",
+      "Achar vídeos acima do normal",
+      "Escrever 5 pautas"
+    ],
+    "esperado": "Pautas em Planejamento → Pesquisa.",
+    "estado": "fila",
+    "tentativa": 0,
+    "maxTentativas": 3,
+    "passo": 0,
+    "erro": null,
+    "resultado": null,
+    "log": [
+      {
+        "at": "2026-12-08T08:00:00-03:00",
+        "passo": 0,
+        "texto": "Criada."
+      }
+    ],
+    "ate": null,
+    "manual": false,
+    "espera": null,
+    "criado": "2026-12-08T09:00:00-03:00",
+    "at": "2026-12-08T09:00:00-03:00"
+  }
+}

@@ -47,9 +47,8 @@ function painel_request_recording(): never {
     $id = painel_id((string) ($page['id'] ?? ''));
     if ($key !== null) ($id !== '' ? painel_send_done($key, $id) : painel_send_release($key));
     painel_write_done($w, $id !== '' ? $id : '-', isset($page['properties']) ? $page : null, 'Gravações');
-    if (painel_alerts_on()) {   // 3.1
-        painel_alert('pedido_gravacao', ['brand' => painel_client_name($brand) ?: $w['client']['name'], 'text' => $text, 'id' => $id]);
-    }
+    // 3.1; also n8n's event (6.9.8)
+    painel_alert('pedido_gravacao', ['brand' => painel_client_name($brand) ?: $w['client']['name'], 'text' => $text, 'id' => $id]);
 
     painel_admin_notify(['title' => 'Pedido de gravação: ' . (painel_client_name($brand) ?: $w['client']['name']),
         'body' => painel_options_short($options)]);   // 3.7

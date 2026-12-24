@@ -209,7 +209,14 @@ function painel_build_board(array $login): array {
     $today = painel_today();
     $from = painel_add_days($today, -PAINEL_BOARD_PAST_DAYS);
     $columns = array_fill_keys(PAINEL_BOARD_COLUMNS, []);
+    $monday = painel_monday_of($today);
+    $stories = [];   // 6.9.5.4: this week's stories per brand (Monday to Sunday)
     foreach ($data['posts'] as $p) {
+        if ($p['date'] !== null && ($st = painel_stories($p)) !== null && ($d = substr($p['date'], 0, 10)) >= $monday && $d <= painel_add_days($monday, 6)) {
+            $stories[$p['brand']] ??= ['brand' => $p['brand'], 'total' => 0, 'posted' => 0];
+            $stories[$p['brand']]['total'] += $st['total'];
+            $stories[$p['brand']]['posted'] += $st['posted'];
+        }
         if ($p['date'] === null || painel_stories($p) !== null || substr($p['date'], 0, 10) < $from) continue;
         $s = painel_post_summary($p);
         $col = in_array($s['status'], ['aprovado', 'ajuste_pedido'], true) ? 'para_aprovar' : $s['status'];
@@ -232,5 +239,5 @@ function painel_build_board(array $login): array {
         $recordings[] = painel_recording_summary($r);
     }
     usort($recordings, fn ($a, $b) => strcmp(substr($a['start'], 0, 10), substr($b['start'], 0, 10)) ?: ((int) $b['allDay'] - (int) $a['allDay']) ?: strcmp($a['start'], $b['start']));
-    return ['today' => $today, 'columns' => $out, 'recordings' => $recordings, 'meta' => $data['meta']];
+    return ['today' => $today, 'columns' => $out, 'stories' => array_values($stories), 'recordings' => $recordings, 'meta' => $data['meta']];
 }

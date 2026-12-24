@@ -281,12 +281,25 @@ function painel_post_summary(array $p): array {
         if (isset(PLATFORM_CODE[$label])) $platforms[] = PLATFORM_CODE[$label];
         else painel_log('warn', "plataforma desconhecida \"$label\" ignorada (post {$p['id']})");
     }
+    $status = painel_post_status($p);
+    $thumb = painel_thumb($p['driveUrl'] ?? null);
+    $cover = null;
+    if ($thumb === null && $status === 'publicado') {   // 6.9.5.2: no Drive picture → the Instagram cover the panel keeps
+        require_once __DIR__ . '/resultados.php';
+        $cover = painel_post_cover($p);
+    }
     return [
         'kind' => 'post', 'id' => $p['id'], 'brand' => $p['brand'], 'title' => $p['title'], 'start' => $p['date'],
         'allDay' => strlen($p['date']) === 10,
-        'status' => painel_post_status($p), 'platforms' => $platforms,
+        'status' => $status, 'platforms' => $platforms,
         'stories' => painel_stories($p),
+        'thumb' => $thumb, 'capa' => $cover,
     ];
+}
+/** 6.9.5: the picture lists show. Only a single file has one (never a folder); the app asks Drive for it. */
+function painel_thumb(?string $url): ?array {
+    $m = painel_drive_media($url);
+    return ($m['kind'] ?? null) === 'file' ? ['id' => $m['id'], 'resourceKey' => $m['resourceKey']] : null;
 }
 /** Notion "Stories" ≥ 1 → {total, posted} (posted clamped to 0…total). Otherwise null (a normal post). */
 function painel_stories(array $p): ?array {

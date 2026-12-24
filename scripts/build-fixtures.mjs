@@ -3,11 +3,12 @@
 import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { MOCK_VAPID_PUBLIC, buildAdmin, buildAdminAnswer, buildAdminClients, buildAdminBoard, buildAdminHoje, buildAdminItem, buildAdminPause, buildAdminStatus, buildAdminDatas, buildAdminData, buildAdminDatasSalvar, buildAdminTarefas, buildAdminDesempenho, buildAdminTarefa, buildAdminRetomar, buildAdminMeta, buildAdminCalendario, buildAdminPlanejamento, buildAdminPlano, buildAdminMemes, buildAdminMemesBuscar, buildAdminMemeVoto,
+import { MOCK_VAPID_PUBLIC, buildAdmin, buildAdminAnswer, buildAdminClients, buildAdminBoard, buildAdminHoje, buildAdminItem, buildAdminPause, buildAdminStatus, buildAdminDatas, buildAdminData, buildAdminDatasSalvar, buildAdminTarefas, buildAdminDesempenho, buildAdminTarefa, buildAdminRetomar, buildAdminMeta, buildAdminCalendario, buildAdminPlanejamento, buildAdminPlano, buildAdminMemes, buildAdminMemesBuscar, buildAdminMemeVoto, buildAdminPesquisa, buildAdminPesquisaBuscar, buildAdminPautaVoto, buildAdminFluxos, buildAdminNumeros, buildResultados, NUMEROS,
   CLIENTS, POSTS, RECORDINGS, ERRORS, MOCK_ICS_TOKEN,
   buildWeek, buildMonth, buildItem, buildSession, buildIcs, buildApprove, buildSuggestions, buildSuggest,
   buildRequests, buildRequest, buildReschedule, buildBoard, buildAvisos,
 } from './fixtures-data.mjs'
+import { buildAdminNovo, buildAdminRevisao, buildCombinar, buildCombinarResposta } from './combinar-data.mjs'
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'fixtures')
 const T = CLIENTS.find((c) => c.name === 'Teste').id
@@ -95,6 +96,11 @@ write('admin/manter.json', buildAdminAnswer({ action: 'manter', id: remarc.id })
 write('admin/recusar.json', buildAdminAnswer({ action: 'recusar', id: novo1.id }).body)
 // 6.2 the admin's client list, board and a status change (on a copy: POSTS is not changed)
 write('admin/clientes.json', buildAdminClients())
+write('admin/numeros.json', buildAdminNumeros({ action: 'numeros', brand: T, on: true }).body)
+// 6.9.5.5 the client's own numbers, with Teste switched on just for this file
+NUMEROS.add(T)
+write('resultados.json', buildResultados(T).body)
+NUMEROS.delete(T)
 write('admin/meta.json', buildAdminMeta({ brand: '0000000000000000000000000000d101', perWeek: 4 }).body)
 write('admin/quadro.json', buildAdminBoard())
 write('admin/hoje.json', buildAdminHoje())
@@ -118,6 +124,22 @@ write('admin/hoje-todos.json', buildAdminHoje({ full: true }))
 write('admin/plano.json', buildAdminPlano({ action: 'plano', id: '00000000000000b1', brand: T, formato: 'feed', ideia: 'Vitrine de janeiro', dia: '2027-01-13', hora: '12:00', material: true }).body)
 write('admin/plano-apagar.json', buildAdminPlano({ action: 'plano_apagar', id: '00000000000000a1' }).body)
 write('admin/plano-enviar.json', buildAdminPlano({ action: 'plano_enviar', ids: ['00000000000000a1', '00000000000000a2'] }).body)
+// 6.9.2 / 6.9.3 / 6.10 / 6.11 (scripts/combinar-data.mjs)
+write('admin/guardar.json', buildAdminNovo({ action: 'guardar', brand: T, link: 'https://www.instagram.com/reel/EXEMPLO-NOVO/?igsh=x', nota: 'Mesmo começo.' }).body)
+write('admin/perfil.json', buildAdminNovo({ action: 'perfil', brand: T, link: 'https://www.youtube.com/@testenovo' }).body)
+write('admin/plano-cliente.json', buildAdminNovo({ action: 'plano_cliente', id: '00000000000000a1', on: true, texto: 'Topam mostrar os bastidores?' }).body)
+write('admin/enquete.json', buildAdminNovo({ action: 'enquete', brand: T, titulo: 'Gravação de janeiro', minutos: 120, opcoes: ['2026-12-28T09:00', '2026-12-29T14:00'] }).body)
+write('admin/enquete-marcar.json', { result: 'ok', message: 'Gravação marcada. O cliente já vê a data no painel.', id: '0000000000000000000000000000ce01' })
+write('admin/editar.json', buildAdminNovo({ action: 'editar', id: pid('Teste: em produção'), antes: { title: 'Teste: em produção' }, novo: { title: 'Teste: outro título' } }).body)
+write('admin/revisao.json', buildAdminRevisao().body)
+write('combinar/combinar.json', buildCombinar(T))
+write('combinar/resposta.json', buildCombinarResposta(T, { tipo: 'enquete', id: '00000000000000f9', opcao: 1 }).body)
+// 6.9.6 Pesquisa, 6.9.7 Fluxograma
+write('admin/pesquisa.json', buildAdminPesquisa({ brand: T }).body)
+write('admin/pauta-voto.json', buildAdminPautaVoto({ id: '00000000000000e1', voto: true, motivo: 'Simples de gravar.' }).body)
+write('admin/pesquisa-buscar.json', buildAdminPesquisaBuscar({ brand: T, tema: 'loja de roupa', semanal: true }).body)
+write('admin/fluxos.json', buildAdminFluxos())
+write('admin/fluxos-desligado.json', buildAdminFluxos({ off: true }))
 // 6.9.2 Memes
 write('admin/memes.json', buildAdminMemes({ brand: T }).body)
 write('admin/meme-voto.json', buildAdminMemeVoto({ id: '00000000000000d1', voto: true, motivo: 'A última fala.' }).body)

@@ -1,0 +1,96 @@
+{
+  "semana": "2026-12-14",
+  "today": "2026-12-08",
+  "marcas": [
+    {
+      "key": "0000000000000000000000000000d101",
+      "name": "Teste",
+      "color": "#2F6FED",
+      "feita": null,
+      "meta": 3,
+      "pecas": [],
+      "rascunhos": [],
+      "gravacoes": [
+        {
+          "id": "0000000000000000000000000000c103",
+          "title": "Teste: estúdio",
+          "start": "2026-12-17T09:00:00-03:00",
+          "status": "Pedido de remarcação"
+        }
+      ],
+      "conflitos": [],
+      "resultados": {
+        "de": "2026-11-30",
+        "ate": "2026-12-06",
+        "posts": 3,
+        "views": 18200,
+        "interacoes": 640,
+        "melhor": {
+          "title": "Teste: prova de roupa",
+          "views": 12400,
+          "link": "https://www.instagram.com/p/EXEMPLO-TOPO/"
+        }
+      }
+    },
+    {
+      "key": "0000000000000000000000000000d102",
+      "name": "Teste B",
+      "color": "#2F6FED",
+      "feita": null,
+      "meta": 0,
+      "pecas": [],
+      "rascunhos": [],
+      "gravacoes": [],
+      "conflitos": [],
+      "resultados": null
+    },
+    {
+      "key": "0000000000000000000000000000d106",
+      "name": "Teste B Filial",
+      "color": "#17A673",
+      "feita": null,
+      "meta": 0,
+      "pecas": [],
+      "rascunhos": [],
+      "gravacoes": [],
+      "conflitos": [],
+      "resultados": null
+    },
+    {
+      "key": "0000000000000000000000000000d104",
+      "name": "Teste Café",
+      "color": "#F08A24",
+      "feita": null,
+      "meta": 0,
+      "pecas": [],
+      "rascunhos": [],
+      "gravacoes": [],
+      "conflitos": [
+        {
+          "title": "Teste Café: gravação × Dentista",
+          "detail": "Choca com a sua agenda · 14/12 09:00"
+        }
+      ],
+      "resultados": null
+    },
+    {
+      "key": "0000000000000000000000000000d103",
+      "name": "Teste Loja",
+      "color": "#17A673",
+      "feita": null,
+      "meta": 0,
+      "pecas": [],
+      "rascunhos": [],
+      "gravacoes": [
+        {
+          "id": "0000000000000000000000000000c201",
+          "title": "Gravação na loja",
+          "start": "2026-12-15",
+          "status": "A confirmar"
+        }
+      ],
+      "conflitos": [],
+      "resultados": null
+    }
+  ]
+}

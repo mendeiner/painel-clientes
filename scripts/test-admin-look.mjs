@@ -20,7 +20,8 @@ const audit = (page) => page.evaluate(() => {
     if (!e.offsetParent || e.closest('[aria-hidden="true"], [data-logo]')) continue
     const t = e.textContent.trim().slice(0, 24)
     if ([...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12) out.add(`texto < 12px: ${t}`)
-    if (e.matches('button, select, input, summary, a.rounded-xl') && e.getBoundingClientRect().height < 39.5) out.add(`toque < 40px: ${t || e.getAttribute('aria-label')}`)
+    const target = e.matches('input[type=checkbox]') ? e.closest('label') ?? e : e // a tick box is tapped through its label
+    if (e.matches('button, select, input, summary, a.rounded-xl') && target.getBoundingClientRect().height < 39.5) out.add(`toque < 40px: ${t || e.getAttribute('aria-label')}`)
     if (e.matches('button:not([data-row]), a.rounded-xl') && e.scrollWidth > e.clientWidth + 1) out.add(`cortado: ${t}`)
   }
   return [...out]
@@ -91,7 +92,7 @@ try {
     if (phone) await page.getByRole('banner').getByRole('button', { name: 'Buscar' }).click()
     else await page.keyboard.press('Control+k')
     await box.getByRole('combobox').fill('zzzz')
-    ok(await box.getByText('Nada encontrado.').isVisible(), 'sem resultado: diz isso')
+    ok(await box.getByText('Nada encontrado.').waitFor({ timeout: 5000 }).then(() => true, () => false), 'sem resultado: diz isso')
     await box.getByRole('combobox').fill('tarefas')
     await page.keyboard.press('Enter')
     await page.waitForURL('**/admin/tarefas')

@@ -7,7 +7,8 @@ Adapted from portfolio-v3/launcher.py. Open it with "Painel Launcher.bat".
 Safety: "Enviar ao GitHub" ALWAYS runs tools/prepush_check.py first and refuses to push
 if it finds a secret, a client token or a client name (the repo is PUBLIC).
 Deploy to KingHost (step 1.9): tools/deploy_ftp.py; the FTP password is typed here and passed only to that
-process (never saved). "Publicar" = GitHub (same as "Salvar e enviar") -> build -> photo of the portfolio -> deploy -> check the live site.
+process (never saved). "Publicar" = list of files + question -> tests (tools/antes_de_publicar.py) -> GitHub (same as "Salvar e enviar") -> build -> photo
+of the portfolio -> deploy -> check the live site. Work marked as unfinished in private/em_obra.txt stops both sends.
 """
 import os
 import queue
@@ -91,7 +92,7 @@ class App(tk.Tk):
 
         dep = self._card(" 4 · Publicar no site (KingHost) ")
         self._step(dep, "Simular", "Build e lista o que seria enviado/apagado (não grava nada)")
-        self._step(dep, "Publicar", "Salva no GitHub → envia o site → confere")
+        self._step(dep, "Publicar", "Mostra a lista → testa → salva no GitHub → envia o site → confere")
         row4 = tk.Frame(dep, bg=CARD); row4.pack(fill="x", pady=(10, 4))
         tk.Label(row4, text="Senha do FTP:", font=FONT, bg=CARD, fg=FG).pack(side="left")
         self.pw = tk.Entry(row4, show="•", font=MONO, bg=INPUT, fg=FG, insertbackground=FG, relief="flat", bd=5, width=22)
@@ -208,7 +209,37 @@ class App(tk.Tk):
     def _check(self):
         self._thread(lambda: self._exec([PY, "tools/prepush_check.py"], "verificação de segurança"))
 
+    def _ask(self, title, first):
+        """6.9.3.1 The files that would go, and a yes or no. False too when somebody's work is marked as unfinished."""
+        r = subprocess.run([PY, "tools/antes_de_publicar.py", "--lista"], cwd=WORK_DIR, capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", env={**os.environ, "PYTHONUTF8": "1"}, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        blocked = r.returncode != 0
+        w = tk.Toplevel(self, bg=BG, padx=14, pady=14)
+        w.title(title)
+        w.geometry("720x620")
+        w.transient(self)
+        tk.Label(w, text="Não dá para enviar agora" if blocked else first, font=FONT, bg=BG, fg=SIGNAL if blocked else FG, justify="left", anchor="w").pack(fill="x")
+        row = tk.Frame(w, bg=BG); row.pack(side="bottom", fill="x", pady=(10, 0))
+        answer = []
+        tk.Button(row, text="Fechar" if blocked else "Cancelar", command=w.destroy, font=FONT, bg=YELLOW, fg="#01224D", relief="flat", padx=14, pady=6).pack(side="left")
+        if not blocked:
+            tk.Button(row, text=f"▶  {title}", command=lambda: (answer.append(True), w.destroy()), font=FONT, bg=GREEN, fg="#01224D", relief="flat", padx=14, pady=6).pack(side="right")
+        box = scrolledtext.ScrolledText(w, font=MONO, bg="#00152F", fg=FG, relief="flat")
+        box.pack(fill="both", expand=True, pady=(8, 0))
+        box.insert("1.0", (r.stdout or r.stderr).strip())
+        if blocked:
+            box.see(tk.END)
+        box.config(state="disabled")
+        w.grab_set()
+        self.wait_window(w)
+        return bool(answer)
+
     def _save_push(self):
+        if self._busy:
+            messagebox.showwarning("Aguarde", "Já tem um comando rodando.")
+            return
+        if not self._ask("Salvar e enviar", "Estes arquivos vão para o GitHub, que é público:"):
+            return
         msg = self.msg.get().strip() or "atualiza painel"
         self._thread(lambda: self._git_send(msg))
 
@@ -267,11 +298,17 @@ class App(tk.Tk):
         env = self._ftp_env()
         if env is None:
             return
-        if not messagebox.askyesno("Publicar", "1. Salvar e enviar o código ao GitHub (público)\n2. Enviar o painel para brunoedita.com.br/painel\n\nFazer os dois agora?"):
+        if self._busy:
+            messagebox.showwarning("Aguarde", "Já tem um comando rodando.")
+            return
+        if not self._ask("Publicar", "1. Rodar os testes (uns 2 min)\n2. Enviar estes arquivos ao GitHub, que é público\n3. Enviar o painel para brunoedita.com.br/painel"):
             return
         msg = self.msg.get().strip() or "atualiza painel"
 
         def do():
+            if not self._exec([PY, "tools/antes_de_publicar.py"], "testes antes de publicar", {**os.environ, "PYTHONUTF8": "1"}):
+                self._write("\nNada foi enviado: nem o GitHub, nem o site.\n", "err")
+                return
             # GitHub first (Bruno, 2026-12-23): the site never gets a version that has no copy outside this PC
             if not self._git_send(msg):
                 self._write("\nO site NÃO foi publicado: primeiro o GitHub precisa dar certo (veja acima).\n", "err")

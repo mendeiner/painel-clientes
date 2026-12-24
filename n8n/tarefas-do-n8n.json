@@ -1,0 +1,324 @@
+{
+  "id": "PainelTarefasN8n",
+  "name": "Painel · Tarefas do n8n",
+  "active": false,
+  "nodes": [
+    {
+      "id": "tarefas-do-n8n-1",
+      "name": "A cada 5 minutos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "tarefas-do-n8n-2",
+      "name": "Pegar uma tarefa do n8n",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "method": "POST",
+        "url": "https://brunoedita.com.br/painel/api/integracao.php",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"action\":\"tarefa_pegar\"}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PainelIntegracao",
+          "name": "Painel integracao"
+        }
+      }
+    },
+    {
+      "id": "tarefas-do-n8n-3",
+      "name": "Tem tarefa?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.task !== null }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "tarefas-do-n8n-4",
+      "name": "É um resumo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        -100
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.task.title.toLowerCase().includes('resumo') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "tarefas-do-n8n-5",
+      "name": "Ler a saúde e a fila",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        -200
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "method": "POST",
+        "url": "https://brunoedita.com.br/painel/api/integracao.php",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"action\":\"saude\"}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PainelIntegracao",
+          "name": "Painel integracao"
+        }
+      }
+    },
+    {
+      "id": "tarefas-do-n8n-6",
+      "name": "Escrever o resumo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        -200
+      ],
+      "parameters": {
+        "jsCode": "const s = $input.first().json, t = $('Pegar uma tarefa do n8n').first().json.task\nconst ruins = s.checks.filter(c => c.state === 'vermelho').map(c => c.detail)\nconst texto = [ruins.length ? `Atenção: ${ruins.join(' ')}` : 'Tudo funcionando.', `Fila: ${s.tarefas.fila}. Travadas: ${s.tarefas.travou}.`, `Esperando você: ${s.esperando.memes} memes e ${s.esperando.pautas} pautas.`].join(' ')\nreturn [{ json: { action: 'tarefa_relatar', op: 'finish', id: t.id, tentativa: t.tentativa, execucao: t.execucao, resultado: texto } }]"
+      }
+    },
+    {
+      "id": "tarefas-do-n8n-7",
+      "name": "Dizer que não sabe fazer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const t = $input.first().json.task\nreturn [{ json: { action: 'tarefa_relatar', op: 'precisa', id: t.id, tentativa: t.tentativa, execucao: t.execucao, texto: 'O n8n só sabe fazer tarefas com \"resumo\" no título.' } }]"
+      }
+    },
+    {
+      "id": "tarefas-do-n8n-8",
+      "name": "Contar ao painel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        -100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "method": "POST",
+        "url": "https://brunoedita.com.br/painel/api/integracao.php",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PainelIntegracao",
+          "name": "Painel integracao"
+        }
+      }
+    },
+    {
+      "id": "tarefas-do-n8n-9",
+      "name": "Nada na fila",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        660,
+        100
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "A cada 5 minutos": {
+      "main": [
+        [
+          {
+            "node": "Pegar uma tarefa do n8n",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pegar uma tarefa do n8n": {
+      "main": [
+        [
+          {
+            "node": "Tem tarefa?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tem tarefa?": {
+      "main": [
+        [
+          {
+            "node": "É um resumo?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nada na fila",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É um resumo?": {
+      "main": [
+        [
+          {
+            "node": "Ler a saúde e a fila",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Dizer que não sabe fazer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler a saúde e a fila": {
+      "main": [
+        [
+          {
+            "node": "Escrever o resumo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escrever o resumo": {
+      "main": [
+        [
+          {
+            "node": "Contar ao painel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dizer que não sabe fazer": {
+      "main": [
+        [
+          {
+            "node": "Contar ao painel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveDataSuccessExecution": "none"
+  },
+  "pinData": {}
+}

@@ -9,19 +9,25 @@
           "key": "0000000000000000000000000000d101",
           "name": "Teste",
           "color": "#2F6FED",
-          "perWeek": 3
+          "perWeek": 3,
+          "conectada": true,
+          "numeros": false
         },
         {
           "key": "0000000000000000000000000000d104",
           "name": "Teste Café",
           "color": "#F08A24",
-          "perWeek": 0
+          "perWeek": 0,
+          "conectada": true,
+          "numeros": false
         },
         {
           "key": "0000000000000000000000000000d103",
           "name": "Teste Loja",
           "color": "#17A673",
-          "perWeek": 0
+          "perWeek": 0,
+          "conectada": true,
+          "numeros": false
         }
       ]
     },
@@ -34,13 +40,17 @@
           "key": "0000000000000000000000000000d102",
           "name": "Teste B",
           "color": "#2F6FED",
-          "perWeek": 0
+          "perWeek": 0,
+          "conectada": false,
+          "numeros": false
         },
         {
           "key": "0000000000000000000000000000d106",
           "name": "Teste B Filial",
           "color": "#17A673",
-          "perWeek": 0
+          "perWeek": 0,
+          "conectada": false,
+          "numeros": false
         }
       ]
     }

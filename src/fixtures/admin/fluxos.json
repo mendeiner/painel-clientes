@@ -1,0 +1,65 @@
+{
+  "cron": {
+    "at": "2026-12-08T10:00:00-03:00",
+    "ok": true
+  },
+  "pc": {
+    "at": "2026-12-08T10:00:00-03:00",
+    "ok": true
+  },
+  "n8n": {
+    "at": "2026-12-08T09:59:00-03:00",
+    "ok": true,
+    "chave": true,
+    "acoes": [
+      {
+        "acao": "eventos",
+        "at": "2026-12-08T09:59:00-03:00"
+      },
+      {
+        "acao": "saude",
+        "at": "2026-12-08T09:45:00-03:00"
+      }
+    ]
+  },
+  "tarefas": {
+    "memes": {
+      "id": "0000000000000031",
+      "title": "Buscar memes: loja de roupa",
+      "estado": "feito",
+      "passo": 3,
+      "passos": [
+        "Procurar vídeos",
+        "Ouvir e entender as piadas",
+        "Escrever ideias novas"
+      ],
+      "erro": null,
+      "at": "2026-12-08T09:58:00-03:00"
+    },
+    "pesquisa": {
+      "id": "0000000000000032",
+      "title": "Pesquisa: loja de roupa",
+      "estado": "rodando",
+      "passo": 2,
+      "passos": [
+        "Ouvir perguntas e dores",
+        "Ver o que as pessoas digitam",
+        "Achar vídeos acima do normal",
+        "Escrever 5 pautas"
+      ],
+      "erro": null,
+      "at": "2026-12-08T09:58:00-03:00"
+    },
+    "n8n": null
+  },
+  "esperando": {
+    "memes": 3,
+    "pautas": 3
+  },
+  "faltando": [
+    {
+      "id": "email",
+      "texto": "Alertas por e-mail: falta a caixa de e-mail."
+    }
+  ]
+}

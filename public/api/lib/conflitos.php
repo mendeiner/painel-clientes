@@ -1,5 +1,5 @@
 <?php
-// Step 6.5 conflicts (ROADMAP 6.5), shown as "conflito" / "cota" rows in Precisa de ti:
+// Step 6.5 conflicts (ROADMAP 6.5), shown as "conflito" / "cota" rows in Precisa de você:
 //   publishing: two posts of the SAME brand less than 1 h apart; a brand's week short of / over its target
 //               ("posts por semana", set by Bruno on Clientes; 0 = no target) — this week and the next 3;
 //   production: a recording that overlaps one of Bruno's own Google Calendar events (gcal_busy.json, read by the agenda

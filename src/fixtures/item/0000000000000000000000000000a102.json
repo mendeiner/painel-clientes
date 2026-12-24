@@ -13,6 +13,11 @@
       "tiktok"
     ],
     "stories": null,
+    "thumb": {
+      "id": "EXEMPLO-TESTE",
+      "resourceKey": null
+    },
+    "capa": null,
     "caption": "Três looks, uma tarde.",
     "hashtags": "#lookdodia #verao2027",
     "driveUrl": "https://drive.google.com/file/d/EXEMPLO-TESTE/view",

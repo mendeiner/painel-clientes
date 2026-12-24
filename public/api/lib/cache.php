@@ -122,6 +122,11 @@ function painel_cache(string $key, callable $fetch): array {
         painel_log('info', "cache HIT $key (" . (time() - $old['fetchedAt']) . 's)');
         return ['data' => $old['data'], 'fetchedAt' => $old['fetchedAt'], 'stale' => false, 'source' => 'cache'];
     }
+    // 6.9.3.6: a page that asked for it gets the last copy now; Notion is read after the answer. Never after a write (expiredAt).
+    if ($old && !isset($old['expiredAt']) && time() - $old['fetchedAt'] < (int) ($GLOBALS['PAINEL_CACHE_SWR'] ?? 0)) {
+        painel_cache_later($key, $fetch);
+        return ['data' => $old['data'], 'fetchedAt' => $old['fetchedAt'], 'stale' => false, 'source' => 'cache'];
+    }
     $started = microtime(true);
     try {
         $data = $fetch();
@@ -151,6 +156,24 @@ function painel_cache(string $key, callable $fetch): array {
     painel_log('info', "cache MISS $key → " . ($saved ? 'gravado' : 'não gravado (uma escrita chegou durante a leitura)'));
     return ['data' => $entry['data'], 'fetchedAt' => $entry['fetchedAt'], 'stale' => false, 'source' => 'notion'];
 }
+
+/** Read $key again once the browser has its answer. */
+function painel_cache_later(string $key, callable $fetch): void {
+    if (!isset($GLOBALS['PAINEL_CACHE_LATER'])) {
+        $GLOBALS['PAINEL_CACHE_LATER'] = [];
+        register_shutdown_function(function () {
+            if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+            elseif (function_exists('litespeed_finish_request')) litespeed_finish_request();
+            $GLOBALS['PAINEL_CACHE_SWR'] = 0;
+            foreach ($GLOBALS['PAINEL_CACHE_LATER'] as $k => $f) {
+                try { painel_cache($k, $f); } catch (Throwable $e) { painel_log('warn', "cache: releitura de $k falhou: " . get_class($e)); }
+            }
+        });
+    }
+    $GLOBALS['PAINEL_CACHE_LATER'][$key] = $fetch;
+}
+
+function painel_cache_later_count(): int { return count($GLOBALS['PAINEL_CACHE_LATER'] ?? []); }
 
 /** Removes cached entries (tests). Writes use painel_cache_patch / painel_cache_expire, which keep the stale copy. */
 function painel_cache_clear(?string $prefix = null): void {

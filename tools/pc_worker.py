@@ -136,32 +136,43 @@ MEMES_BUSCADORES = {"yt-dlp", "tiktok-pagina"}
 
 
 def run_memes(queue, options, work_dir):
-    """6.9.2: a meme search asked for in the panel. It always runs the same local program; the task only brings data."""
-    task = queue.call("memes_claim").get("task")
+    """6.9.2: a meme search asked for in the panel."""
+    def order(task, theme, *searchers):
+        return {"buscadores": searchers} if searchers and set(searchers) <= MEMES_BUSCADORES else None
+    return run_routine(queue, options, work_dir, "memes", ROOT / "tools" / "memes" / "rotina.py", ("procurar", "ler", "criar"), order,
+                       lambda folder: {"ideias": json.loads((folder / "ideias.json").read_text(encoding="utf-8"))})
+
+
+def run_pesquisa(queue, options, work_dir):
+    """6.9.6: the weekly research, asked for in the panel or queued by it on Mondays."""
+    return run_routine(queue, options, work_dir, "pesquisa", ROOT / "tools" / "pesquisa" / "pesquisa.py", ("perguntas", "buscas", "radar", "pautas"),
+                       lambda task, theme, *more: None if more else {}, lambda folder: json.loads((folder / "entrega.json").read_text(encoding="utf-8")))
+
+
+def run_routine(queue, options, work_dir, kind, program, steps, order, result):
+    """One task of a kind that always runs the same local program: the task only brings data, never a command, path or address."""
+    task = queue.call(f"{kind}_claim").get("task")
     if task is None:
         return None
-    if not isinstance(task, dict) or not TASK_ID.fullmatch(str(task.get("id"))) or task.get("tipo") != "memes":
-        raise QueueError("A fila retornou uma busca de memes inválida.")
-    theme, *searchers = task.get("material") or [""]
+    if not isinstance(task, dict) or not TASK_ID.fullmatch(str(task.get("id"))) or task.get("tipo") != kind:
+        raise QueueError(f"A fila retornou uma tarefa de {kind} inválida.")
+    material = task.get("material") or [""]
     folder = work_dir / task["id"]
 
     def prepare():
-        if not re.fullmatch(r"[0-9a-f]{32}", str(task.get("brand"))) or not isinstance(theme, str) or not 3 <= len(theme) <= 80 \
-                or not searchers or not set(searchers) <= MEMES_BUSCADORES:
+        theme = material[0]
+        extra = order(task, *material) if isinstance(theme, str) and 3 <= len(theme) <= 80 and re.fullmatch(r"[0-9a-f]{32}", str(task.get("brand"))) else None
+        if extra is None:
             raise WorkerError("O pedido desta busca não é válido neste computador.")
-        order = {"marca": task["brand"], "tema": theme, "buscadores": searchers, "votos": queue.call("memes").get("votos", []), "claude": options.get("claude")}
-        (folder / "pedido.json").write_text(json.dumps(order, ensure_ascii=False), encoding="utf-8")
+        full = {"marca": task["brand"], "tema": theme, **extra, "votos": queue.call(kind).get("votos", []), "claude": options.get("claude")}
+        (folder / "pedido.json").write_text(json.dumps(full, ensure_ascii=False), encoding="utf-8")
         (folder / "erro.txt").unlink(missing_ok=True)
-
-    def deliver():
-        queue.call("memes", ideias=json.loads((folder / "ideias.json").read_text(encoding="utf-8")))
 
     python = Path(sys.executable).with_name("python.exe")
     python = str(python if python.is_file() else sys.executable)
-    script = options.get("rotina") or str(ROOT / "tools" / "memes" / "rotina.py")
-    job = {"passos": [[python, script, step] for step in ("procurar", "ler", "criar")], "timeout": 900, "resultado": "Ideias em Planejamento.",
-           "resultadoArquivo": "resultado.txt"}
-    return execute(queue, task, job, work_dir, prepare, deliver)
+    script = options.get("rotina") or str(program)
+    job = {"passos": [[python, script, step] for step in steps], "timeout": 900, "resultado": "Ideias em Planejamento.", "resultadoArquivo": "resultado.txt"}
+    return execute(queue, task, job, work_dir, prepare, lambda: queue.call(kind, **result(folder)))
 
 
 def run_once(queue, jobs, work_dir):
@@ -275,14 +286,15 @@ def main():
             print(f"Configuração válida: {len(jobs)} tarefa(s) cadastrada(s) neste PC.")
             return 0
         print(run_once(queue, jobs, args.work_dir.resolve()))
-        memes = config.get("memes")   # {"claude": folder}. Without it this PC never asks for meme searches
+        memes = config.get("memes")   # {"claude": folder}. Without it this PC never asks for meme searches nor the weekly research
         if isinstance(memes, dict):
-            try:
-                line = run_memes(queue, memes, args.work_dir.resolve())
-            except (OSError, ValueError, WorkerError) as error:
-                line = f"Memes: {error}"
-            if line:
-                print(line)
+            for name, routine in (("Memes", run_memes), ("Pesquisa", run_pesquisa)):
+                try:
+                    line = routine(queue, memes, args.work_dir.resolve())
+                except (OSError, ValueError, WorkerError) as error:   # also a server that doesn't know this kind yet
+                    line = f"{name}: {error}"
+                if line:
+                    print(line)
         # 6.9.1.1 daily, 6.9 weekly. Each on its own: a failure here never counts as a failed task run nor stops the other copy
         for copy, action, label, folder in ((copy_panel, "painel", "do painel", args.copias_painel),
                                             (copy_metrics, "metricas", "das métricas", args.copias)):

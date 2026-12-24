@@ -1,0 +1,15 @@
+{
+  "result": "ok",
+  "reaberto": false,
+  "message": "Salvo. O Notion já está atualizado.",
+  "item": {
+    "id": "0000000000000000000000000000a101",
+    "title": "Teste: outro título",
+    "caption": "Bastidores da nova coleção. Cada peça começa com uma escolha.",
+    "start": "2026-12-10T18:00:00-03:00",
+    "driveUrl": null,
+    "drive": null,
+    "status": "Em produção",
+    "approval": null
+  }
+}

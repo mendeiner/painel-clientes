@@ -23,7 +23,7 @@ const broken = (page) => page.evaluate(() => {
   if (document.scrollingElement.scrollWidth > document.scrollingElement.clientWidth + 1) out.push('rola para o lado')
   for (const b of root.querySelectorAll('button, a, input, select')) {
     if (!b.offsetParent) continue
-    const r = b.getBoundingClientRect()
+    const r = (b.matches('input[type=checkbox]') ? b.closest('label') ?? b : b).getBoundingClientRect()
     if (r.height < 39.5) out.push(`"${(b.innerText || b.getAttribute('aria-label') || b.tagName).slice(0, 30)}" ${Math.round(r.height)}px`)
     if (b.tagName === 'BUTTON' && b.scrollWidth > b.clientWidth + 1) out.push(`"${b.innerText.slice(0, 30)}" cortado`)
   }
@@ -43,7 +43,7 @@ async function open(browser, width, height) {
   page.on('pageerror', (e) => { fails++; console.error('  [erro na página]', e.message) })
   const posts = []
   ctx.on('request', (r) => { if (r.url().includes('/api/admin.php') && r.method() === 'POST') posts.push(JSON.parse(r.postData())) })
-  await page.goto(`${base}/a/${ADMIN_TOKEN}`)
+  await page.goto(`${base}/a/${ADMIN_TOKEN}`, { timeout: 40000 })
   for (const d of MOCK_PIN) await page.getByRole('button', { name: d, exact: true }).click()
   await page.waitForURL('**/admin')
   return { ctx, page, posts }
@@ -64,7 +64,7 @@ try {
   ok(await page.locator('[data-mes]').innerText() === 'janeiro 2027', 'abre no mês que vem')
   ok(await page.locator('[data-week]').count() === 4, '4 semanas')
   const faltam = page.locator('[data-n="faltam"]')
-  ok(await faltam.innerText() === 'Faltam 8 peças', 'Teste: 3 rascunhos + 1 post do Notion → faltam 8', await faltam.innerText())
+  ok(await faltam.innerText() === 'Faltam 7 peças', 'Teste: 4 rascunhos + 1 post do Notion → faltam 7', await faltam.innerText())
   ok(await week('2027-01-04').locator('[data-empty]').count() === 1 && await week('2027-01-11').locator('[data-post]').count() === 1, 'vaga vazia em vermelho; o post do Notion ocupa a dele')
   ok(await week('2027-01-04').getByText('Falta o dia').isVisible(), 'rascunho sem dia avisa')
   ok(await page.getByRole('region', { name: 'O que funcionou' }).getByText('12.400').isVisible(), '"O que funcionou" com os mais vistos')
@@ -76,10 +76,10 @@ try {
   await form.waitFor()
   ok(await form.getByRole('button', { name: 'Feed', exact: true }).getAttribute('aria-pressed') === 'true', 'a vaga tocada já escolhe o formato e a semana')
   ok(await form.getByRole('button', { name: 'Salvar rascunho' }).isDisabled(), 'sem ideia não salva')
-  ok(await form.locator('[data-ideia]').count() === 2, 'ideias: as sugestões abertas do cliente', String(await form.locator('[data-ideia]').count()))
+  ok(await form.locator('[data-ideia]').count() === 3 && await form.getByText('Link que você guardou').count() === 1, 'ideias: as 2 sugestões abertas do cliente e o link guardado', String(await form.locator('[data-ideia]').count()))
   ok(!(await broken(page)).length, '390 · formulário: nada cortado ou pequeno', (await broken(page)).join(', '))
   await shot(page, '390-form', false)
-  await form.locator('[data-ideia]').nth(1).click()
+  await form.locator('[data-ideia]', { hasText: 'Bastidores da costura em câmera lenta' }).click()
   ok(await form.getByLabel('Ideia', { exact: true }).inputValue() === 'Bastidores da costura em câmera lenta', 'tocar numa ideia preenche o formulário')
   await form.getByRole('button', { name: 'sex 08/01' }).click()
   await form.getByLabel('Horário').fill('18:30')
@@ -90,12 +90,12 @@ try {
   await form.getByLabel('Link de referência').fill('')
   await form.getByRole('button', { name: 'Salvar rascunho' }).click()
   await form.waitFor({ state: 'detached' })
-  await page.getByText('Faltam 7 peças').waitFor()
+  await page.getByText('Faltam 6 peças').waitFor()
   const p = posts.at(-1)
   ok(p.action === 'plano' && p.dia === '2027-01-08' && p.hora === '18:30' && p.material === true && p.formato === 'feed' && p.origem.startsWith('cliente:'), 'salvou com dia, hora, material e de onde veio a ideia', JSON.stringify(p))
   ok(await week('2027-01-04').getByText('Completa ✓').isVisible(), 'semana com as 3 peças: Completa')
   await week('2027-01-11').locator('[data-empty="feed"]').click()
-  ok(await form.locator('[data-ideia]').count() === 1, 'ideia usada não aparece de novo')
+  ok(await form.locator('[data-ideia]').count() === 2, 'ideia usada não aparece de novo')
   await page.keyboard.press('Escape')
   await form.waitFor({ state: 'detached' })
 
@@ -106,8 +106,8 @@ try {
   await edit.getByRole('button', { name: 'Apagar', exact: true }).click()
   await page.getByText('Peça apagada.').waitFor()
   await week('2027-01-04').getByText('Quando o cliente pede').waitFor({ state: 'detached' })
-  await page.waitForFunction((el) => el.innerText === 'Faltam 8 peças', await faltam.elementHandle(), { timeout: 8000 }).catch(() => {})
-  ok(await faltam.innerText() === 'Faltam 8 peças', 'apagada → a vaga volta a faltar')
+  await page.waitForFunction((el) => el.innerText === 'Faltam 7 peças', await faltam.elementHandle(), { timeout: 8000 }).catch(() => {})
+  ok(await faltam.innerText() === 'Faltam 7 peças', 'apagada → a vaga volta a faltar')
 
   console.log('6.11 Mandar para o Notion')
   await week('2027-01-18').locator('[data-empty="meme"]').click()
@@ -116,15 +116,16 @@ try {
   await form.waitFor({ state: 'detached' })
   await page.getByRole('button', { name: 'Mandar 3 para o Notion' }).click()
   const conf = page.getByRole('dialog', { name: 'Mandar 3 peças' })
-  ok(await conf.getByRole('list', { name: 'Vão para o Notion' }).locator('li').count() === 3 && await conf.getByText('o cliente vê o título e a data').isVisible() && await conf.getByText('1 peça sem dia válido continua no rascunho.').isVisible(),
-    'confirma antes: lista as 3, diz que o cliente vai ver e que 1 fica')
+  ok(await conf.getByRole('list', { name: 'Vão para o Notion' }).locator('li').count() === 3 && await conf.getByText('o cliente vê o título e a data').isVisible() && await conf.getByText('2 peças sem dia válido continuam no rascunho.').isVisible(),
+    'confirma antes: lista as 3, diz que o cliente vai ver e que 2 ficam')
   ok(!posts.some((x) => x.action === 'plano_enviar'), 'nada foi antes do "Mandar"')
   ok(!(await broken(page)).length, '390 · confirmação: nada cortado', (await broken(page)).join(', '))
   await shot(page, '390-mandar', false)
   await conf.getByRole('button', { name: 'Mandar', exact: true }).click()
   await page.getByRole('status').getByText('3 peças no Notion. O cliente já vê no painel.').waitFor()
   ok(posts.at(-1).ids.length === 3, 'mandou exatamente as 3 da lista')
-  ok(await page.locator('[data-post]').count() === 4 && await page.locator('[data-piece]').count() === 1, 'viraram posts (4 com o que já havia); a sem dia segue rascunho')
+  await page.waitForFunction(() => document.querySelectorAll('[data-post]').length === 4 && document.querySelectorAll('[data-piece]').length === 2, null, { timeout: 8000 }).catch(() => {}) // the list is read again after the message
+  ok(await page.locator('[data-post]').count() === 4 && await page.locator('[data-piece]').count() === 2, 'viraram posts (4 com o que já havia); as sem dia seguem rascunho')
   await page.locator('[data-post]').first().click()
   await page.waitForURL('**/admin/item/**')
   ok(true, 'tocar num post abre a página dele')

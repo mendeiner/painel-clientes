@@ -31,9 +31,10 @@ export default function Shell() {
             </div>
           </div>
           <nav className="fixed inset-x-0 bottom-0 border-t border-navy/10 bg-paper pb-[env(safe-area-inset-bottom)] md:static md:border-0 md:bg-transparent md:p-0" aria-label="Navegação">
-            <div className="mx-auto grid max-w-md grid-cols-4 md:flex md:max-w-none md:gap-1">
+            <div className={`mx-auto grid max-w-md grid-flow-col md:flex md:max-w-none md:gap-1 ${session?.numeros ? 'auto-cols-auto' : 'auto-cols-fr'}`}>
               <Tab to="/semana" label="Andamento" icon={<IconBoard />} />
               <Tab to="/mes" label="Mês" icon={<IconMonth />} />
+              {session?.numeros && <Tab to="/resultados" label="Resultados" icon={<IconResults />} />}
               <Tab to="/sugestoes" label="Sugestões" icon={<IconIdea />} />
               <Tab to="/conta" label="Conta" icon={<IconAccount />} />
             </div>
@@ -98,7 +99,7 @@ function Tab({ to, label, icon }) {
     <NavLink
       to={to}
       className={({ isActive }) =>
-        `relative flex h-16 flex-col items-center justify-center gap-1 text-xs font-semibold transition md:h-11 md:flex-row md:gap-2 md:rounded-xl md:px-3 ${
+        `relative flex h-16 flex-col items-center justify-center gap-1 text-xs font-semibold tracking-tight transition md:h-11 md:flex-row md:gap-2 md:rounded-xl md:px-3 ${
           isActive ? 'bg-navy/[0.05] text-navy md:bg-paper/15 md:text-paper' : 'text-navy/70 hover:bg-navy/[0.04] md:text-paper/80 md:hover:bg-paper/10'
         }`
       }
@@ -121,6 +122,9 @@ const IconBoard = () => (
 )
 const IconAccount = () => (
   <svg {...ic}><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" /></svg>
+)
+const IconResults = () => (
+  <svg {...ic}><path d="M4 20h16M7 16v-4M12 16V6M17 16v-7" /></svg>
 )
 const IconIdea = () => (
   <svg {...ic}><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" /></svg>

@@ -42,6 +42,7 @@
         }
       ],
       "ate": null,
+      "manual": false,
       "espera": null,
       "criado": "2026-12-08T08:00:00-03:00",
       "at": "2026-12-08T09:00:00-03:00"
@@ -85,6 +86,7 @@
         }
       ],
       "ate": null,
+      "manual": false,
       "espera": null,
       "criado": "2026-12-08T08:00:00-03:00",
       "at": "2026-12-08T09:00:00-03:00"
@@ -117,6 +119,7 @@
         }
       ],
       "ate": "2026-12-08T09:20:00-03:00",
+      "manual": false,
       "espera": null,
       "criado": "2026-12-08T08:00:00-03:00",
       "at": "2026-12-08T09:00:00-03:00"
@@ -147,6 +150,7 @@
         }
       ],
       "ate": null,
+      "manual": false,
       "espera": null,
       "criado": "2026-12-08T08:00:00-03:00",
       "at": "2026-12-08T09:00:00-03:00"
@@ -177,7 +181,39 @@
         }
       ],
       "ate": null,
+      "manual": false,
       "espera": "2026-12-08T09:12:00-03:00",
+      "criado": "2026-12-08T08:00:00-03:00",
+      "at": "2026-12-08T09:00:00-03:00"
+    },
+    {
+      "id": "0000000000000007",
+      "tipo": "outro",
+      "title": "Teste: comprar fita para a mesa",
+      "post": null,
+      "brand": "0000000000000000000000000000d101",
+      "material": [],
+      "passos": [
+        "Comprar",
+        "Deixar no estúdio"
+      ],
+      "esperado": "",
+      "estado": "fila",
+      "tentativa": 0,
+      "maxTentativas": 3,
+      "passo": 0,
+      "erro": null,
+      "resultado": null,
+      "log": [
+        {
+          "at": "2026-12-08T08:00:00-03:00",
+          "passo": 0,
+          "texto": "Criada."
+        }
+      ],
+      "ate": null,
+      "manual": true,
+      "espera": null,
       "criado": "2026-12-08T08:00:00-03:00",
       "at": "2026-12-08T09:00:00-03:00"
     },
@@ -208,6 +244,7 @@
         }
       ],
       "ate": null,
+      "manual": false,
       "espera": null,
       "criado": "2026-12-08T08:00:00-03:00",
       "at": "2026-12-07T18:30:00-03:00",
@@ -249,7 +286,7 @@
     }
   ],
   "count": {
-    "fila": 2,
+    "fila": 3,
     "rodando": 1,
     "precisa": 1,
     "feito": 1,

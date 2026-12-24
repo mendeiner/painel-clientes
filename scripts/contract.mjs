@@ -59,13 +59,33 @@ const DATA_ROW = obj({
 export const PLANO_FORMATOS = ['reel', 'meme', 'feed']
 const PIECE = obj({ id: str({ pattern: /^[0-9a-f]{16}$/ }), brand: str({ pattern: RE.id }), semana: str({ pattern: RE.date }), formato: str({ enum: PLANO_FORMATOS }),
   ideia: str({ min: 1 }), dia: nul(str({ pattern: RE.date })), hora: nul(str({ pattern: /^\d{2}:\d{2}$/ })), link: nul(str({ pattern: RE.https })), nota: nul(str({ min: 1 })),
-  material: nul(bool), origem: nul(str({ pattern: /^(data|meme|ideia|cliente):/ })) })
+  material: nul(bool), origem: nul(str({ pattern: /^(data|meme|ideia|pauta|cliente|link):/ })),
+  // what the client was asked and answered (lib/combinar.php); null = still only Bruno's
+  cliente: nul(str({ enum: ['enviada', 'aprovada', 'ajuste'] })), clienteTexto: nul(str({ min: 1 })), clienteNota: nul(str({ min: 1 })) })
+// 6.9.2.7.4 one saved link and 6.9.2.2 one profile the PC reads ahead (lib/referencias.php)
+const HEX16 = str({ pattern: /^[0-9a-f]{16}$/ })
+const GUARDADO = obj({ id: HEX16, brand: str({ pattern: RE.id }), link: str({ pattern: RE.https }), rede: str({ enum: ['instagram', 'tiktok', 'youtube', 'pinterest', 'drive', 'outro'] }), nota: nul(str({ min: 1 })), at: str({ pattern: RE.datetime }), usada: bool })
+const PERFIL = obj({ id: HEX16, brand: str({ pattern: RE.id }), rede: str({ enum: ['youtube', 'tiktok', 'instagram'] }), nome: str({ min: 1 }), link: str({ pattern: RE.https }), ativo: bool,
+  lido: nul(str({ pattern: RE.datetime })), videos: nul(int({ min: 0 })), erro: nul(str({ min: 1 })) })
+// 6.11 a question about the recording's date: 2-6 options, the client picks one (escolha = index, -1 = none)
+const ENQUETE = obj({ id: HEX16, brand: str({ pattern: RE.id }), titulo: str({ min: 1 }), minutos: int({ min: 15, max: 720 }), endereco: nul(str({ min: 1 })), opcoes: arr(str({ pattern: RE.datetime })),
+  estado: str({ enum: ['aberta', 'respondida'] }), escolha: nul(int({ min: -1, max: 5 })), comentario: nul(str({ min: 1 })), at: str({ pattern: RE.datetime }) })
+const COMBINAR = {
+  ideias: arr(obj({ id: HEX16, brand: str({ pattern: RE.id }), titulo: str({ min: 1 }), formato: str({ enum: PLANO_FORMATOS }), semana: str({ pattern: RE.date }), dia: nul(str({ pattern: RE.date })),
+    texto: nul(str({ min: 1 })), estado: str({ enum: ['enviada', 'aprovada', 'ajuste'] }), comentario: nul(str({ min: 1 })) })),
+  enquetes: arr(ENQUETE),
+}
 // 6.9.2 one meme idea (lib/memes.php painel_meme_public). buscador stays null until Bruno answers.
 export const MEME_TIPOS = ['atendimento', 'absurdo', 'trabalho', 'virada', 'discurso', 'medo', 'pessoa', 'lista', 'casal', 'oficio']
 const MEME = obj({ id: str({ pattern: /^[0-9a-f]{16}$/ }), tipo: str({ enum: MEME_TIPOS }), gancho: str({ min: 1, max: 80 }), falas: arr(str({ min: 1, max: 240 }), { min: 2, max: 12 }),
   virada: str({ min: 1, max: 240 }), segundos: int({ min: 5, max: 60 }), precisa: str({ min: 1, max: 200 }), nota: str({ min: 1, max: 500 }),
   refs: arr(obj({ link: str({ pattern: RE.https }), views: nul(int({ min: 0 })), porque: arr(str({ min: 1, max: 80 })) }), { min: 1, max: 3 }),
   voto: nul(bool), motivo: nul(str({ min: 1, max: 200 })), buscador: nul(str({ min: 1 })), usada: bool, capa: bool })
+// 6.9.6 one pauta of the weekly research (lib/pesquisa.php painel_pauta_public) and what it is based on
+const FONTE = obj({ tipo: str({ enum: ['pergunta', 'busca', 'video', 'alta'] }), texto: str({ min: 1, max: 200 }), numero: nul(str({ min: 1, max: 60 })), link: nul(str({ pattern: RE.https })) })
+const PAUTA = obj({ id: str({ pattern: /^[0-9a-f]{16}$/ }), titulo: str({ min: 1, max: 120 }), formato: str({ enum: ['reel', 'feed'] }), porque: str({ min: 1, max: 300 }), gancho: str({ min: 1, max: 140 }),
+  roteiro: arr(str({ min: 1, max: 200 }), { min: 2, max: 6 }), chamada: str({ min: 1, max: 140 }), fontes: arr(FONTE, { min: 1, max: 5 }), nota: str({ min: 1, max: 500 }),
+  voto: nul(bool), motivo: nul(str({ min: 1, max: 200 })), usada: bool, at: str({ pattern: RE.datetime }) })
 // 6.6 one task of the Tarefas queue (lib/tarefas.php painel_task_public)
 export const TASK_STATES = ['fila', 'rodando', 'precisa', 'feito', 'travou']
 const SHORTLIST = obj({
@@ -79,12 +99,13 @@ const SHORTLIST = obj({
   }), { min: 1, max: 10 }),
 })
 const TASK = obj({
-  id: str({ pattern: /^[0-9a-f]{16}$/ }), tipo: str({ enum: ['render', 'exportar', 'publicar', 'medir', 'outro', 'memes'] }),
+  id: str({ pattern: /^[0-9a-f]{16}$/ }), tipo: str({ enum: ['render', 'exportar', 'publicar', 'medir', 'outro', 'memes', 'pesquisa', 'n8n'] }),
   title: str({ min: 1, max: 120 }), post: nul(str({ pattern: /^[0-9a-f]{32}$/ })), brand: nul(str({ pattern: /^[0-9a-f]{32}$/ })),
   material: arr(str({ min: 1 })), passos: arr(str({ min: 1 }), { min: 1 }), esperado: str(),
   estado: str({ enum: TASK_STATES }), tentativa: int({ min: 0 }), maxTentativas: int({ min: 1 }), passo: int({ min: 0 }),
   execucao: int({ min: 0, optional: true }),
   shortlist: { ...SHORTLIST, optional: true },
+  manual: bool, // 6.9.3.2 Bruno does it himself: the PC never takes it
   erro: nul(str({ min: 1 })), resultado: nul(str({ min: 1 })),
   log: arr(obj({ at: str({ pattern: RE.datetime }), passo: int({ min: 0 }), texto: str({ min: 1 }) })),
   ate: nul(str({ pattern: RE.datetime })), espera: nul(str({ pattern: RE.datetime })),
@@ -105,6 +126,10 @@ const postSummary = obj({
   platforms: arr(str({ enum: PLATFORMS })),
   // 1.5a: a "stories of the day" row (Notion "Stories" ≥ 1). null for a normal post.
   stories: nul(obj({ total: int({ min: 1 }), posted: int({ min: 0 }) })),
+  // 6.9.5: the Drive file whose picture the lists show; null = no file (or a folder)
+  thumb: nul(obj({ id: str({ pattern: /^[A-Za-z0-9_-]+$/ }), resourceKey: nul(str({ pattern: /^[A-Za-z0-9_-]+$/ })) })),
+  // 6.9.5.2: published, no Drive picture → the Instagram cover the panel keeps (capa.php?id=…)
+  capa: nul(str({ pattern: /^\d{5,30}$/ })),
 })
 
 const recordingSummary = obj({
@@ -170,7 +195,19 @@ export const SCHEMAS = {
       httpsUrl: str({ pattern: /^https:\/\/brunoedita\.com\.br\/painel\/api\/ics\.php\?t=[A-Za-z0-9]{32}$/ }),
       webcalUrl: str({ pattern: /^webcal:\/\/brunoedita\.com\.br\/painel\/api\/ics\.php\?t=[A-Za-z0-9]{32}$/ }),
     }),
+    numeros: bool, // 6.9.5.5: is there a "Resultados" page for this login?
     expiresAt: str({ pattern: RE.datetime }),
+  }),
+  // 6.9.5.5 GET resultados.php: the client's own numbers (null = Instagram didn't give it)
+  resultados: obj({
+    periodo: obj({ tipo: str({ enum: ['30', 'mes', 'mes_passado'] }), de: str({ pattern: RE.date }), ate: str({ pattern: RE.date }) }),
+    marcas: arr(obj({
+      brand: str({ pattern: RE.id }), atualizadoEm: nul(str({ pattern: RE.datetime })),
+      totais: obj({ posts: int({ min: 0 }), views: nul(int({ min: 0 })), interacoes: nul(int({ min: 0 })), seguidores: nul(int({ min: 0 })), seguidoresDelta: nul(int()) }),
+      anterior: nul(obj({ posts: int({ min: 0 }), views: nul(int({ min: 0 })), interacoes: nul(int({ min: 0 })) })),
+      melhores: arr(obj({ id: str({ pattern: /^\d{5,30}$/ }), title: str({ min: 1 }), publicado: str({ pattern: RE.datetime }), link: nul(str({ pattern: RE.https })), capa: bool,
+        views: nul(int({ min: 0 })), interacoes: nul(int({ min: 0 })) })),
+    })),
   }),
   logout: obj({ ok: bool }),
   // POST approve.php (2.2). result ok = written; the others wrote nothing. 4.1: decision "desfazer" → ok (message
@@ -204,8 +241,9 @@ export const SCHEMAS = {
   // 6.2 admin.php ?view=clientes: login accounts and their brands (never a token, PIN or code)
   adminClients: obj({ clients: arr(obj({
     id: str({ pattern: RE.id }), name: str({ min: 1 }), active: bool,
-    brands: arr(obj({ key: str({ pattern: RE.id }), name: str({ min: 1 }), color: str({ pattern: RE.color }), perWeek: int({ min: 0, max: 21 }) })),
+    brands: arr(obj({ key: str({ pattern: RE.id }), name: str({ min: 1 }), color: str({ pattern: RE.color }), perWeek: int({ min: 0, max: 21 }), conectada: bool, numeros: bool })),
   })) }),
+  adminNumeros: obj({ result: str({ enum: ['ok'] }), item: obj({ brand: str({ pattern: RE.id }), numeros: bool }) }), // 6.9.5.5
   // 6.5 admin.php ?view=calendario: the Cronograma window (Monday −4 weeks … +12 weeks)
   adminCalendario: obj({
     today: str({ pattern: RE.date }), from: str({ pattern: RE.date }), to: str({ pattern: RE.date }),
@@ -244,8 +282,9 @@ export const SCHEMAS = {
     recordings: arr(obj({ id: str({ pattern: RE.id }), brand: str({ pattern: RE.id }), title: str({ min: 1 }), start: str({ pattern: /^\d{4}-\d{2}-\d{2}/ }), status: nul(str({ min: 1 })) })),
     dates: arr(obj({ id: str({ pattern: /^[a-z0-9-]{1,40}$/ }), date: str({ pattern: RE.date }), name: str({ min: 1 }), idea: str(), brands: arr(str({ pattern: RE.id })) })),
     datesOpen: int({ min: 0 }),
-    ideas: arr(obj({ brand: nul(str({ pattern: RE.id })), origem: str({ pattern: /^(meme:\d{1,30}|ideia:[0-9a-f]{16}|cliente:[0-9a-f]{32})$/ }), titulo: str({ min: 1 }), nota: nul(str({ min: 1 })), link: nul(str({ pattern: RE.https })) })),
-    used: arr(str({ pattern: /^[0-9a-f]{32}\|(data|meme|ideia|cliente):/ })),
+    ideas: arr(obj({ brand: nul(str({ pattern: RE.id })), origem: str({ pattern: /^(meme:\d{1,30}|(ideia|pauta|link):[0-9a-f]{16}|cliente:[0-9a-f]{32})$/ }), titulo: str({ min: 1 }), nota: nul(str({ min: 1 })), link: nul(str({ pattern: RE.https })) })),
+    used: arr(str({ pattern: /^[0-9a-f]{32}\|(data|meme|ideia|pauta|cliente|link):/ })),
+    guardados: arr(GUARDADO), perfis: arr(PERFIL), enquetes: arr(ENQUETE), atualizando: bool,
     best: arr(obj({ brand: str({ pattern: RE.id }), id: str({ min: 1 }), title: str({ min: 1 }), tipo: MET_TYPE, views: int({ min: 0 }), acima: nul(num({ min: 0 })), link: nul(str({ pattern: RE.https })) })),
     clash: arr(str({ min: 16 })),
   }),
@@ -255,7 +294,41 @@ export const SCHEMAS = {
     busca: nul(obj({ id: str({ pattern: /^[0-9a-f]{16}$/ }), estado: str({ enum: TASK_STATES }), tema: str({ min: 1 }), passo: int({ min: 0 }), passos: arr(str({ min: 1 }), { min: 1 }),
       erro: nul(str({ min: 1 })), resultado: nul(str({ min: 1 })), at: str({ pattern: RE.datetime }) })) }),
   adminMemeVoto: obj({ result: lit('ok'), item: MEME }),
-  adminPlano: obj({ result: lit('ok'), item: PIECE }),
+  // 6.9.6 admin.php ?view=pesquisa&brand=<key>; POST pauta_voto (pesquisa_buscar answers like adminTask)
+  adminPesquisa: obj({ brand: str({ pattern: RE.id }), pautas: arr(PAUTA), tema: nul(str({ min: 1 })), semanal: bool, pcLigado: bool,
+    relatorio: nul(obj({ tema: str({ min: 1 }), achados: arr(FONTE, { max: 40 }), avisos: arr(str({ min: 1 })), at: str({ pattern: RE.datetime }) })),
+    busca: nul(obj({ id: str({ pattern: /^[0-9a-f]{16}$/ }), estado: str({ enum: TASK_STATES }), tema: str({ min: 1 }), passo: int({ min: 0 }), passos: arr(str({ min: 1 }), { min: 1 }),
+      erro: nul(str({ min: 1 })), resultado: nul(str({ min: 1 })), at: str({ pattern: RE.datetime }) })) }),
+  adminPautaVoto: obj({ result: lit('ok'), item: PAUTA }),
+  // 6.9.7 admin.php ?view=fluxos: live state for the Fluxograma page
+  adminFluxos: obj({
+    cron: obj({ at: nul(str({ pattern: RE.datetime })), ok: bool }), pc: obj({ at: nul(str({ pattern: RE.datetime })), ok: bool }),
+    n8n: obj({ at: nul(str({ pattern: RE.datetime })), ok: bool, chave: bool, acoes: arr(obj({ acao: str({ min: 1 }), at: str({ pattern: RE.datetime }) })) }),
+    tarefas: obj(Object.fromEntries(['memes', 'pesquisa', 'n8n'].map((k) => [k, nul(obj({ id: str({ pattern: /^[0-9a-f]{16}$/ }), title: str({ min: 1 }), estado: str({ enum: TASK_STATES }), passo: int({ min: 0 }),
+      passos: arr(str({ min: 1 }), { min: 1 }), erro: nul(str({ min: 1 })), at: str({ pattern: RE.datetime }) }))]))),
+    esperando: obj({ memes: int({ min: 0 }), pautas: int({ min: 0 }) }),
+    faltando: arr(obj({ id: str({ min: 1 }), texto: str({ min: 1 }) })),
+  }),
+  adminPlano: obj({ result: lit('ok'), item: PIECE }), // also plano_cliente
+  // 6.9.2 guardar / perfil / perfil_ativo, 6.11 enquete / enquete_marcar, 6.9.3.5 editar
+  adminGuardar: obj({ result: lit('ok'), item: GUARDADO }),
+  adminPerfil: obj({ result: lit('ok'), item: PERFIL }),
+  adminEnquete: obj({ result: lit('ok'), item: ENQUETE }),
+  adminEnqueteMarcar: obj({ result: lit('ok'), message: str({ min: 1 }), id: str({ pattern: RE.id }) }),
+  adminEditar: obj({ result: lit('ok'), reaberto: bool, message: str({ min: 1 }), item: obj({ id: str({ pattern: RE.id }), title: str({ min: 1 }), caption: nul(str({ min: 1 })), start: nul(str({ pattern: /^\d{4}-\d{2}-\d{2}/ })),
+    driveUrl: nul(str({ pattern: RE.https })), drive: nul(obj({ kind: str({ enum: ['file', 'folder'] }), id: str({ min: 1 }), resourceKey: nul(str({ min: 1 })) })), status: nul(str({ min: 1 })), approval: nul(str({ min: 1 })) }) }),
+  // 6.10 admin.php ?view=revisao&semana=<Monday>
+  adminRevisao: obj({ semana: str({ pattern: RE.date }), today: str({ pattern: RE.date }), marcas: arr(obj({
+    key: str({ pattern: RE.id }), name: str({ min: 1 }), color: str({ pattern: RE.color }), feita: nul(str({ pattern: RE.datetime })), meta: int({ min: 0, max: 21 }),
+    pecas: arr(obj({ id: str({ pattern: RE.id }), title: str({ min: 1 }), start: str({ pattern: /^\d{4}-\d{2}-\d{2}/ }), platforms: arr(str({ min: 1 })), status: nul(str({ min: 1 })), approval: nul(str({ min: 1 })), paused: bool,
+      driveUrl: nul(str({ pattern: RE.https })), falta: arr(str({ enum: ['vídeo', 'arte', 'legenda', 'horário', 'aprovação'] })) })),
+    rascunhos: arr(PIECE), gravacoes: arr(obj({ id: str({ pattern: RE.id }), title: str({ min: 1 }), start: str({ pattern: /^\d{4}-\d{2}-\d{2}/ }), status: nul(str({ min: 1 })) })),
+    conflitos: arr(obj({ title: str({ min: 1 }), detail: str({ min: 1 }) })),
+    resultados: nul(obj({ de: str({ pattern: RE.date }), ate: str({ pattern: RE.date }), posts: int({ min: 0 }), views: COUNT, interacoes: COUNT, melhor: nul(obj({ title: str({ min: 1 }), views: int({ min: 0 }), link: nul(str({ pattern: RE.https })) })) })),
+  })) }),
+  // 6.11 combinar.php: what Bruno asked this account (client). Never the draft's note, link or the other drafts.
+  combinar: obj(COMBINAR),
+  combinarResposta: obj({ result: str({ enum: ['ok', 'encerrada'] }), message: str({ min: 1 }), ...COMBINAR }),
   adminPlanoApagar: obj({ result: lit('ok'), id: str({ pattern: /^[0-9a-f]{16}$/ }) }),
   adminPlanoEnviar: obj({ result: str({ enum: ['ok', 'parcial'] }), enviadas: int({ min: 0 }), falhas: int({ min: 0 }), puladas: int({ min: 0 }) }),
   // 6.5 POST admin.php {action:"meta", brand, perWeek}
@@ -271,7 +344,7 @@ export const SCHEMAS = {
     }), { len: ADMIN_STATUSES.length + 1 }),
     brands: arr(obj({ key: str({ pattern: RE.id }), name: str({ min: 1 }), color: str({ pattern: RE.color }) })),
   }),
-  // 6.3 admin.php ?view=hoje: Hoje + Precisa de ti (admin only; Notion labels by design). banner.todo = needs + tasks.
+  // 6.3 admin.php ?view=hoje: Hoje + Precisa de você (admin only; Notion labels by design). banner.todo = needs + tasks.
   adminHoje: obj({
     today: str({ pattern: RE.date }),
     banner: obj({ posts: int({ min: 0 }), todo: int({ min: 0 }), urgent: int({ min: 0 }) }),
@@ -284,9 +357,9 @@ export const SCHEMAS = {
       id: str({ pattern: RE.id }), title: str({ min: 1 }), brand: str({ pattern: RE.id }), start: str({ pattern: /./ }),
       end: nul(str({ pattern: /./ })), status: nul(str({ min: 1 })),
     })),
-    tasks: arr(obj({ id: str({ min: 1 }), title: str({ min: 1 }) })),
+    tasks: arr(obj({ id: str({ min: 1 }), title: str({ min: 1 }), manual: bool })),
     needs: arr(obj({
-      kind: str({ enum: ['saude', 'travou', 'conflito', 'cota', 'mudou', 'atrasado', 'bloqueado', 'ajuste', 'pedido'] }),
+      kind: str({ enum: ['saude', 'travou', 'conflito', 'cota', 'mudou', 'atrasado', 'bloqueado', 'ajuste', 'pedido', 'ideia', 'enquete'] }),
       key: str({ min: 1 }), title: str({ min: 1 }), detail: str({ min: 1 }), brand: nul(str({ pattern: RE.id })),
       notionUrl: nul(str({ pattern: RE.https })), to: nul(str({ pattern: /^\/admin/ })),
       when: nul(str({ pattern: /^\d{4}-\d{2}-\d{2}/ })), priority: str({ enum: ['urgente', 'hoje', 'depois'] }),
@@ -347,6 +420,7 @@ export const SCHEMAS = {
       status: str({ enum: ['gravacao', 'em_producao', 'para_aprovar', 'agendado', 'publicado'] }),
       items: arr(obj({ ...postSummary.props, late: { ...bool, optional: true } })),
     }), { len: 5 }),
+    stories: arr(obj({ brand: str({ pattern: RE.id }), total: int({ min: 1 }), posted: int({ min: 0 }) })), // 6.9.5.4 this week, per brand
     recordings: arr(recordingSummary),
     meta,
   }),
@@ -418,7 +492,7 @@ export const SCHEMAS = {
     // only on pin_invalido / bloqueado / limite_acoes / entrada_invalida (field):
     triesLeft: { ...int({ min: 1, max: 4 }), optional: true },
     retryAfter: { ...int({ min: 1 }), optional: true },
-    field: { ...str({ enum: ['text', 'link', 'date'] }), optional: true }, // date = 2.4 options
+    field: { ...str({ enum: ['text', 'link', 'date', 'time', 'options'] }), optional: true }, // date = 2.4 options
   }),
 }
 

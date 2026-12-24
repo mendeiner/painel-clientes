@@ -25,7 +25,9 @@
           "platforms": [
             "ig_reel"
           ],
-          "stories": null
+          "stories": null,
+          "thumb": null,
+          "capa": null
         }
       ]
     },

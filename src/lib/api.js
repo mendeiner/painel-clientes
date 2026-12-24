@@ -57,10 +57,12 @@ async function call(path, { method = 'GET', body } = {}) {
   return data
 }
 
-export const capaUrl = (id) => `${BASE}admin.php?view=capa&id=${encodeURIComponent(id)}` // 6.9 a piece's small cover
+// 6.9 a piece's small cover: Bruno's session on the admin pages (and in "Ver como cliente"), the client's own elsewhere (6.9.5.2)
+const asAdmin = () => viewAs || /\/(admin|tv)(\/|$)/.test(window.location.pathname)
+export const capaUrl = (id) => `${BASE}${asAdmin() ? 'admin.php?view=capa&' : 'capa.php?'}id=${encodeURIComponent(id)}`
 
 /** 6.9 a brand's logo: Bruno's session on the admin pages (and in "Ver como cliente"), the client's own elsewhere. */
-export const logoUrl = (brand) => `${BASE}${viewAs || /\/(admin|tv)(\/|$)/.test(window.location.pathname) ? 'admin.php?view=logo&' : 'logo.php?'}id=${encodeURIComponent(brand)}`
+export const logoUrl = (brand) => `${BASE}${asAdmin() ? 'admin.php?view=logo&' : 'logo.php?'}id=${encodeURIComponent(brand)}`
 
 export const api = {
   session: () => call('session.php'),
@@ -73,6 +75,7 @@ export const api = {
   // 4.1 the Andamento board and the bell
   board: () => call('board.php'),
   avisos: () => call('avisos.php'),
+  resultados: (periodo) => call(`resultados.php?periodo=${periodo}`), // 6.9.5.5 the client's own Instagram numbers
   // 2.2 decision: 'aprovar' | 'ajuste' (ajuste needs a comment) | 'desfazer' (4.1, within a minute of the answer)
   // 6.4: blocked = "Não pode ser publicado assim" (only with decision ajuste)
   approve: (id, decision, comment, blocked) => call('approve.php', { method: 'POST', body: { id, decision, comment, ...(blocked ? { blocked: true } : {}) } }),
@@ -83,6 +86,9 @@ export const api = {
   requests: () => call('requests.php'),
   request: (r) => call('requests.php', { method: 'POST', body: r }),
   reschedule: (id, reason, options) => call('reschedule.php', { method: 'POST', body: { id, reason, options } }),
+  // 6.11 what Bruno asked this client: ideas and recording dates; an answer gives the lists back
+  combinar: () => call('combinar.php'),
+  combinarResponder: (body) => call('combinar.php', { method: 'POST', body }),
   // 3.3 push on this phone: status {enabled, publicKey}, subscribe / unsubscribe, a test push to this login's phones
   pushStatus: () => call('push.php'),
   pushSubscribe: (subscription) => call('push.php', { method: 'POST', body: { action: 'subscribe', subscription } }),
@@ -99,7 +105,7 @@ export const api = {
   // 6.2 the admin: login accounts + brands, the board by Notion Status, the board's status change
   adminClients: () => call('admin.php?view=clientes'),
   adminBoard: () => call('admin.php?view=quadro'),
-  adminHoje: () => call('admin.php?view=hoje'), // 6.3 Hoje + Precisa de ti
+  adminHoje: () => call('admin.php?view=hoje'), // 6.3 Hoje + Precisa de você
   adminItem: (id) => call(`admin.php?view=item&id=${encodeURIComponent(id)}`), // everything about one post / recording
   adminPause: (id, on) => call('admin.php', { method: 'POST', body: { action: 'pausar', id, on } }), // 6.4 Pausar / Retomar
   adminDatas: () => call('admin.php?view=datas'), // 6.5 Datas do ano (the yearly review)
@@ -111,18 +117,43 @@ export const api = {
   adminPlanejamento: (mes) => call(`admin.php?view=planejamento${mes ? `&mes=${mes}` : ''}`),
   adminPlano: (piece) => call('admin.php', { method: 'POST', body: { action: 'plano', ...piece } }),
   adminPlanoApagar: (id) => call('admin.php', { method: 'POST', body: { action: 'plano_apagar', id } }),
+  // 6.11 ask the client about a draft (on = false takes it back) / about the recording's date; "marcar" writes Gravações
+  adminPlanoCliente: (id, on, texto = null) => call('admin.php', { method: 'POST', body: { action: 'plano_cliente', id, on, texto } }),
+  adminEnquete: (e) => call('admin.php', { method: 'POST', body: { action: 'enquete', ...e } }),
+  adminEnqueteCancelar: (id) => call('admin.php', { method: 'POST', body: { action: 'enquete_cancelar', id } }),
+  adminEnqueteMarcar: (id) => call('admin.php', { method: 'POST', body: { action: 'enquete_marcar', id } }),
+  // 6.9.2 links Bruno saves, profiles the PC reads ahead. Panel only.
+  adminGuardar: (brand, link, nota) => call('admin.php', { method: 'POST', body: { action: 'guardar', brand, link, nota } }),
+  adminGuardarApagar: (id) => call('admin.php', { method: 'POST', body: { action: 'guardar_apagar', id } }),
+  adminPerfil: (brand, link) => call('admin.php', { method: 'POST', body: { action: 'perfil', brand, link } }),
+  adminPerfilAtivo: (id, on) => call('admin.php', { method: 'POST', body: { action: 'perfil_ativo', id, on } }),
+  adminPerfilApagar: (id) => call('admin.php', { method: 'POST', body: { action: 'perfil_apagar', id } }),
+  // 6.10 Revisão semanal
+  adminRevisao: (semana) => call(`admin.php?view=revisao${semana ? `&semana=${semana}` : ''}`),
+  adminRevisaoFeita: (brand, semana, on) => call('admin.php', { method: 'POST', body: { action: 'revisao_feita', brand, semana, on } }),
+  adminRevisaoOrdem: (marcas) => call('admin.php', { method: 'POST', body: { action: 'revisao_ordem', marcas } }),
+  // 6.9.3.5 only the changed fields, with what Bruno saw before
+  adminEditar: (id, antes, novo) => call('admin.php', { method: 'POST', body: { action: 'editar', id, antes, novo } }),
   adminPlanoEnviar: (ids) => call('admin.php', { method: 'POST', body: { action: 'plano_enviar', ids } }),
   // 6.9.2 Memes: the PC searches and writes, Bruno answers yes / no. Panel only, never Notion.
   adminMemes: (brand) => call(`admin.php?view=memes&brand=${encodeURIComponent(brand)}`),
   adminMemeCapaUrl: (id) => `${BASE}admin.php?view=meme_capa&id=${encodeURIComponent(id)}`,
   adminMemesBuscar: (brand, tema, buscadores) => call('admin.php', { method: 'POST', body: { action: 'memes_buscar', brand, tema, buscadores } }),
   adminMemeVoto: (id, voto, motivo = null) => call('admin.php', { method: 'POST', body: { action: 'meme_voto', id, voto, motivo } }),
+  // 6.9.6 Pesquisa da semana: the PC reads what people ask and writes pautas. Panel only, never Notion.
+  adminPesquisa: (brand) => call(`admin.php?view=pesquisa&brand=${encodeURIComponent(brand)}`),
+  adminPesquisaBuscar: (brand, tema, semanal) => call('admin.php', { method: 'POST', body: { action: 'pesquisa_buscar', brand, tema, semanal } }),
+  adminPesquisaSemanal: (brand, semanal) => call('admin.php', { method: 'POST', body: { action: 'pesquisa_semanal', brand, semanal } }),
+  adminPautaVoto: (id, voto, motivo = null) => call('admin.php', { method: 'POST', body: { action: 'pauta_voto', id, voto, motivo } }),
+  adminFluxos: () => call('admin.php?view=fluxos'), // 6.9.7 live state of the Fluxograma
   adminTarefas: () => call('admin.php?view=tarefas'), // 6.6 the queue
   adminTarefaDetalhe: (id) => call(`admin.php?view=tarefa&id=${encodeURIComponent(id)}`),
   adminTarefa: (task) => call('admin.php', { method: 'POST', body: { action: 'tarefa', ...task } }),
+  adminTarefaFeito: (id) => call('admin.php', { method: 'POST', body: { action: 'tarefa_feito', id } }), // 6.9.3.2 Bruno did it by hand
   adminRetomar: (id) => call('admin.php', { method: 'POST', body: { action: 'retomar', id } }),
   adminRevisarReferencia: (id, referencia, decisao) => call('admin.php', { method: 'POST', body: { action: 'revisar_referencia', id, referencia, decisao } }),
   adminMeta: (brand, perWeek) => call('admin.php', { method: 'POST', body: { action: 'meta', brand, perWeek } }), // 6.5 posts per week
+  adminNumeros: (brand, on) => call('admin.php', { method: 'POST', body: { action: 'numeros', brand, on } }), // 6.9.5.5 may the client see them?
   adminStatus: (id, status) => call('admin.php', { method: 'POST', body: { action: 'status', id, status } }),
 }
 

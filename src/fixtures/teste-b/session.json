@@ -19,5 +19,6 @@
     "httpsUrl": "https://brunoedita.com.br/painel/api/ics.php?t=MockIcsTokenTesteB00000000000000",
     "webcalUrl": "webcal://brunoedita.com.br/painel/api/ics.php?t=MockIcsTokenTesteB00000000000000"
   },
+  "numeros": false,
   "expiresAt": "2027-03-08T10:00:00-03:00"
 }

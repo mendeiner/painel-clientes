@@ -1,0 +1,35 @@
+{
+  "result": "ok",
+  "item": {
+    "id": "00000000000000e1",
+    "formato": "reel",
+    "porque": "Muita gente deixa de comprar porque tem medo de a peça encolher.",
+    "gancho": "Sua roupa nova encolheu na primeira lavagem?",
+    "roteiro": [
+      "Mostra a etiqueta de perto.",
+      "Lava a peça e mede antes e depois.",
+      "Veste e mostra o resultado."
+    ],
+    "chamada": "Qual peça a gente testa agora?",
+    "fontes": [
+      {
+        "tipo": "pergunta",
+        "texto": "Essa peça encolhe quando lava?",
+        "numero": "4 comentários parecidos · 312 curtidas",
+        "link": "https://www.youtube.com/watch?v=EXEMPLO0001"
+      },
+      {
+        "tipo": "busca",
+        "texto": "como saber meu tamanho de calça",
+        "numero": null,
+        "link": null
+      }
+    ],
+    "voto": true,
+    "motivo": "Simples de gravar.",
+    "at": "2026-12-08T03:10:00-03:00",
+    "titulo": "Encolhe ou não encolhe? O teste da lavagem",
+    "nota": "Gancho: Sua roupa nova encolheu na primeira lavagem?\nMostra a etiqueta de perto.\nLava a peça e mede antes e depois.\nVeste e mostra o resultado.\nChamada: Qual peça a gente testa agora?",
+    "usada": false
+  }
+}

@@ -163,6 +163,20 @@ function StoriesFact({ stories }) {
   )
 }
 
+// 6.9.5.4 where the post is, with the same names as the board on Andamento
+const STAGES = [['Gravar', ['gravacao']], ['Edição', ['em_producao', 'ajuste_pedido']], ['Aprovar', ['para_aprovar']], ['Pronto', ['aprovado', 'agendado']], ['No ar', ['publicado']]]
+function StageBar({ status }) {
+  const at = STAGES.findIndex(([, codes]) => codes.includes(status))
+  if (at < 0) return null
+  return (
+    <ol className="mx-4 mb-3.5 grid grid-cols-5 gap-1" aria-label="Etapas do post">
+      {STAGES.map(([label], i) => (
+        <li key={label} aria-current={i === at ? 'step' : undefined} className={`border-t-4 pt-1 text-center text-[12px] leading-tight tracking-tight ${i < at ? 'border-[#17A673] text-navy/70' : i === at ? 'border-navy font-bold' : 'border-navy/15 text-navy/70'}`}>{label}</li>
+      ))}
+    </ol>
+  )
+}
+
 // ── approval (step 2.2) ─────────────────────────────────────────────────────
 /** Only on posts "Para aprovar": Aprovar (comment optional) / Pedir ajuste (comment required). */
 function ApprovalBox({ p, onAnswered }) {
@@ -386,6 +400,7 @@ function PostDetail({ p: initial, brand }) {
   return (
     <>
       <Head kicker={kicker} title={p.title} brand={brand} chip={st && <Chip cls={st.cls}>{st.long || st.label}</Chip>} />
+      {!p.stories && <StageBar status={p.status} />}
       <div className="mx-4 rounded-2xl border border-navy/10 bg-paper px-4 py-1">
         <Fact icon={ICON.when}>{postWhen(p)}</Fact>
         {p.stories && <StoriesFact stories={p.stories} />}

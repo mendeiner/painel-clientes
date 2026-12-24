@@ -58,7 +58,16 @@ try {
   await page.getByText(/Olá,/).waitFor()
   await page.goto(server.base + '/mes')
   await page.waitForLoadState('networkidle')
-  assert.equal(driveRequests.length, 0, 'The board and calendar load no Drive media')
+  // 6.9.5: lists load pictures only, never the player
+  assert.ok(driveRequests.every((url) => url.pathname === '/thumbnail'), 'Lists load no Drive player')
+  assert.equal(await page.locator('iframe').count(), 0)
+  await page.goto(server.base + '/semana')
+  const row = page.locator(`a[href$="/post/${id('a102')}"]`).first()
+  await row.locator('[data-thumb] img[src*="EXEMPLO-TESTE"]').waitFor()
+  await page.goto(server.base + '/avisos')
+  await page.locator(`a[href$="/post/${id('a102')}"] [data-thumb] img[src*="EXEMPLO-TESTE"]`).waitFor()
+  assert.ok(driveRequests.length > 0 && driveRequests.every((url) => url.pathname === '/thumbnail'))
+  assert.ok(await page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth + 1))
 
   await page.goto(server.base + item('a101'))
   await page.getByRole('button', { name: 'Assistir vídeo' }).waitFor()

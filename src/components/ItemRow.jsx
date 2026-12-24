@@ -1,5 +1,5 @@
-// The client panel's one row, used by every list (Andamento, Mês, a day's sheet, "vira estes posts"): time · logo · title ·
-// status, two short lines at most (Bruno 2026-12-23: tighter, logos instead of coloured dots). Taps open the detail.
+// The client panel's one row, used by every list (Andamento, Mês, a day's sheet, "vira estes posts"): time · picture or logo ·
+// title, with the status under it, short lines (Bruno 2026-12-23: tighter, logos instead of coloured dots). Taps open the detail.
 // The logo shows only when the account has several brands. Red = "Para aprovar" (needs the client); green = ready or out.
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -7,6 +7,7 @@ import { hhmm } from '../lib/dates'
 import { PLATFORM, POST_STATUS, RECORDING_STATUS } from '../lib/labels'
 import BrandLogo from './BrandLogo'
 import CalIcon from './CalIcon'
+import PostThumb from './PostThumb'
 
 const PILL = { para_aprovar: 'bg-signal text-paper', ajuste_pedido: 'bg-signal/10 text-[#C8102E]', aprovado: 'bg-[#17A673]/[0.14] text-[#0B6B48]',
   agendado: 'bg-[#17A673]/[0.14] text-[#0B6B48]', publicado: 'bg-[#17A673]/[0.14] text-[#0B6B48]' }
@@ -15,12 +16,12 @@ export function Pill({ children, code }) {
 }
 
 const rowCls = 'flex w-full min-h-11 items-center gap-2.5 py-1.5 text-left'
-/** left = date or time (small), title + sub in the middle, right = pill or anything. */
-export function RowBody({ left, brand, title, sub, right }) {
+/** left = date or time (small), then lead (a post's picture) or the brand's logo, title + sub (status first), right = anything. */
+export function RowBody({ left, brand, lead, title, sub, right }) {
   return (
     <>
       <span className="w-[4.1rem] shrink-0 text-[13px] font-bold leading-tight tabular-nums">{left}</span>
-      {brand && <BrandLogo brand={brand} size={26} label />}
+      {lead ?? (brand && <BrandLogo brand={brand} size={26} label />)}
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 break-words text-[14px] font-semibold leading-tight">{title}</span>
         {sub && <span className="mt-0.5 block truncate text-[12px] leading-tight text-navy/70">{sub}</span>}
@@ -51,9 +52,8 @@ function StoriesDayRow({ item, brand }) {
   const done = posted >= total
   return (
     <div className={rowCls}>
-      <RowBody left="No dia" brand={brand} title={`${total} ${total === 1 ? 'story' : 'stories'}`}
-        sub={<><CalIcon type="stories" size={14} className="mr-1 inline-block align-[-2px]" />{brand?.name ?? 'Stories do dia'}</>}
-        right={<Pill code={done ? 'publicado' : null}>{done ? (total === 1 ? 'Postado ✓' : 'Postados ✓') : `${posted} de ${total} ${total === 1 ? 'postado' : 'postados'}`}</Pill>} />
+      <RowBody left="No dia" lead={<PostThumb item={item} brand={brand} />} title={`${total} ${total === 1 ? 'story' : 'stories'}`}
+        sub={<><Pill code={done ? 'publicado' : null}>{done ? (total === 1 ? 'Postado ✓' : 'Postados ✓') : `${posted} de ${total} ${total === 1 ? 'postado' : 'postados'}`}</Pill>{' '}{brand?.name ?? 'Stories do dia'}</>} />
     </div>
   )
 }
@@ -69,10 +69,11 @@ export default function ItemRow({ item, day, brand = null }) {
     time = `${startsToday ? hhmm(item.start) : '…'}–${item.end ? (endsToday ? hhmm(item.end) : '…') : ''}`
   } else time = hhmm(item.start)
   const status = rec ? null : POST_STATUS[item.status]
+  // Same width for a recording's logo and a post's picture, so titles line up in mixed lists
+  const lead = rec ? <span className="grid w-11 shrink-0 place-items-center">{brand ? <BrandLogo brand={brand} size={26} label /> : <CalIcon type="gravacao" size={18} className="text-navy/55" />}</span> : <PostThumb item={item} brand={brand} />
   return (
-    <RowLink to={rec ? `/gravacao/${item.id}` : `/post/${item.id}`} left={time} brand={brand} title={item.title}
-      sub={rec ? recordingSub(item) : postSub(item, brand)}
-      right={status && <Pill code={item.status}>{status.label}</Pill>} />
+    <RowLink to={rec ? `/gravacao/${item.id}` : `/post/${item.id}`} left={time} lead={lead} title={item.title}
+      sub={rec ? recordingSub(item) : <>{status && <><Pill code={item.status}>{status.label}</Pill>{' '}</>}{postSub(item, brand)}</>} />
   )
 }
 
@@ -94,10 +95,9 @@ export function StoriesRow({ group, day, brand = null }) {
   return (
     <div>
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={`${rowCls} transition active:bg-navy/5`}>
-        <RowBody left={`${shortTime(items[0].start)}–${shortTime(items[items.length - 1].start)}`} brand={brand} title={`${items.length} stories`} sub={summary}
+        <RowBody left={`${shortTime(items[0].start)}–${shortTime(items[items.length - 1].start)}`} lead={<PostThumb item={items[0]} brand={brand} />} title={`${items.length} stories`} sub={<>{toApprove > 0 && <><Pill code="para_aprovar">{toApprove} para aprovar</Pill>{' '}</>}{summary}</>}
           right={(
-            <span className="flex shrink-0 items-center gap-1.5">
-              {toApprove > 0 && <Pill code="para_aprovar">{toApprove} para aprovar</Pill>}
+            <span className="flex shrink-0 items-center">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"
                 className={`text-navy/50 transition ${open ? 'rotate-180' : ''}`} aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
             </span>

@@ -2,7 +2,7 @@
   "today": "2026-12-10",
   "banner": {
     "posts": 12,
-    "todo": 19,
+    "todo": 22,
     "urgent": 11
   },
   "kpis": [
@@ -170,7 +170,23 @@
     }
   ],
   "recordings": [],
-  "tasks": [],
+  "tasks": [
+    {
+      "id": "0000000000000004",
+      "title": "Teste: medir os posts da semana",
+      "manual": false
+    },
+    {
+      "id": "0000000000000005",
+      "title": "Teste B: publicar a Story",
+      "manual": false
+    },
+    {
+      "id": "0000000000000007",
+      "title": "Teste: comprar fita para a mesa",
+      "manual": true
+    }
+  ],
   "needs": [
     {
       "kind": "saude",

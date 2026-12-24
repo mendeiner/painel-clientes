@@ -395,6 +395,38 @@ def main():
         copy_metrics(lambda: fila.download("metricas"), pasta, t0 + 9 * 86400)
         ok(len(list(pasta.glob("*.sqlite"))) == 2, "semana seguinte: mais uma, a antiga fica")
 
+        print("O que o cliente vê (6.9.5)")
+        ck_a, ck_b = E.login(R.TOK_A, "1357"), E.login(R.TOK_B, "2468")
+        cli = lambda path, c=ck_a: E.req("GET", path, cookie=c)   # noqa: E731
+        liga = lambda on, brand=R.CL_A, c=ck: E.post("admin.php", {"action": "numeros", "brand": brand, "on": on}, c)   # noqa: E731
+        capa = "179000000000001"
+        ok(cli(f"item.php?id={p}")[1]["item"]["capa"] == capa, "post no ar sem arquivo no Drive leva a capa do Instagram")
+        R.PAGES[p]["properties"]["Link Drive"] = {"type": "url", "url": "https://drive.google.com/file/d/EXEMPLO_TESTE_123/view"}
+        relogio()
+        ok(cli(f"item.php?id={p}")[1]["item"]["capa"] is None, "com arquivo no Drive, a capa não é usada")
+        with urllib.request.urlopen(urllib.request.Request(E.base + f"capa.php?id={capa}", headers={"Cookie": ck_a})) as r:
+            ok(r.headers["Content-Type"] == "image/jpeg" and r.read(3) == b"\xff\xd8\xff" and "private" in r.headers["Cache-Control"], "o cliente abre a capa do post dele")
+        ok(cli(f"capa.php?id={capa}", ck_b)[0] == 404 and E.req("GET", f"capa.php?id={capa}")[0] == 401 and cli("capa.php?id=../x")[0] == 404 and cli("capa.php?id=99999999")[0] == 404, "outro cliente, sem login, id estranho: nada")
+        ok(cli("session.php")[1]["numeros"] is False and cli("resultados.php")[1]["marcas"] == [], "números desligados por padrão: sem página, sem dados")
+        ok(liga(True, c=ck_a)[0] == 401 and liga("sim")[0] == 400 and liga(True, "f" * 32)[0] == 404, "só o Bruno liga; valor ou marca estranha recusados")
+        ok(liga(True)[0] == 200 and cli("session.php")[1]["numeros"] is True, "ligado para uma marca")
+        _, r, _ = cli("resultados.php?periodo=30")
+        adm = ver("periodo=30")
+        ok([m["brand"] for m in r["marcas"]] == [R.CL_A] and r["marcas"][0]["totais"]["views"] == adm["totais"]["views"] and r["marcas"][0]["totais"]["interacoes"] == adm["totais"]["interacoes"], "os mesmos números do Desempenho", str(r)[:400])
+        ok(not any(f'"{k}"' in json.dumps(r) for k in ("acima", "media", "acesso", "stories")), "nada do que é só do Bruno", str(r)[:300])
+        ok(cli("session.php", ck_b)[1]["numeros"] is False and cli("resultados.php", ck_b)[1]["marcas"] == [], "outro cliente não vê nada")
+        ok(cli("resultados.php?periodo=90")[0] == 400 and cli("resultados.php?periodo[]=30")[0] == 400 and E.req("GET", "resultados.php")[0] == 401, "período estranho → 400; sem login → 401")
+        ok(E.req("GET", f"ver.php?c={R.CL_A}&ep=resultados&periodo=mes", cookie=ck)[1]["marcas"][0]["brand"] == R.CL_A, "'Ver como cliente' mostra a mesma página")
+        saida = os.path.join(E.priv, "contrato-cliente")
+        os.makedirs(saida)
+        for nome, caminho in (("resultados", "resultados.php"), ("board", "board.php"), ("session", "session.php")):
+            with open(os.path.join(saida, nome + ".json"), "w", encoding="utf-8") as f:
+                json.dump(cli(caminho)[1], f, ensure_ascii=False)
+        bom, texto = H.contract(saida)
+        ok(bom, "respostas do cliente batem com o contrato", texto)
+        liga(False)
+        ok(cli("session.php")[1]["numeros"] is False, "desligar esconde na hora")
+
         print("Entradas, acesso e contrato")
         for q in ("periodo=9", "periodo=livre", "periodo=livre&de=2027-03-05&ate=2027-03-01", "periodo=livre&de=2027-02-30&ate=2027-03-01", "periodo=livre&de=2027-03-01&ate=2030-01-01", "escopo=x", "periodo[]=7"):
             ver(q, 400)

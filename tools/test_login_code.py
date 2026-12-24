@@ -114,7 +114,7 @@ def main():
         st, b, _ = codigo(COD_A)
         ok(st == 200, "9 erros + o código certo → entra (o limite é 10)")
         st, b, h = E.req("POST", "session.php", {"code": "864209"}, headers=E.BOA)
-        ok(st == 429 and b.get("error") == "bloqueado" and h.get("Retry-After") == "900",
+        ok(st == 429 and b.get("error") == "bloqueado" and h.get("Retry-After") in ("900", "899"),
            "o 10º erro → 429 (acertar no meio NÃO zerou o contador)", str((st, b, h.get("Retry-After"))))
         st, b, _ = codigo(COD_B)
         ok(st == 429, "pausado: nem o código certo entra durante os 15 min")

@@ -2,14 +2,19 @@
 //   Each week has a slot for 1 Reel + 1 Meme + 1 Feed (Stories apart). An empty slot is red. Tapping it opens the form with
 //   ideas for that week (kept dates, approved memes, the client's suggestions). A filled one opens to edit; a post that is
 //   already in Notion opens its own page.
-//   Drafts are Bruno's only: the client sees nothing until "Mandar para o Notion", always through a confirm.
-import { useCallback, useEffect, useMemo, useState } from 'react'
+//   Drafts are Bruno's only: the client sees nothing until "Mandar para o Notion", always through a confirm, or until Bruno asks
+//   about one (6.11 "Perguntar ao cliente"). Below: the recording's date, saved links, profiles, research and memes.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api, newSendKey } from '../lib/api'
 import { full, times } from '../lib/metrics'
 import BrandLogo from '../components/BrandLogo'
 import { Memes, memePiece, useMemes } from '../components/MemeIdeias'
+import { Pesquisa, pautaPiece, usePesquisa } from '../components/PesquisaPautas'
 import { StatusPill, card } from '../components/HojeExtras'
+import { Guardados, Perfis, linkPiece } from '../components/Guardados'
+import { CLIENTE, Enquete, PerguntarIdeia } from '../components/PerguntarCliente'
+import Sheet from '../components/Sheet'
 
 const FORMATS = [['reel', 'Reel'], ['meme', 'Meme'], ['feed', 'Feed']]
 const LABEL = Object.fromEntries(FORMATS)
@@ -71,7 +76,7 @@ function Row({ item, clash, today, onEdit }) {
         {item.material === false && ' · falta material'}
       </span>
     </span>
-    {item.post ? <StatusPill item={item} /> : <span className="shrink-0 rounded-md border border-dashed border-navy/35 px-1.5 py-0.5 text-[12px] font-semibold leading-tight text-navy/70">Rascunho</span>}
+    {item.post ? <StatusPill item={item} /> : <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[12px] font-semibold leading-tight ${item.cliente ? CLIENTE[item.cliente][1] : 'border border-dashed border-navy/35 text-navy/70'}`}>{item.cliente ? CLIENTE[item.cliente][0] : 'Rascunho'}</span>}
   </>)
   return item.post
     ? <Link to={`/admin/item/${item.id}`} data-row data-post={item.id} className={`${rowCls} hover:bg-navy/[0.04] active:bg-navy/[0.07]`}>{inner}</Link>
@@ -112,30 +117,11 @@ function Week({ w, data, brand, clash, onNew, onEdit }) {
   )
 }
 
-function Sheet({ label, onClose, children }) {
-  useEffect(() => {
-    const k = (e) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', k)
-    return () => window.removeEventListener('keydown', k)
-  }, [onClose])
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-navy/40 sm:items-center" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-paper text-navy sm:max-w-lg sm:rounded-3xl">
-        <div className="flex shrink-0 items-center justify-between pl-4 pr-2 pt-3 sm:pl-6">
-          <p className="text-[17px] font-extrabold">{label}</p>
-          <button type="button" onClick={onClose} className="inline-flex h-11 items-center px-3 text-[13px] font-semibold text-navy/70">Fechar</button>
-        </div>
-        {children}
-      </div>
-    </div>
-  )
-}
-
 const chip = (on) => `h-11 rounded-xl border text-[13px] font-semibold transition ${on ? 'border-navy bg-navy text-paper' : 'border-navy/20 bg-white text-navy'}`
 
-function PieceForm({ start, isNew, data, brand, onClose, onSaved, onDeleted }) {
+function PieceForm({ start, isNew, data, brand, onClose, onSaved, onDeleted, onAsked }) {
   const [p, setP] = useState(start)
+  const [saved, setSaved] = useState(start) // as the panel has it (6.11: the client is asked about the saved one)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState(null) // { field, text }
   const [asking, setAsking] = useState(false)
@@ -145,9 +131,9 @@ function PieceForm({ start, isNew, data, brand, onClose, onSaved, onDeleted }) {
   const ideas = [
     ...data.dates.filter((d) => d.brands.includes(brand.key) && d.date >= p.semana && d.date <= addDays(p.semana, 6) && !used.has(`${brand.key}|data:${d.id}`))
       .map((d) => ({ origem: `data:${d.id}`, de: `Data · ${dm(d.date)}`, titulo: d.name, nota: d.idea || null, link: null })),
-    ...data.ideas.filter((i) => (i.brand === null || i.brand === brand.key) && (p.formato === 'meme' || !i.origem.startsWith('ideia:')))
+    ...data.ideas.filter((i) => (i.brand === null || i.brand === brand.key) && (p.formato === 'meme' ? !i.origem.startsWith('pauta:') : !i.origem.startsWith('ideia:')))
       .sort((a, b) => (p.formato === 'meme' ? Number(isMeme(b)) - Number(isMeme(a)) : 0))
-      .map((i) => ({ ...i, de: i.origem.startsWith('ideia:') ? 'Meme que você gostou' : isMeme(i) ? 'Meme aprovado' : 'Pedido do cliente' })),
+      .map((i) => ({ ...i, de: i.origem.startsWith('link:') ? 'Link que você guardou' : i.origem.startsWith('pauta:') ? 'Pauta que você gostou' : i.origem.startsWith('ideia:') ? 'Meme que você gostou' : isMeme(i) ? 'Meme aprovado' : 'Pedido do cliente' })),
   ]
   const save = async (e) => {
     e.preventDefault()
@@ -220,6 +206,7 @@ function PieceForm({ start, isNew, data, brand, onClose, onSaved, onDeleted }) {
             <input type="url" inputMode="url" className={`${field} mt-1`} value={p.link ?? ''} maxLength={500} onChange={(e) => set({ link: e.target.value })} placeholder="Instagram, TikTok, Drive…" /></label>
           <label className="mt-3 block"><span className={kicker}>Nota só para você</span>
             <textarea className={`${field} mt-1 h-auto min-h-[72px] py-2.5`} value={p.nota ?? ''} maxLength={500} onChange={(e) => set({ nota: e.target.value })} placeholder="Roteiro, cenas, o que levar" /></label>
+          {!isNew && addDays(saved.semana, 6) >= data.today && <PerguntarIdeia p={saved} dirty={p.ideia.trim() !== saved.ideia} onChanged={(item) => { setSaved(item); onAsked() }} />}
           {!isNew && (asking ? (
             <div className="mt-4 rounded-xl bg-signal/10 px-3 py-2.5">
               <p className="text-[13px]">Apagar esta peça? Não dá para desfazer.</p>
@@ -268,6 +255,7 @@ function ConfirmSend({ brand, ready, waiting, onClose, onDone }) {
           ))}
         </ul>
         <p className="mt-3 text-[13px] leading-snug">Viram posts com status Planejado no Notion. <strong>A partir daí o cliente vê o título e a data no painel dele.</strong> A nota e o link ficam na página do Notion; o cliente não vê.</p>
+        {ready.some((p) => p.origem?.startsWith('cliente:')) && <p className="mt-2 text-[13px] leading-snug">A sugestão que ele mandou passa a mostrar "Vai virar post".</p>}
         {waiting > 0 && <p className="mt-2 text-[13px] text-navy/70">{waiting === 1 ? '1 peça sem dia válido continua' : `${waiting} peças sem dia válido continuam`} no rascunho.</p>}
       </div>
       <div className="flex shrink-0 gap-2 border-t border-navy/[0.08] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-6">
@@ -314,10 +302,19 @@ export default function Planejamento() {
     return () => { alive = false }
   }, [mes, turn])
 
+  // 6.9.3.6 the page opens with the last copy; if the server is reading Notion again, look once more in a moment
+  const asked = useRef(null)
+  useEffect(() => {
+    if (!data?.atualizando || asked.current === data.mes) return undefined
+    const t = setTimeout(() => { asked.current = data.mes; reload() }, 3000)
+    return () => clearTimeout(t)
+  }, [data, reload])
+
   const brand = data?.brands.find((b) => b.key === q.get('marca')) ?? data?.brands[0]
   const plans = useMemo(() => Object.fromEntries((data?.brands ?? []).map((b) => [b.key, plan(data, b.key)])), [data])
   const go = (patch) => { setMsg(null); setQ((cur) => { const n = new URLSearchParams(cur); for (const [k, v] of Object.entries(patch)) n.set(k, v); return n }, { replace: true }) }
   const memes = useMemes(brand?.key)
+  const pesquisa = usePesquisa(brand?.key)
   const closeForm = useCallback(() => setForm(null), [])
   const closeSend = useCallback(() => setSending(false), [])
 
@@ -344,12 +341,16 @@ export default function Planejamento() {
 
   const cur = plans[brand.key]
   const drafts = data.pieces.filter((p) => p.brand === brand.key)
+  const seen = drafts.filter((p) => p.cliente).length
   const ready = drafts.filter((p) => isReady(p, data.today))
   const clash = new Set(data.clash)
   const openNew = (semana, formato) => { setMsg(null); setForm({ isNew: true, piece: { id: newSendKey().slice(0, 16), brand: brand.key, semana, formato, ideia: '', dia: null, hora: null, link: null, nota: null, material: null, origem: null } }) }
   const memeWeeks = cur.weeks.filter((w) => !w.over)
   const emptyMeme = memeWeeks.filter((w) => !w.slots.find((s) => s.formato === 'meme').items.length).map((w) => w.week)
   const putMeme = (i) => { setMsg(null); setForm({ isNew: true, piece: memePiece(i, brand.key, emptyMeme[0] ?? memeWeeks[0].week) }) }
+  const putPauta = (p) => { setMsg(null); const w = memeWeeks.find((x) => !x.slots.find((s) => s.formato === p.formato).items.length) ?? memeWeeks[0]; setForm({ isNew: true, piece: pautaPiece(p, brand.key, w.week) }) }
+  const putLink = (g) => { setMsg(null); const w = memeWeeks.find((x) => !x.slots.find((s) => s.formato === 'reel').items.length) ?? memeWeeks[0]; setForm({ isNew: true, piece: linkPiece(g, brand.key, w.week) }) }
+  const again = () => api.adminPlanejamento(mes).then(setData)
   const filled = (n) => { setMsg({ text: `${n} ${n === 1 ? 'meme entrou' : 'memes entraram'} no plano, em rascunho. Falta escolher o dia.` }); reload(); memes.load() }
   const sent = (r) => {
     setSending(false)
@@ -377,7 +378,7 @@ export default function Planejamento() {
         <section aria-label="Resumo do mês" className={`${card} mt-3 flex flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-3`}>
           <div className="min-w-[150px] flex-1">
             <p data-n="faltam" className={`text-[16px] font-extrabold leading-tight ${cur.missing ? RED : ''}`}>{cur.missing ? `${cur.missing === 1 ? 'Falta' : 'Faltam'} ${pieces(cur.missing)}` : 'Mês completo ✓'}</p>
-            <p className="text-[12px] leading-snug text-navy/70">{drafts.length ? `${drafts.length} em rascunho, só você vê` : 'Por semana: 1 Reel, 1 Meme, 1 Feed'}</p>
+            <p className="text-[12px] leading-snug text-navy/70">{drafts.length ? `${drafts.length} em rascunho, ${seen ? `${seen} com o cliente` : 'só você vê'}` : 'Por semana: 1 Reel, 1 Meme, 1 Feed'}</p>
           </div>
           {drafts.length > 0 && (
             <button type="button" disabled={!ready.length} onClick={() => { setMsg(null); setSending(true) }} className={`${btn} w-full bg-navy text-paper sm:w-auto`}>
@@ -395,11 +396,15 @@ export default function Planejamento() {
           {cur.weeks.map((w) => <Week key={w.week} w={w} data={data} brand={brand.key} clash={clash} onNew={openNew} onEdit={(piece) => { setMsg(null); setForm({ piece, isNew: false }) }} />)}
           <Best list={data.best.filter((b) => b.brand === brand.key)} />
         </div>
+        <Enquete key={`e-${brand.key}`} data={data} brand={brand} reload={again} onMsg={(text) => setMsg({ text })} />
+        <Guardados key={`g-${brand.key}`} data={data} brand={brand} canUse={memeWeeks.length > 0} onUse={putLink} reload={again} />
+        <Perfis key={`f-${brand.key}`} data={data} brand={brand} reload={again} />
+        <Pesquisa key={`p-${brand.key}`} pesquisa={pesquisa} brand={brand} canUse={memeWeeks.length > 0} onUse={putPauta} />
         <Memes key={brand.key} memes={memes} brand={brand} emptyWeeks={emptyMeme} canUse={memeWeeks.length > 0} onUse={putMeme} onFilled={filled} />
       </div>
 
-      {form && <PieceForm key={form.piece.id} start={form.piece} isNew={form.isNew} data={data} brand={brand} onClose={closeForm}
-        onSaved={() => { setForm(null); reload(); memes.load() }} onDeleted={() => { setForm(null); setMsg({ text: 'Peça apagada.' }); reload(); memes.load() }} />}
+      {form && <PieceForm key={form.piece.id} start={form.piece} isNew={form.isNew} data={data} brand={brand} onClose={closeForm} onAsked={again}
+        onSaved={() => { setForm(null); reload(); memes.load(); pesquisa.load() }} onDeleted={() => { setForm(null); setMsg({ text: 'Peça apagada.' }); reload(); memes.load(); pesquisa.load() }} />}
       {sending && <ConfirmSend brand={brand} ready={ready} waiting={drafts.length - ready.length} onClose={closeSend} onDone={sent} />}
     </div>
   )

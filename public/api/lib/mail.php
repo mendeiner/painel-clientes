@@ -91,6 +91,8 @@ function painel_outbox_dir(): string {
  * can take it back; 'delay' => seconds it waits in the outbox before it may be sent (the cron sends it after that).
  */
 function painel_alert(string $kind, array $fields, array $opts = []): void {
+    require_once __DIR__ . '/fluxos.php';
+    painel_evento($kind, (string) ($fields['id'] ?? ''), (string) ($opts['ref'] ?? ''), (int) ($opts['delay'] ?? 0));   // 6.9.8: n8n reads these; works without e-mail too
     try {
         if (painel_alert_config() === null) return;
         [$subject, $text] = painel_alert_message($kind, $fields);
@@ -113,6 +115,8 @@ function painel_alert(string $kind, array $fields, array $opts = []): void {
  * AND cancelled. @return bool true if one was found and removed (false = none waiting: already sent, being sent, or none).
  */
 function painel_alert_cancel(string $ref): bool {
+    require_once __DIR__ . '/fluxos.php';
+    painel_evento_cancel($ref);
     $found = false;
     foreach (glob(painel_outbox_dir() . '/*.json') ?: [] as $file) {
         $m = json_decode((string) @file_get_contents($file), true);

@@ -12,7 +12,7 @@ require_once __DIR__ . '/tarefas.php';
 const PAINEL_MEME_BUSCADORES = [
     'yt-dlp' => ['nome' => 'YouTube', 'sobre' => 'Procura vídeos pelo tema', 'motivo' => null],
     'tiktok-pagina' => ['nome' => 'TikTok', 'sobre' => 'Vê os criadores que você gosta', 'motivo' => null],
-    'instaloader' => ['nome' => 'Instaloader', 'sobre' => 'Instagram', 'motivo' => 'Falta instalar'],
+    'instaloader' => ['nome' => 'Instaloader', 'sobre' => 'Instagram', 'motivo' => 'O Instagram não responde sem login'],
     'openoutlier' => ['nome' => 'OpenOutlier', 'sobre' => 'Instagram, TikTok e YouTube', 'motivo' => 'Falta instalar'],
     'outlyr' => ['nome' => 'Outlyr', 'sobre' => 'YouTube', 'motivo' => 'Falta instalar'],
 ];
@@ -20,7 +20,6 @@ const PAINEL_MEME_TIPOS = ['atendimento', 'absurdo', 'trabalho', 'virada', 'disc
 const PAINEL_MEME_PASSOS = ['Procurar vídeos', 'Ouvir e entender as piadas', 'Escrever ideias novas'];
 const PAINEL_MEME_MAX = 20;        // ideas per delivery
 const PAINEL_MEME_LIST = 60;       // ideas shown per brand
-const PAINEL_MEME_PC_ON = 600;     // s without a sign of the PC = "desligado" (it calls every 2 min)
 
 function painel_memes_db(): PDO {
     $db = painel_db();
@@ -131,10 +130,9 @@ function painel_memes_view(string $brand): array {
     $st = painel_tasks_db()->prepare("SELECT * FROM tarefas WHERE tipo = 'memes' AND brand = ? ORDER BY criado DESC, rowid DESC LIMIT 1");
     $st->execute([$brand]);
     $t = $st->fetch(PDO::FETCH_ASSOC);
-    $seen = strtotime((string) (painel_json_read(painel_data_dir() . '/saude/pc.json', [], false)['at'] ?? '')) ?: 0;
     $buscadores = [];
     foreach (PAINEL_MEME_BUSCADORES as $id => $b) $buscadores[] = ['id' => $id] + $b;
-    return ['brand' => $brand, 'ideias' => $ideias, 'buscadores' => $buscadores, 'pcLigado' => painel_task_ts() - $seen < PAINEL_MEME_PC_ON,
+    return ['brand' => $brand, 'ideias' => $ideias, 'buscadores' => $buscadores, 'pcLigado' => painel_pc_on(),
         'busca' => $t ? ['id' => $t['id'], 'estado' => $t['estado'], 'tema' => json_decode($t['material'], true)[0] ?? '', 'passo' => (int) $t['passo'],
             'passos' => PAINEL_MEME_PASSOS, 'erro' => $t['erro'] ?: null, 'resultado' => $t['resultado'] ?: null, 'at' => $t['at']] : null];
 }

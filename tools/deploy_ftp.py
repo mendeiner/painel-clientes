@@ -56,6 +56,7 @@ SECRET_KEYS = {"notion_token", "notion_version", "data_sources", "hmac_key"}
 # Fase 3 (opcionais; sem elas a função fica desligada). Cada uma só com estes campos: nada de senha do FTP escondida.
 OPTIONAL_SECRETS = {
     "worker_key": None,                                                           # texto, 32+ caracteres (6.7)
+    "integracao_key": None,                                                        # texto, 32+ caracteres (6.9.8, n8n)
     "cron_key": None,                                                              # texto, 32+ caracteres (3.2)
     "alert_email": {"to", "from", "from_name", "transport", "smtp_host", "smtp_port", "smtp_tls_name",
                     "smtp_user", "smtp_pass"},                                     # 3.1

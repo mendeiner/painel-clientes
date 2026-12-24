@@ -16,7 +16,9 @@
           "platforms": [
             "ig_story"
           ],
-          "stories": null
+          "stories": null,
+          "thumb": null,
+          "capa": "17900000000001"
         }
       ]
     },
@@ -53,7 +55,9 @@
           "stories": {
             "total": 2,
             "posted": 0
-          }
+          },
+          "thumb": null,
+          "capa": null
         },
         {
           "kind": "post",
@@ -69,7 +73,9 @@
           "stories": {
             "total": 2,
             "posted": 1
-          }
+          },
+          "thumb": null,
+          "capa": null
         },
         {
           "kind": "post",
@@ -85,7 +91,9 @@
           "stories": {
             "total": 2,
             "posted": 2
-          }
+          },
+          "thumb": null,
+          "capa": null
         },
         {
           "kind": "post",
@@ -98,7 +106,9 @@
           "platforms": [
             "ig_feed"
           ],
-          "stories": null
+          "stories": null,
+          "thumb": null,
+          "capa": null
         },
         {
           "kind": "post",
@@ -111,7 +121,9 @@
           "platforms": [
             "ig_feed"
           ],
-          "stories": null
+          "stories": null,
+          "thumb": null,
+          "capa": null
         },
         {
           "kind": "post",
@@ -124,7 +136,9 @@
           "platforms": [
             "ig_feed"
           ],
-          "stories": null
+          "stories": null,
+          "thumb": null,
+          "capa": null
         },
         {
           "kind": "post",
@@ -137,7 +151,9 @@
           "platforms": [
             "ig_reel"
           ],
-          "stories": null
+          "stories": null,
+          "thumb": null,
+          "capa": null
         },
         {
           "kind": "post",
@@ -150,7 +166,9 @@
           "platforms": [
             "ig_reel"
           ],
-          "stories": null
+          "stories": null,
+          "thumb": null,
+          "capa": null
         },
         {
           "kind": "post",
@@ -163,7 +181,9 @@
           "platforms": [
             "ig_reel"
           ],
-          "stories": null
+          "stories": null,
+          "thumb": null,
+          "capa": null
         },
         {
           "kind": "post",
@@ -176,7 +196,9 @@
           "platforms": [
             "ig_reel"
           ],
-          "stories": null
+          "stories": null,
+          "thumb": null,
+          "capa": null
         }
       ]
     },
@@ -195,7 +217,12 @@
             "ig_feed",
             "tiktok"
           ],
-          "stories": null
+          "stories": null,
+          "thumb": {
+            "id": "EXEMPLO-TESTE",
+            "resourceKey": null
+          },
+          "capa": null
         },
         {
           "kind": "recording",
@@ -224,7 +251,9 @@
           "platforms": [
             "tiktok"
           ],
-          "stories": null
+          "stories": null,
+          "thumb": null,
+          "capa": null
         },
         {
           "kind": "recording",
@@ -253,7 +282,9 @@
           "platforms": [
             "ig_reel"
           ],
-          "stories": null
+          "stories": null,
+          "thumb": null,
+          "capa": null
         },
         {
           "kind": "post",
@@ -266,7 +297,9 @@
           "platforms": [
             "ig_reel"
           ],
-          "stories": null
+          "stories": null,
+          "thumb": null,
+          "capa": null
         }
       ]
     },

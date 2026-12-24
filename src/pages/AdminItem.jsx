@@ -1,5 +1,5 @@
 // /admin/item/:id — everything about one post or recording on one page (Bruno 2026-12-23: "If I click anything, I cannot see the
-// full page of the thing"). Opened from Hoje, Precisa de ti, Quadro, Calendário and the search. Status changes ask first,
+// full page of the thing"). Opened from Hoje, Precisa de você, Quadro, Calendário and the search. Status changes ask first,
 // like on the board; Pausar is one tap. Data: admin.php ?view=item.
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -8,6 +8,7 @@ import { shortWhen } from '../lib/avisos'
 import { duration, mapsUrl } from '../lib/detail'
 import { hhmm } from '../lib/dates'
 import BrandLogo from '../components/BrandLogo'
+import EditarPost from '../components/EditarPost'
 import PostDriveMedia from '../components/PostDriveMedia'
 import { card, StatusPill } from '../components/HojeExtras'
 import { copyText } from './Detail'
@@ -46,7 +47,8 @@ function Caption({ p }) {
   )
 }
 
-function Post({ p, setP, setNote }) {
+function Post({ p, setP, setNote, reload }) {
+  const [edit, setEdit] = useState(false)
   const [menu, setMenu] = useState(false)
   const [change, setChange] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -54,6 +56,7 @@ function Post({ p, setP, setNote }) {
     setBusy(true)
     try { const r = await api.adminStatus(p.id, change.to); setP({ status: r.item.status }); setNote(r.message) } catch (e) { setNote(e.message) } finally { setBusy(false); setChange(null) }
   }
+  const closeEdit = useCallback(() => setEdit(false), [])
   const paused = (r) => { setNote(r.message); if (r.item) setP({ paused: r.item.paused }) }
   const format = p.platforms.includes('IG Story') ? 'story' : p.platforms.includes('IG Feed') && !p.platforms.includes('IG Reel') ? 'image' : 'video'
   return (
@@ -62,6 +65,7 @@ function Post({ p, setP, setNote }) {
         <Steps status={p.status} />
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => setMenu(true)} className={`${btn} bg-navy text-paper`}>Mudar status</button>
+          <button type="button" onClick={() => setEdit(true)} className={`${btn} border border-navy/20`}>Editar</button>
           <PauseButton item={p} onDone={paused} wide />
           <a href={p.notionUrl} target="_blank" rel="noreferrer" className={`${btn} border border-navy/20`}>Notion ↗</a>
           {p.publishedUrl && <a href={p.publishedUrl} target="_blank" rel="noreferrer" className={`${btn} border border-navy/20`}>Ver no ar ↗</a>}
@@ -89,11 +93,12 @@ function Post({ p, setP, setNote }) {
               {p.recording.start && <span className="shrink-0 text-[12px] font-medium text-navy/70">{shortWhen(p.recording.start)}</span>}
             </Link>
           )}
-          {!p.driveUrl && <p className="px-1 text-[13px] text-navy/70">Sem mídia: o Link Drive está vazio no Notion.</p>}
+          {!p.driveUrl && <p className="px-1 text-[13px] text-navy/70">Sem vídeo ainda. <button type="button" onClick={() => setEdit(true)} className="min-h-11 font-semibold underline underline-offset-2">Pôr o link do Drive</button></p>}
         </div>
       </div>
       <StatusMenu item={menu ? p : null} statuses={ADMIN_STATUSES} onPick={(item, to) => { setMenu(false); setChange({ item, to }) }} onClose={() => setMenu(false)} onPaused={paused} />
       <ConfirmStatus change={change} busy={busy} onYes={yes} onNo={() => setChange(null)} />
+      {edit && <EditarPost p={p} onClose={closeEdit} onDone={(r) => { setEdit(false); setP(r.item); setNote(r.message) }} onStale={(text) => { setEdit(false); reload(); setNote(text) }} />}
     </>
   )
 }
@@ -162,7 +167,7 @@ export default function AdminItem() {
             </div>
           </div>
           {note && <p role="status" className="mt-3 rounded-xl bg-navy px-3 py-2 text-[13px] font-semibold text-paper">{note}</p>}
-          {data.kind === 'post' ? <Post p={it} setP={(v) => setData((d) => ({ ...d, item: { ...d.item, ...v } }))} setNote={setNote} /> : <Recording r={it} />}
+          {data.kind === 'post' ? <Post p={it} setP={(v) => setData((d) => ({ ...d, item: { ...d.item, ...v } }))} setNote={setNote} reload={load} /> : <Recording r={it} />}
         </>
       )}
     </div>

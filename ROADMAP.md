@@ -86,11 +86,15 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 6.8 | Instagram publishing from KingHost (Teste first) 🔒 | Claude (needs Meta app + FTP OK) | 🟨 live, three real accounts connected, first Story published on time 2026-12-23. Open: Reel + feed post, one real piece on each of the other two, the other live tests |
 | 6.9 | Metrics: weekly + monthly collection, Desempenho view 🔒 | Claude | 🟨 live 2026-12-23 with Business Suite readings for three connected brands. Compact look, logos, Monday push and weekly PC copy live since the upload of 2026-12-23 23:58. Open: Insights access, five-piece comparison, Medido OK, clients' version and sign-off |
 | 6.9.1 | Safety: daily copy of the panel database + restore test | Claude (upload needs Bruno's OK) | 🟨 daily copy built and tested on this PC 2026-12-24. Open: server upload + first real copy, then the restore test |
-| 6.9.2 | Meme search: pick the app (Buscador), search from the web, review, into a week 🔒 | Claude + Bruno | 🟨 search from Planejamento → PC → ideas → Gostei / Não gostei → week, built and tested locally 2026-12-24. Open: upload (Bruno's OK), one real search from the phone, Bruno marks ideas, other apps |
-| 6.9.3 | Fixes from the 2026-12-24 review | Claude | ⬜ |
+| 6.9.2 | Meme search: pick the app (Buscador), search from the web, review, into a week 🔒 | Claude + Bruno | 🟨 local search and review tested. Instaloader, OpenOutlier and Outlyr sources downloaded and verified. Open: install and test the apps, upload, real search from the phone, Bruno marks ideas |
+| 6.9.3 | Fixes from the 2026-12-24 review | Claude | 🟨 6.9.3.1–6.9.3.8 built + tested locally 2026-12-24, not uploaded. Open: measuring the first open on the live site, second review (6.9.3.9) |
 | 6.9.4 | Leftovers of 6.7–6.13 and old unchecked boxes 🔒 | Claude + Bruno | ⬜ |
-| 6.10 | Weekly review: one brand at a time 🔒 | Claude | ⬜ |
-| 6.11 | Monthly planning by the 10th + meme research 🔒 | Claude + Bruno | 🟨 planning screen live 2026-12-23 (before 6.10, at Bruno's request). Meme search: step 6.9.2. Open: one real month, research sources, client approval of ideas, recording poll |
+| 6.9.5 | Client panel: post thumbnails + more information 🔒 | Claude + Bruno | 🟨 6.9.5.1–6.9.5.5 built + tested locally 2026-12-24, not uploaded; waits for Bruno's look and sign-off |
+| 6.9.6 | Pesquisa da semana: questions, searches and videos → 5 pautas | Claude | 🟨 built + tested locally 2026-12-24, one real run on this PC. Open: upload, run from the live site |
+| 6.9.7 | Fluxograma: how everything works, live, in the admin | Claude | 🟨 built + tested locally 2026-12-24. Open: upload, Bruno's look |
+| 6.9.8 | n8n joined to the panel (Door B + 4 workflows) | Claude | 🟨 built + tested locally 2026-12-24; workflows installed in WA04, switched off. Open: upload, send the key, activate |
+| 6.10 | Weekly review: one brand at a time 🔒 | Claude | 🟨 built + tested locally 2026-12-24, not uploaded. Open: one real review by Bruno, sign-off |
+| 6.11 | Monthly planning by the 10th + meme research 🔒 | Claude + Bruno | 🟨 planning screen live 2026-12-23 (before 6.10, at Bruno's request). Meme search: step 6.9.2. Client approval of ideas and the recording poll built + tested locally 2026-12-24, not uploaded. Open: one real month, WhatsApp |
 | 6.12 | One month of real use 🔒 | Bruno | ⬜ |
 | 6.13 | TV mode: a look-only "what is today" screen for the TV stick (grows over time) | Claude + Bruno | 🟨 `/tv` built + tested locally 2026-12-24 (four pages, 30 s each). Open: upload, Bruno's look on the TV |
 
@@ -1686,9 +1690,9 @@ from this folder every 2 min, so test edits on a copy first.
   Bruno's and clients' accounts are never used.
 
 **6.9.2.2 Profile list in the panel**
-- [ ] 6.9.2.2.1 Table `perfis` (brand, network, handle, active, last good read) + admin endpoints.
-- [ ] 6.9.2.2.2 Small list inside Planejamento: add by pasting a link, pause, remove. Shows "lido há 3 h" or "sem resposta".
-- [ ] *Done when:* a bad link is refused, a repeated profile isn't added twice, and clients can't see the list.
+- [x] 6.9.2.2.1 Table `perfis` (brand, network, handle, active, last good read) + admin endpoints.
+- [x] 6.9.2.2.2 Small list inside Planejamento: add by pasting a link, pause, remove. Shows "lido há 3 h" or "sem resposta".
+- [x] *Done when:* a bad link is refused, a repeated profile isn't added twice, and clients can't see the list.
 
 **6.9.2.3 The PC reads ahead every day**
 - [ ] 6.9.2.3.1 One adapter per approved app, same output shape (id, link, title, picture, views, likes, date, duration).
@@ -1721,7 +1725,8 @@ from this folder every 2 min, so test edits on a copy first.
   (today 10; 4 apps × 5). Old reports still open.
 - [ ] 6.9.2.7.2 `ShortlistReview.jsx`: picture, network, "× o normal", views, date. Tap plays it in the official player or opens the original.
 - [ ] 6.9.2.7.3 Buttons: **Usar numa semana** (creates the existing draft, `painel_plano_save`), **Guardar**, **Descartar**.
-- [ ] 6.9.2.7.4 "Colar link" for something Bruno found alone, including Instagram.
+- [x] 6.9.2.7.4 "Colar link" for something Bruno found alone, including Instagram.
+  Bruno's current priority is to keep important posts he collects in Planejamento. Save the original link with its brand and a short note, find it again before choosing a week, and keep the reference when it becomes a draft.
 - [ ] *Done when:* an idea goes from search to a week in 2 taps, and a missing picture doesn't break the card.
 
 **6.9.2.8 One real search with Bruno 🔒**
@@ -1732,6 +1737,29 @@ from this folder every 2 min, so test edits on a copy first.
 - [ ] *Done when:* **at least 4 usable ideas** (one month's quota), and Bruno signs off. Only then the other brands' profiles go in.
 
 *Not in this block:* automatic TikTok reading, AI adapting ideas to each brand, and clients approving ideas. All come after 6.9.2.8.
+
+**GitHub app status (2026-12-24).** The first three source archives are staged under `private/buscadores/<name>/` for individual review and installation. All three passed the ZIP integrity check.
+
+**Updated decision:** Bruno dropped Instaloader after the second anonymous Reel-list refusal. See the [Planning source review](docs/PLANNING_SOURCE_REVIEW.md) for ten replacements or comparison tools, independent reviews, recent tutorials and the common trial.
+
+**Implementation order for the Planejamento button (Bruno, 2026-12-24)**
+
+1. **Instaloader** — install the pinned source in a separate Python environment. Try one public profile anonymously and read only Reel metadata. If Instagram requires login, record the result and ask Bruno to choose the input. With a working source, map Reel IDs, dates and available metrics into the existing store.
+2. **OpenOutlier** — test the extension in a dedicated Windows browser profile. Verify that its local bridge can return a selected profile's posts and native scores. Feed those records into the same store, with OpenOutlier credited as the source.
+3. **Outlyr** — run its YouTube search service on loopback. Test the search response and error handling with fixtures, then run a theme search with Bruno's locally configured YouTube API key. Preserve Outlyr's channel-relative scores.
+4. **For each tool** — connect its validated input to the existing Planejamento queue, scope results to that search and test selection → task → results → weekly draft. Verify empty results and unavailable sources on desktop and phone before enabling the choice and requesting deployment.
+
+| App | On disk in `tools/memes/buscadores/` | What is needed |
+|---|---|---|
+| Instaloader | unavailable for dashboard searches | v4.16.1 (`1edcfb49130506d222d53ea283ae94334f99252c`, 354,833 bytes) installed in its private venv. On 2026-12-24 one anonymous trial read the public Instagram profile metadata. The Reel listing returned HTTP 401 asking to try later. Zero Reels returned. Retry in another trial window. |
+| OpenOutlier | description file only, "indisponível" | Source `90d56905c8209cd6eec69166f9ce9332a57bfdc6` (34,264,371 bytes). Install approval, then the Windows test |
+| Outlyr | description file only, "indisponível" | Source `af77c8f9b390b2d01101bf02412add7f393c88b8` (2,771,072 bytes). Install approval and a YouTube API key |
+| TikTok-Api | nothing | Planned "later": profile lists are broken upstream (#1311) |
+| Douyin_TikTok_Download_API | nothing | Planned "later": needs Docker, PostgreSQL and Redis |
+
+What works today: `yt-dlp` and our own `tiktok-pagina`. Side-by-side "Comparar" (6.9.2.6.2) waits for at least the first three.
+
+Implementation findings (2026-12-24): OpenOutlier's pinned manifest uses a Chrome service worker, with a local bridge in `mcp/bridge-daemon.mjs`. Its Windows round trip is pending. Outlyr exposes `POST /api/search` and returns demo results without a key. Accept only verified live results into Planning.
 
 **Evidence:**
 - **First working version on this PC, no screen yet (2026-12-24, not committed).** `tools/memes/`: one folder per Buscador, one store (`private/memes/memes.sqlite`),
@@ -1752,25 +1780,40 @@ from this folder every 2 min, so test edits on a copy first.
   (tapping it opens the video); a planned meme keeps the picture in its week. 8 real covers (4 TikTok, 4 YouTube) fetched in 7 s, 10–15 KB each.
   Re-run ✓: `test_memes`, `test_memes_painel`, plano, admin, pc_worker, tarefas, shortlist review, 97 fixtures, `test:memes-ui`, planejamento (a timing fault
   in the test fixed), tarefas, datas and admin screen suites, build, prepush. Screens looked at: 390 and 1440.
+- **6.9.2.2 and 6.9.2.7.4 built, not uploaded (2026-12-24).** `lib/referencias.php`, `Guardados.jsx`. The PC does **not** read the profile list yet:
+  that is 6.9.2.3, still open. The page says "O computador lê na próxima vez" until then. Tests ✓: `test_combinar`, `test:combinar-ui`.
 
 ## Step 6.9.3 — Fixes from the review
-- [ ] **6.9.3.1 "Publicar" with two sessions.** `launcher.py` sends every changed file, including half-finished work from another
+- [x] **6.9.3.1 "Publicar" with two sessions.** `launcher.py` sends every changed file, including half-finished work from another
   session. Show the list of files before sending and require the tests and `prepush_check`. *Done when:* unfinished files can't go by surprise.
-- [ ] **6.9.3.2 "Nova tarefa" that nobody runs.** Mark each task "Automática (PC)" or "Manual". A manual one gets a "Feito" button
+- [x] **6.9.3.2 "Nova tarefa" that nobody runs.** Mark each task "Automática (PC)" or "Manual". A manual one gets a "Feito" button
   and never sits waiting for the PC.
-- [ ] **6.9.3.3 "Precisa de ti" in two parts:** *Clientes e posts* and *Sistema*. One spelling everywhere: "Precisa de você".
+- [x] **6.9.3.3 "Precisa de ti" in two parts:** *Clientes e posts* and *Sistema*. One spelling everywhere: "Precisa de você".
 - [ ] **6.9.3.4 Client suggestion used in the plan** stops showing "Recebida" to the client. The new wording needs Bruno's OK, and the
   Notion write happens only when Bruno presses the button.
-- [ ] **6.9.3.5 Edit a post in the panel:** 6.9.3.5.1 title and caption · 6.9.3.5.2 date and time · 6.9.3.5.3 video link. Shows before/after;
+- [x] **6.9.3.5 Edit a post in the panel:** 6.9.3.5.1 title and caption · 6.9.3.5.2 date and time · 6.9.3.5.3 video link. Shows before/after;
   warns if Notion changed meanwhile; an approved post returns to approval under the existing 6.4 rules.
 - [ ] **6.9.3.6 Slow first open of Planejamento** (9.6 s). Measure, then load the needed Notion lists together or warm them from cron.
   *Target:* under 3 s, or show the last saved data at once.
-- [ ] **6.9.3.7 "Revisão semanal"** is an empty page: hide it from the menu until 6.10 is built.
-- [ ] **6.9.3.8 First-time guide:** one short "Como funciona" page (planejar → gravar → editar → aprovar → publicar → medir) and
+- [x] **6.9.3.7 "Revisão semanal"** is an empty page: hide it from the menu until 6.10 is built. (No longer needed: 6.10 is built.)
+- [x] **6.9.3.8 First-time guide:** one short "Como funciona" page (planejar → gravar → editar → aprovar → publicar → medir) and
   useful empty states with the next button.
 - [ ] **6.9.3.9 Second review** of all screens, phone and computer, as programmer, director and newcomer. New problems become 6.9.3.10+.
 
-**Evidence:**
+**Evidence:** all on this PC, nothing uploaded (2026-12-24).
+- **6.9.3.1** `tools/antes_de_publicar.py`: "Publicar" shows the files by area and asks, runs the contract and 21 server suites (about 1 min), then sends.
+  A line in `private/em_obra.txt` stops both sends. `test_antes_de_publicar` ✓ (a rename used to hide the deleted file: fixed). The window was opened
+  with the real list and answered both ways, nothing sent. In 9 full runs, `test_admin` failed once and passed the other 8; its message was not kept. A failed
+  suite now runs once more alone, and the screen says so.
+  **Found:** `test_access` and `test_endpoints` talk to the real Notion, and need the Teste clients removed on 2026-12-09. They were run by mistake while
+  building this, stopped before any write (client pages were only read), and are not in the list.
+- **6.9.3.2** "Quem faz: Você / O computador", group "Para você fazer", "Feito", and "Já fiz à mão" on the computer's own. The PC never takes a manual one.
+- **6.9.3.3** Two halves with their counts, clients first; "Precisa de você" everywhere in the app.
+- **6.9.3.4** built with the words the panel already had, "Vai virar post", written only when Bruno sends the plan. Box open: Bruno's OK on the wording.
+- **6.9.3.5** Only changed fields are sent with what was there before; Notion changed meanwhile → nothing written; approved + new date or video → back to approval.
+- **6.9.3.6** The page opens with the last saved copy and looks again once. Box open: the time on the live site was not measured again.
+- **6.9.3.8** `/admin/ajuda` and empty states with the next step.
+- Tests ✓: `test_combinar`, `test:combinar-ui` (320 / 390 / 1440), all other UI suites, 21 server suites, 113 fixtures, build. Screens in `docs/screens/6.9.3`, looked at.
 
 ## Step 6.9.4 — Leftovers, so they don't get lost 🔒
 - [ ] 6.9.4.1 **6.7** pilot days 2–3 (24 and 25 Dec) and sign-off; 6.7a Android playback; 6.7b Drive access.
@@ -1782,19 +1825,96 @@ from this folder every 2 min, so test edits on a copy first.
 
 **Evidence:**
 
+## Step 6.9.5 — Client panel: post thumbnails + more information 🔒
+Noted 2026-12-24. Bruno: the client dashboard "can be more completed with information and thumbnails, with better thumbnails on
+posts besides the calendar".
+
+**Review, admin vs client** (code + saved screens with Teste data, `docs/screens/look/`)
+
+| | Admin | Client today |
+|---|---|---|
+| Picture of a post in lists | only Desempenho and meme ideas (+ plan weeks) | none; only after opening the post |
+| Stage counts | one row per brand | one total for all brands (a brand chip filters it) |
+| What goes out today / next 7 days | "Sai hoje" + "Próximos 7 dias" | nothing on the first screen; only in Mês |
+| Instagram numbers | yes | none (clients' version decided 2026-12-23, not built) |
+| Stage bar on the post page (Planejar → No ar) | yes | no |
+
+Also seen on the client's phone screen: the posts start at the bottom of the first screen, under recordings and requests. The
+"Aprovar" tab counts 4 while the banner says 2 posts wait, because answered posts stay in that column.
+
+**Sub-steps (proposal, scope with Bruno before building)**
+- [x] 6.9.5.1 Thumbnails on Andamento, Mês → Agenda and day sheet, Avisos, recording's linked posts, suggestions that became posts.
+  The month grid keeps logos and icons. Source: the post's public Drive file (the summaries need the file id: server, contract,
+  fixtures). No file, a folder link or a private file → a neutral frame with the format icon. Lists load pictures only, lazily,
+  never the player (changes the 6.7a "no Drive request from board and calendar" test).
+- [x] 6.9.5.2 Published posts without a Drive picture use the Instagram cover the panel already keeps (`metricas`), through a
+  client endpoint that serves only that account's covers.
+- [x] 6.9.5.3 Bigger picture where the client decides: "Para aprovar" cards on Andamento and Avisos.
+- [x] 6.9.5.4 Information: next posts (today + 7 days), stage bar on the post page, stories posted per brand, and the "Aprovar"
+  count matching the banner.
+- [x] 6.9.5.5 Client analytics: a client-facing Desempenho view with Instagram metrics for the brands the signed-in client can access. Recorded at Bruno's request on 2026-12-24 for later.
+**Done when**
+- [ ] Bruno approves screens with Teste data at 390 and 1440 px before any upload.
+- [x] Isolation: no client gets another account's picture or numbers (test).
+- [ ] Contract, UI suites and `test:labels` pass. Bruno signs off.
+
+**Watch out:** Bruno said on 2026-12-16 the client panel was "too much info, hard to read" (Phase 4 redesign). Add pictures first,
+and keep the added text short. Real posts show a picture only when "Link Drive" points to a public file.
+
+**Evidence:**
+- **6.9.5.1 built on this PC, NOT uploaded, not committed (2026-12-24).** Post summaries carry `thumb` (server, contract, `docs/API.md`, 97
+  fixtures). Picture with the brand logo on its corner in Andamento, Mês → Agenda and day sheet, Avisos, a recording's linked posts and
+  suggestions that became posts; a format icon when there is no picture. The status label moved under the title (at 320 px the titles were
+  unreadable with it on the right). The month grid is unchanged.
+- **Tests:** contract ✓; PHP avisos, approve, suggest, requests, write, notify, push, admin, login_code, plano ✓; UI detail, labels, avisos,
+  approve, suggest, requests, pwa, code, admin, drive ✓ (drive now checks that lists load pictures and never the player); build ✓. PHP
+  `thumb` checked on a file, a folder, another site and no link. Screens with invented pictures at 320 / 390 / 1440 in `docs/screens/6.9.5`,
+  no sideways scroll.
+- **Not checked:** real Drive pictures, and a phone. **Open:** Bruno's OK on the screens. A "Publicar" now would send this too (6.9.3.1).
+- To run the PHP tests on this PC: it has no Visual C++ runtime, so put the folder of the installed Python's `vcruntime140.dll` on PATH
+  (`test_notify` also needs Git's `openssl`).
+- **6.9.5.2–6.9.5.5 built, NOT uploaded (2026-12-24).** Instagram cover when there is no Drive picture; bigger picture where the client decides; "Próximos 7
+  dias", stories per brand, stage bar, "Aprovar" counting the same as the banner; page "Resultados". Numbers are **off for every brand** until Bruno switches
+  one on in Clientes. Tests ✓: `test_metricas`, `test:cliente-ui` (320 / 390 / 1440). Screens in `docs/screens/6.9.5`, looked at.
+
 ### Later: what an agency would still miss (own plan each)
 
 1. Video comments at an exact second, with V1/V2. 2. Monthly client report. 3. Reminder when a client hasn't approved.
 4. Shot list and script per recording. 5. Agreed vs delivered pieces. 6. Brand page. 7. Team logins. 8. Add a client without Claude.
+
+## Step 6.9.6 — Pesquisa da semana
+**Goal:** Bruno's blueprint `pipeline_pesquisa_planejamento_conteudo.md` inside the panel: what people ask, what they type and which videos beat the normal → 5 pautas.
+**Done when**
+- [x] A search asked in Planejamento comes back as pautas with their sources; Gostei → a draft in a week.
+- [x] "Repetir toda segunda" creates one search a week, never two.
+- [ ] The same from the live site, after an approved upload.
+**Evidence:** `lib/pesquisa.php`, `tools/pesquisa/`, `PesquisaPautas.jsx`. `test_pesquisa` ✓, one real run on this PC, screens in `docs/screens/6.9.6`. Nothing uploaded.
+
+## Step 6.9.7 — Fluxograma in the admin
+**Goal:** Bruno: "quero ver o fluxograma". Every engine drawn in `/admin/fluxograma`, with its live state and what is still not connected ("Falta ligar").
+**Done when**
+- [x] Each flow opens by its own address, with real state from `?view=fluxos`; 320 / 390 / 1440 px (test).
+- [ ] Bruno looked at it on the live site.
+**Evidence:** `lib/fluxos.php`, `src/lib/fluxos.js`, `AdminFluxograma.jsx`. `test:fluxograma-ui` ✓. Screens in `docs/screens/6.9.7`. Nothing uploaded.
+
+## Step 6.9.8 — n8n joined to the panel
+**Goal:** Door B of [docs/N8N.md](docs/N8N.md) and the first four workflows.
+**Done when**
+- [x] Without the key: an empty 404. Same key twice = one task. No client text leaves (test).
+- [x] The four workflows are installed in WA04, switched off, with the key in n8n's credential store.
+- [ ] Upload + key on the server, workflows activated, and each one seen working in the Fluxograma.
+**Evidence:** `integracao.php`, `n8n/*.json`, `tools/n8n_instalar.py`. `test_integracao` ✓. Backup of n8n made before the install, in `private/backup/`.
 
 ## Step 6.10 — Weekly review: one brand at a time 🔒
 **Goal:** Bruno goes through the week brand by brand, in the order set in `private/pilots.json` (`review_order`; order is a setting).
 - Per brand: next week's pieces with state, what's missing, material available, conflicts, last week's results. Buttons:
   next brand · create task · approve · reschedule.
 **Done when**
-- [ ] A new brand added in Notion appears at the end of the order with no code change (test).
+- [x] A new brand added in Notion appears at the end of the order with no code change (test).
 - [ ] Bruno did one real review with it. Bruno signs off.
-**Evidence:**
+**Evidence:** built on this PC, not uploaded (2026-12-24). `/admin/revisao` opens on next week: conflicts, last week's result, recordings, each piece with
+what is missing, drafts. Buttons: aprovar, remarcar, criar tarefa, revisada → next brand. The order is changed on the page and kept in the panel (this replaces
+`review_order` in `private/pilots.json`). `test_combinar` and `test:combinar-ui` ✓. Screens in `docs/screens/6.10`, looked at.
 
 ## Step 6.11 — Monthly planning by the 10th + meme research 🔒
 **Goal:** next month's plan is closed by the 10th.
@@ -1850,7 +1970,10 @@ from this folder every 2 min, so test edits on a copy first.
 - **Why a search can't start from the web today:** the PC worker only claims task ids written by hand in its private file, and the routine only reads the
   numbers of links somebody already found.
 - **Meme search:** approved plan in Step 6.9.2 (replaces the five-point order that was here).
-- Not done yet in this step: starting a meme search from this page, clients approving ideas, the recording poll, WhatsApp.
+- **Clients approving ideas and the recording poll built, not uploaded (2026-12-24).** "Perguntar ao cliente" on a draft; 2–6 times for a recording. The client
+  answers on the first screen and can change the answer until Bruno acts. Only Bruno's "Marcar gravação" writes to Notion, after checking the time again.
+  "Copiar mensagem" gives the text for the WhatsApp group. `lib/combinar.php`; `test_combinar`, `test:combinar-ui` ✓ (client and admin in one run).
+- Not done yet in this step: automatic WhatsApp messages.
 
 ## Step 6.12 — One month of real use 🔒
 **Done when**
@@ -1882,6 +2005,10 @@ Precisa de você, recordings of the week). In TV mode `/admin` opens it, so the 
 ↑ ↓ brand on the chart, Enter pauses. `?tela=1…4` and `?seg=5…300` for testing.
 Also (2026-12-24): **Agora** on Resumo (the next post that waits for Bruno), a red strip on every page while a post is Bloqueado or failed to go out,
 a system light in the footer, and the open screen takes a new version by itself within 5 min of Publicar. **Never any sound** (Bruno).
+
+**Stick app without a browser (2026-12-24, installed on the stick, app version 1.1).** `painel-flutuante-tv` (outside this repo) no longer opens the website: it reads `admin.php` (calendario, hoje, desempenho, logo) with the same admin session and draws the four pages itself. 140 KB instead of 100 MB.
+Its `Rules.java` is a copy of `src/lib/tv.js`: **a change in one must be made in the other**, then `testes/comparar.sh` there (116 lines on Teste data, all equal 2026-12-24).
+Seen on the TV: Desempenho, Calendário and Resumo with real data, Postagens with Teste data only (empty days). About 6% of one core in one minute; the browser version was at 49% in one reading. Open: Postagens with a full day, the Prime Video button (opens Stremio), Bruno's OK from the sofa. The old version is kept in `antigo-firefox/`. The website page `/painel/tv` was not changed.
 
 **Next parts (each one small, in this order):**
 1. A real TV screen at `/painel/tv` (admin cookie only): one column, no menu, no buttons that need a mouse. Three blocks, biggest first:
@@ -2131,6 +2258,7 @@ a system light in the footer, and the open screen takes a new version by itself 
 | 2026-12-24 | 6.13 | **The TV gets four pages that change by themselves every 30 s** (Postagens, Desempenho, Calendário, Resumo) instead of one fixed screen. The chart changes brand by itself. | Bruno's drawing: "have multiple pages… after 30 seconds each… I will not be touching it. I just want to be looking and know what I have to do". |
 | 2026-12-24 | 6.13 | TV: self-reload after Publicar, "Agora", red strip and system light added. **No sound of any kind.** | Bruno: "I don't want any kind of sound… the alerts can go as well". |
 | 2026-12-24 | 6.13 | TV: arrival animations (rise, grow, line drawing, pop) removed; only the page slide moves. `npm run test:tv` ✓. Local, not uploaded; not yet seen on the stick. | Bruno: "animations now are slow"; stick at 91–94 °C with about 5% processor free. |
+| 2026-12-24 | 6.13 | **The stick's app draws the TV pages itself, without the Firefox engine.** Same four pages, rules and login; the website's `/tv` stays as it is. | Stick at 91 °C with the browser open; Bruno: "yes, build it without the browser", "we need all the info needed in the panel". |
 | 2026-12-24 | 6.9.1–6.9.4 | **Meme search and fixes get their own small numbered steps**, done in order before new features. They run while 6.7–6.9 still have open checks, which are listed in 6.9.4. | Bruno: "a step-by-step… onto little steps so it doesn't get lost like you did with 6.9, 6.11, 6.13". |
 | 2026-12-24 | 6.9.2 | **The GitHub apps themselves are the search choices** ("Buscador"): each in its own folder, chosen from a list, and comparable side by side with the app's name hidden until Bruno judges the idea. | Bruno: "I want to be able to do this in all these ways", to test which one is better. |
 | 2026-12-24 | 6.9.2 | **TikTok automatic reading waits**; YouTube and Instagram first. No login with Bruno's or a client's account; no paid service. | Bruno: "for TikTok we're not using right now, but in the future, yes". Its readers are also failing today. |
@@ -2139,3 +2267,20 @@ a system light in the footer, and the open screen takes a new version by itself 
 | 2026-12-24 | 6.9.2 | **The local meme tools are built now, across several small steps at once**, before the profile lists and the other apps. TikTok reading comes back into the first version (this replaces the row that made it wait), without login. Hooks and the month draft join the search. | Bruno: "start building the harnesses and the other different programs, so we can start the planning phase and then the planning hooks… so an agent can get all of that and do it by themselves". TikTok now answers, and Bruno's favourite creators are there. |
 | 2026-12-24 | 6.9.2 | **Meme ideas show on the Planejamento page itself, each with a picture** (the reference video's cover, stored small in the panel). | Bruno: "I like how posts appear without me having to click to view, and thumbnails for easier understanding". |
 | 2026-12-24 | 6.9.2 | **Memes are used inside the panel.** Search, review and planning are built in Planejamento before the profile list and the other apps. Claude on this PC (subscription, text only) reads the speech and writes the ideas. | Bruno: "what about working inside the panel... Não cometa erros." |
+| 2026-12-24 | 6.9.2 | Recorded that none of the researched GitHub apps is installed or running; the list and what each needs are in Step 6.9.2. No change to their order. | Bruno asked for "the GitHub posts that you didn't implement that I asked to" (read as the GitHub projects). |
+| 2026-12-24 | 6.9.5 | **New step: thumbnails and more information in the client panel**, after 6.9.4 by number. Noted only, nothing built. | Bruno, comparing the admin and client dashboards: "Note that." |
+| 2026-12-24 | 6.9.5.5 | **Client analytics noted for later.** Keep the client-facing Instagram metrics in 6.9.5.5. This session's priority is the GitHub Buscador tools for Planejamento (6.9.2.1.2). | Bruno asked to record client analytics and switch to the Planning tools he requested earlier. |
+| 2026-12-24 | 6.9.2.1.2 | **Stage the first three GitHub sources now.** Instaloader, OpenOutlier and Outlyr are pinned to commits and verified locally. Keep the existing separate install approvals and trial order. | Bruno asked to download the GitHub tools for Planejamento. |
+| 2026-12-24 | 6.9.2.1.2 | Drop Instaloader and compare alternative free Instagram and TikTok collectors against visible posts. | Bruno asked for independent reviews, recent videos and a research method before selecting a replacement. |
+| 2026-12-24 | 6.9.2.7.4 | Prioritize keeping and reusing collected references inside Planejamento. Collector selection can wait. | Bruno wants to keep track of important posts he collects while working on the plan. |
+| 2026-12-24 | 6.9.5 | **Moved to next**, ahead of the rest of 6.9.2, 6.9.3 and 6.9.4, which stay open. One sub-step at a time, starting with 6.9.5.1. | Bruno: "yes go on that". |
+| 2026-12-24 | 6.13 | **Stick app only: new page "Andamento"** (posts per stage and brand, week against goal, what waits for the client), client requests with a label, own agenda beside the recordings, best post of 30 days, post title always on the card, system faults only in the footer, and short one-time animations. `/painel/tv` on the website does not have these yet. Checked with Teste data on the stick; shared rules still equal on 116 lines. | Bruno picked the six additions from the review against the admin dashboard. |
+| 2026-12-24 | 6.9.x–6.11 | **One night of work across several steps at once.** The "one step at a time" gate was lifted for that night only. 🔒 steps stay 🟨 with no sign-off; no upload, push, Notion write or install. | Bruno: "build everything needed. Every nook and cranny left in the plan… I need the full plan implementation here", and could not answer questions. |
+| 2026-12-24 | 6.9.6 | **New step: Pesquisa da semana**, from Bruno's blueprint. It runs in the existing queue and PC worker; Claude writes the pautas on Bruno's subscription. | One queue and one worker to look after; no paid service. |
+| 2026-12-24 | 6.9.7 | **New step: Fluxograma page** in the admin. | Bruno: "quero ver o fluxograma". |
+| 2026-12-24 | 6.9.8 | **New step: n8n.** n8n asks the panel for events every few minutes; the panel does not call n8n (Door C left out). | KingHost can't reach a program on Bruno's PC, and asking again after the PC was off loses nothing. |
+| 2026-12-24 | 6.9.2 | Memes switched on in this PC's worker settings (`private/pc_worker.json`). | Needed for the search asked in Planejamento; without the upload it finds nothing to do. |
+| 2026-12-24 | 6.9.5.5 | Client numbers start **off for every brand**; Bruno switches each one on. | Showing numbers to a client is Bruno's decision, brand by brand. |
+| 2026-12-24 | 6.9.3.4 | A used suggestion shows "Vai virar post", words the panel already had. Bruno's OK is still open. | No new wording invented for clients. |
+| 2026-12-24 | 6.11 | Ideas shown to a client and polls live in the panel's store; only "Marcar gravação" writes to Notion. | Notion keeps only what is agreed. |
+| 2026-12-24 | 6.9.3.7 | Not done: superseded, 6.10 is built. | The page is no longer empty. |

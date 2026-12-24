@@ -282,7 +282,7 @@ export default function Calendario() {
   const [data, setData] = useState(null)
   const [error, setError] = useState(false)
   const [sp] = useSearchParams()
-  const askedDay = /^\d{4}-\d{2}-\d{2}$/.test(sp.get('dia') ?? '') ? sp.get('dia') : null // from Hoje / Precisa de ti
+  const askedDay = /^\d{4}-\d{2}-\d{2}$/.test(sp.get('dia') ?? '') ? sp.get('dia') : null // from Hoje / Precisa de você
   const [mode, setMode] = useState(askedDay ? 'dia' : 'semana')
   const [idx, setIdx] = useState(0)
   const [full, setFull] = useState(false)

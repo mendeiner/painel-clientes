@@ -44,6 +44,9 @@
       "origem": null,
       "dia": null,
       "hora": null,
+      "cliente": null,
+      "clienteTexto": null,
+      "clienteNota": null,
       "formato": "meme",
       "ideia": "Quando o cliente pede só mais uma foto",
       "semana": "2027-01-04"
@@ -57,9 +60,28 @@
       "origem": null,
       "dia": "2027-01-06",
       "hora": "18:00",
+      "cliente": null,
+      "clienteTexto": null,
+      "clienteNota": null,
       "formato": "reel",
       "ideia": "Bastidores da coleção de verão",
       "semana": "2027-01-04"
+    },
+    {
+      "id": "00000000000000a4",
+      "brand": "0000000000000000000000000000d101",
+      "link": null,
+      "nota": "Pedir para a costureira levar o avental azul.",
+      "material": null,
+      "origem": null,
+      "dia": null,
+      "hora": null,
+      "cliente": "enviada",
+      "clienteTexto": "A gente acompanha a costureira do primeiro corte até a peça pronta. Fica bom para vocês?",
+      "clienteNota": null,
+      "formato": "reel",
+      "ideia": "Um dia com a costureira",
+      "semana": "2027-01-18"
     },
     {
       "id": "00000000000000a3",
@@ -70,6 +92,9 @@
       "origem": null,
       "dia": "2027-01-19",
       "hora": "12:00",
+      "cliente": null,
+      "clienteTexto": null,
+      "clienteNota": null,
       "formato": "feed",
       "ideia": "Três looks para voltar das férias",
       "semana": "2027-01-18"
@@ -90,6 +115,13 @@
   "dates": [],
   "datesOpen": 0,
   "ideas": [
+    {
+      "brand": "0000000000000000000000000000d101",
+      "origem": "link:00000000000000f1",
+      "titulo": "O corte no espelho, com as nossas peças.",
+      "nota": null,
+      "link": "https://www.instagram.com/reel/EXEMPLO-REF"
+    },
     {
       "brand": "0000000000000000000000000000d101",
       "origem": "cliente:00000000000000000000000000005101",
@@ -140,5 +172,79 @@
       "link": null
     }
   ],
-  "clash": []
+  "clash": [],
+  "atualizando": false,
+  "guardados": [
+    {
+      "id": "00000000000000f1",
+      "brand": "0000000000000000000000000000d101",
+      "link": "https://www.instagram.com/reel/EXEMPLO-REF",
+      "rede": "instagram",
+      "nota": "O corte no espelho, com as nossas peças.",
+      "at": "2026-12-06T21:14:00-03:00",
+      "usada": false
+    },
+    {
+      "id": "00000000000000f2",
+      "brand": "0000000000000000000000000000d101",
+      "link": "https://www.tiktok.com/@teste/video/1",
+      "rede": "tiktok",
+      "nota": null,
+      "at": "2026-12-02T18:00:00-03:00",
+      "usada": true
+    }
+  ],
+  "perfis": [
+    {
+      "id": "00000000000000f5",
+      "brand": "0000000000000000000000000000d101",
+      "rede": "youtube",
+      "nome": "@testecanal",
+      "link": "https://www.youtube.com/@testecanal",
+      "ativo": true,
+      "lido": "2026-12-08T07:10:00-03:00",
+      "videos": 24,
+      "erro": null
+    },
+    {
+      "id": "00000000000000f6",
+      "brand": "0000000000000000000000000000d101",
+      "rede": "tiktok",
+      "nome": "teste.moda",
+      "link": "https://www.tiktok.com/@teste.moda",
+      "ativo": false,
+      "lido": "2026-12-05T07:10:00-03:00",
+      "videos": 12,
+      "erro": null
+    },
+    {
+      "id": "00000000000000f7",
+      "brand": "0000000000000000000000000000d101",
+      "rede": "instagram",
+      "nome": "teste_loja",
+      "link": "https://www.instagram.com/teste_loja/",
+      "ativo": true,
+      "lido": null,
+      "videos": null,
+      "erro": "O Instagram não respondeu sem login."
+    }
+  ],
+  "enquetes": [
+    {
+      "id": "00000000000000f9",
+      "brand": "0000000000000000000000000000d101",
+      "titulo": "Gravação de janeiro",
+      "minutos": 120,
+      "endereco": "Rua Exemplo, 123",
+      "opcoes": [
+        "2026-12-21T09:00:00-03:00",
+        "2026-12-22T14:00:00-03:00",
+        "2026-12-23T10:30:00-03:00"
+      ],
+      "estado": "aberta",
+      "escolha": null,
+      "comentario": null,
+      "at": "2026-12-08T09:00:00-03:00"
+    }
+  ]
 }

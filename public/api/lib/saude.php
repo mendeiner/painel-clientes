@@ -3,7 +3,7 @@
 //   cron       data/cron_last.json (written by every cron.php run). Red: never ran, last run > 10 min ago, or it failed.
 //   pc         data/saude/pc.json {"at": ISO} — the PC worker's last check-in (written from step 6.7). Red: > 30 min.
 //   tarefas    data/saude/tarefas.json {"esperando": n, "rodando": n, "travou": [{"id","title"}]} (from step 6.6).
-//              Red: anything Travou (each one is its own row in Precisa de ti).
+//              Red: anything Travou (each one is its own row in Precisa de você).
 //   notion     today's Notion failures in data/painel.log (5xx / network). Red: 3 or more today.
 //   instagram  data/saude/instagram.json {"contas": n, "recusadas": n} (from step 6.8). Red: Instagram refused a token.
 // A file that doesn't exist yet = "desligado" (that part isn't built / set up yet), never red.
@@ -110,11 +110,11 @@ function painel_saude_red(array $s): array {
     return $keys;
 }
 
-/** cron job "saude": ONE push to Bruno when something new turned red. Answer: counts only. */
-function painel_job_saude(): array {
+/** cron job "saude" (and n8n every 15 min, $cron = false): ONE push to Bruno when something new turned red. Answer: counts only. */
+function painel_job_saude(bool $cron = true): array {
     require_once __DIR__ . '/admin.php';
     $red = painel_saude_red(painel_saude());
-    unset($red['cron']);   // the cron is running right now: a stopped cron can't report itself (6.x: second clock)
+    if ($cron) unset($red['cron']);   // the cron is running right now: a stopped cron can't report itself, n8n's call does (6.9.8)
     $file = painel_data_dir() . '/saude_avisado.json';
     $before = painel_json_read($file, [], false);
     $new = array_diff_key($red, array_flip(array_values(array_filter($before, 'is_string'))));

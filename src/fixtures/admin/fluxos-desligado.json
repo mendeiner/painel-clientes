@@ -1,0 +1,48 @@
+{
+  "cron": {
+    "at": "2026-12-08T10:00:00-03:00",
+    "ok": true
+  },
+  "pc": {
+    "at": "2026-12-07T22:00:00-03:00",
+    "ok": false
+  },
+  "n8n": {
+    "at": null,
+    "ok": false,
+    "chave": false,
+    "acoes": []
+  },
+  "tarefas": {
+    "memes": null,
+    "pesquisa": {
+      "id": "0000000000000032",
+      "title": "Pesquisa: loja de roupa",
+      "estado": "travou",
+      "passo": 1,
+      "passos": [
+        "Ouvir perguntas e dores",
+        "Ver o que as pessoas digitam",
+        "Achar vídeos acima do normal",
+        "Escrever 5 pautas"
+      ],
+      "erro": "O Google não respondeu.",
+      "at": "2026-12-08T09:58:00-03:00"
+    },
+    "n8n": null
+  },
+  "esperando": {
+    "memes": 0,
+    "pautas": 0
+  },
+  "faltando": [
+    {
+      "id": "n8n",
+      "texto": "Ligar o n8n: falta a chave de integração."
+    },
+    {
+      "id": "email",
+      "texto": "Alertas por e-mail: falta a caixa de e-mail."
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 <?php
 // Step 6.6 Tarefas: the queue the PC worker (6.7) and the admin panel share. ONE table "tarefas" in data/painel.sqlite.
 //   A task = the "demanda" contract (6.0): post · tipo · material · numbered steps · expected result · state · attempts ·
-//   last step done · result. States: fila (Na fila) · rodando · precisa (Precisa de ti) · feito · travou.
+//   last step done · result. States: fila (Na fila) · rodando · precisa (Precisa de você) · feito · travou.
 // Queue rules (research 2026-12-21, ROADMAP 6.6):
 //   - Lease, not take: claim sets "ate" (deadline, now + 10 min) and adds 1 to "tentativa". The row stays until finished.
 //   - Heartbeat: "extend" pushes the deadline forward; a checkpoint does too.
@@ -21,7 +21,8 @@ const PAINEL_TASK_ATTEMPTS = 3;
 const PAINEL_TASK_BACKOFF = 60;         // first wait after a failure; doubles each attempt
 const PAINEL_TASK_JITTER = 30;          // + 1…30 s at random
 const PAINEL_TASK_LOG_MAX = 50;
-const PAINEL_TASK_TYPES = ['render', 'exportar', 'publicar', 'medir', 'outro'];
+const PAINEL_TASK_TYPES = ['render', 'exportar', 'publicar', 'medir', 'outro', 'n8n'];   // what a person (or n8n) may create
+const PAINEL_TASK_KINDS = ['memes', 'pesquisa', 'n8n'];   // each has its own fixed program: only a claim that asks for the kind gets it
 const PAINEL_TASK_STATES = ['fila', 'rodando', 'precisa', 'feito', 'travou'];
 
 final class TaskConflict extends RuntimeException {}   // old tentativa / wrong state → 409
@@ -34,12 +35,10 @@ function painel_tasks_db(): PDO {
         espera INTEGER NOT NULL DEFAULT 0, passo INTEGER NOT NULL DEFAULT 0, erro TEXT NOT NULL DEFAULT \'\',
         resultado TEXT NOT NULL DEFAULT \'\', log TEXT NOT NULL DEFAULT \'[]\', criado TEXT NOT NULL, at TEXT NOT NULL)');
     $columns = fn () => array_column($db->query('PRAGMA table_info(tarefas)')->fetchAll(), 'name');
-    if (!in_array('execucao', $columns(), true)) {
+    if (array_diff(['execucao', 'manual'], $columns())) {
         $db->exec('BEGIN IMMEDIATE');
         try {
-            if (!in_array('execucao', $columns(), true)) {
-                $db->exec('ALTER TABLE tarefas ADD COLUMN execucao INTEGER NOT NULL DEFAULT 0');
-            }
+            foreach (array_diff(['execucao', 'manual'], $columns()) as $c) $db->exec("ALTER TABLE tarefas ADD COLUMN $c INTEGER NOT NULL DEFAULT 0");
             $db->exec('COMMIT');
         } catch (Throwable $e) {
             $db->exec('ROLLBACK');
@@ -79,7 +78,7 @@ function painel_task_row(PDO $db, string $id): ?array {
 function painel_task_public(array $r): array {
     $iso = fn (int $ts) => $ts > 0 ? (new DateTimeImmutable("@$ts"))->setTimezone(new DateTimeZone(PAINEL_TZ))->format('Y-m-d\TH:i:sP') : null;
     $result = [
-        'id' => $r['id'], 'tipo' => $r['tipo'], 'title' => $r['titulo'], 'post' => $r['post'] ?: null, 'brand' => $r['brand'] ?: null,
+        'id' => $r['id'], 'tipo' => $r['tipo'], 'manual' => (int) ($r['manual'] ?? 0) === 1, 'title' => $r['titulo'], 'post' => $r['post'] ?: null, 'brand' => $r['brand'] ?: null,
         'material' => json_decode($r['material'], true) ?: [], 'passos' => json_decode($r['passos'], true) ?: [],
         'esperado' => $r['esperado'], 'estado' => $r['estado'], 'tentativa' => (int) $r['tentativa'],
         'execucao' => max((int) $r['execucao'], (int) $r['tentativa']),
@@ -115,8 +114,10 @@ function painel_task_clean(array $b): array {
         return array_map(fn ($x) => $txt($x, $maxLen, true), $v);
     };
     if (!in_array($b['tipo'] ?? null, PAINEL_TASK_TYPES, true)) throw new InvalidArgumentException('tipo');
+    $manual = $b['manual'] ?? false;   // 6.9.3.2: Bruno does it; no program ever takes it
+    if (!is_bool($manual) || ($manual && in_array($b['tipo'], PAINEL_TASK_KINDS, true))) throw new InvalidArgumentException('manual');
     $id32 = fn ($v) => $v === null || $v === '' ? '' : (is_string($v) && preg_match('/^[0-9a-f]{32}\z/', $v) ? $v : throw new InvalidArgumentException('id'));
-    return ['tipo' => $b['tipo'], 'titulo' => $txt($b['title'] ?? null, 120, true), 'post' => $id32($b['post'] ?? null),
+    return ['tipo' => $b['tipo'], 'manual' => $manual, 'titulo' => $txt($b['title'] ?? null, 120, true), 'post' => $id32($b['post'] ?? null),
         'brand' => $id32($b['brand'] ?? null), 'material' => $list($b['material'] ?? [], 10, 500, false),
         'passos' => $list($b['passos'] ?? null, 20, 200, true), 'esperado' => $txt($b['esperado'] ?? null, 500, false)];
 }
@@ -130,9 +131,9 @@ function painel_task_create(array $b): array {
 function painel_task_insert(PDO $db, array $t): array {
     $id = bin2hex(random_bytes(8));
     $now = painel_db_now();
-    $db->prepare('INSERT INTO tarefas (id, tipo, titulo, post, brand, material, passos, esperado, estado, criado, at, log)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, \'fila\', ?, ?, ?)')
-        ->execute([$id, $t['tipo'], $t['titulo'], $t['post'], $t['brand'], json_encode($t['material'], JSON_UNESCAPED_UNICODE),
+    $db->prepare('INSERT INTO tarefas (id, manual, tipo, titulo, post, brand, material, passos, esperado, estado, criado, at, log)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, \'fila\', ?, ?, ?)')
+        ->execute([$id, (int) ($t['manual'] ?? false), $t['tipo'], $t['titulo'], $t['post'], $t['brand'], json_encode($t['material'], JSON_UNESCAPED_UNICODE),
             json_encode($t['passos'], JSON_UNESCAPED_UNICODE), $t['esperado'], $now, $now,
             json_encode([['at' => $now, 'passo' => 0, 'texto' => 'Criada.']], JSON_UNESCAPED_UNICODE)]);
     return painel_task_public(painel_task_row($db, $id));
@@ -163,14 +164,15 @@ function painel_job_tasks(): array {
 
 /**
  * Claim the oldest claimable task: [task] or null. Two claims at once never get the same task.
- * $memes = only meme searches (6.9.2), which the PC runs with one fixed program. Without ids, every other claim leaves them alone.
+ * $kind = only tasks of that kind (PAINEL_TASK_KINDS), run by one fixed program. Without ids, every other claim leaves them alone.
  */
-function painel_task_claim(?array $ids = null, bool $memes = false): ?array {
-    return painel_task_tx(function (PDO $db) use ($ids, $memes) {
+function painel_task_claim(?array $ids = null, ?string $kind = null): ?array {
+    if ($kind !== null && !in_array($kind, PAINEL_TASK_KINDS, true)) throw new InvalidArgumentException('kind');
+    return painel_task_tx(function (PDO $db) use ($ids, $kind) {
         painel_tasks_janitor_in($db);
         $now = painel_task_ts();
-        $filter = $memes ? " AND tipo = 'memes'" : ($ids === null ? " AND tipo != 'memes'" : ' AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')');
-        $st = $db->prepare("SELECT * FROM tarefas WHERE estado = 'fila' AND espera <= ?$filter ORDER BY criado, rowid LIMIT 1");
+        $filter = $kind !== null ? " AND tipo = '$kind'" : ($ids === null ? " AND tipo NOT IN ('" . implode("', '", PAINEL_TASK_KINDS) . "')" : ' AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')');
+        $st = $db->prepare("SELECT * FROM tarefas WHERE estado = 'fila' AND manual = 0 AND espera <= ?$filter ORDER BY criado, rowid LIMIT 1");
         $st->execute([$now, ...($ids ?? [])]);
         $r = $st->fetch(PDO::FETCH_ASSOC);
         if (!$r) return null;
@@ -271,6 +273,19 @@ function painel_task_retomar(string $id): ?array {
     });
 }
 
+/** 6.9.3.2 "Feito": a task Bruno did by hand. Also one made for the computer that nobody took. Never while the PC runs it, nor a search. */
+function painel_task_mine_done(string $id): ?array {
+    return painel_task_tx(function (PDO $db) use ($id) {
+        $r = painel_task_row($db, $id);
+        if ($r === null) return null;
+        if (in_array($r['tipo'], PAINEL_TASK_KINDS, true) || !in_array($r['estado'], ['fila', 'precisa', 'travou'], true)) throw new TaskConflict('estado');
+        $n = count(json_decode($r['passos'], true) ?: []);
+        $db->prepare("UPDATE tarefas SET estado = 'feito', erro = '', passo = ?, espera = 0, log = ?, at = ? WHERE id = ? AND estado = ?")
+            ->execute([$n, painel_task_log($r, $n, 'Feita à mão pelo Bruno.'), painel_db_now(), $id, $r['estado']]);
+        return painel_task_public(painel_task_row($db, $id));
+    });
+}
+
 /** All tasks for the admin panel: open ones first (by state), then the last 20 finished. */
 function painel_tasks_list(): array {
     $db = painel_tasks_db();
@@ -297,9 +312,16 @@ function painel_tasks_saude_write(): void {
     }, false);
 }
 
-/** The tasks waiting for Bruno's answer (estado precisa), for Precisa de ti. */
+/** The tasks waiting for Bruno's answer (estado precisa), for Precisa de você. */
 function painel_tasks_precisa(): array {
     return painel_tasks_db()->query("SELECT id, titulo, erro FROM tarefas WHERE estado = 'precisa' ORDER BY criado, rowid")->fetchAll(PDO::FETCH_ASSOC);
+}
+
+const PAINEL_PC_ON = 600;   // s without a sign of the PC = "desligado" (it calls every 2 min)
+
+function painel_pc_on(): bool {
+    $seen = strtotime((string) (painel_json_read(painel_data_dir() . '/saude/pc.json', [], false)['at'] ?? '')) ?: 0;
+    return painel_task_ts() - $seen < PAINEL_PC_ON;
 }
 
 /** "PC visto em": every worker call records it (6.3 Saúde, red after 30 min of silence). */

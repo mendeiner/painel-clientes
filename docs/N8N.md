@@ -1,7 +1,7 @@
 # PC migration and panel integration
 
 The Windows PC that runs the WA04 WSL distribution is the host for n8n and the WhatsApp pilot.
-The pilot stack is running locally. The bridge to the hosted Painel de Clientes is planned.
+The pilot stack is running locally. The bridge to the hosted Painel de Clientes (Door B) is built and tested on this PC. It is not uploaded, and the four workflows are switched off.
 [ROADMAP.md](../ROADMAP.md) controls when panel work starts.
 
 ## 1. Where the data lives
@@ -38,21 +38,37 @@ The PC worker, n8n workflows and WhatsApp capture depend on this PC being awake 
 - A Notion change is picked up by the panel the usual way: the webhook (3.9), then the cron about a minute later.
   n8n doesn't need to tell the panel anything.
 
-### Door B: the panel's API for n8n (to be built: `api/integracao.php`)
+### Door B: the panel's API for n8n (`api/integracao.php`, built 2026-12-24)
 - Its own key, `integracao_key` in `secrets.json`, sent as the header `X-Integracao-Key` over HTTPS. It is separate
   from the cron key, so it can be replaced alone. Without the key, the answer is an empty 404, same as `cron.php`.
-- Planned actions:
+- Actions (exact bodies at the top of `integracao.php`):
   - `tarefas_listar`: list tasks and their state.
   - `tarefa_criar`: create a task, e.g. "prepare captions for next week".
   - `tarefa_pegar` / `tarefa_relatar`: n8n works as one more worker of the 6.6 queue, with the same lease, attempt
     number and Travou rules as the PC worker.
   - `saude`: the Saúde block (6.3) as numbers.
+  - `eventos`: what clients did after event number n. Kind and id only, never the client's text. n8n asks; the panel never calls this PC.
+  - `pesquisa_semanal`: queues this week's research. Calling it twice creates nothing twice.
 - Every write carries a send key (`key`, 16–64 characters), the same rule as the client forms (2.6). If n8n repeats a
   call, nothing is created twice.
 - Never through n8n: publishing to Instagram (the panel owns it, with the never-twice key), approving for a client,
   login and PIN data.
 
+**The four workflows** (`n8n/*.json`, no key or client data inside; the panel draws the same four in Admin → Fluxograma):
+
+| File | What it does |
+|---|---|
+| `vigia.json` | Reads `saude` and shows what is down |
+| `respostas-dos-clientes.json` | Reads `eventos` and turns client answers into tasks |
+| `tarefas-do-n8n.json` | Takes tasks of type `n8n` from the queue and reports back |
+| `pesquisa-da-semana.json` | Queues the weekly research |
+
+`tools/n8n_instalar.py` puts them in WA04 and stores the key in n8n's own credential store. They arrive **switched off**. To turn them on: upload the
+panel, send the secrets (`integracao_key`), then activate them.
+
 ### Door C: the panel calls n8n (later, if required)
+Not needed for now: n8n asks for `eventos` instead (Decision log, 2026-12-24).
+
 - On chosen events the cron does a POST to one n8n **Webhook** URL (`n8n_webhook_url` in `secrets.json`). Example
   events: request received, post approved, adjustment asked, Travou, a damaged data file.
 - The body holds ids and the event name only, never client text. A header `X-Painel-Assinatura` carries
@@ -87,7 +103,7 @@ The PC worker, n8n workflows and WhatsApp capture depend on this PC being awake 
    status, then one task creation with a persistent send key. Test duplicate requests, revocable scoped access,
    and reconnection after this PC is offline. Reuse the panel's PHP queue for task ownership and retries. Add
    Door C only when a workflow requires immediate delivery and its endpoint and retries have been designed.
-6. **Show a WhatsApp pilot status in Precisa de ti.** First use the separate test panel and a test contact.
+6. **Show a WhatsApp pilot status in Precisa de você.** First use the separate test panel and a test contact.
    Send only the matched record ID, reply status and last activity time. Keep the message text and history in
    WA04. Verify one pending item per conversation, resolution after a manual reply and isolation across
    brands. Review provider eligibility and delivery behavior separately before group messaging or live client
@@ -102,8 +118,8 @@ The PC worker, n8n workflows and WhatsApp capture depend on this PC being awake 
 ## 6. Meme research workflow
 
 See [MEME_RESEARCH.md](MEME_RESEARCH.md) for the step 6.7 pilot, evidence rules, input/output contract, and planned
-request/completion workflows in n8n. The PC routine and n8n orchestration are separate: n8n's integration API,
-idempotent task creation and report retrieval through that integration remain unimplemented. The admin review API
+request/completion workflows in n8n. The PC routine and n8n orchestration are separate: Door B
+creates tasks once per key, but reading a finished report through it is not implemented. The admin review API
 is implemented locally, with its own authenticated review page; n8n must not reuse Bruno's admin session.
 Reuse the panel queue for execution,
 checkpoints and retries; do not give n8n direct access to SQLite or make the worker key an admin credential.

@@ -1,7 +1,7 @@
 {
   "result": "ok",
   "task": {
-    "id": "0000000000000020",
+    "id": "0000000000000021",
     "tipo": "render",
     "title": "Teste: render",
     "post": null,
@@ -26,6 +26,7 @@
       }
     ],
     "ate": null,
+    "manual": false,
     "espera": null,
     "criado": "2026-12-08T09:00:00-03:00",
     "at": "2026-12-08T09:00:00-03:00"

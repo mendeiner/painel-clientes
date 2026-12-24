@@ -1,0 +1,279 @@
+{
+  "id": "PainelPesquisa01",
+  "name": "Painel · Pesquisa da semana",
+  "active": false,
+  "nodes": [
+    {
+      "id": "pesquisa-da-semana-1",
+      "name": "Segunda, 02:05",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 2,
+              "triggerAtMinute": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pesquisa-da-semana-2",
+      "name": "Pedir as pesquisas da semana",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "method": "POST",
+        "url": "https://brunoedita.com.br/painel/api/integracao.php",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"action\":\"pesquisa_semanal\"}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PainelIntegracao",
+          "name": "Painel integracao"
+        }
+      }
+    },
+    {
+      "id": "pesquisa-da-semana-3",
+      "name": "Dar 1 hora ao computador",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        0
+      ],
+      "webhookId": "painel-pesquisa-espera",
+      "parameters": {
+        "amount": 1,
+        "unit": "hours"
+      }
+    },
+    {
+      "id": "pesquisa-da-semana-4",
+      "name": "Ler a fila de tarefas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "method": "POST",
+        "url": "https://brunoedita.com.br/painel/api/integracao.php",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"action\":\"tarefas_listar\"}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PainelIntegracao",
+          "name": "Painel integracao"
+        }
+      }
+    },
+    {
+      "id": "pesquisa-da-semana-5",
+      "name": "Juntar as que pararam",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const paradas = $input.first().json.tasks.filter(t => t.tipo === 'pesquisa' && ['travou', 'precisa'].includes(t.estado))\nreturn [{ json: { paradas: paradas.length } }]"
+      }
+    },
+    {
+      "id": "pesquisa-da-semana-6",
+      "name": "Alguma parou?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.paradas > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pesquisa-da-semana-7",
+      "name": "Conferir a saúde (avisa o celular)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        -100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "method": "POST",
+        "url": "https://brunoedita.com.br/painel/api/integracao.php",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"action\":\"saude\"}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PainelIntegracao",
+          "name": "Painel integracao"
+        }
+      }
+    },
+    {
+      "id": "pesquisa-da-semana-8",
+      "name": "Pautas prontas no Planejamento",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        100
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Segunda, 02:05": {
+      "main": [
+        [
+          {
+            "node": "Pedir as pesquisas da semana",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pedir as pesquisas da semana": {
+      "main": [
+        [
+          {
+            "node": "Dar 1 hora ao computador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dar 1 hora ao computador": {
+      "main": [
+        [
+          {
+            "node": "Ler a fila de tarefas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler a fila de tarefas": {
+      "main": [
+        [
+          {
+            "node": "Juntar as que pararam",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Juntar as que pararam": {
+      "main": [
+        [
+          {
+            "node": "Alguma parou?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alguma parou?": {
+      "main": [
+        [
+          {
+            "node": "Conferir a saúde (avisa o celular)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pautas prontas no Planejamento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveDataSuccessExecution": "none"
+  },
+  "pinData": {}
+}

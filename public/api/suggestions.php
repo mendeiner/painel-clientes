@@ -71,10 +71,9 @@ function painel_suggest(): never {
     $id = painel_id((string) ($page['id'] ?? ''));
     if ($key !== null) ($id !== '' ? painel_send_done($key, $id) : painel_send_release($key));
     painel_write_done($w, $id !== '' ? $id : '-', isset($page['properties']) ? $page : null, 'Sugestões');
-    if (painel_alerts_on()) {   // 3.1
-        painel_alert('sugestao', ['brand' => painel_client_name($brand) ?: $w['client']['name'], 'type' => $type,
-            'title' => painel_suggestion_title($note, $link), 'link' => $link, 'note' => $note, 'id' => $id]);
-    }
+    // 3.1; also n8n's event (6.9.8)
+    painel_alert('sugestao', ['brand' => painel_client_name($brand) ?: $w['client']['name'], 'type' => $type,
+        'title' => painel_suggestion_title($note, $link), 'link' => $link, 'note' => $note, 'id' => $id]);
 
     painel_suggest_answer($page, $brand);
 }

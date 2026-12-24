@@ -1,8 +1,8 @@
 // 6.2 The admin frame: Bruno's own login (/a/<link> + PIN, cookie painel_a). One app, two layouts:
 //   desktop (≥ 1024 px): navy side menu with every section; phone: bottom tabs Hoje · Precisa · Quadro · Calendário
 //   + "Mais" (the rest, and Sair). admin.php (the pedidos + push status) is loaded here once and shared with the pages
-//   through the Outlet context, so the "Precisa de ti" count in the menu and the page never disagree. 6.3: also
-//   admin.php ?view=hoje (Hoje + the Precisa de ti rows); the menu's count = its rows.
+//   through the Outlet context, so the "Precisa de você" count in the menu and the page never disagree. 6.3: also
+//   admin.php ?view=hoje (Hoje + the Precisa de você rows); the menu's count = its rows.
 // No admin session → "Entre pelo seu link" (a client session never opens anything here: admin.php answers 401).
 import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
@@ -22,6 +22,8 @@ const I = {
   planejamento: <svg {...ic}><path d="M9 4h10v16H5V8z" /><path d="M9 4v4H5M9 12h6M9 16h6" /></svg>,
   desempenho: <svg {...ic}><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>,
   tarefas: <svg {...ic}><path d="M9 6h11M9 12h11M9 18h11" /><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17" /></svg>,
+  fluxograma: <svg {...ic}><rect x="8" y="3" width="8" height="5" rx="1.5" /><rect x="2.5" y="16" width="8" height="5" rx="1.5" /><rect x="13.5" y="16" width="8" height="5" rx="1.5" /><path d="M12 8v4M6.5 16v-4h11v4" /></svg>,
+  ajuda: <svg {...ic}><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.5h.01" /></svg>,
   clientes: <svg {...ic}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.5 2.8 3.5 6" /></svg>,
   buscar: <svg {...ic}><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>,
   mais: <svg {...ic}><circle cx="5" cy="12" r="1.3" /><circle cx="12" cy="12" r="1.3" /><circle cx="19" cy="12" r="1.3" /></svg>,
@@ -30,14 +32,16 @@ const I = {
 // [path, label, short label (phone tab), icon, on the phone's tab bar]
 export const ADMIN_NAV = [
   ['/admin', 'Hoje', 'Hoje', 'hoje', true],
-  ['/admin/precisa', 'Precisa de ti', 'Precisa', 'precisa', true],
+  ['/admin/precisa', 'Precisa de você', 'Precisa', 'precisa', true],
   ['/admin/quadro', 'Quadro', 'Quadro', 'quadro', true],
   ['/admin/calendario', 'Calendário', 'Calendário', 'calendario', true],
   ['/admin/revisao', 'Revisão semanal', 'Revisão', 'revisao', false],
   ['/admin/planejamento', 'Planejamento', 'Planejamento', 'planejamento', false],
   ['/admin/desempenho', 'Desempenho', 'Desempenho', 'desempenho', false],
   ['/admin/tarefas', 'Tarefas', 'Tarefas', 'tarefas', false],
+  ['/admin/fluxograma', 'Fluxograma', 'Fluxograma', 'fluxograma', false],
   ['/admin/clientes', 'Clientes', 'Clientes', 'clientes', false],
+  ['/admin/ajuda', 'Como funciona', 'Como funciona', 'ajuda', false],
 ]
 
 function Count({ n, light }) {
@@ -63,7 +67,7 @@ export default function AdminShell() {
     setError(null)
     return api.admin().then(setPedidos).catch(setError)
   }, [])
-  // 6.3: Hoje + Precisa de ti (admin.php ?view=hoje), reloaded on every page change: the menu's count = its rows
+  // 6.3: Hoje + Precisa de você (admin.php ?view=hoje), reloaded on every page change: the menu's count = its rows
   const reloadHoje = useCallback(() => api.adminHoje().then((h) => { setHoje(h); setHojeFailed(false); setUpdatedAt(new Date()) }).catch(() => setHojeFailed(true)), [])
   useEffect(() => { reload() }, [reload])
   useEffect(() => { if (pedidos) reloadHoje() }, [pathname, pedidos, reloadHoje])
@@ -186,19 +190,6 @@ export default function AdminShell() {
           </div>
         </nav>
       </div>
-    </div>
-  )
-}
-
-/** A section that arrives in a later step. */
-export function EmConstrucao({ title, step, children }) {
-  return (
-    <div className="px-4 sm:px-6 pt-5 max-w-2xl">
-      <h1 className="text-[26px] font-extrabold tracking-tight leading-tight">{title}</h1>
-      <section className="mt-5 rounded-2xl bg-white border border-dashed border-navy/20 px-4 sm:px-6 py-6">
-        <p className="text-[12px] font-semibold text-navy/70">Em construção · etapa {step}</p>
-        <p className="text-[14px] text-navy/70 mt-2 leading-relaxed">{children}</p>
-      </section>
     </div>
   )
 }

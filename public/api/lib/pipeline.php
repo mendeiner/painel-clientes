@@ -2,7 +2,7 @@
 // Step 6.4 Approval rules (ROADMAP "How the pipeline works"), enforced on the server.
 //   Store: ONE SQLite file, data/painel.sqlite (the panel's own data; not Notion — data-owner split, 6.0). KingHost has
 //   SQLite 3.26: UPSERT yes, RETURNING no. Tables: approvals (the fingerprint at approval), pauses (Pausar), changed (a
-//   piece that changed after approval → back to Para aprovar + a row in Precisa de ti).
+//   piece that changed after approval → back to Para aprovar + a row in Precisa de você).
 //   Fingerprint = sha256(video link | revision | date + time). A change in any of them = not approved any more.
 //   Bruno's approval alone is enough (admin status → Aprovado / Agendado). The client's "aprovar" also records it.
 //   Client "não pode seguir" (Pedir ajuste + checkbox) → Status Bloqueado + push now + email (approve.php).
@@ -55,7 +55,7 @@ function painel_fingerprint_post(array $p): string {
     return hash('sha256', json_encode([(string) ($p['driveUrl'] ?? ''), (string) ($p['revision'] ?? ''), (string) ($p['date'] ?? '')]));
 }
 
-/** What differs between two posts' fingerprinted parts, in words (for the Precisa de ti row). */
+/** What differs between two posts' fingerprinted parts, in words (for the Precisa de você row). */
 function painel_fingerprint_what(array $old, array $new): string {
     $w = [];
     if (($old['driveUrl'] ?? '') !== ($new['driveUrl'] ?? '') || ($old['revision'] ?? '') !== ($new['revision'] ?? '')) $w[] = 'o vídeo';
@@ -101,7 +101,7 @@ function painel_paused_ids(): array {
     return array_flip(painel_db()->query('SELECT post FROM pauses')->fetchAll(PDO::FETCH_COLUMN));
 }
 
-/** Rows for Precisa de ti: [{post, what, at}]. */
+/** Rows for Precisa de você: [{post, what, at}]. */
 function painel_changed_rows(): array {
     return painel_db()->query('SELECT post, what, at FROM changed ORDER BY at')->fetchAll(PDO::FETCH_ASSOC);
 }

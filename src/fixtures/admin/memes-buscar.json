@@ -1,7 +1,7 @@
 {
   "result": "ok",
   "task": {
-    "id": "0000000000000021",
+    "id": "0000000000000022",
     "tipo": "memes",
     "title": "Buscar memes: loja de roupa, provador",
     "post": null,
@@ -31,6 +31,7 @@
       }
     ],
     "ate": null,
+    "manual": false,
     "espera": null,
     "criado": "2026-12-08T09:00:00-03:00",
     "at": "2026-12-08T09:00:00-03:00"

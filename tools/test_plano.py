@@ -94,7 +94,7 @@ def main():
         st, b = adm(peca(1, ideia="  Bastidores\n da  massa ", dia=qua, hora="18:00", link="https://www.instagram.com/reel/TESTE/", nota="Abrir com o forno.", material=True))
         keep("plano.json", b)
         ok(st == 200 and b["item"] == {"id": f"{1:016x}", "brand": R.CL_A, "semana": sem[1], "formato": "reel", "ideia": "Bastidores da massa", "dia": qua, "hora": "18:00",
-           "link": "https://www.instagram.com/reel/TESTE/", "nota": "Abrir com o forno.", "material": True, "origem": None}, "peça salva, título em uma linha", f"{st} {b}")
+           "link": "https://www.instagram.com/reel/TESTE/", "nota": "Abrir com o forno.", "material": True, "origem": None, "cliente": None, "clienteTexto": None, "clienteNota": None}, "peça salva, título em uma linha", f"{st} {b}")
         adm(peca(1, ideia="Bastidores da massa", dia=qua, hora="18:00", link="https://www.instagram.com/reel/TESTE/", nota="Abrir com o forno.", material=True))
         st, b = adm(peca(2, formato="meme"))
         ok(st == 200 and b["item"]["dia"] is None and b["item"]["semana"] == sem[1] and b["item"]["material"] is None, "peça sem dia fica na semana escolhida")

@@ -60,7 +60,7 @@ try {
   ok(await page.getByRole('link', { name: /Andamento/ }).count() === 1, 'aba "Andamento" no lugar de "Semana"')
   const etapas = page.getByRole('group', { name: 'Colunas' }).getByRole('button')
   ok(await etapas.count() === 5, '5 colunas')
-  ok(await etapas.nth(2).getAttribute('aria-label') === 'Para aprovar: 4' && await etapas.nth(2).getAttribute('aria-pressed') === 'true' && await page.getByRole('region', { name: 'Para aprovar' }).getByRole('link').count() === 4, 'coluna Para aprovar: 4 (2 esperando + aprovado + ajuste)')
+  ok(await etapas.nth(2).getAttribute('aria-label') === 'Para aprovar: 2' && await etapas.nth(2).getAttribute('aria-pressed') === 'true' && await page.getByRole('region', { name: 'Para aprovar' }).getByRole('link').count() === 4, 'coluna Para aprovar: conta 2, como o aviso; a lista tem também o aprovado e o ajuste')
   ok(await page.getByText('Próximas gravações').count() === 1, 'Próximas gravações')
   ok(await page.getByText('Teste: virada').count() >= 1, 'gravação dos próximos 14 dias aparece')
   ok(await page.getByText('Aguardando confirmação').count() === 1, '"Aguardando confirmação" mudou para cá')

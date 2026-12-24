@@ -1,18 +1,15 @@
 import { useRef, useState } from 'react'
+import { driveThumb } from '../lib/drive'
 
 export default function PostDriveMedia({ media, href, title, format, admin }) {
   const [playing, setPlaying] = useState(false)
   const [unavailable, setUnavailable] = useState(false)
   const dialog = useRef(null)
-  const thumbnail = new URL('https://drive.google.com/thumbnail')
-  thumbnail.searchParams.set('id', media.id)
-  thumbnail.searchParams.set('sz', 'w1080')
   const player = new URL(`https://drive.google.com/file/d/${encodeURIComponent(media.id)}/preview`)
   if (media.resourceKey) {
-    thumbnail.searchParams.set('resourcekey', media.resourceKey)
     player.searchParams.set('resourcekey', media.resourceKey)
   }
-  const thumb = thumbnail.toString()
+  const thumb = driveThumb(media, 1080)
   const image = format === 'image'
   const label = { video: 'Assistir vídeo', image: 'Ampliar imagem', story: 'Abrir prévia do Story' }[format]
   const unavailableText = { video: 'Vídeo', image: 'Imagem', story: 'Prévia' }[format]

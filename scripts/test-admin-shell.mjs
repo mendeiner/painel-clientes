@@ -25,8 +25,8 @@ let fails = 0
 const ok = (cond, name, extra = '') => { if (!cond) fails++; console.log(`${cond ? '  ✓' : '  ✗'} ${name}${!cond && extra ? `  [${extra}]` : ''}`) }
 const shot = async (page, name) => { await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(250); await page.screenshot({ path: join(OUT, `${name}.png`) }) }
 const noSideScroll = (page) => page.evaluate(() => document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth + 1)
-const SECTIONS = [['precisa', 'Precisa de ti'], ['quadro', 'Quadro'], ['calendario', 'Calendário'], ['revisao', 'Revisão semanal'],
-  ['planejamento', 'Planejamento'], ['desempenho', 'Desempenho'], ['tarefas', 'Tarefas'], ['clientes', 'Clientes']]
+const SECTIONS = [['precisa', 'Precisa de você'], ['quadro', 'Quadro'], ['calendario', 'Calendário'], ['revisao', 'Revisão semanal'],
+  ['planejamento', 'Planejamento'], ['desempenho', 'Desempenho'], ['tarefas', 'Tarefas'], ['clientes', 'Clientes'], ['ajuda', 'Como funciona']]
 
 /** Buttons / pill links / menu links whose text runs on two lines or is cut (same rule as test:labels). Not counted:
  *  the red count badges (they sit above / beside the label on purpose) and the two-line date rows on Precisa (data-row:
@@ -80,7 +80,7 @@ try {
   ok(await menu.isVisible(), 'menu lateral visível')
   ok(!(await page.getByRole('navigation', { name: 'Navegação' }).isVisible()), 'sem abas de celular no computador')
   await menu.locator('[data-count]').waitFor()
-  ok((await menu.locator('[data-count]').innerText()) === '19', 'menu: "Precisa de ti" com 19 (todas as linhas do mock)')
+  ok((await menu.locator('[data-count]').innerText()) === '19', 'menu: "Precisa de você" com 19 (todas as linhas do mock)')
   await shot(page, '1440-hoje')
   // a row of Hoje opens the post's own page; Pausar there: one tap, POST pausar, the page says "Pausado"; again → Retomar
   const hojeList = page.getByRole('region', { name: 'Publicações de hoje' })
@@ -117,7 +117,7 @@ try {
     ok(!bad.length, `1440 · ${title}: abre, rótulos em uma linha`, bad.join(', '))
   }
 
-  console.log('6.3 Hoje + Precisa de ti (computador)')
+  console.log('6.3 Hoje + Precisa de você (computador)')
   await page.goto(`${base}/admin`)
   const resumo = page.getByRole('link', { name: 'Resumo de hoje' })
   await resumo.waitFor()
@@ -145,27 +145,33 @@ try {
   await page.locator('[data-needs] li[data-kind]').first().waitFor()
   const rows = page.locator('[data-needs] li[data-kind]')
   const nRows = await rows.count()
-  ok(nRows === nTodo, `Precisa de ti: ${nRows} cartões (pedidos incluídos) = ${nTodo} no menu`)
+  ok(nRows === nTodo, `Precisa de você: ${nRows} cartões (pedidos incluídos) = ${nTodo} no menu`)
   const kinds = await rows.evaluateAll((ls) => ls.map((l) => l.dataset.kind))
   const per = (k) => kinds.filter((x) => x === k).length
   ok(per('saude') === 4 && per('travou') === 2 && per('conflito') === 3 && per('cota') === 2 && per('mudou') === 1 && per('atrasado') === 1
     && per('bloqueado') === 1 && per('ajuste') === 2 && per('pedido') === 3,
     `um cartão por caso: 4 saúde, 2 travou, 3 conflitos (gravações, posts, agenda), 2 metas, mudou, atrasado, bloqueado, 2 ajustes, 3 pedidos (${kinds.join(', ')})`)
   ok(/\/admin\/item\/[0-9a-f]{32}$/.test(await rows.and(page.locator('[data-kind="atrasado"]')).getByRole('link').getAttribute('href'))
-    && await rows.first().getByRole('link').count() === 0, 'cada cartão com a sua ação (atrasado → a página do post; saúde só informa)')
+    && await rows.and(page.locator('[data-kind="saude"]')).getByRole('link').count() === 0, 'cada cartão com a sua ação (atrasado → a página do post; saúde só informa)')
   // priorities: groups in order, each card in its own group, chips = group sizes, urgent count in the Hoje banner
   const prios = await rows.evaluateAll((ls) => ls.map((l) => l.dataset.prio))
   const rank = { urgente: 0, hoje: 1, depois: 2 }
   ok(prios.filter((p) => p === 'urgente').length === nUrgent, `Hoje avisa ${nUrgent} urgentes, os mesmos daqui`)
-  ok(prios.every((p, i) => i === 0 || rank[prios[i - 1]] <= rank[p]), `cartões em ordem de prioridade (${prios.join(', ')})`)
+  const system = kinds.map((k, i) => k === 'saude' || (k === 'travou' && i >= kinds.indexOf('saude')))
+  const half = (sys) => prios.filter((_, i) => system[i] === sys)
+  const sorted = (l) => l.every((p, i) => i === 0 || rank[l[i - 1]] <= rank[p])
+  ok(system.every((x, i) => i === 0 || system[i - 1] <= x) && sorted(half(false)) && sorted(half(true)), `primeiro clientes e posts, depois o sistema, cada metade em ordem de prioridade (${prios.join(', ')})`)
+  const nWork = half(false).length
+  ok(await page.getByRole('heading', { name: `Clientes e posts · ${nWork}` }).count() === 1 && await page.getByRole('heading', { name: `Sistema · ${nRows - nWork}` }).count() === 1, `as duas metades contam certo (${nWork} + ${nRows - nWork})`)
   for (const [k, label] of [['urgente', 'Urgente'], ['hoje', 'Hoje'], ['depois', 'Pode esperar']]) {
     const n = prios.filter((p) => p === k).length
+    const mine = half(false).filter((p) => p === k).length
     const group = page.getByRole('region', { name: label, exact: true })
     const chip = page.locator(`[aria-label="Prioridades"] a[data-prio="${k}"]`)
-    ok(n > 0 && await group.locator('li').count() === n && (await chip.innerText()).startsWith(String(n)),
-      `grupo "${label}": ${n} cartões, chip com ${n}`)
+    ok(n > 0 && await group.locator('li[data-kind]').count() === mine && (await chip.innerText()).startsWith(String(mine)),
+      `grupo "${label}": ${mine} de clientes e posts, chip com ${mine}`)
   }
-  ok(prios.slice(0, 4).every((p) => p === 'urgente') && kinds[0] === 'saude', 'saúde vermelha no topo, em Urgente')
+  ok(half(true).slice(0, 4).every((p) => p === 'urgente') && kinds[nWork] === 'saude', 'saúde vermelha no topo do Sistema, em Urgente')
   ok(await rows.filter({ has: page.locator('text=Pedido do cliente') }).locator('a', { hasText: 'Responder' }).count() === 3, 'cada pedido com "Responder"')
   const firstPedido = rows.filter({ hasText: 'Pedido do cliente' }).first()
   await firstPedido.getByText('Responder', { exact: true }).click()

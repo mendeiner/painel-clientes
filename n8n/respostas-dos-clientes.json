@@ -1,0 +1,306 @@
+{
+  "id": "PainelRespostas1",
+  "name": "Painel · Respostas dos clientes",
+  "active": false,
+  "nodes": [
+    {
+      "id": "respostas-dos-clientes-1",
+      "name": "A cada 2 minutos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "respostas-dos-clientes-2",
+      "name": "Lembrar até onde já leu",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const guardado = $getWorkflowStaticData('global')\nreturn [{ json: { depois: guardado.ultimo || 0 } }]"
+      }
+    },
+    {
+      "id": "respostas-dos-clientes-3",
+      "name": "Buscar respostas novas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "method": "POST",
+        "url": "https://brunoedita.com.br/painel/api/integracao.php",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ action: \"eventos\", depois: $json.depois }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PainelIntegracao",
+          "name": "Painel integracao"
+        }
+      }
+    },
+    {
+      "id": "respostas-dos-clientes-4",
+      "name": "Tem resposta nova?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.eventos.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "respostas-dos-clientes-5",
+      "name": "Separar pedidos de ajuste",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -100
+      ],
+      "parameters": {
+        "jsCode": "// Only kind + id come from the panel: never the client's text.\nconst titulos = { ajuste: 'Cliente pediu ajuste', bloqueado: 'Cliente bloqueou o post' }\nconst eventos = $input.first().json.eventos\nconst ultimo = eventos[eventos.length - 1].n\nconst tarefas = eventos.filter(e => titulos[e.tipo]).map(e => ({ json: { ultimo, pedido: {\n  action: 'tarefa_criar', key: `evento-${String(e.n).padStart(12, '0')}`, tipo: 'outro', title: titulos[e.tipo], post: e.item,\n  passos: ['Abrir o post', 'Fazer o ajuste', 'Mandar para aprovar de novo'] } } }))\nreturn tarefas.length ? tarefas : [{ json: { ultimo, pedido: null } }]"
+      }
+    },
+    {
+      "id": "respostas-dos-clientes-6",
+      "name": "É ajuste?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        -100
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.pedido !== null }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "respostas-dos-clientes-7",
+      "name": "Criar a tarefa no painel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        -200
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "method": "POST",
+        "url": "https://brunoedita.com.br/painel/api/integracao.php",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.pedido) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PainelIntegracao",
+          "name": "Painel integracao"
+        }
+      }
+    },
+    {
+      "id": "respostas-dos-clientes-8",
+      "name": "Guardar até onde leu",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        -100
+      ],
+      "parameters": {
+        "jsCode": "// Last: a failure before this line reads the same answers again, and the send key keeps each task single.\n$getWorkflowStaticData('global').ultimo = $('Separar pedidos de ajuste').first().json.ultimo\nreturn []"
+      }
+    },
+    {
+      "id": "respostas-dos-clientes-9",
+      "name": "Nada novo",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        880,
+        100
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "A cada 2 minutos": {
+      "main": [
+        [
+          {
+            "node": "Lembrar até onde já leu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lembrar até onde já leu": {
+      "main": [
+        [
+          {
+            "node": "Buscar respostas novas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar respostas novas": {
+      "main": [
+        [
+          {
+            "node": "Tem resposta nova?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tem resposta nova?": {
+      "main": [
+        [
+          {
+            "node": "Separar pedidos de ajuste",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nada novo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separar pedidos de ajuste": {
+      "main": [
+        [
+          {
+            "node": "É ajuste?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É ajuste?": {
+      "main": [
+        [
+          {
+            "node": "Criar a tarefa no painel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Guardar até onde leu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Criar a tarefa no painel": {
+      "main": [
+        [
+          {
+            "node": "Guardar até onde leu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveDataSuccessExecution": "none"
+  },
+  "pinData": {}
+}

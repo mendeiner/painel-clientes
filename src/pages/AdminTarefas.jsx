@@ -1,5 +1,6 @@
 // 6.6 Tarefas: the queue the PC worker (6.7) works through, phone first.
-//   Groups: Precisa de você · Travou (red, with Retomar) · Rodando · Na fila · Feitas (last 20).
+//   A task is Bruno's own ("Você", with a Feito button, never taken by the PC: 6.9.3.2) or the computer's.
+//   Groups: Para você fazer · Precisa de você · Travou (red, with Retomar) · Rodando · Na fila · Feitas (last 20).
 //   Each card: step N of M with a bar, attempt N of 3, the wait before the next try, the last error, and "Passos e
 //   histórico" (the numbered steps ticked + the step log). "Nova tarefa" opens a sheet (tipo, título, passos, material).
 import { useEffect, useState } from 'react'
@@ -14,25 +15,28 @@ const kickerCls = 'text-[12px] font-semibold text-navy/70'
 const field = 'w-full rounded-xl border border-navy/15 bg-paper px-3 py-2.5 text-[14px] text-navy placeholder:text-navy/35 focus:outline-none focus:border-navy'
 
 const GROUPS = [
+  ['voce', 'Para você fazer'],
   ['precisa', 'Precisa de você'],
   ['travou', 'Travou'],
   ['rodando', 'Rodando'],
   ['fila', 'Na fila'],
   ['feito', 'Feitas'],
 ]
-const TIPOS = [['render', 'Render'], ['exportar', 'Exportar'], ['publicar', 'Publicar'], ['medir', 'Medir'], ['outro', 'Outro']]
-const TIPO = { ...Object.fromEntries(TIPOS), memes: 'Memes' } // memes: asked for in Planejamento, not here
+const group = (t) => (t.manual && t.estado !== 'feito' ? 'voce' : t.estado)
+const TIPOS = [['render', 'Render'], ['exportar', 'Exportar'], ['publicar', 'Publicar'], ['medir', 'Medir'], ['n8n', 'n8n'], ['outro', 'Outro']]
+const TIPO = { ...Object.fromEntries(TIPOS), memes: 'Memes', pesquisa: 'Pesquisa' } // memes, pesquisa: asked for in Planejamento, not here
+const FLUXO = { memes: 'memes', pesquisa: 'pesquisa', n8n: 'tarefas-do-n8n' } // its drawing in /admin/fluxograma
 const hm = (iso) => iso?.slice(11, 16)
 const dm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 
-function Card({ t, brand, onRetomar, busy }) {
+function Card({ t, brand, onRetomar, onFeito, busy }) {
   const n = t.passos.length
   const red = t.estado === 'travou' || t.estado === 'precisa'
   return (
     <li id={`tarefa-${t.id}`} data-task={t.id} data-estado={t.estado}
       className={`rounded-2xl border ${red ? 'border-signal/40 border-l-4 border-l-signal' : 'border-navy/[0.07]'} bg-white px-4 py-3`}>
       <p className={`text-[12px] font-semibold ${red ? 'text-signal' : 'text-navy/70'}`}>
-        {TIPO[t.tipo]}{brand && <> · <span className="inline-flex items-center gap-1 align-middle"><BrandLogo brand={brand} size={18} />{brand.name}</span></>}
+        {t.manual ? 'Você faz' : TIPO[t.tipo]}{brand && <> · <span className="inline-flex items-center gap-1 align-middle"><BrandLogo brand={brand} size={18} />{brand.name}</span></>}
       </p>
       <p className="text-[15px] font-bold leading-tight mt-0.5 break-words">{t.title}</p>
       <div className="mt-2 flex items-center gap-2" aria-label={`Passo ${t.passo} de ${n}`}>
@@ -45,7 +49,7 @@ function Card({ t, brand, onRetomar, busy }) {
       </div>
       <p className="mt-1 text-[12px] text-navy/70 leading-snug" data-n="linha">
         {t.estado === 'rodando' && <>Tentativa {t.tentativa} de {t.maxTentativas} · prazo {hm(t.ate)}</>}
-        {t.estado === 'fila' && (t.espera ? <>Tenta de novo às {hm(t.espera)} · {t.tentativa} de {t.maxTentativas} tentativas</> : t.tentativa ? <>Esperando o computador · {t.tentativa} de {t.maxTentativas} tentativas</> : <>Esperando o computador</>)}
+        {t.estado === 'fila' && (t.manual ? <>Criada em {dm(t.criado)}</> : t.espera ? <>Tenta de novo às {hm(t.espera)} · {t.tentativa} de {t.maxTentativas} tentativas</> : t.tentativa ? <>Esperando o computador · {t.tentativa} de {t.maxTentativas} tentativas</> : <>Esperando o computador</>)}
         {t.estado === 'travou' && <>Parou depois de {t.tentativa} tentativas, no passo {Math.min(t.passo + 1, n)}</>}
         {t.estado === 'precisa' && <>Parada no passo {Math.min(t.passo + 1, n)}, esperando a sua resposta</>}
         {t.estado === 'feito' && <>Feita em {dm(t.at)} às {hm(t.at)}</>}
@@ -57,11 +61,14 @@ function Card({ t, brand, onRetomar, busy }) {
       )}
       {t.resultado && <p className="mt-1.5 text-[12.5px] text-navy/70 break-all" data-n="resultado">Resultado: {t.resultado}</p>}
       {t.shortlist && <Link to={`/admin/tarefas?revisar=${t.id}`} className={`${pill} mt-3 bg-navy text-paper`}>Revisar {t.shortlist.referencias.length} ideias</Link>}
+      {t.manual && t.estado === 'fila' && <button type="button" disabled={busy} onClick={() => onFeito(t)} className={`${pill} mt-2.5 w-full bg-navy text-paper`}>{busy ? 'Salvando…' : 'Feito'}</button>}
       {red && (
         <button type="button" disabled={busy} onClick={() => onRetomar(t)} className={`${pill} mt-2.5 w-full bg-signal text-paper`}>
           {busy ? 'Retomando…' : `Retomar do passo ${Math.min(t.passo + 1, n)}`}
         </button>
       )}
+      {!t.manual && !FLUXO[t.tipo] && ['fila', 'precisa', 'travou'].includes(t.estado) && <button type="button" disabled={busy} onClick={() => onFeito(t)} className="mt-2 mr-4 inline-flex min-h-11 items-center text-[13px] font-semibold text-navy/70 underline underline-offset-2">Já fiz à mão</button>}
+      {FLUXO[t.tipo] && <Link to={`/admin/fluxograma?fluxo=${FLUXO[t.tipo]}`} className="mt-2 mr-4 inline-flex min-h-11 items-center text-[13px] font-semibold text-navy/70 underline underline-offset-2">Ver o fluxograma</Link>}
       <details className="mt-2 group">
         <summary className="cursor-pointer list-none inline-flex items-center min-h-11 text-[13px] font-semibold text-navy/70 underline underline-offset-2">Passos e histórico</summary>
         <ol className="mt-2 flex flex-col gap-1">
@@ -89,24 +96,26 @@ function Card({ t, brand, onRetomar, busy }) {
   )
 }
 
-function NovaTarefa({ brands, onClose, onCreated }) {
+/** start = { title, brand, post } when it opens from another page (the weekly review). */
+export function NovaTarefa({ brands, start = {}, onClose, onCreated }) {
+  const [manual, setManual] = useState(true)
   const [tipo, setTipo] = useState('render')
-  const [title, setTitle] = useState('')
+  const [title, setTitle] = useState(start.title ?? '')
   const [passos, setPassos] = useState('')
   const [material, setMaterial] = useState('')
   const [esperado, setEsperado] = useState('')
-  const [brand, setBrand] = useState(null)
+  const [brand, setBrand] = useState(start.brand ?? null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const lines = (s) => s.split('\n').map((x) => x.trim()).filter(Boolean)
   const steps = lines(passos)
-  const ok = title.trim() && steps.length >= 1 && steps.length <= 20
+  const ok = title.trim() && (manual || steps.length >= 1) && steps.length <= 20
   const save = async (e) => {
     e.preventDefault()
     setBusy(true)
     setErr('')
     try {
-      const r = await api.adminTarefa({ tipo, title: title.trim(), passos: steps, material: lines(material), esperado: esperado.trim(), brand })
+      const r = await api.adminTarefa({ tipo: manual ? 'outro' : tipo, manual, title: title.trim(), post: start.post ?? null, passos: steps.length ? steps : [title.trim()], material: lines(material), esperado: esperado.trim(), brand })
       onCreated(r.task)
     } catch (x) {
       setErr(x.message || 'Não deu para criar. Confira e tente de novo.')
@@ -119,15 +128,22 @@ function NovaTarefa({ brands, onClose, onCreated }) {
         className="w-full sm:max-w-md max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-paper px-4 sm:px-6 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-navy">
         <div className="flex items-center justify-between">
           <p className="text-[18px] font-extrabold">Nova tarefa</p>
-          <button type="button" onClick={onClose} className="text-[13px] font-semibold text-navy/70">Fechar</button>
+          <button type="button" onClick={onClose} className="-my-2 -mr-2 inline-flex h-11 items-center px-2 text-[13px] font-semibold text-navy/70">Fechar</button>
         </div>
-        <p className={`${kickerCls} mt-4`}>Tipo</p>
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
+        <p className={`${kickerCls} mt-4`} id="quem-faz">Quem faz</p>
+        <div role="group" aria-labelledby="quem-faz" className="mt-1.5 grid grid-cols-2 gap-1.5">
+          {[[true, 'Você'], [false, 'O computador']].map(([v, l]) => (
+            <button key={l} type="button" aria-pressed={manual === v} onClick={() => setManual(v)}
+              className={`h-11 rounded-xl border text-[13px] font-semibold ${manual === v ? 'border-navy bg-navy text-paper' : 'border-navy/20'}`}>{l}</button>
+          ))}
+        </div>
+        {!manual && <p className={`${kickerCls} mt-4`}>Tipo</p>}
+        {!manual && <div className="mt-1.5 flex flex-wrap gap-1.5">
           {TIPOS.map(([k, l]) => (
             <button key={k} type="button" aria-pressed={tipo === k} onClick={() => setTipo(k)}
               className={`h-11 rounded-full px-3.5 text-[12.5px] font-semibold border ${tipo === k ? 'bg-navy text-paper border-navy' : 'border-navy/20'}`}>{l}</button>
           ))}
-        </div>
+        </div>}
         {brands.length > 0 && <>
           <p className={`${kickerCls} mt-4`}>Cliente (opcional)</p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -141,14 +157,14 @@ function NovaTarefa({ brands, onClose, onCreated }) {
         </>}
         <label className="block mt-4"><span className={kickerCls}>Título</span>
           <input className={`${field} mt-1.5`} value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Reel da pizza — render final" /></label>
-        <label className="block mt-4"><span className={kickerCls}>Passos · um por linha ({steps.length} de 20)</span>
+        <label className="block mt-4"><span className={kickerCls}>{manual ? 'Passos (opcional) · um por linha' : `Passos · um por linha (${steps.length} de 20)`}</span>
           <textarea className={`${field} mt-1.5 min-h-[110px]`} value={passos} onChange={(e) => setPassos(e.target.value)} placeholder={'Abrir o projeto\nRenderizar\nExportar para a pasta'} /></label>
         <label className="block mt-4"><span className={kickerCls}>Material (opcional)</span>
           <textarea className={`${field} mt-1.5 min-h-[64px]`} value={material} onChange={(e) => setMaterial(e.target.value)} placeholder="Links ou pastas, um por linha" /></label>
         <label className="block mt-4"><span className={kickerCls}>Resultado esperado (opcional)</span>
           <input className={`${field} mt-1.5`} value={esperado} maxLength={500} onChange={(e) => setEsperado(e.target.value)} placeholder="Ex.: MP4 na pasta de exportação" /></label>
         {err && <p className="mt-3 text-[13px] text-signal" role="alert">{err}</p>}
-        <button type="submit" disabled={!ok || busy} className={`${pill} mt-5 w-full h-12 bg-signal text-paper`}>{busy ? 'Criando…' : 'Pôr na fila'}</button>
+        <button type="submit" disabled={!ok || busy} className={`${pill} mt-5 w-full h-12 bg-signal text-paper`}>{busy ? 'Criando…' : manual ? 'Criar tarefa' : 'Pôr na fila'}</button>
       </form>
     </div>
   )
@@ -187,7 +203,22 @@ export default function Tarefas() {
     }
   }
 
-  const c = data?.count
+  const feito = async (t) => {
+    setBusy(t.id)
+    try {
+      await api.adminTarefaFeito(t.id)
+      setMsg(`"${t.title}" feita ✓`)
+      await load()
+      ctx.reloadHoje?.()
+    } catch (e) {
+      setMsg(e.message)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const mine = data?.tasks.filter((t) => group(t) === 'voce').length ?? 0
+  const c = data?.count && { ...data.count, voce: mine, fila: data.count.fila - data.tasks.filter((t) => t.manual && t.estado === 'fila').length }
   const review = async (id, reference, decision) => {
     setBusy(id)
     setMsg('')
@@ -212,12 +243,12 @@ export default function Tarefas() {
         <h1 className={h1}>Tarefas</h1>
         <button type="button" onClick={() => setNova(true)} className={`${pill} bg-navy text-paper`}>+ Nova tarefa</button>
       </div>
-      <p className="mt-1 text-[13px] text-navy/70">O que o computador faz sozinho: renderizar, exportar, publicar, medir.</p>
+      <p className="mt-1 text-[13px] text-navy/70">O que você tem a fazer e o que o computador faz sozinho.</p>
       {error && <p className="mt-4 rounded-xl bg-signal/10 px-4 py-3 text-[13px]">Não foi possível carregar agora. <button type="button" onClick={load} className="font-semibold underline">Tentar de novo</button></p>}
       {!data && !error && <p className="mt-6 text-[13px] text-navy/70">Carregando…</p>}
       {data && c && (
         <>
-          <div className="mt-4 grid grid-cols-3 sm:grid-cols-5 gap-2 text-center" aria-label="Contagem">
+          <div className="mt-4 grid grid-cols-3 sm:grid-cols-6 gap-2 text-center" aria-label="Contagem">
             {GROUPS.map(([k, l]) => (
               <a key={k} href={`#grupo-${k}`} className={`rounded-xl py-2 ${(k === 'travou' || k === 'precisa') && c[k] ? 'bg-signal text-paper' : 'bg-white border border-navy/[0.07]'}`}>
                 <span className="block text-[18px] font-extrabold tabular-nums leading-none" data-count={k}>{c[k]}</span>
@@ -226,15 +257,15 @@ export default function Tarefas() {
             ))}
           </div>
           <p className="mt-3 text-[13px] font-semibold min-h-[1.25rem]" aria-live="polite" data-n="msg">{msg}</p>
-          {!data.tasks.length && <p className="mt-4 text-[13.5px] text-navy/70">Nenhuma tarefa ainda. Toque em "Nova tarefa" para pôr a primeira na fila.</p>}
+          {!data.tasks.length && <p className="mt-4 text-[13.5px] text-navy/70">Nenhuma tarefa aberta. Crie uma para você, ou para o computador, em "Nova tarefa".</p>}
           {GROUPS.map(([k, l]) => {
-            const list = data.tasks.filter((t) => t.estado === k)
+            const list = data.tasks.filter((t) => group(t) === k)
             if (!list.length) return null
             return (
               <section key={k} id={`grupo-${k}`} aria-label={l} className="mt-5">
                 <p className={kickerCls}>{l} · {k === 'feito' ? `últimas ${list.length}` : list.length}</p>
                 <ul className="mt-2 flex flex-col gap-2">
-                  {list.map((t) => <Card key={t.id} t={t} brand={brands[t.brand]} busy={busy === t.id} onRetomar={retomar} />)}
+                  {list.map((t) => <Card key={t.id} t={t} brand={brands[t.brand]} busy={busy === t.id} onRetomar={retomar} onFeito={feito} />)}
                 </ul>
               </section>
             )
@@ -242,7 +273,7 @@ export default function Tarefas() {
         </>
       )}
       {nova && <NovaTarefa brands={brandList} onClose={() => setNova(false)}
-        onCreated={(t) => { setNova(false); setMsg(`"${t.title}" está na fila.`); load(); ctx.reloadHoje?.() }} />}
+        onCreated={(t) => { setNova(false); setMsg(t.manual ? `"${t.title}" criada.` : `"${t.title}" está na fila.`); load(); ctx.reloadHoje?.() }} />}
     </div>
   )
 }

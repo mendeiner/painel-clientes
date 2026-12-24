@@ -21,7 +21,7 @@ let fails = 0
 const ok = (cond, name, extra = '') => { if (!cond) fails++; console.log(`${cond ? '  ✓' : '  ✗'} ${name}${!cond && extra ? `  [${extra}]` : ''}`) }
 const shot = async (page, name) => { await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(250); await page.screenshot({ path: join(OUT, `${name}.png`) }) }
 const noSideScroll = (page) => page.evaluate(() => document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth + 1)
-const SECTIONS = [['precisa', 'Precisa de ti'], ['quadro', 'Quadro'], ['calendario', 'Calendário'], ['revisao', 'Revisão semanal'],
+const SECTIONS = [['precisa', 'Precisa de você'], ['quadro', 'Quadro'], ['calendario', 'Calendário'], ['revisao', 'Revisão semanal'],
   ['planejamento', 'Planejamento'], ['desempenho', 'Desempenho'], ['tarefas', 'Tarefas'], ['clientes', 'Clientes']]
 
 /** Buttons / pill links / menu links whose text runs on two lines or is cut (same rule as test:labels). Not counted:
@@ -75,10 +75,10 @@ try {
   await page.goto(`${base}/admin/tarefas`)
   await page.locator('[data-task]').first().waitFor()
   const count = async (k) => (await page.locator(`[data-count="${k}"]`).innerText()).trim()
-  ok(await count('precisa') === '1' && await count('travou') === '1' && await count('rodando') === '1' && await count('fila') === '2' && await count('feito') === '1',
-    'contagem: 1 precisa · 1 travou · 1 rodando · 2 na fila · 1 feita')
+  ok(await count('precisa') === '1' && await count('travou') === '1' && await count('rodando') === '1' && await count('fila') === '2' && await count('feito') === '1' && await count('voce') === '1',
+    'contagem: 1 para você · 1 precisa · 1 travou · 1 rodando · 2 na fila · 1 feita')
   const order = await page.locator('[data-task]').evaluateAll((els) => els.map((e) => e.dataset.estado))
-  ok(JSON.stringify(order) === JSON.stringify(['precisa', 'travou', 'rodando', 'fila', 'fila', 'feito']), 'ordem: precisa de você, travou, rodando, na fila, feitas', order.join(','))
+  ok(JSON.stringify(order) === JSON.stringify(['fila', 'precisa', 'travou', 'rodando', 'fila', 'fila', 'feito']), 'ordem: para você fazer, precisa de você, travou, rodando, na fila, feitas', order.join(','))
   const trav = page.locator('[data-task="0000000000000002"]')
   ok((await trav.locator('[data-n="passo"]').innerText()) === '1 de 3 passos' && (await trav.locator('[data-n="erro"]').innerText()).includes('Disco cheio')
     && (await trav.locator('[data-n="linha"]').innerText()).includes('3 tentativas, no passo 2'), 'travada: "1 de 3 passos", o último erro, "parou no passo 2"')
@@ -106,6 +106,8 @@ try {
 
   await page.getByRole('button', { name: '+ Nova tarefa' }).click()
   const dlg = page.getByRole('dialog', { name: 'Nova tarefa' })
+  ok(await dlg.getByRole('button', { name: 'Você', exact: true }).getAttribute('aria-pressed') === 'true', 'nova tarefa começa como sua')
+  await dlg.getByRole('button', { name: 'O computador' }).click()
   ok(await dlg.getByRole('button', { name: 'Pôr na fila' }).isDisabled(), 'sem título e passos → "Pôr na fila" parado')
   await dlg.getByRole('button', { name: 'Exportar' }).click()
   await dlg.getByRole('button', { name: 'Teste B', exact: true }).click()

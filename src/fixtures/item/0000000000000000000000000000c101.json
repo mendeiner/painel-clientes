@@ -28,7 +28,9 @@
         "platforms": [
           "ig_reel"
         ],
-        "stories": null
+        "stories": null,
+        "thumb": null,
+        "capa": null
       },
       {
         "kind": "post",
@@ -42,7 +44,12 @@
           "ig_feed",
           "tiktok"
         ],
-        "stories": null
+        "stories": null,
+        "thumb": {
+          "id": "EXEMPLO-TESTE",
+          "resourceKey": null
+        },
+        "capa": null
       }
     ]
   },

@@ -1,0 +1,33 @@
+{
+  "ideias": [
+    {
+      "id": "00000000000000a4",
+      "brand": "0000000000000000000000000000d101",
+      "titulo": "Um dia com a costureira",
+      "formato": "reel",
+      "semana": "2027-01-18",
+      "dia": null,
+      "texto": "A gente acompanha a costureira do primeiro corte até a peça pronta. Fica bom para vocês?",
+      "estado": "enviada",
+      "comentario": null
+    }
+  ],
+  "enquetes": [
+    {
+      "id": "00000000000000f9",
+      "brand": "0000000000000000000000000000d101",
+      "titulo": "Gravação de janeiro",
+      "minutos": 120,
+      "endereco": "Rua Exemplo, 123",
+      "opcoes": [
+        "2026-12-21T09:00:00-03:00",
+        "2026-12-22T14:00:00-03:00",
+        "2026-12-23T10:30:00-03:00"
+      ],
+      "estado": "aberta",
+      "escolha": null,
+      "comentario": null,
+      "at": "2026-12-08T09:00:00-03:00"
+    }
+  ]
+}

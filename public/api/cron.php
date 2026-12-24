@@ -26,6 +26,7 @@ const PAINEL_CRON_JOBS = [
     'avisos' => ['lib/rules.php', 'painel_job_rules'],
     'agenda' => ['lib/gcal.php', 'painel_job_gcal'],
     'tarefas' => ['lib/tarefas.php', 'painel_job_tasks'],   // 6.6 janitor (before saude: it reads the counts)
+    'pesquisa' => ['lib/plano.php', 'painel_job_pesquisa'],  // 6.9.6 Mondays from 02:00: each brand's weekly research
     'saude' => ['lib/saude.php', 'painel_job_saude'],
     'regras' => ['lib/pipeline.php', 'painel_job_rules_pipeline'],
     'metricas' => ['lib/metricas.php', 'painel_job_metrics'],

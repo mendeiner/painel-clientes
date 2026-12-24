@@ -9,9 +9,10 @@ import { readFileSync } from 'node:fs'
 import { MOCK_VAPID_PUBLIC,
   CLIENTS, ERRORS, MOCK_LINK_TOKEN, MOCK_LINK_TOKEN_CAFE, MOCK_PIN, MOCK_CODE, MOCK_CODE_CAFE, MOCK_TODAY,
   buildWeek, buildMonth, buildItem, buildSession, buildIcs, buildApprove, buildSuggestions, buildSuggest, isMonday, mondayOf,
-  buildRequests, buildRequest, buildReschedule, buildAdmin, buildAdminAnswer, buildBoard, buildAvisos,
-  buildAdminClients, buildAdminBoard, buildAdminHoje, buildAdminItem, buildAdminPause, buildAdminDatas, buildAdminData, buildAdminDatasSalvar, buildAdminTarefas, buildAdminDesempenho, buildAdminTarefa, buildAdminRetomar, buildAdminReview, buildAdminMeta, buildAdminCalendario, buildAdminStatus, buildAdminPlanejamento, buildAdminPlano, buildAdminMemes, buildAdminMemesBuscar, buildAdminMemeVoto,
+  buildRequests, buildRequest, buildReschedule, buildResultados, buildAdminNumeros, buildAdmin, buildAdminAnswer, buildBoard, buildAvisos,
+  buildAdminClients, buildAdminBoard, buildAdminHoje, buildAdminItem, buildAdminPause, buildAdminDatas, buildAdminData, buildAdminDatasSalvar, buildAdminTarefas, buildAdminDesempenho, buildAdminTarefa, buildAdminRetomar, buildAdminReview, buildAdminMeta, buildAdminCalendario, buildAdminStatus, buildAdminPlanejamento, buildAdminPlano, buildAdminMemes, buildAdminMemesBuscar, buildAdminMemeVoto, buildAdminPesquisa, buildAdminPesquisaBuscar, buildAdminPesquisaSemanal, buildAdminPautaVoto, buildAdminFluxos,
 } from './fixtures-data.mjs'
+import { buildAdminNovo, buildAdminRevisao, buildCombinar, buildCombinarResposta } from './combinar-data.mjs'
 
 const ADMIN_COOKIE = 'painel_a'
 const MOCK_ADMIN_TOKEN = 'MockAdminTokenBruno0000000000000'
@@ -75,7 +76,7 @@ export default function mockApi() {
           if (!adminIn(req)) return err(res, 401)
           const inner = url.searchParams.get('ep')
           const c = url.searchParams.get('c')
-          if (!['session', 'week', 'month', 'board', 'avisos', 'item', 'suggestions', 'requests'].includes(inner) || !/^[0-9a-f]{32}$/.test(c ?? '')) return err(res, 400)
+          if (!['session', 'week', 'month', 'board', 'avisos', 'item', 'suggestions', 'requests', 'resultados', 'combinar'].includes(inner) || !/^[0-9a-f]{32}$/.test(c ?? '')) return err(res, 400)
           if (!buildAdminClients().clients.some((x) => x.id === c)) return err(res, 404)
           viewAs = c
           ep = `${inner}.php`
@@ -159,10 +160,13 @@ export default function mockApi() {
             }
             if (view === 'calendario') return send(res, 200, buildAdminCalendario())
             if (view === 'planejamento') { const r = buildAdminPlanejamento({ mes: url.searchParams.get('mes') }); return send(res, r.status, r.body) } // 6.11
+            if (view === 'revisao') { const r = buildAdminRevisao({ semana: url.searchParams.get('semana') }); return send(res, r.status, r.body) } // 6.10
             if (view === 'meme_capa') { // a made-up picture
               res.writeHead(200, { 'Content-Type': 'image/svg+xml' })
               return res.end('<svg xmlns="http://www.w3.org/2000/svg" width="180" height="320"><rect width="180" height="320" fill="#5B6B86"/><circle cx="90" cy="120" r="34" fill="#FFFEFE"/><rect x="40" y="170" width="100" height="90" rx="40" fill="#FFFEFE"/></svg>')
             }
+            if (view === 'pesquisa') { const r = buildAdminPesquisa({ brand: url.searchParams.get('brand'), apply: true, pcLigado: force !== 'pc-desligado' }); return send(res, r.status, r.body) } // 6.9.6
+            if (view === 'fluxos') return send(res, 200, buildAdminFluxos({ off: force === 'desligado' })) // 6.9.7
             if (view === 'memes') { const r = buildAdminMemes({ brand: url.searchParams.get('brand'), apply: true, pcLigado: force !== 'pc-desligado' }); return send(res, r.status, r.body) } // 6.9.2
             if (view !== null) return err(res, 400)
             return send(res, 200, buildAdmin({ publicKey: force === 'push-off' ? null : MOCK_VAPID_PUBLIC }))
@@ -188,20 +192,45 @@ export default function mockApi() {
           if (body?.action === 'push_unsubscribe') { mine.delete(body.endpoint); return send(res, 200, { ok: true }) }
           if (body?.action === 'push_test') return send(res, 200, { sent: mine.size })
           if (body?.action === 'status') { const r = buildAdminStatus(body, { apply: true }); return send(res, r.status, r.body) }
+          if (body?.action === 'numeros') { const r = buildAdminNumeros(body, { apply: true }); return send(res, r.status, r.body) }
           if (body?.action === 'meta') { const r = buildAdminMeta(body, { apply: true }); return send(res, r.status, r.body) }
           if (body?.action === 'data') { const r = buildAdminData(body, { apply: true }); return send(res, r.status, r.body) }
           if (body?.action === 'datas_salvar') { const r = buildAdminDatasSalvar({ apply: true }); return send(res, r.status, r.body) }
           if (['plano', 'plano_apagar', 'plano_enviar'].includes(body?.action)) { const r = buildAdminPlano(body, { apply: true }); return send(res, r.status, r.body) }
+          if (body?.action === 'pesquisa_buscar') { const r = buildAdminPesquisaBuscar(body, { apply: true }); return send(res, r.status, r.body) }
+          if (body?.action === 'pesquisa_semanal') { const r = buildAdminPesquisaSemanal(body, { apply: true }); return send(res, r.status, r.body) }
+          if (body?.action === 'pauta_voto') { const r = buildAdminPautaVoto(body, { apply: true }); return send(res, r.status, r.body) }
           if (body?.action === 'memes_buscar') { const r = buildAdminMemesBuscar(body, { apply: true }); return send(res, r.status, r.body) }
           if (body?.action === 'meme_voto') { const r = buildAdminMemeVoto(body, { apply: true }); return send(res, r.status, r.body) }
           if (body?.action === 'tarefa') { const r = buildAdminTarefa(body, { apply: true }); return send(res, r.status, r.body) }
           if (body?.action === 'retomar') { const r = buildAdminRetomar(body, { apply: true }); return send(res, r.status, r.body) }
           if (body?.action === 'revisar_referencia') { const r = buildAdminReview(body, { apply: true }); return send(res, r.status, r.body) }
           if (body?.action === 'pausar') { const r = buildAdminPause(body, { apply: true }); return send(res, r.status, r.body) }
+          const novo = buildAdminNovo(body, { apply: true })
+          if (novo) return send(res, novo.status, novo.body)
           const r = buildAdminAnswer(body, { apply: true })
           return send(res, r.status, r.body)
         }
 
+        if (ep === 'capa.php') { // 6.9.5.2 a made-up cover
+          if (!whoIs()) return err(res, 401)
+          res.setHeader('Content-Type', 'image/svg+xml')
+          return res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 5"><path fill="#5C6B85" d="M0 0h4v5H0z"/><circle cx="2" cy="2.2" r=".8" fill="#fff"/></svg>')
+        }
+        if (ep === 'resultados.php') { // 6.9.5.5
+          if (!whoIs()) return err(res, 401)
+          const r = buildResultados(whoIs(), url.searchParams.get('periodo') ?? '30')
+          return send(res, r.status, r.body)
+        }
+        if (ep === 'combinar.php') { // 6.11
+          const who = whoIs()
+          if (!who) return err(res, 401)
+          if (req.method === 'GET') return send(res, 200, buildCombinar(who))
+          if (req.method !== 'POST') return err(res, 405, { Allow: 'GET, POST' })
+          if (req.headers['x-painel'] !== '1') return err(res, '403-origem')
+          const r = buildCombinarResposta(who, await readJson(req), { apply: true })
+          return send(res, r.status, r.body)
+        }
         if (ep === 'logo.php') { // a client only gets the logos of that login's brands
           const who = whoIs()
           if (!who) return err(res, 401)

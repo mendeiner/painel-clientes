@@ -52,7 +52,8 @@ painel_run(function () {
         $result = !in_array($status, ['Para aprovar', 'Bloqueado'], true) || !$answered ? 'fora_de_aprovacao'
             : (($at === false || time() - $at > PAINEL_UNDO_SECONDS) ? 'prazo_encerrado' : 'ok');
         // Bruno's email must still be waiting: take it back first (if it already went, the answer stands)
-        if ($result === 'ok' && painel_alerts_on() && !painel_alert_cancel('aprovacao:' . painel_id($id))) $result = 'prazo_encerrado';
+        // (called also without e-mail: it takes n8n's hidden event back too)
+        if ($result === 'ok' && !painel_alert_cancel('aprovacao:' . painel_id($id)) && painel_alerts_on()) $result = 'prazo_encerrado';
         if ($result === 'ok') {
             $undo = [
                 P('Aprovação') => ['select' => null],
@@ -85,11 +86,10 @@ painel_run(function () {
         if ($decision === 'aprovar') painel_approval_record($id, painel_post_row(isset($updated['properties']) ? $updated : $page), 'cliente');
         // Notion answers the PATCH with the whole page: that goes into the cache as is.
         painel_write_done($w, $id, isset($updated['properties']) ? $updated : null);
-        if (painel_alerts_on()) {   // 3.1: email to Bruno, sent after the client has its answer
-            painel_alert($w['action'], ['brand' => painel_page_brand($page, $w['client']), 'title' => painel_page_title($page),
-                'start' => painel_local($props[P('Data')]['date']['start'] ?? null), 'comment' => $comment, 'id' => $id],
-                ['ref' => 'aprovacao:' . painel_id($id), 'delay' => PAINEL_UNDO_HOLD]);
-        }
+        // 3.1: email to Bruno, sent after the client has its answer; also n8n's event (6.9.8)
+        painel_alert($w['action'], ['brand' => painel_page_brand($page, $w['client']), 'title' => painel_page_title($page),
+            'start' => painel_local($props[P('Data')]['date']['start'] ?? null), 'comment' => $comment, 'id' => $id],
+            ['ref' => 'aprovacao:' . painel_id($id), 'delay' => PAINEL_UNDO_HOLD]);
         if ($blocked) {   // 6.4: Bruno must know NOW (the email still waits for the undo minute)
             painel_admin_notify(['title' => 'Não pode seguir: ' . painel_page_title($page),
                 'body' => painel_page_brand($page, $w['client']) . ': ' . mb_substr((string) $comment, 0, 120), 'url' => '/painel/admin/precisa', 'tag' => 'bloqueado']);

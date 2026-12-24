@@ -13,6 +13,11 @@
       "ig_feed",
       "tiktok"
     ],
-    "stories": null
+    "stories": null,
+    "thumb": {
+      "id": "EXEMPLO-TESTE",
+      "resourceKey": null
+    },
+    "capa": null
   }
 }

@@ -11,6 +11,9 @@
     "link": null,
     "nota": null,
     "material": true,
-    "origem": null
+    "origem": null,
+    "cliente": null,
+    "clienteTexto": null,
+    "clienteNota": null
   }
 }

@@ -1,4 +1,4 @@
-// /admin/precisa: "Precisa de ti" (6.2; was the /admin "Pedidos" page of step 3.6). Every client's open recording
+// /admin/precisa: "Precisa de você" (6.2; was the /admin "Pedidos" page of step 3.6). Every client's open recording
 // request (new ones and reschedules), with the dates they offered. Tap a date → confirm it (time, duration, address); or
 // keep the current date (reschedule) or decline (new request → Notion's trash). Plus the notifications on HIS phone
 // (3.7). The data (admin.php) is loaded by the admin frame (AdminShell) and shared through the Outlet context.
@@ -7,7 +7,7 @@ import { useOutletContext } from 'react-router'
 import { api } from '../lib/api'
 import { dayLong, hhmm } from '../lib/dates'
 import { PERIODS } from '../lib/requests'
-import { NeedRows, PrioritySummary } from './AdminPages'
+import { NeedRows, PrioritySummary, SystemRows, isSystem } from './AdminPages'
 import PushCard from '../components/PushCard'
 
 const kicker = 'text-[12px] font-semibold text-navy/70'
@@ -119,7 +119,7 @@ function RequestCard({ r, busy, act }) {
           )}
         </div>
       )}
-      <a href={r.notionUrl} target="_blank" rel="noopener noreferrer" className="inline-block mt-3 text-[12px] font-semibold text-navy/70 underline underline-offset-4">
+      <a href={r.notionUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex min-h-11 items-center text-[12px] font-semibold text-navy/70 underline underline-offset-4">
         Abrir no Notion
       </a>
     </li>
@@ -148,12 +148,20 @@ export default function Precisa() {
 
   const list = data?.requests ?? []
   const total = hoje ? hoje.needs.length : list.length
+  const system = (hoje?.needs ?? []).filter(isSystem)
+  const work = (hoje?.needs ?? []).filter((n) => !isSystem(n))
+  const part = 'px-4 sm:px-6 pt-4 text-[14px] font-bold'
   const brands = Object.fromEntries((hoje?.brands ?? []).map((b) => [b.key, b]))
   return (
     <div className="max-w-[1280px]">
-      <h1 className="px-4 sm:px-6 pt-4 text-[22px] font-extrabold tracking-tight leading-tight">Precisa de ti{data ? ` · ${total}` : ''}</h1>
-      {hoje && <PrioritySummary needs={hoje.needs} />}
-      {hoje && <NeedRows needs={hoje.needs} brands={brands} />}
+      <h1 className="px-4 sm:px-6 pt-4 text-[22px] font-extrabold tracking-tight leading-tight">Precisa de você{data ? ` · ${total}` : ''}</h1>
+      {hoje && (<>
+        <h2 className={part}>Clientes e posts · {work.length}</h2>
+        <PrioritySummary needs={work} />
+        <NeedRows needs={work} brands={brands} />
+        {system.length > 0 && <h2 className={part}>Sistema · {system.length}</h2>}
+        <SystemRows needs={system} brands={brands} />
+      </>)}
       <h2 id="pedidos" className="px-4 sm:px-6 pt-6 scroll-mt-20 text-[14px] font-bold">Responder pedidos dos clientes · {list.length}</h2>
       {failed && (
         <div className="mx-4 sm:mx-6 mt-5 rounded-xl bg-signal/10 px-4 py-3 text-[13px] text-navy">

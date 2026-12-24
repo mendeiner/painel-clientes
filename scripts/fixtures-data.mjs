@@ -196,7 +196,16 @@ export function postSummary(p) {
     kind: 'post', id: p.id, brand: p.client, title: p.title, start: p.date, allDay: isAllDay(p.date),
     status: postStatus(p), platforms: p.platforms.map((x) => PLATFORM_CODE[x]),
     stories: storiesOf(p),
+    thumb: thumbOf(p.driveUrl),
+    capa: !thumbOf(p.driveUrl) && postStatus(p) === 'publicado' ? CAPAS.get(p.id) ?? null : null,
   }
+}
+// 6.9.5.2: posts whose Instagram cover the panel "keeps" (Notion id → Instagram id)
+export const CAPAS = new Map([[id('a103'), '17900000000001'], [id('b101'), '17900000000002']])
+// 6.9.5: only a single Drive file has a picture (same as lib/data.php painel_thumb)
+function thumbOf(link) {
+  const m = driveMedia(link)
+  return m?.kind === 'file' ? { id: m.id, resourceKey: m.resourceKey } : null
 }
 // Notion "Stories" ≥ 1 → this row stands for that many stories of the day. "Stories postados" is clamped to 0…total.
 function storiesOf(p) {
@@ -302,6 +311,7 @@ export function buildSession(clientId) {
     client: { name: c.name, logoUrl: c.logoUrl },
     brands: accountBrands(clientId),
     calendar: { httpsUrl: `https://${q}`, webcalUrl: `webcal://${q}` },
+    numeros: accountBrands(clientId).some((b) => NUMEROS.has(b.key)),
     expiresAt: '2027-03-08T10:00:00-03:00', // login time + 90 days
   }
 }
@@ -556,6 +566,15 @@ export function postPending(p, today = MOCK_TODAY) {
 
 export function buildBoard(clientId, today = MOCK_TODAY) {
   const acc = accountIds(clientId)
+  const stories = new Map()
+  for (const p of POSTS) {
+    const st = acc.has(p.client) && p.date && storiesOf(p)
+    const d = p.date?.slice(0, 10)
+    if (!st || d < mondayOf(today) || d > addDays(mondayOf(today), 6)) continue
+    const s = stories.get(p.client) ?? stories.set(p.client, { brand: p.client, total: 0, posted: 0 }).get(p.client)
+    s.total += st.total
+    s.posted += st.posted
+  }
   const from = addDays(today, -BOARD_PAST_DAYS)
   const cols = Object.fromEntries(BOARD_COLUMNS.map((c) => [c, []]))
   for (const p of POSTS) {
@@ -575,7 +594,7 @@ export function buildBoard(clientId, today = MOCK_TODAY) {
     .filter((r) => { const d = daysOf(r.start, r.end); return d[d.length - 1] >= today && d[0] <= until })
     .map(recordingSummary)
     .sort((a, b) => cmp(a.start.slice(0, 10), b.start.slice(0, 10)) || (b.allDay - a.allDay) || cmp(a.start, b.start))
-  return { today, columns, recordings, meta: meta() }
+  return { today, columns, stories: [...stories.values()], recordings, meta: meta() }
 }
 
 // What data/eventos.json would hold for the fake data (detail = "confirmar" / "manter", or a suggestion's status)
@@ -781,9 +800,32 @@ const adminAccounts = () => CLIENTS.filter((c) => c.conta === null && c.icsToken
 
 // 6.5 weekly targets (posts per week, per brand; admin.php keeps them in painel.sqlite). Teste starts with 3.
 export const METAS = new Map([['0000000000000000000000000000d101', 3]])
+export const NUMEROS = new Set() // 6.9.5.5: brands whose numbers the client may see. Off until Bruno switches them on
 export function buildAdminClients(metas = METAS) {
+  const connected = new Set(adminAccounts().filter((c) => c.active).flatMap((c) => accountBrands(c.id).map((b) => b.key)).slice(0, 3)) // as in desempenho-data.mjs
   return { clients: adminAccounts().map((c) => ({ id: c.id, name: c.name, active: c.active,
-    brands: accountBrands(c.id).map((b) => ({ ...b, perWeek: metas.get(b.key) ?? 0 })) })) }
+    brands: accountBrands(c.id).map((b) => ({ ...b, perWeek: metas.get(b.key) ?? 0, conectada: connected.has(b.key), numeros: NUMEROS.has(b.key) })) })) }
+}
+/** POST admin.php {action:"numeros", brand, on} (6.9.5.5). */
+export function buildAdminNumeros(body, { apply = false } = {}) {
+  if (!/^[0-9a-f]{32}$/.test(body?.brand ?? '') || typeof body.on !== 'boolean') return { status: 400, body: ERRORS[400] }
+  if (!adminAccounts().filter((c) => c.active).flatMap((c) => accountBrands(c.id)).some((b) => b.key === body.brand)) return { status: 404, body: ERRORS[404] }
+  if (apply) { if (body.on) NUMEROS.add(body.brand); else NUMEROS.delete(body.brand) }
+  return { status: 200, body: { result: 'ok', item: { brand: body.brand, numeros: body.on } } }
+}
+/** GET resultados.php: from the same fake numbers as the admin's Desempenho. */
+export function buildResultados(clientId, periodo = '30') {
+  if (!['30', 'mes', 'mes_passado'].includes(periodo)) return { status: 400, body: ERRORS[400] }
+  const d = buildAdminDesempenho({ periodo }).body
+  const pick = (t) => t && { posts: t.posts, views: t.views, interacoes: t.interacoes }
+  const marcas = accountBrands(clientId).filter((b) => NUMEROS.has(b.key)).flatMap((b) => {
+    const m = d.marcas.find((x) => x.key === b.key)
+    if (!m?.conectada) return []
+    return [{ brand: b.key, atualizadoEm: m.atualizadoEm, totais: { ...pick(m.totais), seguidores: m.totais.seguidores, seguidoresDelta: m.totais.seguidoresDelta }, anterior: pick(m.anterior),
+      melhores: [...m.posts].sort((x, y) => y.views - x.views).slice(0, 3).map((p, i) => ({ id: p.id, title: p.title, publicado: p.publicado, link: p.link, capa: i < 2, views: p.views, interacoes: p.interacoes })) }]
+  })
+  const { tipo, de, ate } = d.periodo
+  return { status: 200, body: { periodo: { tipo, de, ate }, marcas } }
 }
 /** POST admin.php {action:"meta", brand, perWeek}. */
 export function buildAdminMeta(body, { apply = false } = {}) {
@@ -909,7 +951,7 @@ function mockTask(o) {
   return { id: o.id, tipo: o.tipo ?? 'render', title: o.title, post: o.post ?? null, brand: o.brand ?? null, material: o.material ?? [],
     passos, esperado: o.esperado ?? '', estado: o.estado, tentativa: o.tentativa ?? 0, maxTentativas: 3, passo: o.passo ?? 0,
     erro: o.erro ?? null, resultado: o.resultado ?? null, log: o.log ?? [{ at: at(T_DAY, '08:00'), passo: 0, texto: 'Criada.' }],
-    ate: o.ate ?? null, espera: o.espera ?? null, criado: o.criado ?? at(T_DAY, '08:00'), at: o.at ?? at(T_DAY, '09:00') }
+    ate: o.ate ?? null, manual: o.manual ?? false, espera: o.espera ?? null, criado: o.criado ?? at(T_DAY, '08:00'), at: o.at ?? at(T_DAY, '09:00') }
 }
 export const MOCK_TASKS = [
   mockTask({ id: tk(1), title: 'Teste: trilha do Reel da pizza', brand: id('d101'), estado: 'precisa', tentativa: 1, passo: 1, erro: 'Qual música usar? A da última semana saiu do ar.',
@@ -920,10 +962,11 @@ export const MOCK_TASKS = [
   mockTask({ id: tk(3), title: 'Teste B: exportar o carrossel', tipo: 'exportar', brand: id('d102'), estado: 'rodando', tentativa: 1, passo: 2, passos: ['Abrir o arquivo', 'Exportar 5 imagens', 'Conferir tamanhos', 'Copiar para o Drive'], ate: at(T_DAY, '09:20') }),
   mockTask({ id: tk(4), title: 'Teste: medir os posts da semana', tipo: 'medir', brand: id('d101'), estado: 'fila', passos: ['Ler os números', 'Guardar'] }),
   mockTask({ id: tk(5), title: 'Teste B: publicar a Story', tipo: 'publicar', brand: id('d102'), estado: 'fila', tentativa: 1, erro: 'Instagram não respondeu.', espera: at(T_DAY, '09:12'), passos: ['Abrir o link', 'Publicar'] }),
+  mockTask({ id: tk(7), title: 'Teste: comprar fita para a mesa', tipo: 'outro', manual: true, brand: id('d101'), estado: 'fila', passos: ['Comprar', 'Deixar no estúdio'] }),
   mockTask({ id: tk(6), title: 'Teste: render da semana passada', brand: id('d101'), estado: 'feito', tentativa: 1, resultado: 'G:/Exports/Teste/semana.mp4', at: at('2026-12-07', '18:30') }),
 ]
 let taskSeq = 20
-MOCK_TASKS[5].shortlist = {
+MOCK_TASKS[6].shortlist = {
   tema: 'buffet e cozinha', totalConsultado: 3, falhas: 1,
   referencias: [1, 2].map((n) => ({
     id: `100000000000000000${n}`, url: `https://www.tiktok.com/@teste/video/100000000000000000${n}`,
@@ -961,7 +1004,7 @@ export function buildAdminTarefa(body, { apply = false } = {}) {
   if (!Array.isArray(passos) || !passos.length || passos.length > 20 || !passos.every((x) => okText(x, 200))) return bad
   if (!Array.isArray(material) || material.length > 10 || !material.every((x) => okText(x, 500))) return bad
   if (body.brand != null && !/^[0-9a-f]{32}$/.test(body.brand)) return bad
-  const t = mockTask({ id: tk(taskSeq++), tipo: body.tipo, title: body.title.trim(), brand: body.brand ?? null, estado: 'fila', passos: passos.map((x) => x.trim()),
+  const t = mockTask({ id: tk(taskSeq++), tipo: body.tipo, manual: body.manual === true, title: body.title.trim(), brand: body.brand ?? null, estado: 'fila', passos: passos.map((x) => x.trim()),
     material: material.map((x) => x.trim()), esperado: (body.esperado ?? '').trim(), criado: at(T_DAY, '09:00') })
   if (apply) MOCK_TASKS.push(t)
   return { status: 200, body: { result: 'ok', task: t } }
@@ -1019,18 +1062,34 @@ export function buildAdminCalendario({ today = MOCK_TODAY, answers = DATAS_ANSWE
 
 // 6.11 Planejamento (PHP: lib/plano.php, table "plano"). `post` = already sent to Notion.
 const PLANO_NOTION = { reel: ['Reel', 'IG Reel'], meme: ['Meme', 'IG Reel'], feed: ['Feed', 'IG Feed'] }
-const pc = (n, o) => ({ id: `00000000000000a${n}`, brand: T, link: null, nota: null, material: null, origem: null, dia: null, hora: null, post: null, ...o, semana: o.semana ?? mondayOf(o.dia) })
+const pc = (n, o) => ({ id: `00000000000000a${n}`, brand: T, link: null, nota: null, material: null, origem: null, dia: null, hora: null, cliente: null, clienteTexto: null, clienteNota: null, post: null, ...o, semana: o.semana ?? mondayOf(o.dia) })
 export const PLANO = [
   pc(1, { formato: 'reel', ideia: 'Bastidores da coleção de verão', dia: '2027-01-06', hora: '18:00', material: true, nota: 'Abrir com a costura em câmera lenta.' }),
   pc(2, { formato: 'meme', ideia: 'Quando o cliente pede só mais uma foto', semana: '2027-01-04', material: false }),
   pc(3, { formato: 'feed', ideia: 'Três looks para voltar das férias', dia: '2027-01-19', hora: '12:00' }),
+  pc(4, { formato: 'reel', ideia: 'Um dia com a costureira', semana: '2027-01-18', nota: 'Pedir para a costureira levar o avental azul.', cliente: 'enviada',
+    clienteTexto: 'A gente acompanha a costureira do primeiro corte até a peça pronta. Fica bom para vocês?' }),
+]
+// 6.9.2 saved links and profiles, 6.11 questions about the recording's date (their answers: scripts/combinar-data.mjs)
+export const GUARDADOS = [
+  { id: '00000000000000f1', brand: T, link: 'https://www.instagram.com/reel/EXEMPLO-REF', rede: 'instagram', nota: 'O corte no espelho, com as nossas peças.', at: '2026-12-06T21:14:00-03:00', usada: false },
+  { id: '00000000000000f2', brand: T, link: 'https://www.tiktok.com/@teste/video/1', rede: 'tiktok', nota: null, at: '2026-12-02T18:00:00-03:00', usada: true },
+]
+export const PERFIS = [
+  { id: '00000000000000f5', brand: T, rede: 'youtube', nome: '@testecanal', link: 'https://www.youtube.com/@testecanal', ativo: true, lido: '2026-12-08T07:10:00-03:00', videos: 24, erro: null },
+  { id: '00000000000000f6', brand: T, rede: 'tiktok', nome: 'teste.moda', link: 'https://www.tiktok.com/@teste.moda', ativo: false, lido: '2026-12-05T07:10:00-03:00', videos: 12, erro: null },
+  { id: '00000000000000f7', brand: T, rede: 'instagram', nome: 'teste_loja', link: 'https://www.instagram.com/teste_loja/', ativo: true, lido: null, videos: null, erro: 'O Instagram não respondeu sem login.' },
+]
+export const ENQUETES = [
+  { id: '00000000000000f9', brand: T, titulo: 'Gravação de janeiro', minutos: 120, endereco: 'Rua Exemplo, 123', opcoes: ['2026-12-21T09:00:00-03:00', '2026-12-22T14:00:00-03:00', '2026-12-23T10:30:00-03:00'],
+    estado: 'aberta', escolha: null, comentario: null, at: '2026-12-08T09:00:00-03:00' },
 ]
 const planoWeeks = (mes) => { const out = []; for (let d = `${mes}-01`; d.startsWith(mes); d = addDays(d, 1)) if (parseDay(d).getUTCDay() === 4) out.push(addDays(d, -3)); return out }
 const planoFormat = (p) => (p.format && p.format !== 'Story' ? p.format.toLowerCase() : /\bmeme\b/i.test(p.title) ? 'meme'
   : p.platforms.includes('IG Reel') || p.platforms.includes('TikTok') ? 'reel' : p.platforms.includes('IG Feed') ? 'feed'
     : p.storiesTotal != null || p.platforms.join() === 'IG Story' ? undefined : null)
 const planoWhen = (r) => (r.dia ? (r.hora ? `${r.dia}T${r.hora}:00-03:00` : r.dia) : null)
-const planoPublic = ({ post: _post, ...r }) => r // eslint-disable-line no-unused-vars
+export const planoPublic = ({ post: _post, ...r }) => r // eslint-disable-line no-unused-vars
 export function buildAdminPlanejamento({ mes = null, today = MOCK_TODAY, plano = PLANO, answers = DATAS_ANSWERS } = {}) {
   mes ??= `${addDays(`${today.slice(0, 7)}-28`, 5).slice(0, 7)}`
   if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(mes)) return { status: 400, body: ERRORS[400] }
@@ -1044,6 +1103,8 @@ export function buildAdminPlanejamento({ mes = null, today = MOCK_TODAY, plano =
   const used = plano.filter((r) => r.origem).map((r) => `${r.brand}|${r.origem}`)
   const dates = DATAS_DRAFT.dates.filter((d) => inWin(d.date))
   const ideas = [
+    ...GUARDADOS.filter((g) => !g.usada).map((g) => ({ brand: g.brand, origem: `link:${g.id}`, titulo: g.nota ?? 'Referência', nota: null, link: g.link })),
+    ...PAUTAS.filter((p) => p.voto === true).map((p) => ({ brand: p.brand, origem: `pauta:${p.id}`, titulo: p.titulo, nota: pautaNota(p), link: p.fontes.find((f) => f.link)?.link ?? null })),
     ...MEMES.filter((m) => m.voto === true).map((m) => ({ brand: m.brand, origem: `ideia:${m.id}`, titulo: m.gancho, nota: memeNota(m), link: m.refs[0].link })),
     ...SUGGESTIONS.filter((s) => keys.has(s.client) && !s.post && ['Recebida', 'Em análise', 'Vai virar post'].includes(s.status))
       .map((s) => ({ brand: s.client, origem: `cliente:${s.id}`, titulo: s.title, nota: s.note, link: s.link })),
@@ -1066,12 +1127,13 @@ export function buildAdminPlanejamento({ mes = null, today = MOCK_TODAY, plano =
     ideas, used,
     best: [{ brand: T, id: '18000000000000001', title: 'Teste: prova de roupa', tipo: 'reel', views: 12400, acima: 2.4, link: 'https://www.instagram.com/p/EXEMPLO-TOPO/' },
       { brand: T, id: '18000000000000002', title: 'Teste: vitrine nova', tipo: 'carrossel', views: 5100, acima: 1, link: null }],
-    clash: [...clash],
+    clash: [...clash], atualizando: false,
+    guardados: GUARDADOS.map((g) => ({ ...g, usada: g.usada || used.includes(`${g.brand}|link:${g.id}`) })), perfis: [...PERFIS], enquetes: ENQUETES.filter((e) => ['aberta', 'respondida'].includes(e.estado)),
   } }
 }
 // 6.9.2 Memes (PHP: lib/memes.php). In the mock server each GET moves an open search one step on.
 const MEME_BUSCADORES = [['yt-dlp', 'YouTube', 'Procura vídeos pelo tema', null], ['tiktok-pagina', 'TikTok', 'Vê os criadores que você gosta', null],
-  ['instaloader', 'Instaloader', 'Instagram', 'Falta instalar'], ['openoutlier', 'OpenOutlier', 'Instagram, TikTok e YouTube', 'Falta instalar'], ['outlyr', 'Outlyr', 'YouTube', 'Falta instalar']]
+  ['instaloader', 'Instaloader', 'Instagram', 'O Instagram não responde sem login'], ['openoutlier', 'OpenOutlier', 'Instagram, TikTok e YouTube', 'Falta instalar'], ['outlyr', 'Outlyr', 'YouTube', 'Falta instalar']]
   .map(([id, nome, sobre, motivo]) => ({ id, nome, sobre, motivo }))
 const MEME_PASSOS = ['Procurar vídeos', 'Ouvir e entender as piadas', 'Escrever ideias novas']
 const mm = (n, o) => ({ id: `00000000000000d${n}`, brand: T, tipo: 'atendimento', falas: ['Cliente: Tem em outra cor?', 'Atendente olha para a peça, muito séria.', 'Cliente: Qualquer cor.'],
@@ -1121,6 +1183,77 @@ export function buildAdminMemeVoto(body, { apply = false } = {}) {
   return { status: 200, body: { result: 'ok', item: memePublic(next) } }
 }
 
+// 6.9.6 Pesquisa da semana (PHP: lib/pesquisa.php). Same mock rule as the memes: each GET moves an open search one step on.
+const PESQUISA_PASSOS = ['Ouvir perguntas e dores', 'Ver o que as pessoas digitam', 'Achar vídeos acima do normal', 'Escrever 5 pautas']
+const F_PERG = { tipo: 'pergunta', texto: 'Essa peça encolhe quando lava?', numero: '4 comentários parecidos · 312 curtidas', link: 'https://www.youtube.com/watch?v=EXEMPLO0001' }
+const F_BUSCA = { tipo: 'busca', texto: 'como saber meu tamanho de calça', numero: null, link: null }
+const F_VIDEO = { tipo: 'video', texto: 'Teste: três jeitos de usar a mesma camisa', numero: '184.000 views · 6,2x os inscritos', link: 'https://www.youtube.com/shorts/EXEMPLO0002' }
+const pt = (n, o) => ({ id: `00000000000000e${n}`, brand: T, formato: 'reel', porque: 'Muita gente deixa de comprar porque tem medo de a peça encolher.', gancho: 'Sua roupa nova encolheu na primeira lavagem?',
+  roteiro: ['Mostra a etiqueta de perto.', 'Lava a peça e mede antes e depois.', 'Veste e mostra o resultado.'], chamada: 'Qual peça a gente testa agora?', fontes: [F_PERG, F_BUSCA], voto: null, motivo: null, at: at(T_DAY, '03:10'), ...o })
+export const PAUTAS = [
+  pt(1, { titulo: 'Encolhe ou não encolhe? O teste da lavagem' }),
+  pt(2, { titulo: 'Como descobrir o seu tamanho sem provar', formato: 'feed', gancho: 'Compra online e erra o tamanho?', fontes: [F_BUSCA] }),
+  pt(3, { titulo: 'Uma camisa, três combinações', gancho: 'Você só usa essa camisa de um jeito?', fontes: [F_VIDEO, F_PERG] }),
+]
+export const PESQUISAS = []
+const PESQUISA_TEMAS = new Map([[T, { tema: 'loja de roupa', semanal: true }]])
+const pautaNota = (p) => [`Gancho: ${p.gancho}`, ...p.roteiro, `Chamada: ${p.chamada}`].join('\n')
+const pautaPublic = ({ brand, ...p }) => ({ ...p, nota: pautaNota(p), usada: PLANO.some((r) => r.brand === brand && r.origem === `pauta:${p.id}`) })
+export function buildAdminPesquisa({ brand, apply = false, pcLigado = true }) {
+  if (!/^[0-9a-f]{32}$/.test(brand ?? '')) return { status: 400, body: ERRORS[400] }
+  if (!datasBrands().some((b) => b.key === brand)) return { status: 404, body: ERRORS[404] }
+  const t = PESQUISAS.filter((x) => x.brand === brand).at(-1)
+  const theme = PESQUISA_TEMAS.get(brand)
+  const pautas = PAUTAS.filter((p) => p.brand === brand).map(pautaPublic)
+  const body = { brand, pautas, tema: theme?.tema ?? null, semanal: theme?.semanal ?? false, pcLigado,
+    relatorio: pautas.length ? { tema: theme?.tema ?? 'loja', achados: [F_PERG, F_BUSCA, F_VIDEO], avisos: ['O Reddit não respondeu.'], at: at(T_DAY, '03:10') } : null,
+    busca: t ? { id: t.id, estado: t.estado, tema: t.material[0], passo: t.passo, passos: PESQUISA_PASSOS, erro: t.erro, resultado: t.resultado, at: t.at } : null }
+  if (apply && pcLigado && t && t.estado !== 'feito') {
+    if (t.estado === 'fila') t.estado = 'rodando'
+    else if (t.passo < 3) t.passo++
+    else { Object.assign(t, { estado: 'feito', passo: 4, resultado: '1 pauta nova em Planejamento.' }); PAUTAS.unshift(pt(3 + PESQUISAS.length, { brand, titulo: `Pauta nova: ${t.material[0]}` })) }
+  }
+  return { status: 200, body }
+}
+export function buildAdminPesquisaBuscar(body, { apply = false } = {}) {
+  if (!datasBrands().some((b) => b.key === body?.brand)) return { status: 404, body: ERRORS[404] }
+  if (typeof body.semanal !== 'boolean') return { status: 400, body: ERRORS[400] }
+  const tema = String(body.tema ?? '').trim()
+  if (tema.length < 3 || tema.length > 80) return { status: 422, body: { ...ERRORS[422], field: 'text' } }
+  if (apply) PESQUISA_TEMAS.set(body.brand, { tema, semanal: body.semanal })
+  const waiting = PESQUISAS.find((x) => x.brand === body.brand && ['fila', 'rodando'].includes(x.estado))
+  if (waiting) return { status: 200, body: { result: 'ok', task: waiting } }
+  const t = mockTask({ id: tk(taskSeq++), tipo: 'pesquisa', title: `Pesquisa: ${tema}`, brand: body.brand, estado: 'fila', passos: PESQUISA_PASSOS, material: [tema], esperado: 'Pautas em Planejamento → Pesquisa.', criado: at(T_DAY, '09:00') })
+  if (apply) PESQUISAS.push(t)
+  return { status: 200, body: { result: 'ok', task: t } }
+}
+export function buildAdminPesquisaSemanal(body, { apply = false } = {}) {
+  const theme = PESQUISA_TEMAS.get(body?.brand)
+  if (!theme) return { status: 404, body: ERRORS[404] }
+  if (typeof body.semanal !== 'boolean') return { status: 400, body: ERRORS[400] }
+  if (apply) theme.semanal = body.semanal
+  return { status: 200, body: { result: 'ok', semanal: body.semanal } }
+}
+export function buildAdminPautaVoto(body, { apply = false } = {}) {
+  if (!/^[0-9a-f]{16}$/.test(body?.id ?? '') || ![true, false, null].includes(body.voto)) return { status: 400, body: ERRORS[400] }
+  const p = PAUTAS.find((x) => x.id === body.id)
+  if (!p) return { status: 404, body: ERRORS[404] }
+  const next = { ...p, voto: body.voto, motivo: body.voto === null ? null : body.motivo || null }
+  if (apply) Object.assign(p, next)
+  return { status: 200, body: { result: 'ok', item: pautaPublic(next) } }
+}
+
+// 6.9.7 the Fluxograma page (PHP: lib/fluxos.php). off = nothing connected yet
+export function buildAdminFluxos({ off = false } = {}) {
+  const task = (tipo, title, estado, passo, passos, erro = null) => ({ id: tk(tipo === 'memes' ? 31 : 32), title, estado, passo, passos, erro, at: at(T_DAY, '09:58') })
+  const now = at(T_DAY, '10:00')
+  if (off) return { cron: { at: now, ok: true }, pc: { at: at('2026-12-07', '22:00'), ok: false }, n8n: { at: null, ok: false, chave: false, acoes: [] }, tarefas: { memes: null, pesquisa: task('pesquisa', 'Pesquisa: loja de roupa', 'travou', 1, PESQUISA_PASSOS, 'O Google não respondeu.'), n8n: null },
+    esperando: { memes: 0, pautas: 0 }, faltando: [{ id: 'n8n', texto: 'Ligar o n8n: falta a chave de integração.' }, { id: 'email', texto: 'Alertas por e-mail: falta a caixa de e-mail.' }] }
+  return { cron: { at: now, ok: true }, pc: { at: now, ok: true }, n8n: { at: at(T_DAY, '09:59'), ok: true, chave: true, acoes: [{ acao: 'eventos', at: at(T_DAY, '09:59') }, { acao: 'saude', at: at(T_DAY, '09:45') }] },
+    tarefas: { memes: task('memes', 'Buscar memes: loja de roupa', 'feito', 3, MEME_PASSOS), pesquisa: task('pesquisa', 'Pesquisa: loja de roupa', 'rodando', 2, PESQUISA_PASSOS), n8n: null },
+    esperando: { memes: 3, pautas: 3 }, faltando: [{ id: 'email', texto: 'Alertas por e-mail: falta a caixa de e-mail.' }] }
+}
+
 /** POST admin.php {action:"plano" | "plano_apagar" | "plano_enviar"}. apply: change the fake plan (mock server). */
 export function buildAdminPlano(body, { apply = false, today = MOCK_TODAY, plano = PLANO } = {}) {
   const e422 = (field) => ({ status: 422, body: { ...ERRORS[422], field } })
@@ -1155,7 +1288,8 @@ export function buildAdminPlano(body, { apply = false, today = MOCK_TODAY, plano
   if (body.dia && body.dia < today) return e422('date')
   if (body.hora && !body.dia) return e422('time')
   const item = { id: body.id, brand: body.brand, semana: body.dia ? mondayOf(body.dia) : body.semana, formato: body.formato, ideia, dia: body.dia || null, hora: body.hora || null,
-    link: body.link || null, nota: body.nota || null, material: body.material ?? null, origem: body.origem ?? null }
+    link: body.link || null, nota: body.nota || null, material: body.material ?? null, origem: body.origem ?? null, cliente: null, clienteTexto: null, clienteNota: null }
+  if (plano[at]?.ideia === ideia && plano[at].brand === body.brand) for (const k of ['cliente', 'clienteTexto', 'clienteNota']) item[k] = plano[at][k]
   if (apply) { if (at >= 0) plano[at] = { ...item, post: null }; else plano.push({ ...item, post: null }) }
   return { status: 200, body: { result: 'ok', item } }
 }
@@ -1169,7 +1303,7 @@ export function buildAdminStatus(body, { apply = false } = {}) {
   return { status: 200, body: { result: 'ok', message: `Status: ${body.status}. O Notion já está atualizado.`, item: { id: p.id, status: body.status } } }
 }
 
-// ── 6.3 admin Hoje + Precisa de ti (admin.php ?view=hoje). Same rules as admin_hoje() in public/api/admin.php.
+// ── 6.3 admin Hoje + Precisa de você (admin.php ?view=hoje). Same rules as admin_hoje() in public/api/admin.php.
 // today = 2026-12-10 (the heavy day: posts of 3 brands) so the preview's Hoje is full. full = ALSO one row of every kind
 // (atrasado, bloqueado, conflito, travou) + every Saúde check red: the mock serves it so Bruno sees every row type.
 const ADMIN_KPIS = ['Para aprovar', 'Em produção', 'Agendado', 'Atrasado']
@@ -1197,7 +1331,7 @@ function adminPriority(kind, when, now) {
   const t = new Date(when.length === 10 ? `${when}T00:00:00-03:00` : when)
   const h = (t - now) / 3600e3
   if (h <= 48) return 'urgente'
-  if (kind === 'pedido' || h <= 7 * 24) return 'hoje'
+  if (['pedido', 'enquete'].includes(kind) || h <= 7 * 24) return 'hoje'
   return 'depois'
 }
 
@@ -1229,6 +1363,8 @@ export function buildAdminHoje({ today = '2026-12-10', full = false } = {}) {
   }
   for (const p of all) if (p.status === 'Para aprovar' && p.approval === 'Ajuste pedido') need('ajuste', `ajuste:${p.id}`, p.title, 'O cliente pediu ajuste', p.brand, notionUrl(p.id), null, p.start)
   for (const r of buildAdmin().requests) need('pedido', `pedido:${r.id}`, r.title, `${r.kind === 'remarcacao' ? 'Remarcação pedida' : 'Gravação pedida'} · ${r.brand}`, null, r.notionUrl, '/admin/precisa#pedidos', r.start)
+  for (const r of PLANO) if (!r.post && r.cliente === 'ajuste') need('ideia', `ideia:${r.id}`, r.ideia, `O cliente quer mudar a ideia: ${r.clienteNota}`, r.brand, null, `/admin/planejamento?marca=${r.brand}`, r.semana)
+  for (const e of ENQUETES) if (e.estado === 'respondida') need('enquete', `enquete:${e.id}`, e.titulo, e.escolha >= 0 ? `O cliente escolheu ${e.opcoes[e.escolha].slice(8, 10)}/${e.opcoes[e.escolha].slice(5, 7)} às ${e.opcoes[e.escolha].slice(11, 16)}. Falta marcar.` : `Nenhum horário serviu: ${e.comentario}`, e.brand, null, `/admin/planejamento?marca=${e.brand}`, e.escolha >= 0 ? e.opcoes[e.escolha] : null)
   // a far-away adjustment so the preview shows "Pode esperar" too (full only)
   if (full) need('ajuste', `ajuste:${id('a106')}`, 'Teste: mês que vem', 'O cliente pediu ajuste', CLIENTS[0].id, notionUrl(id('a106')), null, '2027-01-15T18:00:00-03:00')
   const rank = { urgente: 0, hoje: 1, depois: 2 }
@@ -1236,7 +1372,7 @@ export function buildAdminHoje({ today = '2026-12-10', full = false } = {}) {
   needs.sort((a, b) => rank[a.priority] - rank[b.priority] || (b.when === null) - (a.when === null) || cmp(a.when ?? '', b.when ?? '') || a._i - b._i)
   needs.forEach((n) => { delete n._i })
   const count = Object.fromEntries(board.columns.map((c) => [c.status, c.items.length]))
-  const tasks = []
+  const tasks = full ? MOCK_TASKS.filter((t) => t.estado === 'fila').map((t) => ({ id: t.id, title: t.title, manual: t.manual })) : []
   return {
     today, banner: { posts: posts.length, todo: needs.length + tasks.length, urgent: needs.filter((n) => n.priority === 'urgente').length },
     kpis: ADMIN_KPIS.map((status) => ({ status, count: count[status] ?? 0 })),
@@ -1245,4 +1381,5 @@ export function buildAdminHoje({ today = '2026-12-10', full = false } = {}) {
 }
 
 // 6.9 Desempenho (same rules as lib/metricas.php), in its own file
-export { buildAdminDesempenho } from './desempenho-data.mjs'
+import { buildAdminDesempenho } from './desempenho-data.mjs'
+export { buildAdminDesempenho }

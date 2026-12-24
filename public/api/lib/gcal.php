@@ -225,7 +225,7 @@ function painel_job_gcal(): array|string {
 }
 
 // 6.5 conflicts: Bruno's OTHER events (not the panel's own "painel…" ones), next 30 days, so a recording that clashes with
-// them shows in Precisa de ti. Read only (events.list; the calendar.events scope already allows it), at most every
+// them shows in Precisa de você. Read only (events.list; the calendar.events scope already allows it), at most every
 // 10 min. data/gcal_busy.json keeps start / end / title only, for Bruno's own admin screen.
 const PAINEL_GCAL_BUSY_EVERY = 600;
 const PAINEL_GCAL_BUSY_DAYS = 30;

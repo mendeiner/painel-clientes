@@ -3,7 +3,7 @@
 //   /a/:token → PIN → /admin   Bruno's own link (3.6) → the admin (6.2): /admin (Hoje) /admin/precisa (the old Pedidos)
 //                    /admin/quadro /admin/clientes /admin/ver/:id ("Ver como cliente", read-only frame) + the 6.x sections
 //   /semana /mes /sugestoes /conta   logged in (shell). /semana = Andamento (4.1; the path stays for old links + pushes)
-//   /avisos          the bell's page (4.1)
+//   /avisos          the bell's page (4.1) · /resultados the client's own Instagram numbers (6.9.5.5, when switched on)
 //   /post/:id  /gravacao/:id  /gravacao/nova (2.4 "Sugerir gravação")
 //   /                session → /semana; else the saved link; else the code login (1.13: one address, 6-digit code)
 //   /tv              6.13 the TV's own screen (admin cookie): four pages that change by themselves. In TV mode /admin opens it.
@@ -19,12 +19,16 @@ import PedirGravacao from './pages/PedirGravacao'
 import { Mes } from './pages/Calendar'
 import Andamento from './pages/Andamento'
 import Avisos from './pages/Avisos'
+import Resultados from './pages/Resultados'
 import Precisa from './pages/Admin'
 import AdminShell from './pages/AdminShell'
 import Datas from './pages/AdminDatas'
 import AdminItem from './pages/AdminItem'
+import Fluxograma from './pages/AdminFluxograma'
+import Revisao from './pages/AdminRevisao'
+import ComoFunciona from './pages/AdminComoFunciona'
 import Tv from './pages/Tv'
-import { Calendario, Clientes, Desempenho, Hoje, Planejamento, Quadro, Revisao, Tarefas, VerComo } from './pages/AdminPages'
+import { Calendario, Clientes, Desempenho, Hoje, Planejamento, Quadro, Tarefas, VerComo } from './pages/AdminPages'
 
 const tvMode = () => document.documentElement.classList.contains('tv') // set by main.jsx (?tv=1)
 
@@ -45,6 +49,8 @@ export default function App() {
           <Route path="planejamento" element={<Planejamento />} />
           <Route path="desempenho" element={<Desempenho />} />
           <Route path="tarefas" element={<Tarefas />} />
+          <Route path="fluxograma" element={<Fluxograma />} />
+          <Route path="ajuda" element={<ComoFunciona />} />
           <Route path="clientes" element={<Clientes />} />
           <Route path="item/:id" element={<AdminItem />} />
           <Route path="ver/:id" element={<VerComo />} />
@@ -54,6 +60,7 @@ export default function App() {
           <Route path="/semana" element={<Andamento />} />
           <Route path="/avisos" element={<Avisos />} />
           <Route path="/mes" element={<Mes />} />
+          <Route path="/resultados" element={<Resultados />} />
           <Route path="/sugestoes" element={<Sugestoes />} />
           <Route path="/conta" element={<Conta />} />
           <Route path="/post/:id" element={<Detail />} />

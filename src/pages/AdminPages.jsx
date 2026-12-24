@@ -3,12 +3,11 @@
 //   change a Status by dragging a card (desktop) or with its "Mudar status" button (a list of the statuses), ALWAYS through a confirm dialog, then
 //   admin.php writes Notion) · Clientes (login accounts + brands, "Ver como cliente") · Ver como cliente (the client's own
 //   app in a frame, read-only: api.js sends its GETs through ver.php and refuses anything else).
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link, useOutletContext, useParams, useSearchParams } from 'react-router'
 import { api } from '../lib/api'
 import { shortWhen } from '../lib/avisos'
 import { dayLong, hhmm } from '../lib/dates'
-import { EmConstrucao } from './AdminShell'
 import { Esteira, PROBLEM, ProximosDias, Resultados, StatusPill, card, useBoard } from '../components/HojeExtras'
 import BrandLogo from '../components/BrandLogo'
 
@@ -110,6 +109,13 @@ function PostLine({ p, brand, hide }) {
   )
 }
 
+/** "1 tarefa sua · 2 na fila do computador" */
+export function taskText(tasks) {
+  const mine = tasks.filter((t) => t.manual).length
+  const pc = tasks.length - mine
+  return [mine && `${mine} ${mine === 1 ? 'tarefa sua' : 'tarefas suas'}`, pc && `${pc}${mine ? '' : pc === 1 ? ' tarefa' : ' tarefas'} na fila do computador`].filter(Boolean).join(' · ')
+}
+
 export function Hoje() {
   const { hoje, hojeFailed, reloadHoje } = useOutletContext()
   const { board, failed } = useBoard(hoje)
@@ -154,7 +160,7 @@ export function Hoje() {
           <section aria-label="Publicações de hoje" className={`${card} px-3 py-2`}>
             <h2 className={secTitle}>Sai hoje · <span data-n="posts">{np}</span></h2>
             {np ? <ul>{posts.map((p, i) => <PostLine key={p.id} p={p} brand={brands[p.brand]} hide={!all && i >= FIRST} />)}</ul>
-              : <p className="mt-1 text-[13px] text-navy/70">Nada sai hoje.</p>}
+              : <p className="mt-1 text-[13px] text-navy/70">Nada sai hoje. <Link to="/admin/revisao" className="whitespace-nowrap font-semibold underline underline-offset-2">Ver a semana que vem</Link></p>}
             {np > FIRST && (
               <button type="button" onClick={() => setAll((x) => !x)} aria-expanded={all} className="lg:hidden h-10 w-full border-t border-navy/[0.07] text-[13px] font-semibold text-navy/70">{all ? 'Ver menos' : `Ver todos (${np})`}</button>
             )}
@@ -164,7 +170,7 @@ export function Hoje() {
           <ProximosDias today={hoje.today} board={board} />
           {hoje.tasks.length > 0 && (
             <Link to="/admin/tarefas" aria-label="Tarefas de hoje" className={`${card} flex min-h-11 items-center gap-2 px-3 py-1 text-[13px] font-semibold`}>
-              <span className="flex-1">{hoje.tasks.length} {hoje.tasks.length === 1 ? 'tarefa' : 'tarefas'} na fila do computador</span><Chevron />
+              <span className="flex-1">{taskText(hoje.tasks)}</span><Chevron />
             </Link>
           )}
           <Resultados />
@@ -175,8 +181,8 @@ export function Hoje() {
   )
 }
 
-// ── Precisa de ti rows (6.3; the client requests' cards stay in Admin.jsx) ──────────────────────────────────────────
-const NEED_KICKER = { saude: 'Saúde', travou: 'Tarefa travou', conflito: 'Conflito de datas', cota: 'Meta da semana', mudou: 'Mudou depois de aprovado', atrasado: 'Atrasado', bloqueado: 'Bloqueado pelo cliente', ajuste: 'Ajuste pedido', pedido: 'Pedido do cliente' }
+// ── Precisa de você rows (6.3; the client requests' cards stay in Admin.jsx) ──────────────────────────────────────────
+const NEED_KICKER = { saude: 'Saúde', travou: 'Tarefa travou', conflito: 'Conflito de datas', cota: 'Meta da semana', mudou: 'Mudou depois de aprovado', atrasado: 'Atrasado', bloqueado: 'Bloqueado pelo cliente', ajuste: 'Ajuste pedido', pedido: 'Pedido do cliente', ideia: 'Ideia do mês', enquete: 'Horário da gravação' }
 // 6.4 (Bruno: "preciso saber das prioridades"): the server orders and labels every row
 export const PRIORITIES = [
   ['urgente', 'Urgente', 'bg-signal'],
@@ -202,7 +208,7 @@ export function PrioritySummary({ needs }) {
     <div className="px-4 sm:px-6 mt-2 flex flex-wrap gap-1.5 lg:hidden" aria-label="Prioridades">
       {PRIORITIES.filter(([k]) => n(k)).map(([k, label, dot]) => (
         <a key={k} href={`#prio-${k}`} data-prio={k}
-          className="inline-flex items-center gap-1.5 rounded-full border border-navy/12 bg-paper h-9 px-2.5 text-[12px] font-semibold whitespace-nowrap active:scale-[0.98] transition"
+          className="inline-flex items-center gap-1.5 rounded-full border border-navy/12 bg-paper h-10 px-2.5 text-[12px] font-semibold whitespace-nowrap active:scale-[0.98] transition"
           onClick={(e) => { e.preventDefault(); document.getElementById(`prio-${k}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>
           <span className={`h-2.5 w-2.5 rounded-full ${dot}`} aria-hidden="true" />
           <span className="tabular-nums">{n(k)}</span> {label}
@@ -216,6 +222,7 @@ export function PrioritySummary({ needs }) {
 function needTo(n) {
   const [head, id] = n.key.split(':')
   if (n.kind === 'conflito') return n.when ? `/admin/calendario?dia=${n.when.slice(0, 10)}` : null
+  if (n.kind === 'ideia' || n.kind === 'enquete') return n.to
   if (n.kind === 'cota') return `/admin/quadro?marca=${n.brand}`
   if (n.kind === 'travou' && head !== 'publicar') return `/admin/tarefas#tarefa-${id}`
   return n.kind === 'saude' || n.kind === 'pedido' ? null : `/admin/item/${id}`
@@ -248,13 +255,27 @@ function NeedRow({ n, brands }) {
   )
 }
 
-/** Precisa de ti: one short line each, grouped by priority (Urgente · Hoje · Pode esperar); side by side on the computer. */
+/** 6.9.3.3 The system's own rows (Saúde, a task that stopped). A post that failed to go out is about a client, so it stays with the posts. */
+export const isSystem = (n) => n.kind === 'saude' || (n.kind === 'travou' && !n.key.startsWith('publicar:'))
+
+/** The "Sistema" half of Precisa de você: one list, worst first (the server's order). */
+export function SystemRows({ needs, brands }) {
+  if (!needs.length) return null
+  return (
+    <div data-needs className="px-3 sm:px-6">
+      <ul aria-label="Sistema" className={`${card} mt-2 overflow-hidden lg:max-w-[calc((100%-1.5rem)/3*2)]`}>{needs.map((n) => <NeedRow key={n.key} n={n} brands={brands} />)}</ul>
+    </div>
+  )
+}
+
+/** Precisa de você: one short line each, grouped by priority (Urgente · Hoje · Pode esperar); side by side on the computer. */
 export function NeedRows({ needs, brands }) {
   if (!needs.length) {
     return (
       <section className={`${card} mx-4 sm:mx-6 mt-3 px-4 py-5 text-center`}>
         <p className="text-[15px] font-semibold">Nada esperando você ✓</p>
-        <p className="text-[13px] text-navy/70 mt-1">O sistema está bem e nenhum cliente está esperando resposta.</p>
+        <p className="text-[13px] text-navy/70 mt-1">Nenhum cliente está esperando resposta e nenhum post está parado.</p>
+        <Link to="/admin/revisao" className="mt-1 inline-flex min-h-11 items-center text-[13px] font-semibold underline underline-offset-2">Fazer a revisão da semana</Link>
       </section>
     )
   }
@@ -489,7 +510,7 @@ export function Quadro() {
 }
 
 // ── Clientes ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-/** 6.5 a brand's weekly target (posts per week; 0 = sem meta): Precisa de ti warns when a week is short or over. */
+/** 6.5 a brand's weekly target (posts per week; 0 = sem meta): Precisa de você warns when a week is short or over. */
 function BrandMeta({ brand, active }) {
   const [n, setN] = useState(brand.perWeek)
   const [busy, setBusy] = useState(false)
@@ -521,6 +542,25 @@ function BrandMeta({ brand, active }) {
   )
 }
 
+/** 6.9.5.5 may this client see the brand's Instagram numbers? Only for connected brands; off until Bruno switches it on. */
+function BrandNumeros({ brand }) {
+  const [on, setOn] = useState(brand.numeros)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const change = async (next) => {
+    setOn(next)
+    setBusy(true)
+    setFailed(false)
+    try { await api.adminNumeros(brand.key, next) } catch { setOn(!next); setFailed(true) } finally { setBusy(false) }
+  }
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-2.5 pl-11 text-[13px]">
+      <input type="checkbox" checked={on} disabled={busy} onChange={(e) => change(e.target.checked)} aria-label={`Mostrar os números do Instagram de ${brand.name} ao cliente`} className="h-5 w-5 shrink-0 accent-[#01224D]" />
+      {failed ? <span className="font-semibold text-signal">Não salvou. Tente de novo.</span> : 'O cliente vê os números do Instagram'}
+    </label>
+  )
+}
+
 export function Clientes() {
   const { data, error, retry } = useLoad(api.adminClients)
   if (error) return <div><h1 className={`${h1} px-4 sm:px-6 pt-5`}>Clientes</h1><Failed retry={retry} /></div>
@@ -541,7 +581,7 @@ export function Clientes() {
                 : <span className={`${pill} border border-navy/15 text-navy/70`}>Ver como cliente</span>}
             </div>
             <ul className="mt-3 flex flex-col divide-y divide-navy/5" aria-label={`Marcas de ${c.name}`}>
-              {c.brands.map((b) => <BrandMeta key={b.key} brand={b} active={c.active} />)}
+              {c.brands.map((b) => <Fragment key={b.key}><BrandMeta brand={b} active={c.active} />{c.active && b.conectada && <li className="!border-0"><BrandNumeros brand={b} /></li>}</Fragment>)}
             </ul>
           </li>
         ))}
@@ -580,7 +620,6 @@ export function VerComo() {
 }
 
 export { default as Calendario } from './AdminCalendario' // 6.5
-export const Revisao = () => <EmConstrucao title="Revisão semanal" step="6.10">Uma marca por vez: o que saiu, o que funcionou, o que muda na semana que vem.</EmConstrucao>
 export { default as Planejamento } from './AdminPlanejamento'
 export { default as Desempenho } from './AdminDesempenho' // 6.9
 export { default as Tarefas } from './AdminTarefas' // 6.6

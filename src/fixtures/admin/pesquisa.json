@@ -1,0 +1,126 @@
+{
+  "brand": "0000000000000000000000000000d101",
+  "pautas": [
+    {
+      "id": "00000000000000e1",
+      "formato": "reel",
+      "porque": "Muita gente deixa de comprar porque tem medo de a peça encolher.",
+      "gancho": "Sua roupa nova encolheu na primeira lavagem?",
+      "roteiro": [
+        "Mostra a etiqueta de perto.",
+        "Lava a peça e mede antes e depois.",
+        "Veste e mostra o resultado."
+      ],
+      "chamada": "Qual peça a gente testa agora?",
+      "fontes": [
+        {
+          "tipo": "pergunta",
+          "texto": "Essa peça encolhe quando lava?",
+          "numero": "4 comentários parecidos · 312 curtidas",
+          "link": "https://www.youtube.com/watch?v=EXEMPLO0001"
+        },
+        {
+          "tipo": "busca",
+          "texto": "como saber meu tamanho de calça",
+          "numero": null,
+          "link": null
+        }
+      ],
+      "voto": null,
+      "motivo": null,
+      "at": "2026-12-08T03:10:00-03:00",
+      "titulo": "Encolhe ou não encolhe? O teste da lavagem",
+      "nota": "Gancho: Sua roupa nova encolheu na primeira lavagem?\nMostra a etiqueta de perto.\nLava a peça e mede antes e depois.\nVeste e mostra o resultado.\nChamada: Qual peça a gente testa agora?",
+      "usada": false
+    },
+    {
+      "id": "00000000000000e2",
+      "formato": "feed",
+      "porque": "Muita gente deixa de comprar porque tem medo de a peça encolher.",
+      "gancho": "Compra online e erra o tamanho?",
+      "roteiro": [
+        "Mostra a etiqueta de perto.",
+        "Lava a peça e mede antes e depois.",
+        "Veste e mostra o resultado."
+      ],
+      "chamada": "Qual peça a gente testa agora?",
+      "fontes": [
+        {
+          "tipo": "busca",
+          "texto": "como saber meu tamanho de calça",
+          "numero": null,
+          "link": null
+        }
+      ],
+      "voto": null,
+      "motivo": null,
+      "at": "2026-12-08T03:10:00-03:00",
+      "titulo": "Como descobrir o seu tamanho sem provar",
+      "nota": "Gancho: Compra online e erra o tamanho?\nMostra a etiqueta de perto.\nLava a peça e mede antes e depois.\nVeste e mostra o resultado.\nChamada: Qual peça a gente testa agora?",
+      "usada": false
+    },
+    {
+      "id": "00000000000000e3",
+      "formato": "reel",
+      "porque": "Muita gente deixa de comprar porque tem medo de a peça encolher.",
+      "gancho": "Você só usa essa camisa de um jeito?",
+      "roteiro": [
+        "Mostra a etiqueta de perto.",
+        "Lava a peça e mede antes e depois.",
+        "Veste e mostra o resultado."
+      ],
+      "chamada": "Qual peça a gente testa agora?",
+      "fontes": [
+        {
+          "tipo": "video",
+          "texto": "Teste: três jeitos de usar a mesma camisa",
+          "numero": "184.000 views · 6,2x os inscritos",
+          "link": "https://www.youtube.com/shorts/EXEMPLO0002"
+        },
+        {
+          "tipo": "pergunta",
+          "texto": "Essa peça encolhe quando lava?",
+          "numero": "4 comentários parecidos · 312 curtidas",
+          "link": "https://www.youtube.com/watch?v=EXEMPLO0001"
+        }
+      ],
+      "voto": null,
+      "motivo": null,
+      "at": "2026-12-08T03:10:00-03:00",
+      "titulo": "Uma camisa, três combinações",
+      "nota": "Gancho: Você só usa essa camisa de um jeito?\nMostra a etiqueta de perto.\nLava a peça e mede antes e depois.\nVeste e mostra o resultado.\nChamada: Qual peça a gente testa agora?",
+      "usada": false
+    }
+  ],
+  "tema": "loja de roupa",
+  "semanal": true,
+  "pcLigado": true,
+  "relatorio": {
+    "tema": "loja de roupa",
+    "achados": [
+      {
+        "tipo": "pergunta",
+        "texto": "Essa peça encolhe quando lava?",
+        "numero": "4 comentários parecidos · 312 curtidas",
+        "link": "https://www.youtube.com/watch?v=EXEMPLO0001"
+      },
+      {
+        "tipo": "busca",
+        "texto": "como saber meu tamanho de calça",
+        "numero": null,
+        "link": null
+      },
+      {
+        "tipo": "video",
+        "texto": "Teste: três jeitos de usar a mesma camisa",
+        "numero": "184.000 views · 6,2x os inscritos",
+        "link": "https://www.youtube.com/shorts/EXEMPLO0002"
+      }
+    ],
+    "avisos": [
+      "O Reddit não respondeu."
+    ],
+    "at": "2026-12-08T03:10:00-03:00"
+  },
+  "busca": null
+}
