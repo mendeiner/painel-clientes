@@ -5,12 +5,13 @@ import { useEffect, useState } from 'react'
 import { api, newSendKey } from '../lib/api'
 import { useApi } from '../lib/useApi'
 import { useBrands } from '../lib/brands'
+import BrandLogo from '../components/BrandLogo'
 import { useSession } from '../lib/session'
 import { SUGGESTION_STATUS, SUGGESTION_TYPE } from '../lib/labels'
 import { LINK_HELP, checkSuggestion, linkSource, normalizeLink, noteExtra, noteLeft, sentLabel } from '../lib/suggest'
 import ItemRow from '../components/ItemRow'
 
-const kicker = 'text-[11px] font-semibold uppercase tracking-[0.2em] text-navy/50'
+const kicker = 'text-[12px] font-semibold text-navy/70'
 const ddmm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 
 function Choice({ on, onClick, children, disabled }) {
@@ -60,7 +61,7 @@ function NewSuggestion({ onSent, onCancel }) {
     errorOn(field) ? 'border-signal' : 'border-navy/20'}`
 
   return (
-    <form noValidate onSubmit={send} className="mx-5 mt-4 rounded-2xl border border-navy/10 px-4 py-4" aria-label="Nova sugestão">
+    <form noValidate onSubmit={send} className="mx-4 mt-4 rounded-2xl border border-navy/10 bg-paper px-3.5 py-3" aria-label="Nova sugestão">
       <h2 className={kicker}>Nova sugestão</h2>
 
       {b.multi && (
@@ -69,7 +70,7 @@ function NewSuggestion({ onSent, onCancel }) {
           <div className="flex flex-wrap gap-2 mt-2">
             {b.brands.map((x) => (
               <Choice key={x.key} on={brand === x.key} onClick={() => setBrand(x.key)} disabled={sending}>
-                <span className="h-2.5 w-2.5 rounded-full" style={{ background: x.color }} aria-hidden="true" />{x.name}
+                <BrandLogo brand={x} size={18} />{x.name}
               </Choice>
             ))}
           </div>
@@ -90,7 +91,7 @@ function NewSuggestion({ onSent, onCancel }) {
       <input id="sug-link" type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false}
         value={link} onChange={edit(setLink)} disabled={sending} placeholder="Cole o link aqui"
         aria-invalid={Boolean(errorOn('link'))} aria-describedby="sug-link-help" className={fieldCls('link')} />
-      <p id="sug-link-help" aria-live="polite" className={`text-[12px] mt-1 ${errorOn('link') ? 'text-signal' : 'text-navy/50'}`}>
+      <p id="sug-link-help" aria-live="polite" className={`text-[12px] mt-1 ${errorOn('link') ? 'text-signal' : 'text-navy/70'}`}>
         {errorOn('link') || 'Instagram, TikTok, YouTube, Pinterest ou Google Drive.'}
       </p>
 
@@ -98,7 +99,7 @@ function NewSuggestion({ onSent, onCancel }) {
       <textarea id="sug-note" rows={4} value={note} onChange={edit(setNote)} disabled={sending}
         placeholder="Ex.: gostei do ritmo dos cortes e da música"
         aria-invalid={Boolean(errorOn('note'))} aria-describedby="sug-note-help" className={fieldCls('note')} />
-      <p id="sug-note-help" aria-live="polite" className={`text-[12px] mt-1 flex justify-between gap-3 ${errorOn('note') ? 'text-signal' : 'text-navy/50'}`}>
+      <p id="sug-note-help" aria-live="polite" className={`text-[12px] mt-1 flex justify-between gap-3 ${errorOn('note') ? 'text-signal' : 'text-navy/70'}`}>
         <span>{errorOn('note') || 'Pode mandar só o link, só a ideia, ou os dois.'}</span>
         {left < 100 && <span className={`shrink-0 tabular-nums ${left < 0 ? 'text-signal' : ''}`}>{left}</span>}
       </p>
@@ -107,11 +108,11 @@ function NewSuggestion({ onSent, onCancel }) {
       {/* side by side; on a narrow phone one under the other, never a label on 2 lines (2.4 review) */}
       <div className="flex flex-wrap gap-2.5 mt-4">
         <button type="submit" disabled={sending}
-          className="flex-[1_0_auto] whitespace-nowrap px-5 rounded-full h-12 bg-signal text-paper text-[13px] font-semibold uppercase tracking-[0.12em] active:scale-[0.98] transition disabled:opacity-60">
+          className="flex-[1_0_auto] whitespace-nowrap px-4 rounded-xl h-11 bg-signal text-paper text-[13px] font-semibold active:scale-[0.98] transition disabled:opacity-60">
           {sending ? 'Enviando…' : 'Enviar sugestão'}
         </button>
         <button type="button" onClick={onCancel} disabled={sending}
-          className="flex-[1_0_auto] whitespace-nowrap rounded-full h-12 px-4 border border-navy/20 text-navy text-[13px] font-semibold uppercase tracking-[0.12em] disabled:opacity-60">
+          className="flex-[1_0_auto] whitespace-nowrap rounded-xl h-11 px-4 border border-navy/20 text-navy text-[13px] font-semibold disabled:opacity-60">
           Cancelar
         </button>
       </div>
@@ -125,27 +126,27 @@ function SuggestionCard({ s, brand, brandOf }) {
   const extra = noteExtra(s)
   const link = s.link && /^https:\/\//.test(s.link) ? s.link : null
   return (
-    <li className="rounded-2xl border border-navy/10 px-4 py-3.5">
+    <li className="rounded-2xl border border-navy/10 bg-paper px-4 py-3.5">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-navy/50">{SUGGESTION_TYPE[s.type] || 'Sugestão'}</span>
-        {st && <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] ${st.cls}`}>{st.label}</span>}
+        <span className="text-[12px] font-semibold text-navy/70">{SUGGESTION_TYPE[s.type] || 'Sugestão'}</span>
+        {st && <span className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold ${st.cls}`}>{st.label}</span>}
       </div>
       <p className="text-[16px] font-bold leading-snug mt-1.5 break-words">{s.title}</p>
       {extra && <p className="text-[14px] text-navy/70 leading-relaxed mt-1 whitespace-pre-line break-words line-clamp-4">{extra}</p>}
       {link && (
         <a href={link} target="_blank" rel="noopener noreferrer"
-          className="inline-block mt-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-signal">
+          className="inline-block mt-2 text-[12px] font-semibold text-signal">
           Abrir no {linkSource(link) || 'link'} →
         </a>
       )}
       {s.post && (
         <div className="mt-3">
-          <p className="text-[12px] font-semibold text-navy/60 mb-1.5">Virou este post · {ddmm(s.post.start)}</p>
+          <p className="text-[12px] font-semibold text-navy/70 mb-1.5">Virou este post · {ddmm(s.post.start)}</p>
           <ItemRow item={s.post} day={s.post.start.slice(0, 10)} brand={brandOf(s.post)} />
         </div>
       )}
-      <p className="text-[12px] text-navy/45 mt-2.5 flex items-center gap-1.5">
-        {brand && <><span className="h-2 w-2 rounded-full" style={{ background: brand.color }} aria-hidden="true" />{brand.name} ·</>}
+      <p className="text-[12px] text-navy/70 mt-2.5 flex items-center gap-1.5">
+        {brand && <><BrandLogo brand={brand} size={18} />{brand.name} ·</>}
         {' '}{sentLabel(s.createdAt)}
       </p>
     </li>
@@ -175,34 +176,34 @@ export default function Sugestoes() {
 
   return (
     <>
-      <div className="px-5 pt-5 pb-1">
+      <div className="px-4 pt-5 pb-1">
         <p className={kicker}>Sugestões</p>
-        <h1 className="font-body font-extrabold text-[28px] leading-tight tracking-tight mt-1">Minhas sugestões</h1>
+        <h1 className="font-body font-extrabold text-[20px] leading-tight tracking-tight mt-1">Minhas sugestões</h1>
         <p className="text-[15px] text-navy/70 leading-relaxed mt-2">
           Viu um reel, uma trend ou um áudio que combina com você? Mande para o Bruno.
         </p>
       </div>
 
       {notice && !open && (
-        <p role="status" className="mx-5 mt-4 rounded-2xl bg-navy text-paper px-4 py-3.5 text-[15px] font-semibold leading-snug">{notice}</p>
+        <p role="status" className="mx-4 mt-4 rounded-2xl bg-navy text-paper px-4 py-3.5 text-[15px] font-semibold leading-snug">{notice}</p>
       )}
       {open
         ? <NewSuggestion onSent={sent} onCancel={() => setOpen(false)} />
         : (
-          <div className="px-5 pt-4">
+          <div className="px-4 pt-4">
             <button type="button" onClick={() => { setOpen(true); setNotice(null) }}
-              className="w-full rounded-full h-12 bg-signal text-paper text-[13px] font-semibold uppercase tracking-[0.12em] active:scale-[0.98] transition">
+              className="w-full rounded-xl h-11 bg-signal text-paper text-[13px] font-semibold active:scale-[0.98] transition">
               + Nova sugestão
             </button>
           </div>
         )}
 
-      <section className="px-5 pt-7 pb-6" aria-busy={loading}>
+      <section className="px-4 pt-4 pb-4" aria-busy={loading}>
         {items ? (
           <>
             <h2 className={kicker}>{items.length === 1 ? '1 sugestão' : `${items.length} sugestões`}</h2>
             {items.length === 0 ? (
-              <p className="text-[15px] text-navy/60 leading-relaxed mt-2.5">
+              <p className="text-[15px] text-navy/70 leading-relaxed mt-2.5">
                 Você ainda não mandou nenhuma sugestão. Quando mandar, ela aparece aqui com o status:
                 Recebida, Em análise, Vai virar post ou Não desta vez.
               </p>
@@ -216,7 +217,7 @@ export default function Sugestoes() {
           <div>
             <p className="text-[15px] text-navy/70 leading-relaxed">{error.message}</p>
             <button type="button" onClick={() => setReload((n) => n + 1)}
-              className="mt-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-signal">Tentar de novo</button>
+              className="mt-3 text-[12px] font-semibold text-signal">Tentar de novo</button>
           </div>
         ) : (
           <div className="animate-pulse" aria-label="Carregando">

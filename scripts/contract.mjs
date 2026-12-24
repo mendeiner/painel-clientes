@@ -44,12 +44,22 @@ const bool = { type: 'boolean' }
 const int = (o = {}) => ({ type: 'integer', ...o })
 const arr = (items, o = {}) => ({ type: 'array', items, ...o })
 const obj = (props) => ({ type: 'object', props })
+// 6.9 Desempenho (lib/metricas.php): null = Instagram didn't give the number. Never 0 in its place.
+const num = (o = {}) => ({ type: 'number', ...o })
+const COUNT = nul(int({ min: 0 }))
+const MET_SUM = { posts: int({ min: 0 }), views: COUNT, likes: COUNT, comments: COUNT, shares: COUNT, saves: COUNT, interacoes: COUNT, engajamento: nul(num({ min: 0 })) }
+const MET_TYPE = str({ enum: ['reel', 'meme', 'carrossel', 'imagem'] })
 // 6.5 one date of the yearly review
 const DATA_ROW = obj({
   id: str({ pattern: /^[a-z0-9-]{1,40}$/ }), date: str({ pattern: /^\d{4}-\d{2}-\d{2}$/ }), name: str({ min: 1 }),
   type: str({ enum: ['feriado', 'comemorativa'] }), idea: str(), check: bool,
   decision: nul(str({ enum: ['manter', 'pular'] })), brands: arr(str({ pattern: /^[0-9a-f]{32}$/ })),
 })
+// 6.11 one planned piece, private until Bruno sends it to Notion (lib/plano.php painel_plano_piece)
+export const PLANO_FORMATOS = ['reel', 'meme', 'feed']
+const PIECE = obj({ id: str({ pattern: /^[0-9a-f]{16}$/ }), brand: str({ pattern: RE.id }), semana: str({ pattern: RE.date }), formato: str({ enum: PLANO_FORMATOS }),
+  ideia: str({ min: 1 }), dia: nul(str({ pattern: RE.date })), hora: nul(str({ pattern: /^\d{2}:\d{2}$/ })), link: nul(str({ pattern: RE.https })), nota: nul(str({ min: 1 })),
+  material: nul(bool), origem: nul(str({ pattern: /^(data|meme|cliente):/ })) })
 // 6.6 one task of the Tarefas queue (lib/tarefas.php painel_task_public)
 export const TASK_STATES = ['fila', 'rodando', 'precisa', 'feito', 'travou']
 const SHORTLIST = obj({
@@ -202,6 +212,37 @@ export const SCHEMAS = {
     metas: { type: 'object', keys: RE.id, values: int({ min: 1, max: 21 }) }, // brand → posts per week (only targets > 0)
     brands: arr(obj({ key: str({ pattern: RE.id }), name: str({ min: 1 }), color: str({ pattern: RE.color }) })),
   }),
+  // admin.php ?view=item: one post / recording in full, for the admin's own page (admin only; Notion labels by design)
+  adminItemPost: obj({ kind: lit('post'), brand: obj({ key: str({ pattern: RE.id }), name: str({ min: 1 }), color: str({ pattern: RE.color }) }), item: obj({
+    id: str({ pattern: RE.id }), title: str({ min: 1 }), brand: str({ pattern: RE.id }), start: nul(str({ pattern: /./ })), platforms: arr(str({ min: 1 })),
+    status: nul(str({ min: 1 })), approval: nul(str({ min: 1 })), paused: bool, comment: nul(str({ min: 1 })), answeredAt: nul(str({ pattern: /./ })),
+    caption: nul(str({ min: 1 })), hashtags: nul(str({ min: 1 })), driveUrl: nul(str({ pattern: RE.https })),
+    drive: nul(obj({ kind: str({ enum: ['file', 'folder'] }), id: str({ min: 1 }), resourceKey: nul(str({ min: 1 })) })),
+    publishedUrl: nul(str({ pattern: RE.https })), recording: nul(obj({ id: str({ pattern: RE.id }), title: str({ min: 1 }), start: nul(str({ pattern: /./ })) })),
+    notionUrl: str({ pattern: RE.https }) }) }),
+  adminItemRecording: obj({ kind: lit('recording'), brand: obj({ key: str({ pattern: RE.id }), name: str({ min: 1 }), color: str({ pattern: RE.color }) }), item: obj({
+    id: str({ pattern: RE.id }), title: str({ min: 1 }), brand: str({ pattern: RE.id }), start: nul(str({ pattern: /./ })), end: nul(str({ pattern: /./ })),
+    status: nul(str({ min: 1 })), address: nul(str({ min: 1 })), checklist: arr(str({ min: 1 })),
+    posts: arr(obj({ id: str({ pattern: RE.id }), title: str({ min: 1 }), start: nul(str({ pattern: /./ })), status: nul(str({ min: 1 })) })),
+    notionUrl: str({ pattern: RE.https }) }) }),
+  // 6.11 admin.php ?view=planejamento&mes=YYYY-MM; POST plano / plano_apagar / plano_enviar
+  adminPlanejamento: obj({
+    mes: str({ pattern: RE.ym }), today: str({ pattern: RE.date }), weeks: arr(str({ pattern: RE.date }), { min: 4 }),
+    brands: arr(obj({ key: str({ pattern: RE.id }), name: str({ min: 1 }), color: str({ pattern: RE.color }) })),
+    pieces: arr(PIECE),
+    posts: arr(obj({ id: str({ pattern: RE.id }), brand: str({ pattern: RE.id }), semana: str({ pattern: RE.date }), formato: nul(str({ enum: PLANO_FORMATOS })),
+      title: str({ min: 1 }), start: str({ pattern: /^\d{4}-\d{2}-\d{2}/ }), status: nul(str({ min: 1 })) })),
+    recordings: arr(obj({ id: str({ pattern: RE.id }), brand: str({ pattern: RE.id }), title: str({ min: 1 }), start: str({ pattern: /^\d{4}-\d{2}-\d{2}/ }), status: nul(str({ min: 1 })) })),
+    dates: arr(obj({ id: str({ pattern: /^[a-z0-9-]{1,40}$/ }), date: str({ pattern: RE.date }), name: str({ min: 1 }), idea: str(), brands: arr(str({ pattern: RE.id })) })),
+    datesOpen: int({ min: 0 }),
+    ideas: arr(obj({ brand: nul(str({ pattern: RE.id })), origem: str({ pattern: /^(meme:\d{1,30}|cliente:[0-9a-f]{32})$/ }), titulo: str({ min: 1 }), nota: nul(str({ min: 1 })), link: nul(str({ pattern: RE.https })) })),
+    used: arr(str({ pattern: /^[0-9a-f]{32}\|(data|meme|cliente):/ })),
+    best: arr(obj({ brand: str({ pattern: RE.id }), id: str({ min: 1 }), title: str({ min: 1 }), tipo: MET_TYPE, views: int({ min: 0 }), acima: nul(num({ min: 0 })), link: nul(str({ pattern: RE.https })) })),
+    clash: arr(str({ min: 16 })),
+  }),
+  adminPlano: obj({ result: lit('ok'), item: PIECE }),
+  adminPlanoApagar: obj({ result: lit('ok'), id: str({ pattern: /^[0-9a-f]{16}$/ }) }),
+  adminPlanoEnviar: obj({ result: str({ enum: ['ok', 'parcial'] }), enviadas: int({ min: 0 }), falhas: int({ min: 0 }), puladas: int({ min: 0 }) }),
   // 6.5 POST admin.php {action:"meta", brand, perWeek}
   adminMeta: obj({ result: str({ enum: ['ok'] }), item: obj({ brand: str({ pattern: RE.id }), perWeek: int({ min: 0, max: 21 }) }) }),
   // 6.2 admin.php ?view=quadro: every active account's posts by Notion Status (null column = no Status yet)
@@ -254,6 +295,27 @@ export const SCHEMAS = {
   // 6.6 admin.php ?view=tarefas, POST tarefa / retomar
   adminTasks: obj({ tasks: arr(TASK), count: obj(Object.fromEntries(TASK_STATES.map((k) => [k, int({ min: 0 })]))) }),
   adminTask: obj({ result: str({ enum: ['ok'] }), task: TASK }),
+  // 6.9 admin.php ?view=desempenho
+  adminDesempenho: obj({
+    periodo: obj({ tipo: str({ enum: ['7', '30', '90', 'semana', 'mes', 'mes_passado', 'livre'] }), de: str({ pattern: RE.date }), ate: str({ pattern: RE.date }),
+      anteriorDe: str({ pattern: RE.date }), anteriorAte: str({ pattern: RE.date }) }),
+    escopo: str({ enum: ['todos', 'organico', 'anuncios'] }),
+    marcas: arr(obj({
+      key: str({ pattern: RE.id }), name: str({ min: 1 }), color: str({ pattern: RE.color }), conectada: bool,
+      acesso: str({ enum: ['ok', 'recusado', 'aguardando'] }), desde: nul(str({ pattern: RE.date })), atualizadoEm: nul(str({ pattern: RE.datetime })), manualEm: nul(str({ pattern: RE.datetime })),
+      totais: nul(obj({ ...MET_SUM, reach: COUNT, seguidores: COUNT, seguidoresDelta: nul(int()), seguidoresDesde: nul(str({ pattern: RE.date })) })),
+      anterior: nul(obj({ ...MET_SUM, reach: COUNT })),
+      media: nul(obj(MET_SUM)),
+      dias: arr(obj({ dia: str({ pattern: RE.date }), views: COUNT, seguidores: COUNT, posts: int({ min: 0 }), interacoes: COUNT })),
+      tipos: arr(obj({ tipo: MET_TYPE, ...MET_SUM })),
+      posts: arr(obj({
+        id: str({ pattern: /^\d{5,30}$/ }), title: str({ min: 1 }), tipo: MET_TYPE, publicado: str({ pattern: RE.datetime }), link: nul(str({ pattern: RE.https })),
+        capa: bool, watchMs: COUNT, acima: nul(num({ min: 0 })), views: COUNT, reach: COUNT, likes: COUNT, comments: COUNT, shares: COUNT, saves: COUNT,
+        interacoes: COUNT, engajamento: nul(num({ min: 0 })),
+      })),
+      stories: nul(obj({ total: int({ min: 0 }), lidos: int({ min: 0 }), poucos: int({ min: 0 }), views: COUNT, replies: COUNT, shares: COUNT })),
+    })),
+  }),
   // 6.4 POST admin.php {action:"pausar", id, on}
   adminPause: obj({ result: str({ enum: ['ok'] }), message: str({ min: 1 }), item: obj({ id: str({ pattern: RE.id }), paused: bool }) }),
   adminStatus: obj({ result: str({ enum: ['ok'] }), message: str({ min: 1 }), item: obj({ id: str({ pattern: RE.id }), status: str({ enum: ADMIN_STATUSES }) }) }),
@@ -371,6 +433,10 @@ export function validate(value, schema, path = '$', errs = []) {
       if (!Number.isInteger(value)) { errs.push(`${path}: esperado inteiro`); break }
       if (schema.min !== undefined && value < schema.min) errs.push(`${path}: menor que ${schema.min}`)
       if (schema.max !== undefined && value > schema.max) errs.push(`${path}: maior que ${schema.max}`)
+      break
+    case 'number':
+      if (typeof value !== 'number' || !Number.isFinite(value)) { errs.push(`${path}: esperado número`); break }
+      if (schema.min !== undefined && value < schema.min) errs.push(`${path}: menor que ${schema.min}`)
       break
     case 'array':
       if (!Array.isArray(value)) { errs.push(`${path}: esperado lista`); break }

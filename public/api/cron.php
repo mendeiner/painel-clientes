@@ -8,6 +8,7 @@
 //   avisos  — push rules to clients: post waiting for approval, recording in 2 days, Monday summary (3.4)
 //   agenda  — recordings → Bruno's Google Calendar (3.5)
 //   saude   — the admin's health checks; ONE push to Bruno when something new turns red (6.3)
+//   metricas — followers, posts and Stories results from Instagram, into data/metricas/ (6.9). Last: it can always wait
 //   regras  — approval rules for the brands in "pipeline_brands": changed after approval → Para aprovar; late → Atrasado (6.4)
 // A job whose settings aren't in secrets.json is skipped ("off").
 //
@@ -27,6 +28,7 @@ const PAINEL_CRON_JOBS = [
     'tarefas' => ['lib/tarefas.php', 'painel_job_tasks'],   // 6.6 janitor (before saude: it reads the counts)
     'saude' => ['lib/saude.php', 'painel_job_saude'],
     'regras' => ['lib/pipeline.php', 'painel_job_rules_pipeline'],
+    'metricas' => ['lib/metricas.php', 'painel_job_metrics'],
 ];
 
 function painel_cron_not_found(): never {

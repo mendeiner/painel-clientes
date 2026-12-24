@@ -57,6 +57,11 @@ async function call(path, { method = 'GET', body } = {}) {
   return data
 }
 
+export const capaUrl = (id) => `${BASE}admin.php?view=capa&id=${encodeURIComponent(id)}` // 6.9 a piece's small cover
+
+/** 6.9 a brand's logo: Bruno's session on the admin pages (and in "Ver como cliente"), the client's own elsewhere. */
+export const logoUrl = (brand) => `${BASE}${viewAs || window.location.pathname.includes('/admin') ? 'admin.php?view=logo&' : 'logo.php?'}id=${encodeURIComponent(brand)}`
+
 export const api = {
   session: () => call('session.php'),
   login: (token, pin) => call('session.php', { method: 'POST', body: { token, pin } }),
@@ -95,11 +100,18 @@ export const api = {
   adminClients: () => call('admin.php?view=clientes'),
   adminBoard: () => call('admin.php?view=quadro'),
   adminHoje: () => call('admin.php?view=hoje'), // 6.3 Hoje + Precisa de ti
+  adminItem: (id) => call(`admin.php?view=item&id=${encodeURIComponent(id)}`), // everything about one post / recording
   adminPause: (id, on) => call('admin.php', { method: 'POST', body: { action: 'pausar', id, on } }), // 6.4 Pausar / Retomar
   adminDatas: () => call('admin.php?view=datas'), // 6.5 Datas do ano (the yearly review)
   adminData: (id, decision, brands) => call('admin.php', { method: 'POST', body: { action: 'data', id, decision, brands } }),
   adminDatasSalvar: () => call('admin.php', { method: 'POST', body: { action: 'datas_salvar' } }),
   adminCalendario: () => call('admin.php?view=calendario'), // 6.5 Cronograma
+  adminDesempenho: ({ periodo, de, ate, escopo }) => call(`admin.php?view=desempenho&periodo=${periodo}&escopo=${escopo}${periodo === 'livre' ? `&de=${de}&ate=${ate}` : ''}`), // 6.9
+  // 6.11 Planejamento: drafts stay in the panel; only planoEnviar writes to Notion (and then the client sees them)
+  adminPlanejamento: (mes) => call(`admin.php?view=planejamento${mes ? `&mes=${mes}` : ''}`),
+  adminPlano: (piece) => call('admin.php', { method: 'POST', body: { action: 'plano', ...piece } }),
+  adminPlanoApagar: (id) => call('admin.php', { method: 'POST', body: { action: 'plano_apagar', id } }),
+  adminPlanoEnviar: (ids) => call('admin.php', { method: 'POST', body: { action: 'plano_enviar', ids } }),
   adminTarefas: () => call('admin.php?view=tarefas'), // 6.6 the queue
   adminTarefaDetalhe: (id) => call(`admin.php?view=tarefa&id=${encodeURIComponent(id)}`),
   adminTarefa: (task) => call('admin.php', { method: 'POST', body: { action: 'tarefa', ...task } }),

@@ -7,6 +7,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { api } from '../lib/api'
 import { useSession } from '../lib/session'
 import Wordmark from './Wordmark'
+import BrandLogo from './BrandLogo'
 import { InstallBar, OfflineBar } from './AppBars'
 
 export default function Shell() {
@@ -14,37 +15,37 @@ export default function Shell() {
   const { avisos, reloadAvisos } = useAvisos()
   const count = avisos?.pending.length ?? 0
   return (
-    <div className="min-h-dvh bg-paper text-navy flex flex-col">
-      <header className="bg-navy text-paper px-5 pt-[max(0.9rem,env(safe-area-inset-top))] pb-3 sticky top-0 z-20">
-        <div className="flex items-center justify-between min-h-9">
-          <Wordmark variant="inline" size={22} />
-          <Bell count={count} />
-        </div>
-        <div className="flex items-center gap-2.5 mt-1 min-w-0">
-          <ClientLogo url={session?.client?.logoUrl} />
-          <p className="text-paper/70 text-[14px] truncate">
-            Olá, <span className="text-paper font-semibold">{session?.client?.name}</span>
-          </p>
+    <div className="client-panel min-h-dvh bg-mist text-navy flex flex-col">
+      <header className="bg-navy text-paper sticky top-0 z-20">
+        <div className="mx-auto max-w-[92rem] px-4 pt-[max(0.4rem,env(safe-area-inset-top))] pb-1.5 md:flex md:items-center md:gap-6 md:py-3">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <Link to="/semana" aria-label="bruno edita, início" className="w-fit shrink-0 rounded-lg">
+              <Wordmark variant="inline" size={22} />
+            </Link>
+            <div className="ml-auto flex min-w-0 items-center gap-2 md:ml-0 md:border-l md:border-paper/20 md:pl-4">
+              <p className="truncate text-[13px] font-semibold text-paper/90">Olá, {session?.client?.name}</p>
+              {session?.client?.logoUrl ? <ClientLogo url={session.client.logoUrl} /> : <BrandLogo brand={session?.brands?.[0]} size={30} />}
+            </div>
+            <div className="shrink-0 md:order-last md:ml-auto">
+              <Bell count={count} />
+            </div>
+          </div>
+          <nav className="fixed inset-x-0 bottom-0 border-t border-navy/10 bg-paper pb-[env(safe-area-inset-bottom)] md:static md:border-0 md:bg-transparent md:p-0" aria-label="Navegação">
+            <div className="mx-auto grid max-w-md grid-cols-4 md:flex md:max-w-none md:gap-1">
+              <Tab to="/semana" label="Andamento" icon={<IconBoard />} />
+              <Tab to="/mes" label="Mês" icon={<IconMonth />} />
+              <Tab to="/sugestoes" label="Sugestões" icon={<IconIdea />} />
+              <Tab to="/conta" label="Conta" icon={<IconAccount />} />
+            </div>
+          </nav>
         </div>
         <OfflineBar />
       </header>
 
-      <div className="flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))]">
+      <main className="mx-auto w-full max-w-[92rem] flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-8">
         <InstallBar />
         <Outlet context={{ avisos, reloadAvisos }} />
-      </div>
-
-      <nav
-        className="fixed bottom-0 inset-x-0 z-20 bg-paper/95 backdrop-blur border-t border-navy/10 pb-[env(safe-area-inset-bottom)]"
-        aria-label="Navegação"
-      >
-        <div className="grid grid-cols-4 max-w-md mx-auto">
-          <Tab to="/semana" label="Andamento" icon={<IconBoard />} />
-          <Tab to="/mes" label="Mês" icon={<IconMonth />} />
-          <Tab to="/sugestoes" label="Sugestões" icon={<IconIdea />} />
-          <Tab to="/conta" label="Conta" icon={<IconAccount />} />
-        </div>
-      </nav>
+      </main>
     </div>
   )
 }
@@ -66,7 +67,7 @@ function useAvisos() {
 function Bell({ count }) {
   const label = count ? `Avisos: ${count} ${count === 1 ? 'post esperando' : 'posts esperando'} sua resposta` : 'Avisos'
   return (
-    <Link to="/avisos" aria-label={label} className="relative -mr-2 h-10 w-10 grid place-items-center text-paper active:opacity-70">
+    <Link to="/avisos" aria-label={label} className="relative h-11 w-11 grid place-items-center rounded-xl bg-paper/10 text-paper hover:bg-paper/20">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M6 8a6 6 0 1 1 12 0c0 7 3 8.5 3 8.5H3S6 15 6 8Z" /><path d="M10.3 20a1.94 1.94 0 0 0 3.4 0" />
       </svg>
@@ -86,7 +87,7 @@ function ClientLogo({ url }) {
   useEffect(() => setBroken(false), [url])
   if (!url || broken) return null
   return (
-    <span className="block shrink-0 h-9 w-9 rounded-full bg-paper overflow-hidden ring-1 ring-paper/30">
+    <span className="block shrink-0 h-[30px] w-[30px] rounded-full bg-paper overflow-hidden ring-1 ring-paper/30">
       <img src={url} alt="" className="h-full w-full object-contain" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
     </span>
   )
@@ -97,14 +98,14 @@ function Tab({ to, label, icon }) {
     <NavLink
       to={to}
       className={({ isActive }) =>
-        `relative flex flex-col items-center justify-center gap-1 h-[4.5rem] text-[10px] font-semibold uppercase tracking-[0.18em] transition ${
-          isActive ? 'text-navy' : 'text-navy/40'
+        `relative flex h-16 flex-col items-center justify-center gap-1 text-xs font-semibold transition md:h-11 md:flex-row md:gap-2 md:rounded-xl md:px-3 ${
+          isActive ? 'bg-navy/[0.05] text-navy md:bg-paper/15 md:text-paper' : 'text-navy/70 hover:bg-navy/[0.04] md:text-paper/80 md:hover:bg-paper/10'
         }`
       }
     >
       {({ isActive }) => (
         <>
-          <span className={`absolute top-0 h-[3px] w-10 rounded-b-full transition ${isActive ? 'bg-signal' : 'bg-transparent'}`} />
+          <span className={`absolute top-0 h-[3px] w-8 rounded-b-full transition md:hidden ${isActive ? 'bg-navy' : 'bg-transparent'}`} />
           {icon}
           {label}
         </>

@@ -5,11 +5,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router'
 import { api } from '../lib/api'
+import BrandLogo from '../components/BrandLogo'
 import ShortlistReview from '../components/ShortlistReview'
 
-const h1 = 'text-[22px] font-extrabold tracking-tight'
-const pill = 'inline-flex items-center justify-center rounded-full h-10 px-4 text-[11px] font-semibold uppercase tracking-[0.12em] whitespace-nowrap active:scale-[0.98] transition disabled:opacity-50'
-const kickerCls = 'text-[10px] font-semibold uppercase tracking-[0.18em] text-navy/50'
+const h1 = 'text-[26px] font-extrabold tracking-tight leading-tight'
+const pill = 'inline-flex items-center justify-center rounded-xl h-11 px-4 text-[13px] font-semibold whitespace-nowrap active:scale-[0.98] transition disabled:opacity-50'
+const kickerCls = 'text-[12px] font-semibold text-navy/70'
 const field = 'w-full rounded-xl border border-navy/15 bg-paper px-3 py-2.5 text-[14px] text-navy placeholder:text-navy/35 focus:outline-none focus:border-navy'
 
 const GROUPS = [
@@ -29,20 +30,20 @@ function Card({ t, brand, onRetomar, busy }) {
   const red = t.estado === 'travou' || t.estado === 'precisa'
   return (
     <li id={`tarefa-${t.id}`} data-task={t.id} data-estado={t.estado}
-      className={`rounded-2xl border ${red ? 'border-signal/40 border-l-4 border-l-signal' : 'border-navy/10'} bg-paper px-4 py-3`}>
-      <p className={`text-[9px] font-semibold uppercase tracking-[0.14em] ${red ? 'text-signal' : 'text-navy/50'}`}>
-        {TIPO[t.tipo]}{brand && <> · <span className="inline-flex items-center gap-1 align-middle"><span className="h-2 w-2 rounded-full" style={{ background: brand.color }} />{brand.name}</span></>}
+      className={`rounded-2xl border ${red ? 'border-signal/40 border-l-4 border-l-signal' : 'border-navy/[0.07]'} bg-white px-4 py-3`}>
+      <p className={`text-[12px] font-semibold ${red ? 'text-signal' : 'text-navy/70'}`}>
+        {TIPO[t.tipo]}{brand && <> · <span className="inline-flex items-center gap-1 align-middle"><BrandLogo brand={brand} size={18} />{brand.name}</span></>}
       </p>
       <p className="text-[15px] font-bold leading-tight mt-0.5 break-words">{t.title}</p>
       <div className="mt-2 flex items-center gap-2" aria-label={`Passo ${t.passo} de ${n}`}>
         <span className="h-1.5 flex-1 rounded-full bg-navy/10 overflow-hidden">
           <span className={`block h-full rounded-full ${red ? 'bg-signal' : 'bg-navy'}`} style={{ width: `${(t.estado === 'feito' ? n : t.passo) / n * 100}%` }} />
         </span>
-        <span className="text-[11.5px] font-semibold tabular-nums text-navy/70 whitespace-nowrap" data-n="passo">
+        <span className="text-[12px] font-semibold tabular-nums text-navy/70 whitespace-nowrap" data-n="passo">
           {t.estado === 'feito' ? `${n} de ${n} passos` : `${t.passo} de ${n} passos`}
         </span>
       </div>
-      <p className="mt-1 text-[12px] text-navy/60 leading-snug" data-n="linha">
+      <p className="mt-1 text-[12px] text-navy/70 leading-snug" data-n="linha">
         {t.estado === 'rodando' && <>Tentativa {t.tentativa} de {t.maxTentativas} · prazo {hm(t.ate)}</>}
         {t.estado === 'fila' && (t.espera ? <>Tenta de novo às {hm(t.espera)} · {t.tentativa} de {t.maxTentativas} tentativas</> : t.tentativa ? <>Esperando o computador · {t.tentativa} de {t.maxTentativas} tentativas</> : <>Esperando o computador</>)}
         {t.estado === 'travou' && <>Parou depois de {t.tentativa} tentativas, no passo {Math.min(t.passo + 1, n)}</>}
@@ -62,14 +63,14 @@ function Card({ t, brand, onRetomar, busy }) {
         </button>
       )}
       <details className="mt-2 group">
-        <summary className="cursor-pointer list-none text-[12px] font-semibold text-navy/60 underline underline-offset-2">Passos e histórico</summary>
+        <summary className="cursor-pointer list-none inline-flex items-center min-h-11 text-[13px] font-semibold text-navy/70 underline underline-offset-2">Passos e histórico</summary>
         <ol className="mt-2 flex flex-col gap-1">
           {t.passos.map((p, i) => {
             const done = t.estado === 'feito' || i < t.passo
             return (
               <li key={i} className="flex items-start gap-2 text-[13px]">
-                <span className={`mt-0.5 h-4 w-4 shrink-0 rounded-full grid place-items-center text-[9px] font-bold ${done ? 'bg-navy text-paper' : 'border border-navy/25 text-navy/50'}`}>{done ? '✓' : i + 1}</span>
-                <span className={done ? 'text-navy/60' : ''}>{p}</span>
+                <span className={`mt-0.5 h-4 w-4 shrink-0 rounded-full grid place-items-center text-[12px] font-bold ${done ? 'bg-navy text-paper' : 'border border-navy/25 text-navy/70'}`}>{done ? '✓' : i + 1}</span>
+                <span className={done ? 'text-navy/70' : ''}>{p}</span>
               </li>
             )
           })}
@@ -80,7 +81,7 @@ function Card({ t, brand, onRetomar, busy }) {
         {t.esperado && <div className="mt-2"><p className={kickerCls}>Resultado esperado</p><p className="text-[12.5px] text-navy/70">{t.esperado}</p></div>}
         <ul className="mt-2 flex flex-col gap-0.5 border-t border-navy/10 pt-2" aria-label="Histórico">
           {[...t.log].reverse().map((l, i) => (
-            <li key={i} className="text-[11.5px] text-navy/60 leading-snug"><span className="tabular-nums font-semibold">{dm(l.at)} {hm(l.at)}</span> · {l.texto}</li>
+            <li key={i} className="text-[12px] text-navy/70 leading-snug"><span className="tabular-nums font-semibold">{dm(l.at)} {hm(l.at)}</span> · {l.texto}</li>
           ))}
         </ul>
       </details>
@@ -115,16 +116,16 @@ function NovaTarefa({ brands, onClose, onCreated }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-navy/40" onClick={onClose}>
       <form role="dialog" aria-modal="true" aria-label="Nova tarefa" onSubmit={save} onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-paper px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-navy">
+        className="w-full sm:max-w-md max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-paper px-4 sm:px-6 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-navy">
         <div className="flex items-center justify-between">
           <p className="text-[18px] font-extrabold">Nova tarefa</p>
-          <button type="button" onClick={onClose} className="text-[13px] font-semibold text-navy/60">Fechar</button>
+          <button type="button" onClick={onClose} className="text-[13px] font-semibold text-navy/70">Fechar</button>
         </div>
         <p className={`${kickerCls} mt-4`}>Tipo</p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {TIPOS.map(([k, l]) => (
             <button key={k} type="button" aria-pressed={tipo === k} onClick={() => setTipo(k)}
-              className={`h-9 rounded-full px-3.5 text-[12.5px] font-semibold border ${tipo === k ? 'bg-navy text-paper border-navy' : 'border-navy/20'}`}>{l}</button>
+              className={`h-11 rounded-full px-3.5 text-[12.5px] font-semibold border ${tipo === k ? 'bg-navy text-paper border-navy' : 'border-navy/20'}`}>{l}</button>
           ))}
         </div>
         {brands.length > 0 && <>
@@ -132,8 +133,8 @@ function NovaTarefa({ brands, onClose, onCreated }) {
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {brands.map((b) => (
               <button key={b.key} type="button" aria-pressed={brand === b.key} onClick={() => setBrand(brand === b.key ? null : b.key)}
-                className={`h-9 rounded-full px-3 text-[12.5px] font-semibold border inline-flex items-center gap-1.5 ${brand === b.key ? 'bg-navy text-paper border-navy' : 'border-navy/20'}`}>
-                <span className="h-2 w-2 rounded-full" style={{ background: b.color }} />{b.name}
+                className={`h-11 rounded-full px-3 text-[12.5px] font-semibold border inline-flex items-center gap-1.5 ${brand === b.key ? 'bg-navy text-paper border-navy' : 'border-navy/20'}`}>
+                <BrandLogo brand={b} size={18} />{b.name}
               </button>
             ))}
           </div>
@@ -206,26 +207,26 @@ export default function Tarefas() {
     return <ShortlistReview task={task} brand={brands[task.brand]} busy={busy === task.id} message={msg} onReview={review} />
   }
   return (
-    <div className="px-5 pt-5 pb-8 max-w-3xl">
+    <div className="px-4 sm:px-6 pt-5 pb-8 max-w-3xl">
       <div className="flex items-center justify-between gap-3">
         <h1 className={h1}>Tarefas</h1>
         <button type="button" onClick={() => setNova(true)} className={`${pill} bg-navy text-paper`}>+ Nova tarefa</button>
       </div>
-      <p className="mt-1 text-[13px] text-navy/60">O que o computador faz sozinho: renderizar, exportar, publicar, medir.</p>
+      <p className="mt-1 text-[13px] text-navy/70">O que o computador faz sozinho: renderizar, exportar, publicar, medir.</p>
       {error && <p className="mt-4 rounded-xl bg-signal/10 px-4 py-3 text-[13px]">Não foi possível carregar agora. <button type="button" onClick={load} className="font-semibold underline">Tentar de novo</button></p>}
-      {!data && !error && <p className="mt-6 text-[13px] text-navy/50">Carregando…</p>}
+      {!data && !error && <p className="mt-6 text-[13px] text-navy/70">Carregando…</p>}
       {data && c && (
         <>
-          <div className="mt-4 grid grid-cols-5 gap-1.5 text-center" aria-label="Contagem">
+          <div className="mt-4 grid grid-cols-3 sm:grid-cols-5 gap-2 text-center" aria-label="Contagem">
             {GROUPS.map(([k, l]) => (
-              <a key={k} href={`#grupo-${k}`} className={`rounded-xl py-2 ${(k === 'travou' || k === 'precisa') && c[k] ? 'bg-signal text-paper' : 'bg-navy/5'}`}>
+              <a key={k} href={`#grupo-${k}`} className={`rounded-xl py-2 ${(k === 'travou' || k === 'precisa') && c[k] ? 'bg-signal text-paper' : 'bg-white border border-navy/[0.07]'}`}>
                 <span className="block text-[18px] font-extrabold tabular-nums leading-none" data-count={k}>{c[k]}</span>
-                <span className="block text-[9.5px] font-semibold mt-1 leading-tight">{l}</span>
+                <span className="block text-[12px] font-semibold mt-1 leading-tight">{l}</span>
               </a>
             ))}
           </div>
           <p className="mt-3 text-[13px] font-semibold min-h-[1.25rem]" aria-live="polite" data-n="msg">{msg}</p>
-          {!data.tasks.length && <p className="mt-4 text-[13.5px] text-navy/60">Nenhuma tarefa ainda. Toque em "Nova tarefa" para pôr a primeira na fila.</p>}
+          {!data.tasks.length && <p className="mt-4 text-[13.5px] text-navy/70">Nenhuma tarefa ainda. Toque em "Nova tarefa" para pôr a primeira na fila.</p>}
           {GROUPS.map(([k, l]) => {
             const list = data.tasks.filter((t) => t.estado === k)
             if (!list.length) return null

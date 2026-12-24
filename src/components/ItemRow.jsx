@@ -1,37 +1,59 @@
-// One post or recording in a day list. Taps open the detail.
-// Left edge: one brand = light navy post / red "Para aprovar" (as in 1.5);
-// several brands (1.5a) = the brand's color, "Para aprovar" stays visible through its red chip.
-// Recordings are solid navy cards; with several brands they also say which brand.
+// The client panel's one row, used by every list (Andamento, Mês, a day's sheet, "vira estes posts"): time · logo · title ·
+// status, two short lines at most (Bruno 2026-12-23: tighter, logos instead of coloured dots). Taps open the detail.
+// The logo shows only when the account has several brands. Red = "Para aprovar" (needs the client); green = ready or out.
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { hhmm } from '../lib/dates'
 import { PLATFORM, POST_STATUS, RECORDING_STATUS } from '../lib/labels'
+import BrandLogo from './BrandLogo'
+import CalIcon from './CalIcon'
 
-const edgeFor = (item, brand) =>
-  brand ? { className: 'border-l-[5px]', style: { borderLeftColor: brand.color } }
-    : { className: `border-l-[5px] ${item.status === 'para_aprovar' ? 'border-l-signal' : 'border-l-navy/25'}`, style: undefined }
+const PILL = { para_aprovar: 'bg-signal text-paper', ajuste_pedido: 'bg-signal/10 text-[#C8102E]', aprovado: 'bg-[#17A673]/[0.14] text-[#0B6B48]',
+  agendado: 'bg-[#17A673]/[0.14] text-[#0B6B48]', publicado: 'bg-[#17A673]/[0.14] text-[#0B6B48]' }
+export function Pill({ children, code }) {
+  return <span className={`shrink-0 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[12px] font-semibold leading-tight ${PILL[code] ?? 'bg-navy/[0.07] text-navy'}`}>{children}</span>
+}
+
+const rowCls = 'flex w-full min-h-11 items-center gap-2.5 py-1.5 text-left'
+/** left = date or time (small), title + sub in the middle, right = pill or anything. */
+export function RowBody({ left, brand, title, sub, right }) {
+  return (
+    <>
+      <span className="w-[4.1rem] shrink-0 text-[13px] font-bold leading-tight tabular-nums">{left}</span>
+      {brand && <BrandLogo brand={brand} size={26} label />}
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 break-words text-[14px] font-semibold leading-tight">{title}</span>
+        {sub && <span className="mt-0.5 block truncate text-[12px] leading-tight text-navy/70">{sub}</span>}
+      </span>
+      {right}
+    </>
+  )
+}
+export function RowLink({ to, ...body }) {
+  return <Link to={to} className={`${rowCls} transition active:bg-navy/5`}><RowBody {...body} /></Link>
+}
+
+/** "Gravação · Confirmada · Rua …": what a recording says under its title. */
+export function recordingSub(item) {
+  const st = RECORDING_STATUS[item.status]
+  return <><CalIcon type="gravacao" size={14} className="mr-1 inline-block align-[-2px]" />Gravação{st && <> · <span className="font-semibold text-navy">{st.label}</span></>}{item.address && ` · ${item.address}`}</>
+}
+
+/** "Reel · TikTok · Marca", with the post's icon. */
+const postSub = (item, brand) => (
+  <><CalIcon type={item.status === 'para_aprovar' ? 'aprovar' : item.platforms.join() === 'ig_story' ? 'stories' : 'post'} size={14} className={`mr-1 inline-block align-[-2px] ${item.status === 'para_aprovar' ? 'text-signal' : ''}`} />
+    {[...item.platforms.map((p) => PLATFORM[p]), brand?.name].filter(Boolean).join(' · ') || 'Post'}</>
+)
 
 /** A "stories of the day" row (Notion "Stories" ≥ 1): how many, how many already posted. Nothing to open. */
 function StoriesDayRow({ item, brand }) {
   const { total, posted } = item.stories
   const done = posted >= total
-  const edge = brand ? { className: 'border-l-[5px]', style: { borderLeftColor: brand.color } } : { className: 'border-l-[5px] border-l-navy/25' }
   return (
-    <div style={edge.style} className={`flex items-stretch gap-3 rounded-xl px-3 py-3 bg-paper border border-navy/10 text-navy ${edge.className}`}>
-      <div className="w-[52px] shrink-0 text-[13px] font-semibold leading-tight pt-0.5">No dia</div>
-      <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-navy/50">Stories</p>
-        <p className="text-[15px] font-semibold leading-snug mt-0.5">{total} {total === 1 ? 'story' : 'stories'}</p>
-        <p className="flex gap-1 mt-1.5" aria-hidden="true">
-          {Array.from({ length: Math.min(total, 12) }, (_, i) => (
-            <span key={i} className={`h-2 w-2 rounded-full ${i < posted ? 'bg-navy' : 'border border-navy/30'}`} />
-          ))}
-        </p>
-      </div>
-      <span className={`self-center shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] ${
-        done ? POST_STATUS.publicado.cls : 'bg-navy/[0.06] text-navy/70'}`}>
-        {done ? (total === 1 ? 'Postado ✓' : 'Postados ✓') : `${posted} de ${total} ${total === 1 ? 'postado' : 'postados'}`}
-      </span>
+    <div className={rowCls}>
+      <RowBody left="No dia" brand={brand} title={`${total} ${total === 1 ? 'story' : 'stories'}`}
+        sub={<><CalIcon type="stories" size={14} className="mr-1 inline-block align-[-2px]" />{brand?.name ?? 'Stories do dia'}</>}
+        right={<Pill code={done ? 'publicado' : null}>{done ? (total === 1 ? 'Postado ✓' : 'Postados ✓') : `${posted} de ${total} ${total === 1 ? 'postado' : 'postados'}`}</Pill>} />
     </div>
   )
 }
@@ -39,7 +61,6 @@ function StoriesDayRow({ item, brand }) {
 export default function ItemRow({ item, day, brand = null }) {
   if (item.kind === 'post' && item.stories) return <StoriesDayRow item={item} brand={brand} />
   const rec = item.kind === 'recording'
-  const status = (rec ? RECORDING_STATUS : POST_STATUS)[item.status]
   let time
   if (item.allDay) time = rec ? 'Dia todo' : 'A definir'
   else if (rec) {
@@ -47,39 +68,11 @@ export default function ItemRow({ item, day, brand = null }) {
     const endsToday = item.end && item.end.slice(0, 10) === day
     time = `${startsToday ? hhmm(item.start) : '…'}–${item.end ? (endsToday ? hhmm(item.end) : '…') : ''}`
   } else time = hhmm(item.start)
-  const edge = rec ? null : edgeFor(item, brand)
-
+  const status = rec ? null : POST_STATUS[item.status]
   return (
-    <Link
-      to={rec ? `/gravacao/${item.id}` : `/post/${item.id}`}
-      style={edge?.style}
-      className={`flex items-stretch gap-3 rounded-xl px-3 py-3 active:scale-[0.99] transition ${
-        rec ? 'bg-navy text-paper' : `bg-paper border border-navy/10 text-navy ${edge.className}`
-      }`}
-    >
-      <div className={`w-[52px] shrink-0 text-[13px] font-semibold tabular-nums leading-tight pt-0.5 ${rec ? 'text-paper' : 'text-navy'}`}>
-        {time}
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className={`text-[10px] font-semibold uppercase tracking-[0.16em] truncate ${rec ? 'text-signal' : 'text-navy/50'}`}>
-          {rec ? 'Gravação' : item.platforms.map((p) => PLATFORM[p]).join(' · ') || 'Post'}
-          {rec && brand && (
-            <span className="text-paper/80">
-              {' · '}<span className="inline-block h-2 w-2 rounded-full align-middle mb-px" style={{ background: brand.color }} /> {brand.name}
-            </span>
-          )}
-        </p>
-        <p className="text-[15px] font-semibold leading-snug line-clamp-2 mt-0.5">{item.title}</p>
-        {rec && item.address && <p className="text-xs text-paper/70 truncate mt-0.5">{item.address}</p>}
-      </div>
-      {status && (
-        <span className={`self-center shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] ${
-          rec ? (item.status === 'confirmada' ? 'bg-paper text-navy' : 'border border-dashed border-paper/50 text-paper') : status.cls
-        }`}>
-          {status.label}
-        </span>
-      )}
-    </Link>
+    <RowLink to={rec ? `/gravacao/${item.id}` : `/post/${item.id}`} left={time} brand={brand} title={item.title}
+      sub={rec ? recordingSub(item) : postSub(item, brand)}
+      right={status && <Pill code={item.status}>{status.label}</Pill>} />
   )
 }
 
@@ -94,40 +87,25 @@ const countLabel = (k, n) => COUNT_LABEL[k]?.[n === 1 ? 0 : 1] ?? k
 export function StoriesRow({ group, day, brand = null }) {
   const [open, setOpen] = useState(false)
   const { items } = group
-  const first = items[0].start
-  const last = items[items.length - 1].start
   const counts = {}
   for (const it of items) if (it.status) counts[it.status] = (counts[it.status] || 0) + 1
   const toApprove = counts.para_aprovar || 0
-  const summary = Object.entries(counts).filter(([k]) => k !== 'para_aprovar')
-    .map(([k, n]) => `${n} ${countLabel(k, n)}`).join(' · ')
-  const edge = edgeFor({ status: toApprove ? 'para_aprovar' : null }, brand)
-
+  const summary = Object.entries(counts).filter(([k]) => k !== 'para_aprovar').map(([k, n]) => `${n} ${countLabel(k, n)}`).join(' · ')
   return (
     <div>
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} style={edge.style}
-        className={`w-full text-left flex items-stretch gap-3 rounded-xl px-3 py-3 bg-paper border border-navy/10 text-navy active:scale-[0.99] transition ${edge.className}`}>
-        <div className="w-[52px] shrink-0 text-[13px] font-semibold tabular-nums leading-tight pt-0.5">
-          {shortTime(first)}<span className="text-navy/45">–{shortTime(last)}</span>
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-navy/50">Stories</p>
-          <p className="text-[15px] font-semibold leading-snug mt-0.5">{items.length} stories</p>
-          {summary && <p className="text-xs text-navy/55 truncate mt-0.5">{summary}</p>}
-        </div>
-        <span className="self-center shrink-0 flex items-center gap-2">
-          {toApprove > 0 && (
-            <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] ${POST_STATUS.para_aprovar.cls}`}>
-              {toApprove} para aprovar
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={`${rowCls} transition active:bg-navy/5`}>
+        <RowBody left={`${shortTime(items[0].start)}–${shortTime(items[items.length - 1].start)}`} brand={brand} title={`${items.length} stories`} sub={summary}
+          right={(
+            <span className="flex shrink-0 items-center gap-1.5">
+              {toApprove > 0 && <Pill code="para_aprovar">{toApprove} para aprovar</Pill>}
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"
+                className={`text-navy/50 transition ${open ? 'rotate-180' : ''}`} aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
             </span>
-          )}
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"
-            className={`text-navy/45 transition ${open ? 'rotate-180' : ''}`} aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-        </span>
+          )} />
       </button>
       {open && (
-        <div className="flex flex-col gap-2 pl-4 pt-2">
-          {items.map((it) => <ItemRow key={it.id} item={it} day={day} brand={brand} />)}
+        <div className="divide-y divide-navy/[0.07] border-t border-navy/[0.07] pl-3">
+          {items.map((it) => <ItemRow key={it.id} item={it} day={day} brand={null} />)}
         </div>
       )}
     </div>

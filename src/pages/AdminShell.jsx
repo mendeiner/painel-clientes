@@ -10,6 +10,7 @@ import { api } from '../lib/api'
 import Wordmark from '../components/Wordmark'
 import Splash from '../components/Splash'
 import Message from '../components/Message'
+import AdminSearch from '../components/AdminSearch'
 
 const ic = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }
 const I = {
@@ -22,6 +23,7 @@ const I = {
   desempenho: <svg {...ic}><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>,
   tarefas: <svg {...ic}><path d="M9 6h11M9 12h11M9 18h11" /><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17" /></svg>,
   clientes: <svg {...ic}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.5 2.8 3.5 6" /></svg>,
+  buscar: <svg {...ic}><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>,
   mais: <svg {...ic}><circle cx="5" cy="12" r="1.3" /><circle cx="12" cy="12" r="1.3" /><circle cx="19" cy="12" r="1.3" /></svg>,
 }
 
@@ -51,6 +53,7 @@ export default function AdminShell() {
   const [pedidos, setPedidos] = useState(null)
   const [error, setError] = useState(null)
   const [more, setMore] = useState(false)
+  const [search, setSearch] = useState(false)
   const [hoje, setHoje] = useState(null)
   const [hojeFailed, setHojeFailed] = useState(false)
   const [updatedAt, setUpdatedAt] = useState(null) // modo TV: time of the last good refresh
@@ -73,6 +76,20 @@ export default function AdminShell() {
     return () => clearInterval(id)
   }, [reloadHoje])
 
+  const signedIn = Boolean(pedidos)
+  useEffect(() => { // Ctrl K anywhere; "/" when not typing
+    if (!signedIn) return undefined
+    const k = (e) => {
+      const typing = e.target.closest?.('input, textarea, select, [contenteditable]')
+      if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') || (e.key === '/' && !typing)) {
+        e.preventDefault()
+        if (!document.querySelector('[role="dialog"]')) setSearch(true)
+      }
+    }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [signedIn])
+
   const signedOut = () => { setPedidos(null); setError({ status: 401 }) }
   const sair = async () => { try { await api.adminLogout() } finally { signedOut() } }
 
@@ -90,11 +107,14 @@ export default function AdminShell() {
   const inMore = ADMIN_NAV.some(([to, , , , tab]) => !tab && pathname.startsWith(to))
 
   return (
-    <div className="min-h-dvh bg-paper text-navy lg:flex">
+    <div className="min-h-dvh bg-mist text-navy lg:flex">
       {/* desktop: side menu */}
       <aside className="hidden lg:flex flex-col w-64 shrink-0 bg-navy text-paper sticky top-0 h-dvh px-4 py-6" aria-label="Menu">
         <Link to="/admin" className="px-2"><Wordmark variant="inline" size={22} /></Link>
-        <nav className="mt-8 flex flex-col gap-0.5">
+        <button type="button" onClick={() => setSearch(true)} aria-label="Buscar" className="mt-6 flex items-center gap-3 rounded-xl bg-paper/10 px-3 h-11 text-[14px] font-medium text-paper/80 hover:bg-paper/[0.16] hover:text-paper transition">
+          {I.buscar}Buscar<kbd className="ml-auto font-body text-[14px] text-paper/70 whitespace-nowrap">Ctrl K</kbd>
+        </button>
+        <nav className="mt-3 flex flex-col gap-0.5">
           {ADMIN_NAV.map(([to, label, , icon]) => (
             <NavLink key={to} to={to} end={to === '/admin'}
               className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 h-11 text-[14px] font-semibold whitespace-nowrap transition ${
@@ -103,7 +123,7 @@ export default function AdminShell() {
             </NavLink>
           ))}
         </nav>
-        <button type="button" onClick={sair} className="mt-auto self-start px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-paper/60 hover:text-paper">
+        <button type="button" onClick={sair} className="mt-auto self-start px-3 py-2 text-[13px] font-semibold text-paper/60 hover:text-paper">
           Sair
         </button>
       </aside>
@@ -113,7 +133,7 @@ export default function AdminShell() {
         <header className="lg:hidden bg-navy text-paper px-5 pt-[max(0.9rem,env(safe-area-inset-top))] pb-3 sticky top-0 z-20">
           <div className="flex items-center justify-between min-h-9">
             <Link to="/admin"><Wordmark variant="inline" size={22} /></Link>
-            <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-paper/60">Admin</span>
+            <button type="button" onClick={() => setSearch(true)} aria-label="Buscar" className="-mr-2.5 h-11 w-11 grid place-items-center rounded-full active:bg-paper/10">{I.buscar}</button>
           </div>
         </header>
 
@@ -123,6 +143,8 @@ export default function AdminShell() {
         <main className="flex-1 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-10">
           <Outlet context={ctx} />
         </main>
+
+        {search && <AdminSearch pages={ADMIN_NAV} onClose={() => setSearch(false)} />}
 
         {/* phone: "Mais" sheet */}
         {more && (
@@ -134,7 +156,7 @@ export default function AdminShell() {
                   {I[icon]}{label}
                 </NavLink>
               ))}
-              <button type="button" onClick={sair} className="mt-2 px-3 h-11 text-[11px] font-semibold uppercase tracking-[0.18em] text-navy/60">Sair</button>
+              <button type="button" onClick={sair} className="mt-2 px-3 h-11 text-[13px] font-semibold text-navy/60">Sair</button>
             </nav>
           </div>
         )}
@@ -144,7 +166,7 @@ export default function AdminShell() {
           <div className="grid grid-cols-5 max-w-md mx-auto">
             {ADMIN_NAV.filter(([, , , , tab]) => tab).map(([to, , short, icon]) => (
               <NavLink key={to} to={to} end={to === '/admin'}
-                className={({ isActive }) => `relative flex flex-col items-center justify-center gap-1 h-[4.25rem] text-[11px] font-semibold whitespace-nowrap ${isActive && !more ? 'text-navy' : 'text-navy/45'}`}>
+                className={({ isActive }) => `relative flex flex-col items-center justify-center gap-1 h-[4.25rem] text-[11px] font-semibold whitespace-nowrap ${isActive && !more ? 'text-navy' : 'text-navy/65'}`}>
                 {({ isActive }) => (
                   <>
                     <span className={`absolute top-0 h-[3px] w-9 rounded-b-full ${isActive && !more ? 'bg-signal' : 'bg-transparent'}`} />
@@ -157,7 +179,7 @@ export default function AdminShell() {
               </NavLink>
             ))}
             <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more}
-              className={`relative flex flex-col items-center justify-center gap-1 h-[4.25rem] text-[11px] font-semibold whitespace-nowrap ${more || inMore ? 'text-navy' : 'text-navy/45'}`}>
+              className={`relative flex flex-col items-center justify-center gap-1 h-[4.25rem] text-[11px] font-semibold whitespace-nowrap ${more || inMore ? 'text-navy' : 'text-navy/65'}`}>
               <span className={`absolute top-0 h-[3px] w-9 rounded-b-full ${more || inMore ? 'bg-signal' : 'bg-transparent'}`} />
               {I.mais}Mais
             </button>
@@ -171,10 +193,10 @@ export default function AdminShell() {
 /** A section that arrives in a later step. */
 export function EmConstrucao({ title, step, children }) {
   return (
-    <div className="px-5 pt-5 max-w-2xl">
-      <h1 className="text-[22px] font-extrabold tracking-tight">{title}</h1>
-      <section className="mt-5 rounded-2xl border border-dashed border-navy/20 px-5 py-6">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-navy/50">Em construção · etapa {step}</p>
+    <div className="px-4 sm:px-6 pt-5 max-w-2xl">
+      <h1 className="text-[26px] font-extrabold tracking-tight leading-tight">{title}</h1>
+      <section className="mt-5 rounded-2xl bg-white border border-dashed border-navy/20 px-4 sm:px-6 py-6">
+        <p className="text-[12px] font-semibold text-navy/70">Em construção · etapa {step}</p>
         <p className="text-[14px] text-navy/70 mt-2 leading-relaxed">{children}</p>
       </section>
     </div>

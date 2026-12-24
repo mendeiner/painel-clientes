@@ -1,0 +1,144 @@
+{
+  "mes": "2027-01",
+  "today": "2026-12-08",
+  "weeks": [
+    "2027-01-04",
+    "2027-01-11",
+    "2027-01-18",
+    "2027-01-25"
+  ],
+  "brands": [
+    {
+      "key": "0000000000000000000000000000d101",
+      "name": "Teste",
+      "color": "#2F6FED"
+    },
+    {
+      "key": "0000000000000000000000000000d104",
+      "name": "Teste Café",
+      "color": "#F08A24"
+    },
+    {
+      "key": "0000000000000000000000000000d103",
+      "name": "Teste Loja",
+      "color": "#17A673"
+    },
+    {
+      "key": "0000000000000000000000000000d102",
+      "name": "Teste B",
+      "color": "#2F6FED"
+    },
+    {
+      "key": "0000000000000000000000000000d106",
+      "name": "Teste B Filial",
+      "color": "#17A673"
+    }
+  ],
+  "pieces": [
+    {
+      "id": "00000000000000a2",
+      "brand": "0000000000000000000000000000d101",
+      "link": null,
+      "nota": null,
+      "material": false,
+      "origem": null,
+      "dia": null,
+      "hora": null,
+      "formato": "meme",
+      "ideia": "Quando o cliente pede só mais uma foto",
+      "semana": "2027-01-04"
+    },
+    {
+      "id": "00000000000000a1",
+      "brand": "0000000000000000000000000000d101",
+      "link": null,
+      "nota": "Abrir com a costura em câmera lenta.",
+      "material": true,
+      "origem": null,
+      "dia": "2027-01-06",
+      "hora": "18:00",
+      "formato": "reel",
+      "ideia": "Bastidores da coleção de verão",
+      "semana": "2027-01-04"
+    },
+    {
+      "id": "00000000000000a3",
+      "brand": "0000000000000000000000000000d101",
+      "link": null,
+      "nota": null,
+      "material": null,
+      "origem": null,
+      "dia": "2027-01-19",
+      "hora": "12:00",
+      "formato": "feed",
+      "ideia": "Três looks para voltar das férias",
+      "semana": "2027-01-18"
+    }
+  ],
+  "posts": [
+    {
+      "id": "0000000000000000000000000000a106",
+      "brand": "0000000000000000000000000000d101",
+      "semana": "2027-01-11",
+      "formato": "reel",
+      "title": "Teste: mês que vem",
+      "start": "2027-01-15T18:00:00-03:00",
+      "status": "Gravação"
+    }
+  ],
+  "recordings": [],
+  "dates": [],
+  "datesOpen": 0,
+  "ideas": [
+    {
+      "brand": "0000000000000000000000000000d101",
+      "origem": "cliente:00000000000000000000000000005101",
+      "titulo": "Link do Instagram",
+      "nota": null,
+      "link": "https://www.instagram.com/reel/EXEMPLO-TESTE/"
+    },
+    {
+      "brand": "0000000000000000000000000000d101",
+      "origem": "cliente:00000000000000000000000000005102",
+      "titulo": "Bastidores da costura em câmera lenta",
+      "nota": "Bastidores da costura em câmera lenta\nCom aquela música calma do último reel.",
+      "link": null
+    },
+    {
+      "brand": "0000000000000000000000000000d103",
+      "origem": "cliente:00000000000000000000000000005201",
+      "titulo": "Vitrine de Natal",
+      "nota": "Vitrine de Natal\nMostrar a montagem em timelapse.",
+      "link": null
+    },
+    {
+      "brand": "0000000000000000000000000000d102",
+      "origem": "cliente:00000000000000000000000000005301",
+      "titulo": "Teste B: sugestão",
+      "nota": null,
+      "link": "https://www.instagram.com/reel/EXEMPLO-B/"
+    }
+  ],
+  "used": [],
+  "best": [
+    {
+      "brand": "0000000000000000000000000000d101",
+      "id": "18000000000000001",
+      "title": "Teste: prova de roupa",
+      "tipo": "reel",
+      "views": 12400,
+      "acima": 2.4,
+      "link": "https://www.instagram.com/p/EXEMPLO-TOPO/"
+    },
+    {
+      "brand": "0000000000000000000000000000d101",
+      "id": "18000000000000002",
+      "title": "Teste: vitrine nova",
+      "tipo": "carrossel",
+      "views": 5100,
+      "acima": 1,
+      "link": null
+    }
+  ],
+  "clash": []
+}

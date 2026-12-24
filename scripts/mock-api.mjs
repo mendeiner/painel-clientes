@@ -10,7 +10,7 @@ import { MOCK_VAPID_PUBLIC,
   CLIENTS, ERRORS, MOCK_LINK_TOKEN, MOCK_LINK_TOKEN_CAFE, MOCK_PIN, MOCK_CODE, MOCK_CODE_CAFE, MOCK_TODAY,
   buildWeek, buildMonth, buildItem, buildSession, buildIcs, buildApprove, buildSuggestions, buildSuggest, isMonday, mondayOf,
   buildRequests, buildRequest, buildReschedule, buildAdmin, buildAdminAnswer, buildBoard, buildAvisos,
-  buildAdminClients, buildAdminBoard, buildAdminHoje, buildAdminPause, buildAdminDatas, buildAdminData, buildAdminDatasSalvar, buildAdminTarefas, buildAdminTarefa, buildAdminRetomar, buildAdminReview, buildAdminMeta, buildAdminCalendario, buildAdminStatus,
+  buildAdminClients, buildAdminBoard, buildAdminHoje, buildAdminItem, buildAdminPause, buildAdminDatas, buildAdminData, buildAdminDatasSalvar, buildAdminTarefas, buildAdminDesempenho, buildAdminTarefa, buildAdminRetomar, buildAdminReview, buildAdminMeta, buildAdminCalendario, buildAdminStatus, buildAdminPlanejamento, buildAdminPlano,
 } from './fixtures-data.mjs'
 
 const ADMIN_COOKIE = 'painel_a'
@@ -41,6 +41,14 @@ function send(res, status, body, headers = {}) {
   res.end(JSON.stringify(body))
 }
 const err = (res, key, headers) => send(res, Number(String(key).slice(0, 3)), ERRORS[key], headers)
+/** Made-up logos: two brands have one, the others 404 (the app then draws the initials). */
+const LOGOS = { '0000000000000000000000000000d101': ['#1B3A6B', '<circle cx="60" cy="60" r="30" fill="none" stroke="#fff" stroke-width="9"/><circle cx="60" cy="60" r="9" fill="#fff"/>'],
+  '0000000000000000000000000000d102': ['#7A3B12', '<path d="M34 46h44v22a18 18 0 0 1-18 18h-8a18 18 0 0 1-18-18zM78 52h8a9 9 0 0 1 0 18h-8" fill="none" stroke="#fff" stroke-width="8"/>'] }
+function logo(res, id) {
+  if (!LOGOS[id]) return err(res, 404)
+  res.setHeader('Content-Type', 'image/svg+xml')
+  res.end(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="${LOGOS[id][0]}"/>${LOGOS[id][1]}</svg>`)
+}
 /** The logged-in client id, or null. */
 const sessionOf = (req) => {
   for (const [v, l] of Object.entries(LOGINS)) if ((req.headers.cookie || '').split(/;\s*/).includes(`${COOKIE}=${v}`)) return l.id
@@ -137,11 +145,20 @@ export default function mockApi() {
           if (view === 'hoje') return send(res, 200, buildAdminHoje({ full: true })) // every row type, for the preview
             if (view === 'datas') return send(res, 200, buildAdminDatas())
             if (view === 'tarefas') return send(res, 200, buildAdminTarefas())
+            if (view === 'desempenho') { // 6.9 (?_mock=sem-acesso → Instagram refuses the insights)
+              const r = buildAdminDesempenho({ periodo: url.searchParams.get('periodo') ?? '30', escopo: url.searchParams.get('escopo') ?? 'todos',
+                de: url.searchParams.get('de'), ate: url.searchParams.get('ate'), access: force !== 'sem-acesso' })
+              return send(res, r.status, r.body)
+            }
+            if (view === 'capa') return err(res, 404)
+            if (view === 'logo') return logo(res, url.searchParams.get('id'))
+            if (view === 'item') { const it = buildAdminItem(url.searchParams.get('id')); return it ? send(res, 200, it) : err(res, 404) }
             if (view === 'tarefa') {
               const task = buildAdminTarefas().tasks.find((task) => task.id === url.searchParams.get('id'))
               return task ? send(res, 200, { result: 'ok', task }) : send(res, 404, ERRORS[404])
             }
             if (view === 'calendario') return send(res, 200, buildAdminCalendario())
+            if (view === 'planejamento') { const r = buildAdminPlanejamento({ mes: url.searchParams.get('mes') }); return send(res, r.status, r.body) } // 6.11
             if (view !== null) return err(res, 400)
             return send(res, 200, buildAdmin({ publicKey: force === 'push-off' ? null : MOCK_VAPID_PUBLIC }))
           }
@@ -169,12 +186,19 @@ export default function mockApi() {
           if (body?.action === 'meta') { const r = buildAdminMeta(body, { apply: true }); return send(res, r.status, r.body) }
           if (body?.action === 'data') { const r = buildAdminData(body, { apply: true }); return send(res, r.status, r.body) }
           if (body?.action === 'datas_salvar') { const r = buildAdminDatasSalvar({ apply: true }); return send(res, r.status, r.body) }
+          if (['plano', 'plano_apagar', 'plano_enviar'].includes(body?.action)) { const r = buildAdminPlano(body, { apply: true }); return send(res, r.status, r.body) }
           if (body?.action === 'tarefa') { const r = buildAdminTarefa(body, { apply: true }); return send(res, r.status, r.body) }
           if (body?.action === 'retomar') { const r = buildAdminRetomar(body, { apply: true }); return send(res, r.status, r.body) }
           if (body?.action === 'revisar_referencia') { const r = buildAdminReview(body, { apply: true }); return send(res, r.status, r.body) }
           if (body?.action === 'pausar') { const r = buildAdminPause(body, { apply: true }); return send(res, r.status, r.body) }
           const r = buildAdminAnswer(body, { apply: true })
           return send(res, r.status, r.body)
+        }
+
+        if (ep === 'logo.php') { // a client only gets the logos of that login's brands
+          const who = whoIs()
+          if (!who) return err(res, 401)
+          return buildSession(who).brands.some((b) => b.key === url.searchParams.get('id')) ? logo(res, url.searchParams.get('id')) : err(res, 404)
         }
 
         if (ep === 'logout.php') {

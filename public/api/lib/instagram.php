@@ -23,9 +23,10 @@ const PAINEL_IG_STORY_MAX = 100 * 1024 * 1024;
  *   recusado = Instagram answered "no" to this post
  *   unknown  = no clear answer: the call may have worked
  *   denied   = the token was refused: it needs a new one
+ * getCode() = Instagram's own error number (0 = none).
  */
 final class InstagramError extends RuntimeException {
-    public function __construct(string $msg, public readonly string $kind, public readonly bool $unknown = false, public readonly bool $denied = false) { parent::__construct($msg); }
+    public function __construct(string $msg, public readonly string $kind, public readonly bool $unknown = false, public readonly bool $denied = false, int $number = 0) { parent::__construct($msg, $number); }
 }
 
 function painel_ig_base(): string {
@@ -106,7 +107,7 @@ function painel_ig_call(array $acc, string $method, string $path, array $params 
     if ($code >= 500 || $code === 200) throw new InstagramError('O Instagram está com problemas.', 'fora', true);
     if ($code === 429 || in_array($n, [4, 17, 32, 613], true)) throw new InstagramError('O Instagram pediu para esperar (limite de chamadas).', 'fora');
     $why = $b['error']['error_user_msg'] ?? $b['error']['message'] ?? '';
-    throw new InstagramError('O Instagram recusou o post' . (is_string($why) && $why !== '' ? ': ' . mb_substr($why, 0, 160) : '.'), 'recusado');
+    throw new InstagramError('O Instagram recusou o post' . (is_string($why) && $why !== '' ? ': ' . mb_substr($why, 0, 160) : '.'), 'recusado', number: $n);
 }
 
 /** Asks each account once a day whether its token still works (every hour while it doesn't) and tells Saúde (6.3). */

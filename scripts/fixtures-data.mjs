@@ -815,6 +815,26 @@ export function buildAdminBoard(today = MOCK_TODAY) {
   return { columns, brands }
 }
 
+/** admin.php ?view=item: one post / recording of any active account (Notion labels). null = 404. */
+export function buildAdminItem(itemId) {
+  const brands = adminAccounts().filter((c) => c.active).flatMap((c) => accountBrands(c.id))
+  const brandOf = (x) => brands.find((b) => b.key === x.client)
+  const notionUrl = `https://www.notion.so/${itemId}`
+  const p = POSTS.find((x) => x.id === itemId && brandOf(x))
+  const lines = (s) => (s || '').split('\n').map((x) => x.trim()).filter(Boolean)
+  if (p) {
+    const r = RECORDINGS.find((x) => x.id === p.recording)
+    return { kind: 'post', brand: brandOf(p), item: { id: p.id, title: p.title, brand: p.client, start: p.date ?? null, platforms: p.platforms, status: p.status ?? null,
+      approval: p.approval ?? null, paused: PAUSED.has(p.id), comment: nn(p.clientComment), answeredAt: p.answeredAt ?? null, caption: nn(p.caption), hashtags: nn(p.hashtags),
+      driveUrl: nn(p.driveUrl), drive: driveMedia(p.driveUrl), publishedUrl: nn(p.publishedUrl), recording: r ? { id: r.id, title: r.title, start: r.start ?? null } : null, notionUrl } }
+  }
+  const r = RECORDINGS.find((x) => x.id === itemId && brandOf(x))
+  if (!r) return null
+  return { kind: 'recording', brand: brandOf(r), item: { id: r.id, title: r.title, brand: r.client, start: r.start ?? null, end: r.end ?? null, status: r.status ?? null,
+    address: nn(r.address), checklist: lines(r.checklist), posts: POSTS.filter((x) => x.recording === r.id && brandOf(x))
+      .map((x) => ({ id: x.id, title: x.title, start: x.date ?? null, status: x.status ?? null })).sort((a, b) => cmp(a.start ?? '9999', b.start ?? '9999')), notionUrl } }
+}
+
 // 6.4 Pausar (the panel's store in admin.php; here a Set). "Teste: post do dia" starts paused so the preview shows one.
 export const PAUSED = new Set([id('e111')])
 export function buildAdminPause(body, { apply = false } = {}) {
@@ -996,6 +1016,96 @@ export function buildAdminCalendario({ today = MOCK_TODAY, answers = DATAS_ANSWE
   return { today, from, to, items, clash: [...clash], metas: Object.fromEntries(metas), brands: board.brands }
 }
 
+// 6.11 Planejamento (PHP: lib/plano.php, table "plano"). `post` = already sent to Notion.
+const PLANO_NOTION = { reel: ['Reel', 'IG Reel'], meme: ['Meme', 'IG Reel'], feed: ['Feed', 'IG Feed'] }
+const pc = (n, o) => ({ id: `00000000000000a${n}`, brand: T, link: null, nota: null, material: null, origem: null, dia: null, hora: null, post: null, ...o, semana: o.semana ?? mondayOf(o.dia) })
+export const PLANO = [
+  pc(1, { formato: 'reel', ideia: 'Bastidores da coleção de verão', dia: '2027-01-06', hora: '18:00', material: true, nota: 'Abrir com a costura em câmera lenta.' }),
+  pc(2, { formato: 'meme', ideia: 'Quando o cliente pede só mais uma foto', semana: '2027-01-04', material: false }),
+  pc(3, { formato: 'feed', ideia: 'Três looks para voltar das férias', dia: '2027-01-19', hora: '12:00' }),
+]
+const planoWeeks = (mes) => { const out = []; for (let d = `${mes}-01`; d.startsWith(mes); d = addDays(d, 1)) if (parseDay(d).getUTCDay() === 4) out.push(addDays(d, -3)); return out }
+const planoFormat = (p) => (p.format && p.format !== 'Story' ? p.format.toLowerCase() : /\bmeme\b/i.test(p.title) ? 'meme'
+  : p.platforms.includes('IG Reel') || p.platforms.includes('TikTok') ? 'reel' : p.platforms.includes('IG Feed') ? 'feed'
+    : p.storiesTotal != null || p.platforms.join() === 'IG Story' ? undefined : null)
+const planoWhen = (r) => (r.dia ? (r.hora ? `${r.dia}T${r.hora}:00-03:00` : r.dia) : null)
+const planoPublic = ({ post: _post, ...r }) => r // eslint-disable-line no-unused-vars
+export function buildAdminPlanejamento({ mes = null, today = MOCK_TODAY, plano = PLANO, answers = DATAS_ANSWERS } = {}) {
+  mes ??= `${addDays(`${today.slice(0, 7)}-28`, 5).slice(0, 7)}`
+  if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(mes)) return { status: 400, body: ERRORS[400] }
+  const weeks = planoWeeks(mes)
+  const from = weeks[0]
+  const to = addDays(weeks.at(-1), 7)
+  const inWin = (d) => d && d.slice(0, 10) >= from && d.slice(0, 10) < to
+  const brands = datasBrands()
+  const keys = new Set(brands.map((b) => b.key))
+  const drafts = plano.filter((r) => !r.post)
+  const used = plano.filter((r) => r.origem).map((r) => `${r.brand}|${r.origem}`)
+  const dates = DATAS_DRAFT.dates.filter((d) => inWin(d.date))
+  const ideas = [
+    ...SUGGESTIONS.filter((s) => keys.has(s.client) && !s.post && ['Recebida', 'Em análise', 'Vai virar post'].includes(s.status))
+      .map((s) => ({ brand: s.client, origem: `cliente:${s.id}`, titulo: s.title, nota: s.note, link: s.link })),
+    ...MOCK_TASKS.filter((t) => t.estado === 'feito' && t.shortlist).flatMap((t) => t.shortlist.referencias.filter((r) => r.decisao === 'aprovada')
+      .map((r) => ({ brand: t.brand, origem: `meme:${r.id}`, titulo: r.ideia, nota: r.adaptacao, link: r.url }))),
+  ].filter((i) => !used.some((u) => (i.brand === null ? u.endsWith(`|${i.origem}`) : u === `${i.brand}|${i.origem}`)))
+  const timed = [...POSTS.filter((p) => keys.has(p.client)).map((p) => ({ id: p.id, brand: p.client, at: p.date })), ...drafts.map((r) => ({ id: r.id, brand: r.brand, at: planoWhen(r) }))]
+    .filter((x) => x.at?.length > 10 && x.at.slice(0, 10) >= today)
+  const clash = new Set()
+  timed.forEach((a, i) => timed.slice(i + 1).forEach((b) => { if (a.brand === b.brand && Math.abs(tsOf(a.at) - tsOf(b.at)) < 3600e3) { clash.add(a.id); clash.add(b.id) } }))
+  return { status: 200, body: {
+    mes, today, weeks, brands,
+    pieces: drafts.filter((r) => weeks.includes(r.semana)).sort((a, b) => cmp(`${a.semana}${a.dia ?? ''}`, `${b.semana}${b.dia ?? ''}`)).map(planoPublic),
+    posts: POSTS.filter((p) => keys.has(p.client) && inWin(p.date) && planoFormat(p) !== undefined).sort((a, b) => cmp(a.date, b.date))
+      .map((p) => ({ id: p.id, brand: p.client, semana: mondayOf(p.date.slice(0, 10)), formato: planoFormat(p), title: p.title, start: p.date, status: p.status ?? null })),
+    recordings: RECORDINGS.filter((r) => keys.has(r.client) && r.start && (r.end ?? r.start).slice(0, 10) >= from && r.start.slice(0, 10) < to)
+      .map((r) => ({ id: r.id, brand: r.client, title: r.title, start: r.start, status: r.status ?? null })),
+    dates: dates.filter((d) => answers.get(d.id)?.decision === 'manter').map((d) => ({ id: d.id, date: d.date, name: d.name, idea: d.idea ?? '', brands: answers.get(d.id).brands })),
+    datesOpen: dates.filter((d) => !answers.get(d.id)).length,
+    ideas, used,
+    best: [{ brand: T, id: '18000000000000001', title: 'Teste: prova de roupa', tipo: 'reel', views: 12400, acima: 2.4, link: 'https://www.instagram.com/p/EXEMPLO-TOPO/' },
+      { brand: T, id: '18000000000000002', title: 'Teste: vitrine nova', tipo: 'carrossel', views: 5100, acima: 1, link: null }],
+    clash: [...clash],
+  } }
+}
+/** POST admin.php {action:"plano" | "plano_apagar" | "plano_enviar"}. apply: change the fake plan (mock server). */
+export function buildAdminPlano(body, { apply = false, today = MOCK_TODAY, plano = PLANO } = {}) {
+  const e422 = (field) => ({ status: 422, body: { ...ERRORS[422], field } })
+  const ID = /^[0-9a-f]{16}$/
+  if (body?.action === 'plano_enviar') {
+    if (!Array.isArray(body.ids) || !body.ids.length || body.ids.length > 10 || body.ids.some((i) => !ID.test(i))) return { status: 400, body: ERRORS[400] }
+    let enviadas = 0
+    let puladas = 0
+    for (const i of new Set(body.ids)) {
+      const r = plano.find((x) => x.id === i)
+      if (!r || r.post || !r.dia || r.dia < today) { puladas++; continue }
+      enviadas++
+      if (!apply) continue
+      r.post = i.padStart(32, '9')
+      POSTS.push({ id: r.post, client: r.brand, title: r.ideia, date: planoWhen(r), status: 'Planejado', format: PLANO_NOTION[r.formato][0], platforms: [PLANO_NOTION[r.formato][1]],
+        caption: null, hashtags: null, driveUrl: null, publishedUrl: null, recording: null })
+    }
+    return { status: 200, body: { result: 'ok', enviadas, falhas: 0, puladas } }
+  }
+  if (typeof body?.id !== 'string' || !ID.test(body.id)) return { status: 400, body: ERRORS[400] }
+  const at = plano.findIndex((r) => r.id === body.id)
+  if (plano[at]?.post) return { status: 409, body: { error: 'conflito', message: 'Esta peça já foi para o Notion. Atualize a página.' } }
+  if (body.action === 'plano_apagar') {
+    if (apply && at >= 0) plano.splice(at, 1)
+    return { status: 200, body: { result: 'ok', id: body.id } }
+  }
+  if (!PLANO_NOTION[body.formato]) return { status: 400, body: ERRORS[400] }
+  if (!datasBrands().some((b) => b.key === body.brand)) return { status: 404, body: ERRORS[404] }
+  const ideia = String(body.ideia ?? '').trim()
+  if (!ideia || ideia.length > 120 || String(body.nota ?? '').length > 500) return e422('text')
+  if (body.link && !/^https?:\/\/([\w-]+\.)*(instagram|tiktok|youtube|pinterest|drive\.google)\.com\//.test(body.link)) return e422('link')
+  if (body.dia && body.dia < today) return e422('date')
+  if (body.hora && !body.dia) return e422('time')
+  const item = { id: body.id, brand: body.brand, semana: body.dia ? mondayOf(body.dia) : body.semana, formato: body.formato, ideia, dia: body.dia || null, hora: body.hora || null,
+    link: body.link || null, nota: body.nota || null, material: body.material ?? null, origem: body.origem ?? null }
+  if (apply) { if (at >= 0) plano[at] = { ...item, post: null }; else plano.push({ ...item, post: null }) }
+  return { status: 200, body: { result: 'ok', item } }
+}
+
 /** POST admin.php {action:"status", id, status}. apply: change the fake data (mock server); fixtures use copies. */
 export function buildAdminStatus(body, { apply = false } = {}) {
   if (typeof body?.id !== 'string' || !/^[0-9a-f]{32}$/.test(body.id) || !ADMIN_STATUSES.includes(body.status)) return { status: 400, body: ERRORS[400] }
@@ -1079,3 +1189,6 @@ export function buildAdminHoje({ today = '2026-12-10', full = false } = {}) {
     posts, recordings, tasks, needs, saude, brands: board.brands,
   }
 }
+
+// 6.9 Desempenho (same rules as lib/metricas.php), in its own file
+export { buildAdminDesempenho } from './desempenho-data.mjs'

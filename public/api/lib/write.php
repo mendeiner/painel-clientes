@@ -244,10 +244,12 @@ function notion_update_page(string $id, array $properties): array {
     return notion_request('PATCH', "/pages/$id", ['properties' => $properties]);
 }
 
-function notion_create_page(string $db, array $properties): array {
+/** $children = blocks of the page's body (6.11: notes only Bruno reads). */
+function notion_create_page(string $db, array $properties, array $children = []): array {
     $ds = painel_config()['data_sources'][$db] ?? '';
     if ($ds === '') throw new NotionError("config: data_sources.$db ausente em secrets.json", 'config');
-    return notion_request('POST', '/pages', ['parent' => ['type' => 'data_source_id', 'data_source_id' => $ds], 'properties' => $properties]);
+    return notion_request('POST', '/pages', ['parent' => ['type' => 'data_source_id', 'data_source_id' => $ds], 'properties' => $properties]
+        + ($children ? ['children' => $children] : []));
 }
 
 /**

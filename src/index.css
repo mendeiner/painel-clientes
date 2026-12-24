@@ -13,6 +13,15 @@
   ::selection { background: #FE214D; color: #FFFEFE; }
 }
 
+/* A single visible focus treatment across the client workspace. */
+.client-panel :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.client-panel :is(input, select, textarea):focus-visible {
+  outline-color: #01224D;
+}
+
 /* Modo TV (the stick's floating window): most text sizes in the app are fixed px (13px, 11px…), so the whole page is
    enlarged with CSS zoom (the layout still follows the real window width). Nobody navigates on the TV (it is only looked at), so the desktop side menu is hidden and the page uses
    the whole width. The desktop layout itself still depends on the window width (1024px or more), which the

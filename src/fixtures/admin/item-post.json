@@ -1,0 +1,38 @@
+{
+  "kind": "post",
+  "brand": {
+    "key": "0000000000000000000000000000d101",
+    "name": "Teste",
+    "color": "#2F6FED"
+  },
+  "item": {
+    "id": "0000000000000000000000000000a102",
+    "title": "Teste: para aprovar",
+    "brand": "0000000000000000000000000000d101",
+    "start": "2026-12-11T12:00:00-03:00",
+    "platforms": [
+      "IG Feed",
+      "TikTok"
+    ],
+    "status": "Para aprovar",
+    "approval": null,
+    "paused": false,
+    "comment": null,
+    "answeredAt": null,
+    "caption": "Três looks, uma tarde.",
+    "hashtags": "#lookdodia #verao2027",
+    "driveUrl": "https://drive.google.com/file/d/EXEMPLO-TESTE/view",
+    "drive": {
+      "kind": "file",
+      "id": "EXEMPLO-TESTE",
+      "resourceKey": null
+    },
+    "publishedUrl": null,
+    "recording": {
+      "id": "0000000000000000000000000000c101",
+      "title": "Teste: gravação da semana",
+      "start": "2026-12-09T14:00:00-03:00"
+    },
+    "notionUrl": "https://www.notion.so/0000000000000000000000000000a102"
+  }
+}

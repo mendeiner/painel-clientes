@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { api, newSendKey } from '../lib/api'
 import { useBrands } from '../lib/brands'
+import BrandLogo from '../components/BrandLogo'
 import { requestWhen } from '../lib/requests'
 import RequestForm from '../components/RequestForm'
 import { Back } from './Detail'
@@ -22,22 +23,22 @@ export default function PedirGravacao() {
     return (
       <>
         <Back />
-        <div className="px-5 pt-3" aria-live="polite">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-navy/50">Sugerir gravação</p>
-          <h1 className="font-body font-extrabold text-[28px] leading-[1.1] tracking-tight mt-1.5">Pedido enviado</h1>
+        <div className="px-4 pt-3" aria-live="polite">
+          <p className="text-[12px] font-semibold text-navy/70">Sugerir gravação</p>
+          <h1 className="font-body font-extrabold text-[20px] leading-[1.1] tracking-tight mt-1.5">Pedido enviado</h1>
           <p className="text-[15px] leading-snug mt-2">{sent.message}</p>
           {sent.item && (
             <div className="mt-4 rounded-xl border border-dashed border-navy/30 px-3.5 py-3">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-navy/50 flex items-center gap-1.5">
-                {brandOf && <><span className="h-2 w-2 rounded-full" style={{ background: brandOf.color }} aria-hidden="true" />{brandOf.name}<span aria-hidden="true">·</span></>}
+              <p className="text-[12px] font-semibold text-navy/70 flex items-center gap-1.5">
+                {brandOf && <><BrandLogo brand={brandOf} size={18} />{brandOf.name}<span aria-hidden="true">·</span></>}
                 Aguardando confirmação
               </p>
               <p className="text-[15px] font-semibold leading-snug mt-0.5 break-words">{sent.item.title}</p>
-              <p className="text-[12px] text-navy/60 mt-0.5">{requestWhen(sent.item)}</p>
+              <p className="text-[12px] text-navy/70 mt-0.5">{requestWhen(sent.item)}</p>
             </div>
           )}
           <Link to="/semana"
-            className="mt-6 flex items-center justify-center rounded-full h-12 bg-navy text-paper text-[13px] font-semibold uppercase tracking-[0.12em] active:scale-[0.98] transition">
+            className="mt-6 flex items-center justify-center rounded-xl h-11 bg-navy text-paper text-[13px] font-semibold active:scale-[0.98] transition">
             Voltar para a semana
           </Link>
         </div>
@@ -48,9 +49,9 @@ export default function PedirGravacao() {
   return (
     <>
       <Back />
-      <div className="px-5 pt-3">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-navy/50">Gravação</p>
-        <h1 className="font-body font-extrabold text-[28px] leading-[1.1] tracking-tight mt-1.5">Sugerir gravação</h1>
+      <div className="px-4 pt-3">
+        <p className="text-[12px] font-semibold text-navy/70">Gravação</p>
+        <h1 className="font-body font-extrabold text-[20px] leading-[1.1] tracking-tight mt-1.5">Sugerir gravação</h1>
         <p className="text-[15px] text-navy/70 leading-snug mt-2">
           Conte o que você quer gravar e mande até 3 datas. Ela só entra no calendário quando o Bruno confirmar.
         </p>
@@ -68,7 +69,7 @@ export default function PedirGravacao() {
                 <button key={x.key} type="button" aria-pressed={brand === x.key} onClick={() => setBrand(x.key)}
                   className={`rounded-full h-10 px-4 text-[13px] font-semibold flex items-center gap-1.5 transition active:scale-[0.97] ${
                     brand === x.key ? 'bg-navy text-paper' : 'border border-navy/20 text-navy'}`}>
-                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: x.color }} aria-hidden="true" />{x.name}
+                  <BrandLogo brand={x} size={18} />{x.name}
                 </button>
               ))}
             </div>

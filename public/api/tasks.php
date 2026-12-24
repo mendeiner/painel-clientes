@@ -9,6 +9,7 @@
 //   POST {"action":"finish","id","tentativa","resultado"?}   → {"task":Task}               (Feito)
 //   POST {"action":"fail","id","tentativa","erro"}           → {"task":Task}               (wait 1/2/4… min + jitter, or Travou)
 //   POST {"action":"precisa","id","tentativa","texto"}       → {"task":Task}               (asks Bruno; Precisa de ti)
+//   POST {"action":"metricas"}                               → the metrics store, a SQLite file (weekly copy to the PC, 6.9)
 // An old "tentativa" (another run owns the task now) or a task not running → 409 {"error":"conflito"}: nothing changed.
 // Claim can restrict the search to local task ids. Reports include execucao from claim, which stays unique after Retomar.
 // Every call records "PC visto em" for the Saúde block.
@@ -32,6 +33,17 @@ painel_run(function () {
     painel_pc_seen();
     $action = $b['action'] ?? null;
     if ($action === 'ping') painel_json(200, ['ok' => true]);
+    if ($action === 'metricas') {
+        require_once __DIR__ . '/lib/metricas.php';
+        $raw = painel_met_copy();
+        if ($raw === null) painel_error('nao_encontrado');
+        header('Content-Type: application/octet-stream');
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: no-store');
+        header('Content-Length: ' . strlen($raw));
+        echo $raw;
+        exit;
+    }
     if ($action === 'claim') {
         $ids = $b['ids'] ?? null;
         if ($ids !== null && (!is_array($ids) || !array_is_list($ids) || !$ids || count($ids) > 100)) {

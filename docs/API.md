@@ -579,6 +579,7 @@ server: `404` with no body. The worker key opens only this file; `admin.php` nev
 | `{"action":"finish","id","tentativa","execucao","resultado"?}` | `{"task":Task}` | Feito |
 | `{"action":"fail","id","tentativa","execucao","erro"}` | `{"task":Task}` | back to the queue after 1 / 2 min + 1–30 s; the 3rd failure → Travou |
 | `{"action":"precisa","id","tentativa","execucao","texto"}` | `{"task":Task}` | the worker asks Bruno → Precisa de ti |
+| `{"action":"metricas"}` | the SQLite file (bytes) | the metrics store, for the weekly copy on the PC (6.9); `404` when nothing was collected yet |
 
 An old `execucao` or `tentativa`, or a stopped task, returns `409 {"error":"conflito"}`. Retomar resets the attempt count
 and preserves the execution sequence. Older callers that omit `execucao` are accepted while the two numbers match.
@@ -588,6 +589,53 @@ Admin side (`admin.php`, Bruno's cookie): `GET ?view=tarefas` → `{"tasks":[Tas
 `POST {"action":"tarefa","tipo","title","passos":[…],"material"?,"esperado"?,"post"?,"brand"?}`;
 `POST {"action":"retomar","id"}` (Travou / Precisa → queue, fresh attempts, continues after the last checkpoint).
 Task fields: see `TASK` in `scripts/contract.mjs`.
+
+#### Planejamento (6.11)
+
+`GET admin.php?view=planejamento&mes=YYYY-MM` (Bruno's cookie; default = next month; 12 months back to 12 ahead, else 400) →
+`{mes, today, weeks, brands, pieces, posts, recordings, dates, datesOpen, ideas, used, best, clash}`
+
+- `weeks`: Mondays. A week (Mon–Sun) belongs to the month of its Thursday. Each asks for 1 `reel` + 1 `meme` + 1 `feed` per brand.
+- `pieces`: Bruno's drafts `{id (16 hex, made by the app), brand, semana, formato, ideia, dia, hora, link, nota, material, origem}`. They live
+  only in the panel's store (table `plano`, `data/painel.sqlite`); no client endpoint reads them.
+- `posts`: posts already in Notion, with the slot each one fills. `formato` = Notion's `Formato`, else what it was planned as, else read from the
+  title / platform; `null` = other. Stories are left out. If the `Formato` column disappears the page still opens, and client endpoints never read it.
+- `dates` = kept Datas do ano; `datesOpen` = dates of the month with no answer. `ideas` = approved meme references + open client suggestions not used
+  yet; `used` = `brand|origem`. `best` = 3 most viewed posts per connected brand, last 30 days. `clash` = ids less than 1 h apart (same brand).
+
+`POST admin.php`:
+- `{"action":"plano", …piece}` creates or changes a draft (same `id` = same piece) → `{result, item}`. `dia` decides the week, must be today or later;
+  `hora` needs a `dia`. 422 `field` text / link / date / time. 409 when it is already in Notion. Panel store only: 300 per hour.
+- `{"action":"plano_apagar","id"}` → `{result, id}`. 409 when it is already in Notion.
+- `{"action":"plano_enviar","ids":[1…10]}` → `{result: ok|parcial, enviadas, falhas, puladas}`. Creates one Posts page per piece that has a day: Status
+  `Planejado`, `Formato`, `Plataforma` (Reel / Meme → IG Reel, Feed → IG Feed); link, material and note go in the page body. **From then on the
+  client sees the title and the date.** Safe to press twice: a piece is claimed before the call, its page id is kept, and after an unanswered try the
+  page is looked for before a new one is made.
+
+#### Desempenho (6.9)
+
+`GET admin.php?view=desempenho&periodo=7|30|90|semana|mes|mes_passado|livre&escopo=todos|organico|anuncios` (Bruno's cookie;
+`livre` needs `&de=YYYY-MM-DD&ate=YYYY-MM-DD`, up to 366 days) → `{periodo, escopo, marcas:[…]}`. Fields: `adminDesempenho`
+in `scripts/contract.mjs`. `null` = Instagram didn't give the number, never 0. "Últimos N dias" ends yesterday; `semana` =
+the last whole Monday–Sunday. `totais` = posts published in the period; `reach`, `dias.views` and followers = the account.
+`engajamento` = (likes + comments + shares + saves) ÷ views × 100. `acima` = views ÷ the median of the latest 20 posts.
+`GET admin.php?view=capa&id=<media id>` → the piece's small cover (JPEG).
+`manualEm` = when numbers were last read by hand in Meta Business Suite (`null` once Instagram answers by itself).
+The numbers come from the cron job `metricas` (`lib/metricas.php`), stored in `data/metricas/`. Optional setting in
+`secrets.json`: `"metricas_medido": true` moves Publicado → Medido after the 7-day reading (off by default).
+
+Mondays from 08:00 (until 21:00) the same job sends Bruno ONE push with last week's posts per brand: views when every post of
+the brand has them, otherwise likes + comments. Until noon it waits for that day's list. It opens Desempenho on "Semana passada".
+Once a week `tools/pc_worker.py` saves a copy in `private/backup/metricas/metricas-<date>.sqlite` (`tools/metricas_copia.py`): the
+file is checked before it is kept, old copies stay, and a failure waits 6 h without touching the tasks.
+
+#### One post or recording, and the logos (2026-12-23)
+
+`GET admin.php?view=item&id=<32 hex>` → `{kind: "post"|"recording", brand: {key,name,color}, item}` (404 when it doesn't exist or
+isn't an active client's). Fields: `adminItemPost` / `adminItemRecording` in `scripts/contract.mjs`.
+`GET admin.php?view=logo&id=<brand key>` (Bruno's cookie) and `GET logo.php?id=<brand key>` (client's cookie, only their own
+brands) → the brand's logo (JPEG, private cache for 1 day); 404 when there is none and the page shows initials.
+The cron job `metricas` reads each connected account's Instagram profile picture once a day into `data/metricas/logos/`.
 
 #### Local PC worker (6.7)
 

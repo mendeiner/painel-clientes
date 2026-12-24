@@ -83,10 +83,10 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 6.7 | PC worker + first real routine 🔒 | Claude + Codex | 🟨 review deployed; structured pilot day 1 verified, days 2–3 scheduled |
 | 6.7a | Watch the video / see the image on the post (from a Drive file link) 🔒 | Claude + Bruno | 🟨 live; Android playback check and sign-off pending |
 | 6.7b | Export folder → Google Drive → panel shows the finished posts 🔒 | Claude + Bruno | 🟨 local folder preparation and matching; Drive credentials deferred |
-| 6.8 | Instagram publishing from KingHost (Teste first) 🔒 | Claude (needs Meta app + FTP OK) | 🟨 built + tested locally, switched off; Meta app created 2026-12-23; account connection, deploy + live tests (on real accounts) open |
-| 6.9 | Metrics: weekly + monthly collection, Desempenho view 🔒 | Claude | ⬜ |
+| 6.8 | Instagram publishing from KingHost (Teste first) 🔒 | Claude (needs Meta app + FTP OK) | 🟨 live, three real accounts connected, first Story published on time 2026-12-23. Open: Reel + feed post, one real piece on each of the other two, the other live tests |
+| 6.9 | Metrics: weekly + monthly collection, Desempenho view 🔒 | Claude | 🟨 live 2026-12-23 with Business Suite readings for three connected brands. Built on this PC, upload pending: compact look, logos, Monday push, weekly PC copy. Open: Insights access, five-piece comparison, Medido OK, clients' version and sign-off |
 | 6.10 | Weekly review: one brand at a time 🔒 | Claude | ⬜ |
-| 6.11 | Monthly planning by the 10th + meme research 🔒 | Claude + Bruno | ⬜ |
+| 6.11 | Monthly planning by the 10th + meme research 🔒 | Claude + Bruno | 🟨 planning screen built + tested locally 2026-12-23 (before 6.10, at Bruno's request). Open: upload, one real month, research sources, client approval of ideas, recording poll |
 | 6.12 | One month of real use 🔒 | Bruno | ⬜ |
 | 6.13 | TV mode: a look-only "what is today" screen for the TV stick (grows over time) | Claude + Bruno | 🟨 first part built locally (bigger letters); screen + deploy open |
 
@@ -1322,6 +1322,11 @@ panel's layout is fixed.
   and records the timestamp and reference count privately after matching the ordered live links against the
   report saved on this PC. Reused the existing day-one task to verify the check and recorded its eight
   references. Verified that the December 24 and 25 triggers are still set for 10:00 São Paulo time.
+- **Evening recheck (2026-12-23):** The day-one task was still Feito and its eight live links matched the
+  local report in order. Windows Task Scheduler showed both remaining submissions ready for 10:00 São Paulo
+  time on their respective dates. The worker's 22:08 run returned 0. Both scheduled tasks use the current
+  Windows login. `npm.cmd run test:worker` passed all four local suites. The remaining deliveries and Bruno's
+  sign-off are pending.
 
 ## Step 6.7a — Watch the video / see the image on the post (from a Drive file link) 🔒
 Bruno requested to start this local build on 2026-12-23 while the scheduled 6.7 pilot continues. The earlier
@@ -1494,7 +1499,20 @@ finished exports in Google Drive and shows them on the right item in the admin c
   `test_fase3_setup`, `test_admin` ✓. Meta app created in Bruno's Facebook account and connected to a business portfolio. Login
   configuration created with 3 permissions (basic, publish, messages); no token or Instagram account connected yet.
 - **Not covered yet:** carousels and stories rows with several files (need the 6.7b folder lookup), creating a missing folder,
-  grouping a late Story under its actual date. The Done-when boxes above need the live test account.
+  grouping a late Story under its actual date. The Done-when boxes above need live tests.
+- **Live, first real account connected (2026-12-23):** system-user token in `secrets.json`; read-only calls to the real API gave
+  the right account, publishing limit 0 of 100 and the publish permission. Bruno published and sent the secrets. Checked:
+  live build = local build, `check_live` 28 ✓, live cron `publicar` on with 0 published / 0 stuck, `regras` on for 1 brand with
+  0 changes, `saude` 0 red.
+- **First real post (2026-12-23), with Bruno's OK:** one image Story (JPG, 1 MB), scheduled 19:08, on Instagram at 19:08:07 (Instagram's
+  own timestamp). Exactly one new Story there; Notion got Publicado, the Instagram ID and the link by itself. Instagram does
+  fetch a small image from the public Drive link.
+- **Other two accounts (2026-12-23):** same system user, content access only, same token; the real API opens all three. Linked to
+  their brands in `secrets.json`; Bruno sent the secrets and the live cron answers `regras` 3 brands, 0 changes, `saude` 0 red.
+- **Second real post (2026-12-23), on the second account, chosen by Bruno:** a video Story (MP4 1080×1920, 18 s, 42 MB), scheduled 20:02, on
+  Instagram at 20:02:11, exactly one; Notion updated by itself. The original (4K, 105.8 MB) was over the Story limit and had no
+  sound, so a smaller copy with licensed music was made by hand. A post moved back from Agendado in Notion 46 s before its time
+  did not go out. The third account has had no post yet. Still open: Reel, feed post, > 100 MB file, pause / failure / repeat / breaker tests.
 
 ## Step 6.9 — Metrics: weekly + monthly collection, Desempenho view 🔒
 **Goal:** results come in by themselves and feed the next plan.
@@ -1507,6 +1525,47 @@ finished exports in Google Drive and shows them on the right item in the admin c
 - [ ] Numbers for 5 real pieces match what Instagram shows (screenshot compare).
 - [ ] A missed week is filled on the next run (same snapshot key → running twice changes nothing). Bruno signs off.
 **Evidence:**
+- **Read-only API check (2026-12-23):** on the three connected accounts, followers, the post list, likes and comments answer.
+  Views, reach, saves, shares, watch time and Story numbers are all refused (error 10, no permission), although the token has
+  `instagram_manage_insights`. Likely cause, to confirm: the system user has content access only on the accounts (6.8).
+  Meta's docs: Story numbers last 24 h; under 5 viewers there are none; other numbers can arrive up to 48 h late.
+- **Built locally (2026-12-23), not uploaded:** cron job `metricas` + store (`public/api/lib/metricas.php`), `admin.php
+  ?view=desempenho` and `?view=capa`, page `src/pages/AdminDesempenho.jsx` + `src/components/DayChart.jsx`.
+- **Tests:** `tools/test_metricas.py` ✓ (fake Instagram: refused, allowed the same day, down, a missed day, run twice, Story under
+  5 viewers, Medido off / on, GET only, contract); `npm run test:desempenho-ui` ✓ (1440, 390, 320 px; text ≥ 12 px, touch ≥ 44 px).
+- **First real collection, on this PC (2026-12-23):** 3 accounts, followers, 22 posts of the last 30 days with likes and comments,
+  7 live Stories listed, all 29 covers. Views still refused (error 10). 0 of the pieces are linked to a Notion post yet.
+- **Business Suite numbers (2026-12-23), on this PC only:** views, reach, likes, comments, shares, saves and watch time of all 63
+  posts of the last 90 days read in Bruno's Chrome (view only), matched by brand + publish time, none left over. Likes and comments
+  equal the API's on every post without Facebook or ads. One Reel compared with Instagram's own page: same views (4,465, of which
+  Facebook 234). Not read: Stories, daily account views, account reach. `private/metricas_importar.json` → cron `metricas`; upload with
+  `deploy_ftp.py --metricas` (needs its own OK). Tests after the change: `test_metricas`, `test_deploy`, contract, desempenho-ui ✓.
+- **Not built yet:** the clients' version. **Not checked:** the numbers against Instagram's own
+  screens (Done when 1); real insights answers (only the fake ones were tested).
+- **Live verification (2026-12-23):** The hosted Desempenho route and authenticated 90-day API returned HTTP 200,
+  and the hosted bundle includes Desempenho. The API listed 63 posts across three connected brands, with a dated
+  Business Suite reading for each brand. Instagram Insights remained refused for all three. Local
+  `test_metricas.py` and `test_deploy.py` passed again.
+- **Compact look, admin + client (2026-12-23), on this PC only, NOT uploaded yet:** Hoje is about one phone screen (1,070 px on
+  mock data, was ~2,530); posts and recordings open their own page (`/admin/item/:id`); brand logos instead of dots; stages per
+  brand; client Andamento, Mês, Avisos, details and forms tightened. Checked: all UI suites (admin 1440/390/360/320 px, client
+  412-320 px), contract (90 fixtures), `test_admin`, `test_metricas`, `test_deploy` (89 ok), build ✓. Screenshots with Teste
+  data: `docs/screens/look/novo-*.png`.
+- **Calendars and real logos (2026-12-23), on this PC only, NOT uploaded yet:** the client month speaks the admin calendar's
+  language (icons with words, logos, totals, one written line per day; computer cells with logo + time + title). The three connected
+  brands' Instagram pictures were read on this PC and looked at in the client month (pictures in `private/`). Fixed on the way: a day
+  opened from Hoje could land on today (seen in the local dev version). All UI suites and the build ✓; no PHP change.
+- **Monday push + weekly copy (2026-12-23), on this PC only, NOT uploaded yet:** Mondays 08:00-21:00, one push to Bruno with last
+  week's posts and views per brand (likes + comments when a post has no views); opens Desempenho on that week. The PC worker saves
+  a checked copy of the metrics store once a week in `private/backup/metricas/`; until the upload the server refuses that call and
+  the worker tries again every 6 h, with its tasks untouched (scheduled run at 23:34: result 0). The push text was read with the real
+  local numbers; nothing was sent to a real phone.
+- **Missed week, tested with the fake Instagram (2026-12-23):** 7 days without a run → the next run fills the 7 days of account views
+  and reads the posts published meanwhile; running again changes nothing. Cannot be recovered: that week's follower counts and
+  Stories older than 24 h. The real accounts have not missed a week yet.
+- **Tests:** `test_metricas`, `test_push`, `test_tarefas`, `test_pc_worker`, `test_admin`, `test_notify`, `test_publicar`, `test_deploy`
+  (89 ok), contract (90 fixtures) ✓. `test_push` had failed at 23:33: the manual test push was blocked by quiet hours, against its
+  own rule ("any hour"); fixed in `lib/rules.php`.
 
 ## Step 6.10 — Weekly review: one brand at a time 🔒
 **Goal:** Bruno goes through the week brand by brand, in the order set in `private/pilots.json` (`review_order`; order is a setting).
@@ -1557,7 +1616,15 @@ finished exports in Google Drive and shows them on the right item in the admin c
 **Done when**
 - [ ] Research sources checked and written down (what works, what's blocked).
 - [ ] One real month planned with it before the 10th. Bruno signs off.
-**Evidence:**
+**Evidence:** (2026-12-23, first part: the planning screen; local only, not uploaded)
+- `src/pages/AdminPlanejamento.jsx`, `public/api/lib/plano.php`, contract in docs/API.md. Month ‹ ›, brand pills with "4/12", weeks with 3 slots (empty =
+  red), kept dates + recordings of the week, drafts with idea, day, time, material, link and note, ideas to start from, top posts of the last 30 days.
+- `tools/test_plano.py` ✓ all: drafts never reach Notion nor the client; double save, 4 presses at once and a lost answer make one page; Notion down
+  keeps the draft; the plan and the client's calendar open without the `Formato` column. Real PHP answers match the contract.
+- `scripts/test-planejamento-ui.mjs` ✓ all, 320 / 390 / 820 / 1440 px. Screens in `docs/screens/6.11`, looked at.
+- Read only against the real Notion: December's 11 posts fall in the right week and slot; January 2027 has none yet. First open with no cache took 9.6 s
+  from this PC, 0.1 s after.
+- Not done yet in this step: starting a meme search from this page, clients approving ideas, the recording poll, WhatsApp.
 
 ## Step 6.12 — One month of real use 🔒
 **Done when**
@@ -1797,3 +1864,25 @@ little on screen.
 | 2026-12-23 | 6.8 | The Meta app belongs to a **client's business portfolio**, not one of Bruno's. A brand with a different owner gets a separate app. | Unified Login requires a portfolio; the first three accounts have the same owner (Bruno). Risk accepted: that owner controls the app. |
 | 2026-12-23 | 6.8 | **Live tests run on the real brand accounts with real posts**, not on a Teste account. One account and one piece first, each piece with Bruno's OK. The Done-when tests that break things on purpose (bad token, forced repeat) must not risk a wrong public post. | Bruno: "Use the accounts, we can test with real posts". |
 | 2026-12-23 | 6.8 | The token comes from a **system user made in the business portfolio** (Employee role; app: test only; Instagram account: content only), not from the app dashboard. Another portfolio admin had to approve it. The first token carries 13 permissions (ads, comments, insights and others), not the planned 3; replace it with a 3-permission one later. | The dashboard's popup closes without showing the token. The first account's token then answered on the real API: account, publishing limit and permissions. |
+| 2026-12-23 | 6.9 | **6.9 started now, out of order**: 6.7, 6.7a, 6.7b and 6.8 stay open with their own evidence and sign-off. | Bruno: "We need to start 6.9". |
+| 2026-12-23 | 6.9 | **Collection:** posts and followers once a day (replaces weekly + monthly runs; weeks and months are views over the daily rows), Stories every few hours because Instagram drops their numbers after 24 h. First run goes back 30 days. Reel watch time included. Organic and paid shown apart. Readings at 7 and 30 days are kept as the results; after the 7-day one the panel moves Publicado → Medido by itself. Until Insights access works: likes, comments and followers only. | Bruno's answers to the 25 questions. |
+| 2026-12-23 | 6.9 | **Store:** own SQLite file in one folder, `data/metricas/` on KingHost (replaces "JSON per brand per period"); every reading is a new dated row; weekly copy to the PC. Not in Notion. | Bruno wants everything in one place for 1–2 years; repeated readings do not fit Notion. |
+| 2026-12-23 | 6.9 | **Desempenho:** brands side by side, Monday–Sunday, posts published in the period, views first, top 5 / bottom 5, against the previous period and the brand's own average, full version on the phone. **Clients get their own numbers in their panel.** Push to Bruno on Monday morning. Which pieces to collect and the engagement formula wait for Bruno's example. | Bruno's answers to the 25 questions. |
+| 2026-12-23 | design | **Layout and UX need a real design pass, admin panel first.** The client panel needs it even more (Phase 4 redesign), and gets it after the admin panel is finished, reusing what was learned there. Reference for structure and ease of use: the Sequence study in `private/`; our own brand, texts and code. | Bruno: our panel lacks the finished look and UX, "and even more the client's panel. But this is after we finish our own panel". |
+| 2026-12-23 | 6.9 | **Build go-ahead**, starting with Desempenho as the first screen in the new look (soft page, white cards, text ≥ 12 px, touch ≥ 44 px). Every post on the account is collected, not only the panel's. Engagement = interactions ÷ views. "Above normal" = views ÷ the median of the latest 20 posts, shown from 2×. | Bruno: "we can go for this analytics page… build it with the SQL you said before". |
+| 2026-12-23 | 6.9 | "Last N days" = whole days up to yesterday. Covers are kept as small copies on the server. Medido stays off until Bruno says yes (`metricas_medido`). | Today is always incomplete; Instagram's image links expire and are blocked on other sites; Medido writes to real Notion posts. |
+| 2026-12-23 | 6.9 | **Bruno connects Instagram (the missing Insights access) and TikTok later**, no date. Desempenho stays Instagram only until then; TikTok needs its own collector. | Bruno: "Vou conectar o instagram e tiktok no futuro ok". |
+| 2026-12-23 | 6.9 | **First run goes back 90 days** instead of 30 (posts older than 30 days are read once), and the **FTP upload of 6.9 is approved**. GitHub and Medido are not part of this OK. | Bruno: "Can be". |
+| 2026-12-23 | 6.9 | **Until Insights access works, post numbers are read by hand in Meta Business Suite** and stored as one more dated reading. They include Facebook and ads, so they count in "Todos"; "Orgânico" only gets posts where the organic part is known. The page says so and gives the date; the notice goes away when the API works. | Bruno: "you can use chrome to access all those instagrans insights with prints for now". |
+| 2026-12-23 | design | **Compact pass on the admin AND the client panel, now** (the client pages no longer wait for the admin to be finished). Hoje: no banner, stages per brand, short rows; every post or recording opens its own page, where Pausar and Mudar status live; the calendars keep their layout. Codex's client pass of the same evening was kept and built on. | Bruno: "it's too big… I want to see these pipelines… If I click anything, I cannot see the full page" and "I mean that for the client page as well". |
+| 2026-12-23 | design | **Brand logos replace the coloured dots**: the Instagram profile picture, read once a day by the `metricas` job and kept on the server (`data/metricas/logos/`), initials on the brand's colour when there is none. Never in the repo. | Bruno: "I get confused with these colors… I don't see the logos anywhere". |
+| 2026-12-23 | design | Smallest button height in the admin goes from 44 to **40 px** (a few small links in the header and lists are lower). Text stays ≥ 12 px. | Tighter pages; 40 px still works for a thumb. |
+| 2026-12-23 | design | **The client calendar follows the admin's**: icon + word per type (para aprovar, gravação, publicação, stories), brands' logos in the cells and lines, a written "Neste mês" with one line per day; full items stay in "Agenda". Red on the client side stays only for "para aprovar", so Gravação is navy there. | Bruno: "look at the calendar on the admin panel and improve the calendar on both versions of the client panel, like the icons… like the logo placement". |
+| 2026-12-23 | design | Logos keep coming from Instagram, with a thin ring in the brand's colour. Google Drive was searched (read only): it has a logo folder beside one brand's files; nothing was downloaded from it. G: is not connected to this PC. | Two of the brands have almost the same logo; at 18 px only the ring tells them apart. |
+| 2026-12-23 | 6.9 | **Monday push has no comparison with the week before**: last week's posts are 1 to 7 days old and the older ones had more time to collect views, so a % would always look like a drop. Weekly copies on the PC are never deleted. | Numbers in a push are read without context; the store is small. |
+| 2026-12-23 | design | The pizzeria keeps the logo from its Instagram. G: is not visible on this PC and no separate pizzeria logo file was found in Google Drive. | Bruno: "pizzeria, there is a logo in the drive in my computer. The G drive". |
+| 2026-12-23 | design | **A pizzeria shows a pizza slice instead of its picture**, white on the brand's colour, everywhere a brand's logo appears (replaces the row above; any brand with "pizza" in its name). | Bruno: "Then just use a pizza icon". |
+| 2026-12-23 | 6.11 | **Started before 6.10 (weekly review)**, planning screen first. | Bruno: "Can we go for the next step? Because I really need the planejamento, the planning done." |
+| 2026-12-23 | 6.11 | **A planned piece is private until Bruno sends it**: drafts live in the panel's store, and "Mandar para o Notion" (with a confirm) creates the post as Planejado. Replaces "saving creates a calendar draft". | A Notion post with a Cliente is visible to that client at once. |
+| 2026-12-23 | 6.11 | A week belongs to the month of its Thursday; 3 slots per week (Reel, Meme, Feed), extra pieces allowed, Stories apart. | Every week is in exactly one month, so nothing is planned twice. |
+| 2026-12-23 | 6.11 | `Formato` is read apart from the posts, never by client endpoints. | A test showed that a renamed column would have taken the clients' calendar down. |

@@ -6,10 +6,13 @@ import re
 import subprocess
 import sys
 import time
+from http.client import HTTPException
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+from metricas_copia import copy_metrics
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -59,6 +62,17 @@ class Queue:
         if not isinstance(result, dict):
             raise QueueError(f"Resposta inválida da fila durante {action}.")
         return result
+
+    def download(self, action):
+        req = Request(self.url, data=json.dumps({"action": action}).encode(),
+                      headers={"X-Worker-Key": self.key, "Content-Type": "application/json"})
+        try:
+            with self.opener.open(req, timeout=60) as response:
+                return response.read()
+        except HTTPError as error:
+            raise QueueError(f"Fila: {action} retornou HTTP {error.code}.") from None
+        except (OSError, HTTPException):
+            raise QueueError(f"Fila indisponível durante {action}.") from None
 
 
 def validate_jobs(jobs):
@@ -188,6 +202,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=ROOT / "private" / "pc_worker.json")
     parser.add_argument("--work-dir", type=Path, default=ROOT / "private" / "worker_runs")
+    parser.add_argument("--copias", type=Path, default=ROOT / "private" / "backup" / "metricas", help="Pasta da cópia semanal das métricas.")
     parser.add_argument("--verificar", action="store_true", help="Valida os caminhos e a configuração local.")
     parser.add_argument("--conectar", action="store_true", help="Testa a conexão com o painel e registra PC visto em.")
     args = parser.parse_args()
@@ -212,6 +227,12 @@ def main():
             print(f"Configuração válida: {len(jobs)} tarefa(s) cadastrada(s) neste PC.")
             return 0
         print(run_once(queue, jobs, args.work_dir.resolve()))
+        try:   # 6.9: weekly; a failure here never counts as a failed task run
+            line = copy_metrics(lambda: queue.download("metricas"), args.copias.resolve())
+        except (OSError, WorkerError) as error:
+            line = f"Cópia das métricas adiada: {error}"
+        if line:
+            print(line)
     except (OSError, ValueError, WorkerError) as error:
         message = str(error) if isinstance(error, WorkerError) else "Não consegui ler a configuração privada do worker."
         print(message, file=sys.stderr)

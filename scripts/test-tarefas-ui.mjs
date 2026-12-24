@@ -33,7 +33,7 @@ const broken = (p) => p.evaluate(() => [...document.querySelectorAll('button, a.
     const lines = new Set()
     const tw = document.createTreeWalker(b, NodeFilter.SHOW_TEXT)
     for (let n = tw.nextNode(); n; n = tw.nextNode()) {
-      if (!n.textContent.trim() || n.parentElement.closest('[data-count]')) continue
+      if (!n.textContent.trim() || n.parentElement.closest('[data-count], [data-logo]')) continue
       const r = document.createRange()
       r.selectNodeContents(n)
       for (const x of r.getClientRects()) if (x.width > 1) lines.add(Math.round(x.bottom))

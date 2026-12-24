@@ -16,6 +16,7 @@ import { waLink } from '../lib/whatsapp'
 import { canReschedule } from '../lib/requests'
 import { undoLeft } from '../lib/avisos'
 import ItemRow from '../components/ItemRow'
+import BrandLogo from '../components/BrandLogo'
 import PostDriveMedia from '../components/PostDriveMedia'
 import RequestForm from '../components/RequestForm'
 
@@ -25,9 +26,9 @@ export function Back() {
   // Came from inside the app → go back (keeps the week/month and scroll). Opened directly → the week.
   const canGoBack = (window.history.state?.idx ?? 0) > 0
   return (
-    <div className="px-5 pt-4">
+    <div className="px-4 pt-4">
       <button type="button" onClick={() => (canGoBack ? navigate(-1) : navigate('/semana'))}
-        className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-navy/55 py-1">
+        className="flex items-center gap-1 text-[12px] font-semibold text-navy/70 py-1">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
         Voltar
       </button>
@@ -37,26 +38,26 @@ export function Back() {
 
 function Head({ kicker, title, chip, brand }) {
   return (
-    <div className="px-5 pt-3 pb-4">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-navy/50 flex items-center gap-1.5 flex-wrap">
-        {brand && <><span className="h-2.5 w-2.5 rounded-full" style={{ background: brand.color }} /><span className="text-navy/70">{brand.name}</span><span>·</span></>}
+    <div className="px-4 pt-3 pb-4">
+      <p className="text-[12px] font-semibold text-navy/70 flex items-center gap-1.5 flex-wrap">
+        {brand && <><BrandLogo brand={brand} size={24} /><span className="text-navy/70">{brand.name}</span><span>·</span></>}
         {kicker}
       </p>
-      <h1 className="font-body font-extrabold text-[28px] leading-[1.1] tracking-tight mt-1.5">{title}</h1>
+      <h1 className="font-body font-extrabold text-[20px] leading-[1.1] tracking-tight mt-1.5">{title}</h1>
       {chip && <div className="mt-3">{chip}</div>}
     </div>
   )
 }
 
 const Chip = ({ cls, children }) => (
-  <span className={`inline-block rounded-full px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] ${cls}`}>{children}</span>
+  <span className={`inline-block rounded-full px-3 py-1.5 text-[12px] font-semibold ${cls}`}>{children}</span>
 )
 
 function Section({ title, children, action }) {
   return (
-    <section className="px-5 pt-5">
+    <section className="px-4 pt-3.5">
       <div className="flex items-baseline justify-between pb-2">
-        <h2 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-navy/50">{title}</h2>
+        <h2 className="text-[12px] font-semibold text-navy/70">{title}</h2>
         {action}
       </div>
       {children}
@@ -67,7 +68,7 @@ function Section({ title, children, action }) {
 function Fact({ icon, children }) {
   return (
     <div className="flex items-start gap-3 py-2.5 border-b border-navy/10 last:border-b-0">
-      <span className="text-navy/45 pt-0.5 shrink-0" aria-hidden="true">{icon}</span>
+      <span className="text-navy/70 pt-0.5 shrink-0" aria-hidden="true">{icon}</span>
       <div className="min-w-0 flex-1 text-[15px] font-semibold leading-snug">{children}</div>
     </div>
   )
@@ -86,7 +87,7 @@ const ICON = {
 function LinkButton({ href, children, solid }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer"
-      className={`flex-1 inline-flex items-center justify-center gap-2 rounded-full h-12 px-5 text-[13px] font-semibold uppercase tracking-[0.12em] active:scale-[0.98] transition ${
+      className={`flex-1 inline-flex items-center justify-center gap-2 rounded-xl h-11 px-4 text-[13px] font-semibold active:scale-[0.98] transition ${
         solid ? 'bg-navy text-paper' : 'border border-navy/20 text-navy'}`}>
       {children}
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg>
@@ -96,21 +97,21 @@ function LinkButton({ href, children, solid }) {
 
 function WhatsApp({ item }) {
   return (
-    <div className="px-5 pt-7 pb-6">
+    <div className="px-4 pt-4 pb-4">
       <a href={waLink(whatsappText(item))} target="_blank" rel="noopener noreferrer"
-        className="flex items-center justify-center gap-2.5 rounded-full h-14 px-4 whitespace-nowrap bg-signal text-paper text-[13px] font-semibold uppercase tracking-[0.06em] min-[360px]:tracking-[0.14em] active:scale-[0.98] transition">
+        className="flex items-center justify-center gap-2.5 rounded-xl h-11 px-4 whitespace-nowrap bg-signal text-paper text-[13px] font-semibold active:scale-[0.98] transition">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.5-.3Z" />
         </svg>
         Falar sobre {item.kind === 'post' ? 'este post' : 'esta gravação'}
       </a>
-      <p className="text-center text-[11px] text-navy/45 mt-2">Abre o WhatsApp do Bruno com a mensagem começada.</p>
+      <p className="text-center text-[12px] text-navy/70 mt-2">Abre o WhatsApp do Bruno com a mensagem começada.</p>
     </div>
   )
 }
 
 /** Copies text; works on iPhone/Android over https and on localhost. Falls back to a hidden textarea. */
-async function copyText(text) {
+export async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true } catch { /* fall back */ }
   const ta = document.createElement('textarea')
   ta.value = text
@@ -138,13 +139,13 @@ function Caption({ caption, hashtags }) {
   return (
     <Section title="Legenda" action={
       <button type="button" onClick={copy} aria-live="polite"
-        className={`text-[11px] font-semibold uppercase tracking-[0.16em] py-1 ${copied === 'erro' ? 'text-signal' : 'text-navy'}`}>
+        className={`text-[12px] font-semibold py-1 ${copied === 'erro' ? 'text-signal' : 'text-navy'}`}>
         {copied === 'ok' ? 'Copiado ✓' : copied === 'erro' ? 'Não deu: segure o texto' : 'Copiar'}
       </button>
     }>
-      <div className="rounded-xl bg-navy/[0.04] px-4 py-3.5 select-text">
+      <div className="rounded-2xl border border-navy/10 bg-paper px-3.5 py-3 select-text">
         {caption && <p className="text-[15px] leading-relaxed whitespace-pre-line">{caption}</p>}
-        {hashtags && <p className={`text-[14px] leading-relaxed text-navy/60 break-words ${caption ? 'mt-3' : ''}`}>{hashtags}</p>}
+        {hashtags && <p className={`text-[14px] leading-relaxed text-navy/70 break-words ${caption ? 'mt-3' : ''}`}>{hashtags}</p>}
       </div>
     </Section>
   )
@@ -155,7 +156,7 @@ function StoriesFact({ stories }) {
   return (
     <Fact icon={ICON.stories}>
       {total} {total === 1 ? 'story' : 'stories'} no dia
-      <span className="block text-[13px] font-normal text-navy/60 mt-0.5">
+      <span className="block text-[13px] font-normal text-navy/70 mt-0.5">
         {posted >= total ? (total === 1 ? 'Postado ✓' : 'Todos postados ✓') : `${posted} de ${total} ${total === 1 ? 'postado' : 'postados'}`}
       </span>
     </Fact>
@@ -193,16 +194,16 @@ function ApprovalBox({ p, onAnswered }) {
 
   if (!mode) {
     return (
-      <section className="mx-5 mt-5 rounded-2xl bg-signal/[0.07] border border-signal/25 px-4 py-4">
-        <h2 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-signal">Sua aprovação</h2>
+      <section className="mx-4 mt-3 rounded-2xl bg-signal/[0.07] border border-signal/25 px-3.5 py-3">
+        <h2 className="text-[12px] font-semibold text-signal">Sua aprovação</h2>
         <p className="text-[15px] leading-snug mt-1.5">O Bruno está esperando sua resposta para seguir com este post.</p>
         <div className="flex gap-2.5 mt-4">
           <button type="button" onClick={() => setMode('aprovar')}
-            className="flex-1 rounded-full h-12 bg-signal text-paper text-[13px] font-semibold uppercase tracking-[0.12em] active:scale-[0.98] transition">
+            className="flex-1 rounded-xl h-11 bg-signal text-paper text-[13px] font-semibold active:scale-[0.98] transition">
             Aprovar
           </button>
           <button type="button" onClick={() => setMode('ajuste')}
-            className="flex-1 rounded-full h-12 border border-navy/25 text-navy text-[13px] font-semibold uppercase tracking-[0.12em] active:scale-[0.98] transition">
+            className="flex-1 rounded-xl h-11 border border-navy/25 text-navy text-[13px] font-semibold active:scale-[0.98] transition">
             Pedir ajuste
           </button>
         </div>
@@ -211,8 +212,8 @@ function ApprovalBox({ p, onAnswered }) {
   }
   const ajuste = mode === 'ajuste'
   return (
-    <section className="mx-5 mt-5 rounded-2xl bg-signal/[0.07] border border-signal/25 px-4 py-4">
-      <h2 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-signal">{ajuste ? 'Pedir ajuste' : 'Aprovar este post'}</h2>
+    <section className="mx-4 mt-3 rounded-2xl bg-signal/[0.07] border border-signal/25 px-3.5 py-3">
+      <h2 className="text-[12px] font-semibold text-signal">{ajuste ? 'Pedir ajuste' : 'Aprovar este post'}</h2>
       <label htmlFor="approval-comment" className="block text-[15px] leading-snug mt-1.5">
         {ajuste ? 'O que precisa mudar?' : 'Quer deixar um recado? (opcional)'}
       </label>
@@ -222,7 +223,7 @@ function ApprovalBox({ p, onAnswered }) {
         aria-invalid={Boolean(error)} aria-describedby="approval-help"
         className={`mt-2.5 w-full rounded-xl bg-paper border px-3.5 py-3 text-[16px] leading-snug outline-none focus:border-navy/50 ${
           error ? 'border-signal' : 'border-navy/20'}`} />
-      <p id="approval-help" aria-live="polite" className={`text-[12px] mt-1 flex justify-between gap-3 ${error ? 'text-signal' : 'text-navy/50'}`}>
+      <p id="approval-help" aria-live="polite" className={`text-[12px] mt-1 flex justify-between gap-3 ${error ? 'text-signal' : 'text-navy/70'}`}>
         <span>{error || (ajuste ? 'O Bruno recebe seu pedido e manda uma nova versão.' : '')}</span>
         {left < 100 && <span className={`shrink-0 tabular-nums ${left < 0 ? 'text-signal' : ''}`}>{left}</span>}
       </p>
@@ -232,18 +233,18 @@ function ApprovalBox({ p, onAnswered }) {
             className="mt-0.5 h-5 w-5 shrink-0 accent-[#FE214D]" />
           <span className="text-[14px] leading-snug">
             <span className="block font-semibold">Não pode ser publicado assim</span>
-            <span className="block text-[12.5px] text-navy/60 mt-0.5">Marque se este post não pode sair na data de jeito nenhum. O Bruno é avisado na hora.</span>
+            <span className="block text-[12.5px] text-navy/70 mt-0.5">Marque se este post não pode sair na data de jeito nenhum. O Bruno é avisado na hora.</span>
           </span>
         </label>
       )}
       {/* side by side; on a narrow phone one under the other, never a label on 2 lines (2.4 review) */}
       <div className="flex flex-wrap gap-2.5 mt-3">
         <button type="button" onClick={send} disabled={sending}
-          className="flex-[1_0_auto] whitespace-nowrap px-5 rounded-full h-12 bg-signal text-paper text-[13px] font-semibold uppercase tracking-[0.12em] active:scale-[0.98] transition disabled:opacity-60">
+          className="flex-[1_0_auto] whitespace-nowrap px-4 rounded-xl h-11 bg-signal text-paper text-[13px] font-semibold active:scale-[0.98] transition disabled:opacity-60">
           {sending ? 'Enviando…' : ajuste ? 'Enviar pedido' : 'Confirmar aprovação'}
         </button>
         <button type="button" onClick={() => { setMode(null); setComment(''); setBlocked(false); setError(null) }} disabled={sending}
-          className="flex-[1_0_auto] whitespace-nowrap rounded-full h-12 px-4 border border-navy/20 text-navy text-[13px] font-semibold uppercase tracking-[0.12em] disabled:opacity-60">
+          className="flex-[1_0_auto] whitespace-nowrap rounded-xl h-11 px-4 border border-navy/20 text-navy text-[13px] font-semibold disabled:opacity-60">
           Cancelar
         </button>
       </div>
@@ -257,8 +258,8 @@ function UndoButton({ undo }) {
   return (
     <div className="mt-3">
       <button type="button" onClick={undo.run} disabled={undo.busy}
-        className="w-full rounded-full h-12 border border-navy/25 text-navy text-[13px] font-semibold uppercase tracking-[0.12em] active:scale-[0.98] transition disabled:opacity-60">
-        {undo.busy ? 'Desfazendo…' : <>Desfazer <span className="tabular-nums text-navy/60 normal-case tracking-normal">· {undo.left} s</span></>}
+        className="w-full rounded-xl h-11 border border-navy/25 text-navy text-[13px] font-semibold active:scale-[0.98] transition disabled:opacity-60">
+        {undo.busy ? 'Desfazendo…' : <>Desfazer <span className="tabular-nums text-navy/70">· {undo.left} s</span></>}
       </button>
       {undo.error && <p className="text-[13px] font-semibold text-signal mt-2">{undo.error}</p>}
     </div>
@@ -269,14 +270,14 @@ function UndoButton({ undo }) {
 function AnswerBox({ p, notice, undo }) {
   const ajuste = p.status === 'ajuste_pedido'
   return (
-    <section className="mx-5 mt-5 rounded-2xl border border-navy/10 px-4 py-4" aria-live="polite">
+    <section className="mx-4 mt-3 rounded-2xl border border-navy/10 bg-paper px-3.5 py-3" aria-live="polite">
       {notice && <p className="text-[15px] font-semibold leading-snug pb-3 mb-3 border-b border-navy/10">{notice}</p>}
-      <h2 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-navy/50">Sua resposta</h2>
+      <h2 className="text-[12px] font-semibold text-navy/70">Sua resposta</h2>
       <p className="text-[15px] font-semibold leading-snug mt-1.5">{answerText(p.status, p.answer)}</p>
       {p.answer?.comment && (
         <p className="mt-2.5 rounded-xl bg-navy/[0.04] px-3.5 py-3 text-[15px] leading-relaxed whitespace-pre-line">{p.answer.comment}</p>
       )}
-      <p className="text-[13px] text-navy/55 mt-2.5 leading-snug">
+      <p className="text-[13px] text-navy/70 mt-2.5 leading-snug">
         {ajuste ? 'O Bruno vai ajustar e te mandar uma nova versão para aprovar.' : 'Obrigado! O Bruno segue com a publicação.'}
       </p>
       <UndoButton undo={undo} />
@@ -290,11 +291,11 @@ function RescheduleBox({ r, onSent }) {
   const [open, setOpen] = useState(false)
   if (!open) {
     return (
-      <section className="mx-5 mt-5 rounded-2xl border border-navy/10 px-4 py-4">
-        <h2 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-navy/50">Precisa mudar a data?</h2>
+      <section className="mx-4 mt-3 rounded-2xl border border-navy/10 bg-paper px-3.5 py-3">
+        <h2 className="text-[12px] font-semibold text-navy/70">Precisa mudar a data?</h2>
         <p className="text-[15px] leading-snug mt-1.5">Mande outras datas para o Bruno. A data marcada continua valendo até ele confirmar a nova.</p>
         <button type="button" onClick={() => setOpen(true)}
-          className="mt-4 w-full rounded-full h-12 border border-navy/25 text-navy text-[13px] font-semibold uppercase tracking-[0.12em] active:scale-[0.98] transition">
+          className="mt-4 w-full rounded-xl h-11 border border-navy/25 text-navy text-[13px] font-semibold active:scale-[0.98] transition">
           Pedir remarcação
         </button>
       </section>
@@ -312,9 +313,9 @@ function RescheduleBox({ r, onSent }) {
 /** Status "Pedido de remarcação": waiting for Bruno. The date shown above still holds. */
 function PendingBox({ notice }) {
   return (
-    <section className="mx-5 mt-5 rounded-2xl border border-dashed border-navy/30 px-4 py-4" aria-live="polite">
+    <section className="mx-4 mt-3 rounded-2xl border border-dashed border-navy/30 bg-paper px-3.5 py-3" aria-live="polite">
       {notice && <p className="text-[15px] font-semibold leading-snug pb-3 mb-3 border-b border-navy/10">{notice}</p>}
-      <h2 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-navy/50">Aguardando confirmação</h2>
+      <h2 className="text-[12px] font-semibold text-navy/70">Aguardando confirmação</h2>
       <p className="text-[15px] leading-snug mt-1.5">
         Você pediu para remarcar. O Bruno vai ver as datas que você mandou e confirmar a nova. Até lá, continua valendo a data acima.
       </p>
@@ -385,11 +386,11 @@ function PostDetail({ p: initial, brand }) {
   return (
     <>
       <Head kicker={kicker} title={p.title} brand={brand} chip={st && <Chip cls={st.cls}>{st.long || st.label}</Chip>} />
-      <div className="mx-5 rounded-2xl border border-navy/10 px-4 py-1">
+      <div className="mx-4 rounded-2xl border border-navy/10 bg-paper px-4 py-1">
         <Fact icon={ICON.when}>{postWhen(p)}</Fact>
         {p.stories && <StoriesFact stories={p.stories} />}
       </div>
-      {adminView && <p className="mx-5 mt-3 text-[13px] text-navy/75">
+      {adminView && <p className="mx-4 mt-3 text-[13px] text-navy/75">
         Pasta de exportação <code className="font-semibold">{exportFolder}</code>
       </p>}
       {driveFile && (
@@ -398,23 +399,23 @@ function PostDetail({ p: initial, brand }) {
         </Section>
       )}
       {driveFolder && adminView && (
-        <p className="mx-5 mt-4 rounded-xl bg-navy/[0.04] px-4 py-3 text-[13px] text-navy/75">
+        <p className="mx-4 mt-4 rounded-xl bg-navy/[0.04] px-4 py-3 text-[13px] text-navy/75">
           O Link Drive aponta para uma pasta. Cole o link do arquivo para mostrar a prévia aqui.
         </p>
       )}
       {p.status === 'para_aprovar' && !notice && undoState.done && (
-        <p className="mx-5 mt-5 rounded-2xl border border-navy/10 px-4 py-3.5 text-[15px] font-semibold leading-snug" aria-live="polite">{undoState.done}</p>
+        <p className="mx-4 mt-3 rounded-2xl border border-navy/10 bg-paper px-4 py-3.5 text-[15px] font-semibold leading-snug" aria-live="polite">{undoState.done}</p>
       )}
       {p.status === 'para_aprovar' && !notice && <ApprovalBox p={p} onAnswered={answered} />}
       {(p.status === 'aprovado' || p.status === 'ajuste_pedido') && (
         <AnswerBox p={p} notice={notice} undo={{ left, run: undo, busy: undoState.busy, error: undoState.error }} />
       )}
       {notice && p.status !== 'aprovado' && p.status !== 'ajuste_pedido' && (
-        <p className="mx-5 mt-5 rounded-2xl border border-navy/10 px-4 py-4 text-[15px] font-semibold leading-snug" aria-live="polite">{notice}</p>
+        <p className="mx-4 mt-3 rounded-2xl border border-navy/10 bg-paper px-4 py-4 text-[15px] font-semibold leading-snug" aria-live="polite">{notice}</p>
       )}
       {(p.caption || p.hashtags) && <Caption caption={p.caption} hashtags={p.hashtags} />}
       {((p.driveUrl && !driveFile) || p.publishedUrl) && (
-        <div className="px-5 pt-5 flex gap-2.5">
+        <div className="px-4 pt-5 flex gap-2.5">
           {p.driveUrl && !driveFile && (
             <LinkButton href={p.driveUrl} solid={!p.publishedUrl}>{driveFolder ? 'Abrir pasta no Drive' : 'Ver vídeo'}</LinkButton>
           )}
@@ -423,7 +424,7 @@ function PostDetail({ p: initial, brand }) {
       )}
       {p.recording && (
         <Section title="Gravado em">
-          <ItemRow item={p.recording} day={p.recording.start.slice(0, 10)} />
+          <div className="rounded-2xl border border-navy/10 bg-paper px-3"><ItemRow item={p.recording} day={p.recording.start.slice(0, 10)} /></div>
         </Section>
       )}
       <WhatsApp item={p} />
@@ -444,25 +445,25 @@ function RecordingDetail({ r: initial, brand, brandOf }) {
   return (
     <>
       <Head kicker="Gravação" title={r.title} brand={brand} chip={st && <Chip cls={st.cls}>{st.label}</Chip>} />
-      <div className="mx-5 rounded-2xl border border-navy/10 px-4 py-1">
+      <div className="mx-4 rounded-2xl border border-navy/10 bg-paper px-4 py-1">
         <Fact icon={ICON.when}>{recordingWhen(r)}</Fact>
         {r.durationMinutes && <Fact icon={ICON.time}>{duration(r.durationMinutes)} de gravação</Fact>}
         {r.address && (
           <Fact icon={ICON.place}>
             {r.address}
             <a href={mapsUrl(r.address)} target="_blank" rel="noopener noreferrer"
-              className="block mt-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-signal">Abrir no Google Maps →</a>
+              className="block mt-1 text-[12px] font-semibold text-signal">Abrir no Google Maps →</a>
           </Fact>
         )}
       </div>
       {r.status === 'pedido_remarcacao' && <PendingBox notice={notice} />}
       {r.status !== 'pedido_remarcacao' && notice && (
-        <p className="mx-5 mt-5 rounded-2xl border border-navy/10 px-4 py-4 text-[15px] font-semibold leading-snug" aria-live="polite">{notice}</p>
+        <p className="mx-4 mt-3 rounded-2xl border border-navy/10 bg-paper px-4 py-4 text-[15px] font-semibold leading-snug" aria-live="polite">{notice}</p>
       )}
       {!notice && canReschedule(r) && <RescheduleBox key={r.id} r={r} onSent={sent} />}
       {r.checklist.length > 0 && (
         <Section title="Para o dia">
-          <ul className="rounded-2xl border border-navy/10 px-4 py-1">
+          <ul className="rounded-2xl border border-navy/10 bg-paper px-4 py-1">
             {r.checklist.map((c, i) => (
               <li key={i} className="flex items-start gap-3 py-2.5 border-b border-navy/10 last:border-b-0">
                 <span className="mt-0.5 h-[18px] w-[18px] shrink-0 rounded-[5px] border-2 border-navy/30" aria-hidden="true" />
@@ -474,7 +475,7 @@ function RecordingDetail({ r: initial, brand, brandOf }) {
       )}
       {r.posts.length > 0 && (
         <Section title={r.posts.length === 1 ? 'Vira este post' : `Vira ${r.posts.length} posts`}>
-          <div className="flex flex-col gap-2">
+          <div className="divide-y divide-navy/[0.07] rounded-2xl border border-navy/10 bg-paper px-3">
             {r.posts.map((p) => <ItemRow key={p.id} item={p} day={p.start.slice(0, 10)} brand={brandOf(p)} />)}
           </div>
         </Section>
@@ -495,12 +496,12 @@ export default function Detail() {
     return (
       <>
         <Back />
-        <div className="px-5 pt-6">
+        <div className="px-4 pt-6">
           <h1 className="font-extrabold text-[24px] tracking-tight">{missing ? 'Não encontrado' : 'Não deu para abrir'}</h1>
           <p className="text-[15px] text-navy/70 mt-2 leading-relaxed">
             {missing ? 'Este item não existe mais ou o link está errado. Ele pode ter sido apagado ou mudado de data.' : error.message}
           </p>
-          <Link to="/semana" className="inline-block mt-5 text-[11px] font-semibold uppercase tracking-[0.18em] text-signal">Ir para o início</Link>
+          <Link to="/semana" className="inline-block mt-5 text-[12px] font-semibold text-signal">Ir para o início</Link>
         </div>
       </>
     )
@@ -509,7 +510,7 @@ export default function Detail() {
     return (
       <>
         <Back />
-        <div className="px-5 pt-4 animate-pulse" aria-label="Carregando">
+        <div className="px-4 pt-4 animate-pulse" aria-label="Carregando">
           <div className="h-3 w-24 rounded bg-navy/10" />
           <div className="h-7 w-3/4 rounded bg-navy/10 mt-3" />
           <div className="h-24 rounded-2xl bg-navy/[0.06] mt-6" />
@@ -519,11 +520,11 @@ export default function Detail() {
     )
   }
   return (
-    <>
+    <div className="mx-auto max-w-2xl">
       <Back />
       {data.kind === 'post'
         ? <PostDetail p={data.item} brand={brandOf(data.item)} />
         : <RecordingDetail r={data.item} brand={brandOf(data.item)} brandOf={brandOf} />}
-    </>
+    </div>
   )
 }

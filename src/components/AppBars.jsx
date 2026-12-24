@@ -20,9 +20,14 @@ export function OfflineBar() {
   const since = useOfflineSince()
   if (!since) return null
   return (
-    <div role="status" className="mt-2.5 -mx-5 -mb-3 px-5 py-2 bg-signal text-paper text-[12px] font-semibold flex items-center justify-between gap-3">
-      <span>Sem conexão · dados {savedAtLabel(since)}</span>
-      <button type="button" onClick={() => window.location.reload()} className="text-[10px] uppercase tracking-[0.18em] underline underline-offset-2">Atualizar</button>
+    <div className="border-t border-navy/10 bg-paper text-navy">
+      <div className="mx-auto flex max-w-[92rem] items-center justify-between gap-3 px-4">
+        <span role="status" className="flex items-center gap-2 py-2 text-xs font-semibold">
+          <span className="h-2 w-2 shrink-0 rounded-full bg-signal" aria-hidden="true" />
+          <span>Sem conexão · dados {savedAtLabel(since)}</span>
+        </span>
+        <button type="button" onClick={() => window.location.reload()} className="min-h-11 rounded-lg px-2 text-xs font-bold underline underline-offset-4">Atualizar</button>
+      </div>
     </div>
   )
 }
@@ -35,14 +40,15 @@ export function InstallBar() {
   if (pathname === '/conta' || hidden || viewingAs() || isStandalone() || platformOf() === 'desktop') return null
   const hide = () => { setHidden(true); try { localStorage.setItem(HIDE_KEY, '1') } catch { /* private mode */ } }
   return (
-    <div className="mx-5 mt-4 rounded-xl border border-navy/10 bg-navy/[0.03] pl-4 pr-1 py-1 flex items-center gap-2">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-navy/60 shrink-0" aria-hidden="true">
-        <rect x="6" y="2" width="12" height="20" rx="2" /><path d="M12 7v7M9 11l3 3 3-3" />
-      </svg>
-      <Link to={installPath()} className="flex-1 py-2 text-[13px] font-semibold text-navy">
-        Instale o painel no celular <span className="text-signal">→</span>
+    <div className="mx-4 mt-4 flex items-center gap-2 rounded-xl border border-navy/10 bg-paper p-1">
+      <Link to={installPath()} className="flex min-h-11 flex-1 items-center gap-3 rounded-lg px-2 text-[13px] font-semibold text-navy hover:bg-mist">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-navy/70" aria-hidden="true">
+          <rect x="6" y="2" width="12" height="20" rx="2" /><path d="M12 7v7M9 11l3 3 3-3" />
+        </svg>
+        <span>Instale o painel no celular</span>
+        <span className="ml-auto" aria-hidden="true">→</span>
       </Link>
-      <button type="button" onClick={hide} aria-label="Fechar dica" className="h-9 w-9 grid place-items-center text-navy/40 text-lg">×</button>
+      <button type="button" onClick={hide} aria-label="Fechar dica" className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-xl text-navy/70 hover:bg-mist">×</button>
     </div>
   )
 }

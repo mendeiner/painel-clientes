@@ -63,13 +63,19 @@ function schemaFor(f, data) {
   if (f === 'admin/admin.json') return SCHEMAS.admin
   if (f === 'admin/clientes.json') return SCHEMAS.adminClients
   if (f === 'admin/quadro.json') return SCHEMAS.adminBoard
+  if (f.startsWith('admin/item-')) return data.kind === 'post' ? SCHEMAS.adminItemPost : SCHEMAS.adminItemRecording
   if (f === 'admin/status.json') return SCHEMAS.adminStatus
   if (f === 'admin/pausar.json') return SCHEMAS.adminPause
   if (f === 'admin/datas.json') return SCHEMAS.adminDatas
   if (f === 'admin/data.json') return SCHEMAS.adminData
   if (f === 'admin/datas-salvar.json') return SCHEMAS.adminDatasSalvar
   if (f === 'admin/tarefas.json') return SCHEMAS.adminTasks
+  if (/^admin\/desempenho(-[a-z-]+)?\.json$/.test(f)) return SCHEMAS.adminDesempenho
   if (f === 'admin/tarefa.json' || f === 'admin/retomar.json') return SCHEMAS.adminTask
+  if (f === 'admin/planejamento.json') return SCHEMAS.adminPlanejamento
+  if (f === 'admin/plano.json') return SCHEMAS.adminPlano
+  if (f === 'admin/plano-apagar.json') return SCHEMAS.adminPlanoApagar
+  if (f === 'admin/plano-enviar.json') return SCHEMAS.adminPlanoEnviar
   if (f === 'admin/meta.json') return SCHEMAS.adminMeta
   if (f === 'admin/calendario.json') return SCHEMAS.adminCalendario
   if (/^admin\/hoje(-[a-z-]+)?\.json$/.test(f)) return SCHEMAS.adminHoje
@@ -92,7 +98,7 @@ for (const f of files) {
   const raw = readFileSync(join(DIR, f), 'utf8')
   // 6.2 / 6.3: the admin board / status / hoje answers show Notion's own Status words to Bruno, on purpose (the Notion-label rule
   // is about what CLIENTS get). Secrets and API addresses are still forbidden there.
-  const adminNotionWords = ['admin/quadro.json', 'admin/status.json', 'admin/calendario.json', 'admin/tarefas.json', 'admin/tarefa.json', 'admin/retomar.json'].includes(f) || /^admin\/hoje/.test(f)
+  const adminNotionWords = ['admin/quadro.json', 'admin/status.json', 'admin/calendario.json', 'admin/planejamento.json', 'admin/tarefas.json', 'admin/tarefa.json', 'admin/retomar.json'].includes(f) || /^admin\/(hoje|item-)/.test(f)
   for (const re of FORBIDDEN_TEXT) if (re.test(raw) && !(adminNotionWords && String(re).includes('Para aprovar'))) fail(f, `contém texto proibido ${re}`)
   for (const id of NO_CLIENT) if (raw.includes(id)) fail(f, 'contém o post SEM Cliente')
   const login = loginOf(f)

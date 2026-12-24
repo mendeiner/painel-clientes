@@ -1,26 +1,26 @@
-// Step 2.4, on "Semana": the account's recording requests waiting for Bruno ("Aguardando confirmação") and the way
-// in to "Sugerir gravação". A reschedule request keeps its date (tap → the recording); a new request has none yet.
+// Step 2.4, on "Andamento": the account's recording requests waiting for Bruno ("Aguardando confirmação").
+// A reschedule request keeps its date (tap → the recording); a new request has none yet.
 // Neutral colors: these wait for Bruno, not for the client (red = "needs your attention").
 import { Link } from 'react-router'
 import { api } from '../lib/api'
 import { useApi } from '../lib/useApi'
 import { requestWhen } from '../lib/requests'
-
-const kicker = 'text-[11px] font-semibold uppercase tracking-[0.2em] text-navy/50'
+import BrandLogo from './BrandLogo'
 
 function Request({ r, brand }) {
   const body = (
     <>
-      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-navy/50 flex items-center gap-1.5">
-        {brand && <><span className="h-2 w-2 rounded-full" style={{ background: brand.color }} aria-hidden="true" />{brand.name}<span aria-hidden="true">·</span></>}
-        {r.status === 'pedido_remarcacao' ? 'Remarcação pedida' : 'Gravação pedida'}
-      </p>
-      <p className="text-[15px] font-semibold leading-snug mt-0.5 break-words">{r.title}</p>
-      <p className="text-[12px] text-navy/60 mt-0.5">{requestWhen(r)}</p>
+      {brand && <BrandLogo brand={brand} size={26} />}
+      <span className="min-w-0 flex-1">
+        <span className="block break-words text-[14px] font-semibold leading-tight">{r.title}</span>
+        <span className="mt-0.5 block text-[12px] leading-tight text-navy/70">
+          {brand && `${brand.name} · `}{r.status === 'pedido_remarcacao' ? 'Remarcação pedida' : 'Gravação pedida'} · {requestWhen(r)}
+        </span>
+      </span>
     </>
   )
-  const cls = 'block rounded-xl border border-dashed border-navy/30 px-3.5 py-3'
-  return <li>{r.start ? <Link to={`/gravacao/${r.id}`} className={`${cls} active:scale-[0.99] transition`}>{body}</Link> : <div className={cls}>{body}</div>}</li>
+  const cls = 'flex min-h-11 items-center gap-2.5 py-1.5'
+  return <li>{r.start ? <Link to={`/gravacao/${r.id}`} className={`${cls} transition active:bg-navy/5`}>{body}</Link> : <div className={cls}>{body}</div>}</li>
 }
 
 /** b = useBrands() of the page (the brand chip filters this list too). */
@@ -29,9 +29,9 @@ export function PendingRequests({ b }) {
   const items = data ? b.visible(data.items) : []
   if (!items.length) return null
   return (
-    <section className="px-5 pt-4" aria-labelledby="pendentes-titulo">
-      <h2 id="pendentes-titulo" className={`${kicker} pb-2`}>Aguardando confirmação · {items.length}</h2>
-      <ul className="flex flex-col gap-2">
+    <section className="px-4 pt-4 xl:pt-0" aria-labelledby="pendentes-titulo">
+      <h2 id="pendentes-titulo" className="pb-1.5 text-[14px] font-bold">Aguardando confirmação · {items.length}</h2>
+      <ul className="divide-y divide-navy/[0.07] rounded-2xl border border-dashed border-navy/25 bg-paper px-3">
         {items.map((r) => <Request key={r.id} r={r} brand={b.multi ? b.byKey[r.brand] : null} />)}
       </ul>
     </section>

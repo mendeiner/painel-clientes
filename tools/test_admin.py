@@ -11,12 +11,15 @@ import glob
 import time
 import json
 import os
+import pathlib
 import shutil
 import sqlite3
 import subprocess
 import sys
 import tempfile
 import threading
+import urllib.error
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -259,6 +262,26 @@ def main():
         st, b, _ = E.req("GET", "admin.php?view=quadro", cookie=ck_adm)
         col = {c["status"]: [i["id"] for i in c["items"]] for c in b.get("columns", [])}
         ok(R.P_A in col.get("Publicado", []) and R.P_A not in col.get("Agendado", []), "o quadro já mostra o post em Publicado", str(col))
+
+        print("A página de um post / gravação (admin.php ?view=item) e os logos")
+        st, b, _ = E.req("GET", f"admin.php?view=item&id={R.P_A}", cookie=ck_adm)
+        ok(st == 200 and b["kind"] == "post" and b["item"]["id"] == R.P_A and b["item"]["status"] == "Publicado" and b["brand"]["key"] == b["item"]["brand"]
+           and b["item"]["notionUrl"].endswith(R.P_A) and not keep("item-post.json", b), "post inteiro, com a marca e o link do Notion", f"{st} {b}")
+        for q, esperado, nome in [("f" * 32, 404, "id que não existe → 404"), ("xyz", 404, "id inválido → 404")]:
+            ok(E.req("GET", f"admin.php?view=item&id={q}", cookie=ck_adm)[0] == esperado, nome)
+        ok(E.req("GET", f"admin.php?view=item&id={R.P_A}", cookie=ck_a)[0] == 401, "cookie de cliente → 401")
+        logos = pathlib.Path(E.data("metricas", "logos"))
+        logos.mkdir(parents=True, exist_ok=True)
+        for c in (R.CL_A, R.CL_B):
+            (logos / f"{c}.jpg").write_bytes(b"\xff\xd8\xff\xd9")
+        def logo(c, cookie):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(E.base + f"logo.php?id={c}", headers={"Cookie": cookie})) as r:
+                    return r.status, r.headers["Content-Type"]
+            except urllib.error.HTTPError as e:
+                return e.code, None
+        ok(logo(R.CL_A, ck_a) == (200, "image/jpeg"), "cliente A vê o logo da própria marca", str(logo(R.CL_A, ck_a)))
+        ok(logo(R.CL_B, ck_a)[0] == 404, "cliente A não vê o logo de B → 404")
 
         print("6.2 Ver como cliente (ver.php)")
         n0 = len(R.WRITES)
@@ -746,7 +769,7 @@ def main():
     r = subprocess.run(["node", os.path.join("scripts", "check-contract.mjs"), f"--dir={RESPOSTAS}"], cwd=H.RAIZ,
                        capture_output=True, text=True, encoding="utf-8")
     files = sorted(os.listdir(os.path.join(RESPOSTAS, "admin"))) if os.path.isdir(os.path.join(RESPOSTAS, "admin")) else []
-    ok(r.returncode == 0 and len(files) == 18, f"check-contract --dir ({len(files)} respostas): " + (r.stdout.strip().splitlines() or ["?"])[-1])
+    ok(r.returncode == 0 and len(files) == 19, f"check-contract --dir ({len(files)} respostas): " + (r.stdout.strip().splitlines() or ["?"])[-1])
     if r.returncode:
         print(r.stdout, r.stderr)
     shutil.rmtree(RESPOSTAS, ignore_errors=True)

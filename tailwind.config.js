@@ -10,6 +10,7 @@ export default {
         signal: '#FE214D',
         navy: '#01224D',
         paper: '#FFFEFE',
+        mist: '#F3F5F9', // 6.9 new look: the page behind white cards
       },
       fontFamily: {
         body: ['Montserrat', 'sans-serif'], // the panel uses only Montserrat (Bruno, 1.5 review)

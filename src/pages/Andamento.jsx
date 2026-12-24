@@ -1,22 +1,27 @@
 // Step 4.1, the first tab (route /semana, kept so old links, pushes and installed apps still land here): "Andamento".
-// Replaces the week view (Bruno, 2026-12-16: "No more semana needed").
-//   1. Banner "N posts esperando sua aprovação →" (only when the bell has something; same list as the bell).
-//   2. Próximas gravações: the next 14 days (navy cards, as before), then "Aguardando confirmação". ("Quer gravar algo?" removed, Bruno 2026-12-21.)
-//   3. The board: one column per Status (A gravar · Em produção · Para aprovar · Agendado · Publicado). On a phone the
-//      columns slide sideways (one at a time, snapping); the chips on top show the counts and jump to a column.
+// Bruno 2026-12-23: tight, one phone screen, the way of the posts visible at once.
+//   1. "N posts esperando sua aprovação →" (only when the bell has something; same list as the bell).
+//   2. Próximas gravações: the next 14 days (2 on the phone, "Ver todas"), then "Aguardando confirmação".
+//   3. Seus posts: the 5 stages side by side with their counts; tap one → its posts under it. Opens on Para aprovar when there
+//      is any. On a wide computer the 5 columns show together.
 // Several brands: the same brand chips as Mês filter everything here.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useOutletContext } from 'react-router'
 import { api } from '../lib/api'
 import { useApi } from '../lib/useApi'
 import { useBrands } from '../lib/brands'
+import { hhmm } from '../lib/dates'
 import { COLUMN_LABEL, shortWhen } from '../lib/avisos'
 import { PLATFORM, POST_STATUS } from '../lib/labels'
-import ItemRow from '../components/ItemRow'
+import { Pill, recordingSub, RowLink } from '../components/ItemRow'
 import { PendingRequests } from '../components/PendingRequests'
 import { BrandChips } from './Calendar'
 
-const kicker = 'text-[11px] font-semibold uppercase tracking-[0.2em] text-navy/60'
+const sectionTitle = 'text-[14px] font-bold'
+const box = 'rounded-2xl border border-navy/10 bg-paper'
+const more = 'h-10 w-full border-t border-navy/[0.07] text-[13px] font-semibold text-navy/70'
+const FIRST = 8 // posts of one stage before "Ver todos"
+const FIRST_REC = 2
 
 /** "2 posts esperando sua aprovação →" → /avisos. Nothing when nothing waits. */
 export function ApprovalBanner({ pending }) {
@@ -24,90 +29,66 @@ export function ApprovalBanner({ pending }) {
   if (!n) return null
   const late = pending.some((p) => p.late)
   return (
-    <Link to="/avisos" className="mx-5 mt-4 flex items-center gap-3 rounded-2xl bg-signal text-paper px-4 py-3.5 active:scale-[0.99] transition">
-      <span className="h-8 min-w-8 px-1.5 rounded-full bg-paper text-signal grid place-items-center text-[15px] font-extrabold tabular-nums shrink-0">{n}</span>
-      <span className="flex-1 min-w-0">
-        <span className="block text-[15px] font-bold leading-snug">
-          {n === 1 ? 'Post esperando sua aprovação' : 'Posts esperando sua aprovação'}
-        </span>
-        {late && <span className="block text-[12px] text-paper/85 mt-0.5">Tem post atrasado: a data já passou.</span>}
+    <Link to="/avisos" className="mx-4 mb-2.5 flex min-h-11 items-center gap-2.5 rounded-xl border border-signal/30 bg-paper px-3 py-1.5 transition hover:border-signal/60">
+      <span className="grid h-6 min-w-6 shrink-0 place-items-center rounded-full bg-signal px-1.5 text-[13px] font-extrabold tabular-nums text-paper">{n}</span>
+      <span className="min-w-0 flex-1 text-[14px] font-bold leading-tight">
+        {n === 1 ? 'Post esperando sua aprovação' : 'Posts esperando sua aprovação'}
+        {late && <span className="block text-[12px] font-medium text-navy/75">Tem post atrasado: a data já passou.</span>}
       </span>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
     </Link>
   )
 }
 
-/** One post on the board: platforms, title, "Sex 11/12 · 12:00", and a chip when it says more than the column does. */
-function BoardCard({ item, brand }) {
-  const late = item.late
-  const answered = item.status === 'aprovado' || item.status === 'ajuste_pedido'
+/** "Sex 11/12" over "12:00". */
+const When = ({ start }) => <><span className="whitespace-nowrap text-[12px]">{shortWhen(start.slice(0, 10))}</span>{start.length > 10 && <span className="block text-[12px] font-medium text-navy/70">{hhmm(start)}</span>}</>
+
+/** One post: the pill only when it says more than its column does. */
+function BoardRow({ item, brand }) {
   const waiting = item.status === 'para_aprovar'
-  const st = POST_STATUS[item.status]
+  const tells = item.late ? 'Atrasado' : waiting ? 'Sua vez' : item.status === 'aprovado' || item.status === 'ajuste_pedido' ? POST_STATUS[item.status].label : null
   return (
-    <Link to={`/post/${item.id}`} style={brand ? { borderLeftColor: brand.color } : undefined}
-      className={`block rounded-xl bg-paper border border-navy/10 border-l-[5px] px-3 py-3 active:scale-[0.99] transition ${
-        brand ? '' : waiting ? 'border-l-signal' : 'border-l-navy/25'}`}>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-navy/60 truncate">
-        {brand && <>{brand.name} · </>}{item.platforms.map((x) => PLATFORM[x]).join(' · ') || 'Post'}
-      </p>
-      <p className="text-[15px] font-semibold leading-snug line-clamp-2 mt-0.5">{item.title}</p>
-      <div className="flex items-center justify-between gap-2 mt-1.5">
-        <p className="text-[13px] text-navy/70 tabular-nums">{shortWhen(item.start)}</p>
-        {late && <span className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] bg-signal text-paper">Atrasado</span>}
-        {!late && (answered || waiting) && st && (
-          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] ${st.cls}`}>{waiting ? 'Sua vez' : st.label}</span>
-        )}
-      </div>
-    </Link>
+    <RowLink to={`/post/${item.id}`} left={<When start={item.start} />} brand={brand} title={item.title}
+      sub={<>{tells && <><Pill code={item.late || waiting ? 'para_aprovar' : item.status}>{tells}</Pill>{' '}</>}{item.platforms.map((x) => PLATFORM[x]).join(' · ') || 'Post'}</>} />
   )
 }
+
+const TAB = { gravacao: 'Gravar', em_producao: 'Edição', para_aprovar: 'Aprovar', agendado: 'Pronto', publicado: 'No ar' }
 
 function Board({ columns, b }) {
-  const scroller = useRef(null)
-  const [active, setActive] = useState(0)
-  // the column in view: columns all have the same width + a 12 px gap (gap-3)
-  const step = () => (scroller.current?.children[0]?.offsetWidth ?? 1) + 12
-  useEffect(() => {
-    const el = scroller.current
-    if (!el) return undefined
-    const onScroll = () => setActive(Math.min(el.children.length - 1, Math.round(el.scrollLeft / step())))
-    el.addEventListener('scroll', onScroll, { passive: true })
-    return () => el.removeEventListener('scroll', onScroll)
-  }, [])
-  const go = (i) => {
-    scroller.current?.scrollTo({ left: i * step(), behavior: 'smooth' })
-    setActive(i)
-  }
+  const [picked, setPicked] = useState(null)
+  const [all, setAll] = useState(false)
+  const has = (st) => columns.find((c) => c.status === st)?.items.length
+  const active = picked ?? (has('para_aprovar') ? 'para_aprovar' : columns.find((c) => c.items.length)?.status ?? columns[0]?.status)
   return (
-    <section className="pt-6" aria-labelledby="quadro-titulo">
-      <h2 id="quadro-titulo" className={`${kicker} px-5 pb-2`}>Seus posts</h2>
-      <div className="flex gap-2 overflow-x-auto px-5 pb-3 [scrollbar-width:none]" role="tablist" aria-label="Colunas">
-        {columns.map((c, i) => (
-          <button key={c.status} type="button" role="tab" aria-selected={i === active} onClick={() => go(i)}
-            className={`shrink-0 whitespace-nowrap flex items-center gap-1.5 rounded-full h-9 px-3.5 text-[13px] font-semibold border transition ${
-              i === active ? 'bg-navy text-paper border-navy' : 'bg-paper text-navy border-navy/20'}`}>
-            {COLUMN_LABEL[c.status]}
-            <span className={`tabular-nums ${i === active ? 'text-paper/75' : 'text-navy/55'}`}>{c.items.length}</span>
-            {c.status === 'para_aprovar' && c.items.some((x) => x.status === 'para_aprovar') && (
-              <span className="h-2 w-2 rounded-full bg-signal" aria-label="tem post esperando você" />
-            )}
-          </button>
-        ))}
+    <section className="px-4 pt-4" aria-labelledby="quadro-titulo">
+      <h2 id="quadro-titulo" className={`${sectionTitle} pb-1.5`}>Seus posts</h2>
+      <div className="grid grid-cols-5 gap-1 xl:hidden" role="group" aria-label="Colunas">
+        {columns.map((c) => {
+          const on = c.status === active
+          const wait = c.items.some((x) => x.status === 'para_aprovar')
+          return (
+            <button key={c.status} type="button" data-cell aria-pressed={on} onClick={() => { setPicked(c.status); setAll(false) }} aria-label={`${COLUMN_LABEL[c.status]}: ${c.items.length}`}
+              className={`min-w-0 rounded-xl border py-1 text-center transition ${on ? 'border-navy bg-navy text-paper' : 'border-navy/10 bg-paper'}`}>
+              <span className={`block text-[17px] font-extrabold leading-tight tabular-nums ${wait && !on ? 'text-[#C8102E]' : ''}`}>{c.items.length}</span>
+              <span className={`block text-[12px] font-semibold leading-tight tracking-tight ${on ? '' : 'text-navy/75'}`}>{TAB[c.status]}</span>
+            </button>
+          )
+        })}
       </div>
-      <div ref={scroller} className="flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-px-5 px-5 pb-2 [scrollbar-width:none]">
+      <div className="mt-1.5 items-start gap-3 xl:mt-0 xl:grid xl:grid-cols-5">
         {columns.map((c) => (
-          <div key={c.status} className="self-start snap-start shrink-0 w-[86%] max-w-sm rounded-2xl bg-navy/[0.035] p-2.5" role="tabpanel" aria-label={COLUMN_LABEL[c.status]}>
-            <p className="flex items-baseline justify-between px-1 pb-2">
-              <span className="text-[13px] font-bold">{COLUMN_LABEL[c.status]}</span>
-              <span className="text-[12px] text-navy/60">{c.status === 'publicado' ? 'últimos 30 dias' : `${c.items.length} ${c.items.length === 1 ? 'post' : 'posts'}`}</span>
+          <div key={c.status} role="region" aria-label={COLUMN_LABEL[c.status]} className={`${box} min-w-0 px-3 ${c.status === active ? '' : 'hidden xl:block'}`}>
+            <p className="flex items-baseline justify-between gap-1 pb-0.5 pt-2 text-[13px]">
+              <span className="font-bold">{COLUMN_LABEL[c.status]}</span>
+              <span className="text-[12px] text-navy/70">{c.status === 'publicado' ? 'últimos 30 dias' : `${c.items.length} ${c.items.length === 1 ? 'post' : 'posts'}`}</span>
             </p>
             {c.items.length ? (
-              <div className="flex flex-col gap-2">
-                {c.items.map((it) => <BoardCard key={it.id} item={it} brand={b.multi ? b.byKey[it.brand] || null : null} />)}
+              <div className="divide-y divide-navy/[0.07]">
+                {(all ? c.items : c.items.slice(0, FIRST)).map((it) => <BoardRow key={it.id} item={it} brand={b.multi ? b.byKey[it.brand] || null : null} />)}
+                {!all && c.items.length > FIRST && <button type="button" onClick={() => setAll(true)} className={more}>Ver todos ({c.items.length})</button>}
               </div>
-            ) : (
-              <p className="px-1 py-6 text-center text-[13px] text-navy/60">Nenhum post aqui.</p>
-            )}
+            ) : <p className="py-4 text-center text-[13px] text-navy/70">Nenhum post aqui.</p>}
           </div>
         ))}
       </div>
@@ -116,21 +97,17 @@ function Board({ columns, b }) {
 }
 
 function Recordings({ items, b }) {
+  const [all, setAll] = useState(false)
+  const shown = all ? items : items.slice(0, FIRST_REC)
   return (
-    <section className="px-5 pt-5" aria-labelledby="gravacoes-titulo">
-      <h2 id="gravacoes-titulo" className={`${kicker} pb-2`}>Próximas gravações</h2>
-      {items.length ? (
-        <div className="flex flex-col gap-2">
-          {items.map((r) => (
-            <div key={r.id}>
-              <p className="text-[12px] font-semibold text-navy/70 pb-1 tabular-nums">{shortWhen(r.start.slice(0, 10))}</p>
-              <ItemRow item={r} day={r.start.slice(0, 10)} brand={b.multi ? b.byKey[r.brand] || null : null} />
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="text-sm text-navy/60 py-1">Nenhuma gravação nos próximos 14 dias.</p>
-      )}
+    <section className="px-4" aria-labelledby="gravacoes-titulo">
+      <h2 id="gravacoes-titulo" className={`${sectionTitle} pb-1.5`}>Próximas gravações</h2>
+      <div className={`${box} divide-y divide-navy/[0.07] px-3`}>
+        {items.length ? shown.map((r) => (
+          <RowLink key={r.id} to={`/gravacao/${r.id}`} left={<When start={r.start} />} brand={b.multi ? b.byKey[r.brand] || null : null} title={r.title} sub={recordingSub(r)} />
+        )) : <p className="py-2.5 text-[13px] text-navy/70">Nenhuma gravação nos próximos 14 dias.</p>}
+        {!all && items.length > FIRST_REC && <button type="button" onClick={() => setAll(true)} className={more}>Ver todas ({items.length})</button>}
+      </div>
     </section>
   )
 }
@@ -148,16 +125,15 @@ export default function Andamento() {
 
   return (
     <>
-      <div className="px-5 pt-5 pb-3">
-        <p className={kicker}>Andamento</p>
-        <h1 className="font-body font-extrabold text-[28px] leading-tight tracking-tight mt-1">Seus posts e gravações</h1>
-      </div>
+      <h1 className="px-4 pb-2.5 pt-3.5 text-[20px] font-extrabold leading-tight tracking-tight sm:text-2xl">Seus posts e gravações</h1>
       <BrandChips b={b} />
       <ApprovalBanner pending={pending} />
-      {error && <p className="px-5 py-6 text-sm font-semibold text-signal">{error.message}</p>}
-      {loading && !data && <p className="px-5 py-6 text-sm text-navy/60">Carregando…</p>}
-      {data && <Recordings items={data.recordings} b={b} />}
-      <PendingRequests b={b} />
+      {error && <p className="px-4 py-6 text-sm font-semibold text-signal">{error.message}</p>}
+      {loading && !data && <p className="px-4 py-6 text-sm text-navy/70">Carregando…</p>}
+      <div className="xl:grid xl:grid-cols-2 xl:items-start">
+        {data && <Recordings items={data.recordings} b={b} />}
+        <PendingRequests b={b} />
+      </div>
       {data && <Board columns={data.columns} b={b} />}
       <div className="h-4" />
     </>

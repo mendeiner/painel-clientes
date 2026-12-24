@@ -3,7 +3,7 @@
 import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { MOCK_VAPID_PUBLIC, buildAdmin, buildAdminAnswer, buildAdminClients, buildAdminBoard, buildAdminHoje, buildAdminPause, buildAdminStatus, buildAdminDatas, buildAdminData, buildAdminDatasSalvar, buildAdminTarefas, buildAdminTarefa, buildAdminRetomar, buildAdminMeta, buildAdminCalendario,
+import { MOCK_VAPID_PUBLIC, buildAdmin, buildAdminAnswer, buildAdminClients, buildAdminBoard, buildAdminHoje, buildAdminItem, buildAdminPause, buildAdminStatus, buildAdminDatas, buildAdminData, buildAdminDatasSalvar, buildAdminTarefas, buildAdminDesempenho, buildAdminTarefa, buildAdminRetomar, buildAdminMeta, buildAdminCalendario, buildAdminPlanejamento, buildAdminPlano,
   CLIENTS, POSTS, RECORDINGS, ERRORS, MOCK_ICS_TOKEN,
   buildWeek, buildMonth, buildItem, buildSession, buildIcs, buildApprove, buildSuggestions, buildSuggest,
   buildRequests, buildRequest, buildReschedule, buildBoard, buildAvisos,
@@ -98,6 +98,8 @@ write('admin/clientes.json', buildAdminClients())
 write('admin/meta.json', buildAdminMeta({ brand: '0000000000000000000000000000d101', perWeek: 4 }).body)
 write('admin/quadro.json', buildAdminBoard())
 write('admin/hoje.json', buildAdminHoje())
+write('admin/item-post.json', buildAdminItem('0000000000000000000000000000a102'))
+write('admin/item-gravacao.json', buildAdminItem('0000000000000000000000000000c101'))
 write('admin/pausar.json', buildAdminPause({ id: '0000000000000000000000000000a104', on: true }).body)
 write('admin/hoje-todos.json', buildAdminHoje({ full: true }))
 // 6.5 Datas do ano: the review (a few answers, on a copy) and one answer
@@ -109,10 +111,16 @@ write('admin/hoje-todos.json', buildAdminHoje({ full: true }))
   write('admin/datas.json', buildAdminDatas(ans))
   write('admin/datas-salvar.json', buildAdminDatasSalvar({ answers: ans, saved: new Map() }).body)
   write('admin/calendario.json', buildAdminCalendario({ answers: ans }))
+  write('admin/planejamento.json', buildAdminPlanejamento({ answers: new Map([['ano-novo', { decision: 'manter', brands: [b[0]] }], ['dia-da-pizza', { decision: 'pular', brands: [] }]]) }).body)
   write('admin/data.json', buildAdminData({ id: 'dia-da-pizza', decision: 'manter', brands: [b[0]] }, { answers: ans }).body)
 }
 // 6.6 Tarefas
+write('admin/plano.json', buildAdminPlano({ action: 'plano', id: '00000000000000b1', brand: T, formato: 'feed', ideia: 'Vitrine de janeiro', dia: '2027-01-13', hora: '12:00', material: true }).body)
+write('admin/plano-apagar.json', buildAdminPlano({ action: 'plano_apagar', id: '00000000000000a1' }).body)
+write('admin/plano-enviar.json', buildAdminPlano({ action: 'plano_enviar', ids: ['00000000000000a1', '00000000000000a2'] }).body)
 write('admin/tarefas.json', buildAdminTarefas())
+write('admin/desempenho.json', buildAdminDesempenho().body)
+write('admin/desempenho-sem-acesso.json', buildAdminDesempenho({ access: false }).body)
 write('admin/tarefa.json', buildAdminTarefa({ tipo: 'render', title: 'Teste: render', passos: ['Abrir', 'Renderizar'] }).body)
 write('admin/retomar.json', buildAdminRetomar({ id: '0000000000000002' }).body)
 write('admin/status.json', buildAdminStatus({ id: POSTS[0].id, status: 'Para aprovar' }).body)

@@ -5,8 +5,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../lib/api'
+import BrandLogo from '../components/BrandLogo'
 
-const pill = 'inline-flex items-center justify-center rounded-full h-11 px-5 text-[12px] font-semibold uppercase tracking-[0.12em] whitespace-nowrap active:scale-[0.98] transition disabled:opacity-40'
+const pill = 'inline-flex items-center justify-center rounded-xl h-11 px-4 sm:px-6 text-[13px] font-semibold whitespace-nowrap active:scale-[0.98] transition disabled:opacity-40'
 const fmt = (d, o) => new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC', ...o }).format(new Date(`${d}T12:00:00Z`))
 const weekday = (d) => fmt(d, { weekday: 'long' })
 const dayMonth = (d) => fmt(d, { day: 'numeric', month: 'long' })
@@ -24,40 +25,40 @@ function Slide({ d, brands, onAnswer, busy, active }) {
   const allOn = sel.length === all.length
   return (
     <article aria-label={d.name} aria-hidden={!active} data-slide={d.id}
-      className="w-full shrink-0 snap-center px-5 flex flex-col min-h-0">
-      <div className={`flex-1 min-h-0 rounded-3xl border flex flex-col ${d.decision === 'manter' ? 'border-navy/30' : 'border-navy/12'}`}>
-        <div className={`flex-1 min-h-0 overflow-y-auto px-5 pt-5 [@media(max-height:700px)]:pt-3 pb-3 ${d.decision === 'pular' ? 'opacity-55' : ''}`}>
+      className="w-full shrink-0 snap-center px-4 sm:px-6 flex flex-col min-h-0">
+      <div className={`flex-1 min-h-0 rounded-3xl bg-white border flex flex-col ${d.decision === 'manter' ? 'border-navy/30' : 'border-navy/12'}`}>
+        <div className={`flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 pt-5 [@media(max-height:700px)]:pt-3 pb-3 ${d.decision === 'pular' ? 'opacity-55' : ''}`}>
           <div className="flex items-center gap-2 flex-wrap">
-            <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] ${d.type === 'feriado' ? 'bg-navy text-paper' : 'border border-signal text-signal'}`}>
+            <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-bold ${d.type === 'feriado' ? 'bg-navy text-paper' : 'border border-signal text-signal'}`}>
               {d.type === 'feriado' ? 'Feriado' : 'Data comemorativa'}
             </span>
-            {d.check && <span className="inline-flex items-center rounded-full bg-signal/10 text-signal px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em]">Conferir a data</span>}
+            {d.check && <span className="inline-flex items-center rounded-full bg-signal/10 text-signal px-2.5 py-1 text-[12px] font-bold">Conferir a data</span>}
           </div>
-          <p className="mt-4 [@media(max-height:700px)]:mt-2 text-[13px] font-semibold text-navy/55 first-letter:uppercase">{weekday(d.date)}</p>
+          <p className="mt-4 [@media(max-height:700px)]:mt-2 text-[13px] font-semibold text-navy/70 first-letter:uppercase">{weekday(d.date)}</p>
           <p className="text-[32px] min-[380px]:text-[38px] leading-none font-extrabold tracking-tight tabular-nums">{dayMonth(d.date)}</p>
           <h2 className="mt-2.5 text-[20px] min-[380px]:text-[22px] leading-tight font-bold">{d.name}</h2>
           {d.idea && <p className="mt-3 rounded-2xl bg-navy/5 px-4 py-2.5 text-[13.5px] leading-snug text-navy/80"><span className="font-semibold">Ideia: </span>{d.idea}</p>}
         </div>
 
         <div className="shrink-0 px-4 pb-4 pt-3 border-t border-navy/8">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-navy/50">Para quais marcas?</p>
+          <p className="text-[12px] font-semibold text-navy/70">Para quais marcas?</p>
           <div className="mt-2 flex gap-1.5 flex-wrap">
             <button type="button" aria-pressed={allOn} onClick={() => setSel(allOn ? [] : all)} tabIndex={active ? 0 : -1}
-              className={`inline-flex items-center h-8 rounded-full px-3 text-[12.5px] font-semibold border transition ${allOn ? 'bg-navy text-paper border-navy' : 'border-navy/20 text-navy'}`}>
+              className={`inline-flex items-center h-11 rounded-full px-3.5 text-[12.5px] font-semibold border transition ${allOn ? 'bg-navy text-paper border-navy' : 'border-navy/20 text-navy'}`}>
               Todas
             </button>
             {brands.map((b) => {
               const on = sel.includes(b.key)
               return (
                 <button key={b.key} type="button" aria-pressed={on} onClick={() => toggle(b.key)} tabIndex={active ? 0 : -1}
-                  className={`inline-flex items-center gap-1.5 h-8 rounded-full px-3 text-[12.5px] font-semibold border transition whitespace-nowrap ${on ? 'bg-navy text-paper border-navy' : 'border-navy/20 text-navy'}`}>
-                  <span className="h-2.5 w-2.5 rounded-full ring-1 ring-paper/60" style={{ background: b.color }} aria-hidden="true" />{b.name}
+                  className={`inline-flex items-center gap-1.5 h-11 rounded-full px-3.5 text-[12.5px] font-semibold border transition whitespace-nowrap ${on ? 'bg-navy text-paper border-navy' : 'border-navy/20 text-navy'}`}>
+                  <BrandLogo brand={b} size={20} />{b.name}
                 </button>
               )
             })}
           </div>
           {(d.decision || !sel.length) && (
-            <p className={`mt-2 text-[12px] font-semibold ${d.decision === 'manter' ? 'text-navy' : 'text-navy/55'}`} aria-live="polite">
+            <p className={`mt-2 text-[12px] font-semibold ${d.decision === 'manter' ? 'text-navy' : 'text-navy/70'}`} aria-live="polite">
               {d.decision === 'manter' ? `✓ Mantida para ${d.brands.length} ${d.brands.length === 1 ? 'marca' : 'marcas'}`
                 : d.decision === 'pular' ? 'Pulada' : 'Escolha uma marca para manter.'}
             </p>
@@ -81,14 +82,14 @@ function Resumo({ data, active, goTo, onSaved }) {
   const firstPending = data.dates.findIndex((d) => d.decision === null)
   const byKey = Object.fromEntries(data.brands.map((b) => [b.key, b]))
   return (
-    <article aria-label="Resumo" aria-hidden={!active} data-slide="resumo" className="w-full shrink-0 snap-center px-5 flex flex-col min-h-0">
-      <div className="flex-1 rounded-3xl bg-navy text-paper px-5 py-5 flex flex-col min-h-0">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-paper/60">Resumo · {data.year}</p>
+    <article aria-label="Resumo" aria-hidden={!active} data-slide="resumo" className="w-full shrink-0 snap-center px-4 sm:px-6 flex flex-col min-h-0">
+      <div className="flex-1 rounded-3xl bg-navy text-paper px-4 sm:px-6 py-5 flex flex-col min-h-0">
+        <p className="text-[12px] font-semibold text-paper/60">Resumo · {data.year}</p>
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
           {[['Mantidas', kept.length], ['Puladas', skipped], ['Faltam', pending]].map(([l, n]) => (
             <div key={l} className="rounded-2xl bg-paper/10 py-3">
               <p className="text-[28px] font-extrabold leading-none tabular-nums" data-n={l}>{n}</p>
-              <p className="text-[11px] font-semibold mt-1 text-paper/70">{l}</p>
+              <p className="text-[12px] font-semibold mt-1 text-paper/70">{l}</p>
             </div>
           ))}
         </div>
@@ -102,7 +103,7 @@ function Resumo({ data, active, goTo, onSaved }) {
               <span className="w-12 shrink-0 text-[12px] font-bold tabular-nums whitespace-nowrap text-paper/70">{shortDay(d.date)}</span>
               <span className="flex-1 min-w-0 text-[14px] font-semibold truncate">{d.name}</span>
               <span className="flex -space-x-1 shrink-0" aria-label={d.brands.map((k) => byKey[k]?.name).join(', ')}>
-                {d.brands.map((k) => <span key={k} className="h-3 w-3 rounded-full ring-2 ring-navy" style={{ background: byKey[k]?.color }} />)}
+                {d.brands.map((k) => <BrandLogo key={k} brand={byKey[k]} size={18} label className="ring-2 ring-navy" />)}
               </span>
             </li>
           ))}
@@ -219,22 +220,22 @@ export default function Datas() {
 
   const done = data?.dates.filter((d) => d.decision !== null).length ?? 0
   const head = (
-    <div className="px-5 pt-4 [@media(max-height:700px)]:pt-3 flex items-center gap-2">
-      <Link to="/admin/calendario" aria-label="Voltar ao Calendário" className="-ml-2 h-9 w-9 shrink-0 rounded-full inline-flex items-center justify-center text-[22px] leading-none text-navy/60">‹</Link>
+    <div className="px-4 sm:px-6 pt-4 [@media(max-height:700px)]:pt-3 flex items-center gap-2">
+      <Link to="/admin/calendario" aria-label="Voltar ao Calendário" className="-ml-2 h-9 w-9 shrink-0 rounded-full inline-flex items-center justify-center text-[22px] leading-none text-navy/70">‹</Link>
       <h1 className="text-[22px] [@media(max-height:700px)]:text-[19px] font-extrabold tracking-tight truncate">Datas do ano{data ? ` · ${data.year}` : ''}</h1>
     </div>
   )
   if (error) {
-    return <div>{head}<div className="mx-5 mt-5 rounded-xl bg-signal/10 px-4 py-3 text-[13px]">Não foi possível carregar agora. <button type="button" onClick={load} className="font-semibold underline">Tentar de novo</button></div></div>
+    return <div>{head}<div className="mx-4 sm:mx-6 mt-5 rounded-xl bg-signal/10 px-4 py-3 text-[13px]">Não foi possível carregar agora. <button type="button" onClick={load} className="font-semibold underline">Tentar de novo</button></div></div>
   }
-  if (!data) return <div>{head}<p className="px-5 pt-6 text-[13px] text-navy/50">Carregando…</p></div>
+  if (!data) return <div>{head}<p className="px-4 sm:px-6 pt-6 text-[13px] text-navy/70">Carregando…</p></div>
 
   const onSummary = idx >= data.dates.length
   return (
     <div className="flex flex-col h-[calc(100dvh-4rem-5rem-env(safe-area-inset-bottom))] lg:h-[calc(100dvh-4.5rem)] max-w-xl">
       {head}
-      <div className="px-5 mt-2">
-        <div className="flex items-center justify-between text-[12px] font-semibold text-navy/60">
+      <div className="px-4 sm:px-6 mt-2">
+        <div className="flex items-center justify-between text-[12px] font-semibold text-navy/70">
           <span aria-live="polite"><span data-n="done" className="tabular-nums">{done}</span> de {data.dates.length} respondidas</span>
           <span className="tabular-nums">{onSummary ? 'Resumo' : `${idx + 1} / ${data.dates.length}`}</span>
         </div>
@@ -242,7 +243,7 @@ export default function Datas() {
           <div className="h-full bg-signal transition-[width] duration-300" style={{ width: `${(done / data.dates.length) * 100}%` }} />
         </div>
       </div>
-      {msg && <p role="alert" className="mx-5 mt-2 rounded-xl bg-signal/10 px-4 py-2 text-[13px]">{msg}</p>}
+      {msg && <p role="alert" className="mx-4 sm:mx-6 mt-2 rounded-xl bg-signal/10 px-4 py-2 text-[13px]">{msg}</p>}
 
       <div ref={track} onScroll={onScroll} aria-label="Datas" aria-roledescription="carrossel"
         className="mt-3 flex-1 min-h-0 flex overflow-x-auto snap-x snap-mandatory overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -252,10 +253,10 @@ export default function Datas() {
         <Resumo data={data} active={onSummary} goTo={goTo} onSaved={(toSave) => setData((cur) => ({ ...cur, toSave }))} />
       </div>
 
-      <div className="px-5 py-2 flex items-center justify-between gap-3 [@media(max-height:700px)]:hidden">
+      <div className="px-4 sm:px-6 py-2 flex items-center justify-between gap-3 [@media(max-height:700px)]:hidden">
         <button type="button" onClick={() => goTo(idx - 1)} disabled={idx === 0} aria-label="Data anterior"
           className="h-11 w-11 rounded-full border border-navy/15 text-[20px] leading-none disabled:opacity-30">‹</button>
-        <p className="text-[12px] text-navy/50 text-center"><span className="lg:hidden">Arraste para o lado</span><span className="hidden lg:inline">← → para passar</span></p>
+        <p className="text-[12px] text-navy/70 text-center"><span className="lg:hidden">Arraste para o lado</span><span className="hidden lg:inline">← → para passar</span></p>
         <button type="button" onClick={() => goTo(idx + 1)} disabled={idx >= total - 1} aria-label="Próxima data"
           className="h-11 w-11 rounded-full border border-navy/15 text-[20px] leading-none disabled:opacity-30">›</button>
       </div>

@@ -6,32 +6,20 @@
 //   Anything that clashes (same brand < 1 h, recording × recording, recording × Bruno's agenda) is red.
 //   Computer: the week as 7 columns, and "Tela cheia". Data: admin.php ?view=calendario (Monday −4 weeks … +12 weeks).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { api } from '../lib/api'
+import BrandLogo from '../components/BrandLogo'
+import CalIcon from '../components/CalIcon'
 import { DIAS_CURTOS, dayLong, monthGrid, monthTitle } from '../lib/dates'
 
 const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const SEM = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 const SEM_LONG = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo']
-// Icons, not dots (Bruno 2026-12-22: "ícones ao invés dessas bolinhas e escrever… eu me perco")
-const PATHS = {
-  post: <><rect x="4" y="4" width="16" height="16" rx="3" /><circle cx="9" cy="9.5" r="1.6" /><path d="m20 15-4.5-4.5L6 20" /></>,
-  gravacao: <><rect x="3" y="6.5" width="12.5" height="11" rx="2.5" /><path d="m15.5 10.5 5-3v9l-5-3z" /></>,
-  data: <path d="m12 3.5 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" />,
-  agenda: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,
-  conflito: <><path d="M12 4 2.8 19.5h18.4z" /><path d="M12 10v4.2" /><path d="M12 17.2v.1" /></>,
-}
-export function CalIcon({ type, size = 14, className = '' }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"
-      strokeLinejoin="round" className={`shrink-0 ${className}`} aria-hidden="true">{PATHS[type]}</svg>
-  )
-}
 const TYPE = {
   post: { label: 'Publicação', plural: 'publicações', color: 'text-navy' },
   gravacao: { label: 'Gravação', plural: 'gravações', color: 'text-signal' },
   data: { label: 'Data especial', plural: 'datas especiais', color: 'text-navy' },
-  agenda: { label: 'Sua agenda', plural: 'na sua agenda', color: 'text-navy/45' },
+  agenda: { label: 'Sua agenda', plural: 'na sua agenda', color: 'text-navy/70' },
 }
 
 /** 'YYYY-MM-DD' + n days (UTC math on the date only). */
@@ -55,27 +43,30 @@ function Item({ it, brands, clash, day, big, cols }) {
   const t = TYPE[it.type]
   const time = it.start.slice(0, 10) === day ? hm(it.start) : null
   const bs = it.brands.map((k) => brands[k]).filter(Boolean)
-  const url = it.type === 'post' || it.type === 'gravacao' ? `https://www.notion.so/${it.id}` : null
+  const url = it.type === 'post' || it.type === 'gravacao' ? `/admin/item/${it.id}` : null
   const body = (
     <>
-      <span className={`w-11 ${cols ? 'lg:w-auto' : ''} shrink-0 tabular-nums text-[12px] font-semibold ${clash ? 'text-signal' : 'text-navy/55'}`}>{time ?? (it.type === 'post' ? '—' : 'dia')}</span>
+      <span className={`w-11 ${cols ? 'lg:w-auto' : ''} shrink-0 tabular-nums text-[12px] font-semibold ${clash ? 'text-signal' : 'text-navy/70'}`}>{time ?? (it.type === 'post' ? '—' : 'dia')}</span>
       <CalIcon type={clash ? 'conflito' : it.type} size={16} className={`mt-0.5 ${clash ? 'text-signal' : t.color}`} />
       <span className={`flex-1 min-w-0 ${cols ? 'lg:basis-full lg:order-last' : ''}`}>
         <span className={`block ${big ? 'text-[15px]' : 'text-[13.5px]'} font-semibold leading-snug break-words`}>{it.title}</span>
-        <span className={`block text-[11.5px] text-navy/55 leading-snug ${cols ? 'lg:text-[10.5px]' : ''}`}>
+        <span className={`block text-[12px] text-navy/70 leading-snug ${cols ? 'lg:text-[12px]' : ''}`}>
           {t.label}
           {bs.length > 0 && <> · {bs.length > 2 ? `${bs.length} marcas` : bs.map((b) => b.name).join(', ')}</>}
           {it.status && <> · {it.status}</>}
           {it.paused && <> · <span className="font-semibold text-navy">Pausado</span></>}
         </span>
-        {clash && <span className="mt-1 inline-flex rounded-full bg-signal text-paper px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.12em]">Conflito</span>}
+        {clash && <span className="mt-1 inline-flex rounded-full bg-signal text-paper px-2 py-0.5 text-[12px] font-bold">Conflito</span>}
       </span>
+      {bs.length > 0 && bs.length <= 3 && (
+        <span className={`ml-auto flex shrink-0 gap-1.5 ${cols ? 'lg:pr-0.5' : ''}`}>{bs.map((b) => <BrandLogo key={b.key} brand={b} size={big ? 30 : 24} />)}</span>
+      )}
     </>
   )
-  const cls = `flex items-start gap-2 ${cols ? 'lg:flex-wrap lg:gap-x-1.5 lg:gap-y-0.5 lg:px-1.5' : ''} rounded-xl px-2.5 py-2 ${clash ? 'bg-signal/8 border-l-4 border-signal' : it.type === 'data' ? 'bg-navy/[0.06]' : it.type === 'agenda' ? 'bg-navy/[0.03]' : ''}`
+  const cls = `flex items-start gap-2 ${cols ? 'lg:flex-wrap lg:gap-x-1.5 lg:gap-y-0.5 lg:px-1.5' : ''} rounded-xl px-2.5 py-2 ${clash ? '!bg-signal/10 border-l-4 border-signal' : it.type === 'data' ? 'bg-navy/[0.06]' : it.type === 'agenda' ? 'bg-navy/[0.03]' : ''}`
   return (
     <li data-type={it.type} data-clash={clash ? '' : undefined}>
-      {url ? <a href={url} target="_blank" rel="noreferrer" className={`${cls} active:bg-navy/5`}>{body}</a> : <div className={cls}>{body}</div>}
+      {url ? <Link to={url} style={!clash && bs.length === 1 ? { borderLeft: `4px solid ${bs[0].color}` } : undefined} className={`${cls} bg-navy/[0.03] hover:bg-navy/[0.06] active:bg-navy/10`}>{body}</Link> : <div className={cls}>{body}</div>}
     </li>
   )
 }
@@ -85,13 +76,13 @@ function DayList({ day, items, brands, clash, today, big = false, cols = false }
   return (
     <section aria-label={`${SEM_LONG[dow(day)]}, ${dm(day)}`} data-day={day} className="py-2">
       <h3 className={`flex items-baseline gap-2 px-1 ${isToday ? 'text-signal' : ''}`}>
-        <span className="text-[11px] font-bold uppercase tracking-[0.14em]">{big ? SEM_LONG[dow(day)] : SEM[dow(day)]}</span>
+        <span className="text-[12px] font-bold">{big ? SEM_LONG[dow(day)] : SEM[dow(day)]}</span>
         <span className="text-[15px] font-extrabold tabular-nums">{dm(day)}</span>
-        {isToday && <span className="text-[10px] font-bold uppercase tracking-[0.14em] rounded-full bg-signal text-paper px-1.5 py-0.5">Hoje</span>}
+        {isToday && <span className="text-[12px] font-bold rounded-full bg-signal text-paper px-1.5 py-0.5">Hoje</span>}
       </h3>
       {items.length
-        ? <ul className="mt-1 flex flex-col gap-0.5">{items.map((it) => <Item key={`${it.type}-${it.id}`} it={it} brands={brands} clash={clash.has(it.id)} day={day} big={big} cols={cols} />)}</ul>
-        : <p className="px-1 mt-0.5 text-[12px] text-navy/35">Nada marcado</p>}
+        ? <ul className="mt-1 flex flex-col gap-1.5">{items.map((it) => <Item key={`${it.type}-${it.id}`} it={it} brands={brands} clash={clash.has(it.id)} day={day} big={big} cols={cols} />)}</ul>
+        : <p className="px-1 mt-0.5 text-[12px] text-navy/70">Nada marcado</p>}
     </section>
   )
 }
@@ -103,13 +94,13 @@ function Progress({ monday, byDay, data, brands }) {
   const keys = data.brands.map((b) => b.key).filter((k) => data.metas[k] || count[k])
   if (!keys.length) return null
   const verdict = (n, goal) => {
-    if (!goal) return ['sem meta', 'text-navy/45']
+    if (!goal) return ['sem meta', 'text-navy/70']
     if (n === goal) return ['na meta ✓', 'text-navy']
     return n < goal ? [`${goal - n === 1 ? 'falta 1' : `faltam ${goal - n}`}`, 'text-signal'] : [`${n - goal} a mais`, 'text-signal']
   }
   return (
-    <section className="mt-2 mb-1 rounded-2xl bg-navy/[0.03] px-3 py-2.5" aria-label="Posts nesta semana">
-      <h3 className="text-[10px] font-semibold uppercase tracking-[0.16em] text-navy/50">Posts nesta semana · meta por cliente</h3>
+    <section className="mt-2 mb-1 rounded-2xl bg-white border border-navy/[0.07] px-4 py-2.5" aria-label="Posts nesta semana">
+      <h3 className="text-[12px] font-semibold text-navy/70">Posts nesta semana · meta por cliente</h3>
       <ul className="mt-1.5 flex flex-col gap-2 lg:grid lg:grid-cols-3 lg:gap-x-6">
         {keys.map((k) => {
           const n = count[k] ?? 0
@@ -131,7 +122,7 @@ function Progress({ monday, byDay, data, brands }) {
           )
         })}
       </ul>
-      <p className="mt-2 text-[11px] text-navy/45">A meta de cada cliente se ajusta em Clientes.</p>
+      <p className="mt-2 text-[12px] text-navy/70">A meta de cada cliente se ajusta em Clientes.</p>
     </section>
   )
 }
@@ -142,7 +133,7 @@ function MonthCell({ date, items, today, faded, clash, brands, onOpen, i }) {
   const of = (t) => items.filter((x) => x.type === t).length
   const nClash = items.filter((x) => clash.has(x.id)).length
   const counts = [['conflito', nClash, 'text-signal'], ['gravacao', of('gravacao'), 'text-signal'], ['post', of('post'), 'text-navy'],
-    ['data', of('data'), 'text-navy'], ['agenda', of('agenda'), 'text-navy/45']].filter(([, n2]) => n2 > 0)
+    ['data', of('data'), 'text-navy'], ['agenda', of('agenda'), 'text-navy/70']].filter(([, n2]) => n2 > 0)
   const isToday = date === today
   const n = items.length
   return (
@@ -152,13 +143,13 @@ function MonthCell({ date, items, today, faded, clash, brands, onOpen, i }) {
       <span className={`h-7 w-7 lg:mx-1.5 rounded-full grid place-items-center text-[14px] font-semibold tabular-nums ${isToday ? 'bg-signal text-paper' : faded ? 'text-navy/25' : 'text-navy'}`}>{Number(date.slice(8))}</span>
       {!faded && items.length > 0 && (
         <span className="hidden lg:flex flex-col gap-[2px] w-full px-1.5 text-left">
-          {items.slice(0, 4).map((it) => (
-            <span key={`${it.type}-${it.id}`} className={`flex items-center gap-1 rounded-[5px] px-1 h-[17px] text-[10.5px] font-semibold truncate ${clash.has(it.id) ? 'bg-signal text-paper' : it.type === 'gravacao' ? 'bg-navy text-paper' : it.type === 'post' ? 'bg-navy/10 text-navy' : it.type === 'data' ? 'border border-navy/30 text-navy' : 'text-navy/60'}`}>
-              <CalIcon type={clash.has(it.id) ? 'conflito' : it.type} size={11} />
+          {items.slice(0, 3).map((it) => (
+            <span key={`${it.type}-${it.id}`} className={`flex items-center gap-1 rounded-[5px] px-1 h-5 text-[12px] font-semibold truncate ${clash.has(it.id) ? 'bg-signal text-paper' : it.type === 'gravacao' ? 'bg-navy text-paper' : it.type === 'post' ? 'bg-navy/10 text-navy' : it.type === 'data' ? 'border border-navy/30 text-navy' : 'text-navy/70'}`}>
+              {it.type === 'post' && it.brands.length === 1 && !clash.has(it.id) ? <BrandLogo brand={brands[it.brands[0]]} size={15} /> : <CalIcon type={clash.has(it.id) ? 'conflito' : it.type} size={11} />}
               <span className="truncate">{hm(it.start) && it.start.slice(0, 10) === date ? `${hm(it.start)} ` : ''}{it.title}</span>
             </span>
           ))}
-          {items.length > 4 && <span className="text-[10px] font-semibold text-navy/55 px-1">+{items.length - 4}</span>}
+          {items.length > 3 && <span className="text-[12px] font-semibold text-navy/70 px-1">+{items.length - 3}</span>}
         </span>
       )}
       {!faded && (
@@ -178,9 +169,9 @@ function MonthGrid({ ym, byDay, today, clash, brands, onOpen }) {
   const grid = monthGrid(ym)
   const weeks = Math.floor(grid.findLastIndex((d) => d.startsWith(ym)) / 7) + 1
   return (
-    <div className="rounded-2xl border border-navy/10 overflow-hidden">
+    <div className="rounded-2xl bg-white border border-navy/[0.07] shadow-[0_1px_2px_rgba(1,34,77,0.05)] overflow-hidden">
       <div className="grid grid-cols-7 border-b border-navy/10">
-        {DIAS_CURTOS.map((d, i) => <div key={d} className={`py-2 text-center text-[10px] font-semibold uppercase tracking-[0.14em] ${i >= 5 ? 'text-navy/40' : 'text-navy/60'}`}>{d}</div>)}
+        {DIAS_CURTOS.map((d, i) => <div key={d} className={`py-2 text-center text-[12px] font-semibold ${i >= 5 ? 'text-navy/70' : 'text-navy/70'}`}>{d}</div>)}
       </div>
       <div className="grid grid-cols-7">
         {grid.slice(0, weeks * 7).map((date, i) => {
@@ -200,7 +191,7 @@ function MonthLegend() {
       {row('gravacao', 'Gravações', 'text-signal')}
       {row('conflito', 'Conflito', 'text-signal')}
       {row('data', 'Data especial', 'text-navy')}
-      {row('agenda', 'Sua agenda', 'text-navy/45')}
+      {row('agenda', 'Sua agenda', 'text-navy/70')}
       <li className="flex items-center gap-1.5"><span className="h-3.5 w-3.5 rounded-full bg-signal" />Hoje</li>
     </ul>
   )
@@ -221,25 +212,25 @@ function MonthWritten({ ym, byDay, clash, onOpen }) {
     if (n('gravacao')) out.push(['gravacao', `${n('gravacao')} ${n('gravacao') === 1 ? 'gravação' : 'gravações'}`, 'text-signal'])
     if (n('post')) out.push(['post', `${n('post')} ${n('post') === 1 ? 'publicação' : 'publicações'}`, 'text-navy'])
     for (const x of list.filter((y) => y.type === 'data')) out.push(['data', x.title, 'text-navy'])
-    if (n('agenda')) out.push(['agenda', n('agenda') === 1 ? 'sua agenda' : `${n('agenda')} na sua agenda`, 'text-navy/55'])
+    if (n('agenda')) out.push(['agenda', n('agenda') === 1 ? 'sua agenda' : `${n('agenda')} na sua agenda`, 'text-navy/70'])
     return out
   }
   const total = words(all)
   return (
     <section aria-label="Neste mês" data-written className="pb-2">
-      <h2 className="pt-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-navy/50">Neste mês</h2>
+      <h2 className="pt-2 text-[12px] font-semibold text-navy/70">Neste mês</h2>
       {total.length ? (
         <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[14px] font-semibold" data-total>
           {total.filter(([k]) => k !== 'data').map(([k, w, cls]) => <span key={k} className={`flex items-center gap-1 ${cls}`}><CalIcon type={k} size={17} />{w}</span>)}
           {all.some((x) => x.type === 'data') && <span className="flex items-center gap-1 text-navy"><CalIcon type="data" size={17} />{n2w(all.filter((x) => x.type === 'data').length)}</span>}
         </p>
-      ) : <p className="mt-1.5 text-[14px] text-navy/50">Nada marcado neste mês.</p>}
+      ) : <p className="mt-1.5 text-[14px] text-navy/70">Nada marcado neste mês.</p>}
       <ul className="mt-2 divide-y divide-navy/8">
         {days.map((d) => (
           <li key={d}>
             <button type="button" onClick={() => onOpen(d)} data-line={d} data-row className="w-full flex items-start gap-3 py-2.5 text-left active:bg-navy/5">
               <span className="w-12 shrink-0 leading-tight">
-                <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-navy/50">{SEM[dow(d)]}</span>
+                <span className="block text-[12px] font-bold text-navy/70">{SEM[dow(d)]}</span>
                 <span className="block text-[17px] font-extrabold tabular-nums">{Number(d.slice(8))}</span>
               </span>
               <span className="flex-1 min-w-0 flex flex-wrap gap-x-3 gap-y-1 pt-0.5 text-[14px] font-semibold">
@@ -265,17 +256,17 @@ function DaySheet({ date, items, today, clash, brands, onClose, onDay }) {
       <button type="button" aria-label="Fechar" onClick={onClose} className="absolute inset-0 bg-navy/45" />
       <div className="relative bg-paper rounded-t-3xl lg:rounded-3xl max-h-[78dvh] lg:w-[28rem] flex flex-col shadow-2xl pb-[env(safe-area-inset-bottom)]">
         <div className="flex justify-center pt-2.5 lg:hidden"><span className="h-1 w-10 rounded-full bg-navy/15" /></div>
-        <div className="flex items-center justify-between px-5 pt-2">
+        <div className="flex items-center justify-between px-4 sm:px-6 pt-2">
           <h2 className="font-extrabold text-[20px] tracking-tight first-letter:uppercase">{dayLong(date)}</h2>
-          <button type="button" onClick={onClose} className="text-[10px] font-semibold uppercase tracking-[0.2em] text-navy/55 py-2 pl-3">Fechar</button>
+          <button type="button" onClick={onClose} className="text-[12px] font-semibold text-navy/70 py-2 pl-3">Fechar</button>
         </div>
         <div className="overflow-y-auto px-4 pb-3">
           {items.length
             ? <ul className="flex flex-col gap-0.5">{items.map((it) => <Item key={`${it.type}-${it.id}`} it={it} brands={brands} clash={clash.has(it.id)} day={date} big />)}</ul>
-            : <p className="text-sm text-navy/45 py-4 px-1">Nada marcado neste dia.</p>}
+            : <p className="text-sm text-navy/70 py-4 px-1">Nada marcado neste dia.</p>}
         </div>
-        <div className="px-5 pb-4">
-          <button type="button" onClick={() => onDay(date)} className="w-full h-11 rounded-full border border-navy/20 text-[12px] font-semibold uppercase tracking-[0.12em]">Ver este dia</button>
+        <div className="px-4 sm:px-6 pb-4">
+          <button type="button" onClick={() => onDay(date)} className="w-full h-11 rounded-full border border-navy/20 text-[12px] font-semibold">Ver este dia</button>
         </div>
       </div>
     </div>
@@ -290,11 +281,13 @@ const nextYm = (ym) => { const [y, m] = ym.split('-').map(Number); return m === 
 export default function Calendario() {
   const [data, setData] = useState(null)
   const [error, setError] = useState(false)
-  const [mode, setMode] = useState('semana')
+  const [sp] = useSearchParams()
+  const askedDay = /^\d{4}-\d{2}-\d{2}$/.test(sp.get('dia') ?? '') ? sp.get('dia') : null // from Hoje / Precisa de ti
+  const [mode, setMode] = useState(askedDay ? 'dia' : 'semana')
   const [idx, setIdx] = useState(0)
   const [full, setFull] = useState(false)
   const [sheet, setSheet] = useState(null) // Mês: the day open in the sheet
-  const jumpTo = useRef(null) // a day to open on after switching mode (Mês → Dia)
+  const jumpTo = useRef(askedDay) // a day to open on after switching mode (Mês → Dia)
   const [datas, setDatas] = useState(null)
   const track = useRef(null)
   const box = useRef(null)
@@ -326,6 +319,7 @@ export default function Calendario() {
   }, [data, mode, slides])
 
   const goTo = useCallback((i, instant = false) => {
+    jumpTo.current = null // kept until Bruno moves on: the effect below can run twice
     const el = track.current
     if (!el) return
     const n = Math.max(0, Math.min(i, el.children.length - 1))
@@ -336,7 +330,6 @@ export default function Calendario() {
   useEffect(() => {
     if (!data || !track.current) return
     const j = jumpTo.current ? slides.indexOf(jumpTo.current) : -1
-    jumpTo.current = null
     const n = j >= 0 ? j : todayIdx
     track.current.scrollTo({ left: n * track.current.clientWidth })
     setIdx(n)
@@ -354,8 +347,8 @@ export default function Calendario() {
   }, [])
   const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : box.current?.requestFullscreen?.())
 
-  if (error) return <div className="px-5 pt-5"><h1 className="text-[22px] font-extrabold tracking-tight">Calendário</h1><div className="mt-4 rounded-xl bg-signal/10 px-4 py-3 text-[13px]">Não foi possível carregar agora. <button type="button" onClick={load} className="font-semibold underline">Tentar de novo</button></div></div>
-  if (!data) return <div className="px-5 pt-5"><h1 className="text-[22px] font-extrabold tracking-tight">Calendário</h1><p className="mt-4 text-[13px] text-navy/50">Carregando…</p></div>
+  if (error) return <div className="px-4 sm:px-6 pt-5"><h1 className="text-[26px] font-extrabold tracking-tight leading-tight">Calendário</h1><div className="mt-4 rounded-xl bg-signal/10 px-4 py-3 text-[13px]">Não foi possível carregar agora. <button type="button" onClick={load} className="font-semibold underline">Tentar de novo</button></div></div>
+  if (!data) return <div className="px-4 sm:px-6 pt-5"><h1 className="text-[26px] font-extrabold tracking-tight leading-tight">Calendário</h1><p className="mt-4 text-[13px] text-navy/70">Carregando…</p></div>
 
   const cur = slides[idx] ?? slides[0]
   const mt = mode === 'mes' ? monthTitle(cur) : null
@@ -363,34 +356,34 @@ export default function Calendario() {
   const unit = { dia: ['Dia anterior', 'Próximo dia'], semana: ['Semana anterior', 'Próxima semana'], mes: ['Mês anterior', 'Próximo mês'] }[mode]
   const openDay = (d) => { setSheet(null); jumpTo.current = d; if (mode === 'dia') { const i = slides.indexOf(d); if (i >= 0) goTo(i) } else setMode('dia') }
   const seg = (m, label) => (
-    <button type="button" aria-pressed={mode === m} onClick={() => setMode(m)}
-      className={`h-8 px-3 rounded-full text-[12px] font-semibold transition ${mode === m ? 'bg-navy text-paper' : 'text-navy/60'}`}>{label}</button>
+    <button type="button" aria-pressed={mode === m} onClick={() => { jumpTo.current = null; setMode(m) }}
+      className={`h-11 px-3.5 rounded-full text-[12px] font-semibold transition ${mode === m ? 'bg-navy text-paper' : 'text-navy/70'}`}>{label}</button>
   )
   const done = datas ? datas.dates.filter((d) => d.decision !== null).length : null
 
   return (
-    <div ref={box} className={`flex flex-col bg-paper ${full ? 'h-screen' : 'h-[calc(100dvh-4rem-5rem-env(safe-area-inset-bottom))] lg:h-[calc(100dvh-1rem)]'}`}>
-      <div className="px-5 pt-4 flex items-center gap-2 flex-wrap">
-        <h1 className="text-[22px] font-extrabold tracking-tight mr-auto">Calendário</h1>
+    <div ref={box} className={`flex flex-col bg-mist ${full ? 'h-screen' : 'h-[calc(100dvh-4rem-5rem-env(safe-area-inset-bottom))] lg:h-[calc(100dvh-1rem)]'}`}>
+      <div className="px-4 sm:px-6 pt-4 flex items-center gap-2 flex-wrap">
+        <h1 className="text-[26px] font-extrabold tracking-tight leading-tight mr-auto">Calendário</h1>
         <div className="flex rounded-full bg-navy/5 p-0.5" role="group" aria-label="Ver por">{seg('dia', 'Dia')}{seg('semana', 'Semana')}{seg('mes', 'Mês')}</div>
-        <button type="button" onClick={toggleFull} className="hidden lg:inline-flex h-8 px-3 rounded-full border border-navy/15 text-[12px] font-semibold">{full ? 'Sair da tela cheia' : 'Tela cheia'}</button>
+        <button type="button" onClick={toggleFull} className="hidden lg:inline-flex items-center bg-white h-11 px-3.5 rounded-full border border-navy/15 text-[12px] font-semibold">{full ? 'Sair da tela cheia' : 'Tela cheia'}</button>
       </div>
-      <div className="px-5 mt-2 flex items-center gap-2">
+      <div className="px-4 sm:px-6 mt-2 flex items-center gap-2">
         <button type="button" onClick={() => goTo(idx - 1)} disabled={idx === 0} aria-label={unit[0]}
-          className="h-9 w-9 shrink-0 rounded-full border border-navy/15 text-[18px] leading-none disabled:opacity-30">‹</button>
+          className="h-11 w-11 shrink-0 rounded-full bg-white border border-navy/15 text-[18px] leading-none disabled:opacity-30">‹</button>
         <p className="flex-1 min-w-0 text-center text-[15px] font-bold truncate" aria-live="polite" data-title>{title}</p>
         <button type="button" onClick={() => goTo(idx + 1)} disabled={idx >= slides.length - 1} aria-label={unit[1]}
-          className="h-9 w-9 shrink-0 rounded-full border border-navy/15 text-[18px] leading-none disabled:opacity-30">›</button>
-        {idx !== todayIdx && <button type="button" onClick={() => goTo(todayIdx)} className="h-9 px-3 shrink-0 rounded-full bg-signal text-paper text-[12px] font-semibold">Hoje</button>}
+          className="h-11 w-11 shrink-0 rounded-full bg-white border border-navy/15 text-[18px] leading-none disabled:opacity-30">›</button>
+        {idx !== todayIdx && <button type="button" onClick={() => goTo(todayIdx)} className="h-11 px-4 shrink-0 rounded-full bg-signal text-paper text-[12px] font-semibold">Hoje</button>}
       </div>
-      <ul className={`px-5 mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] font-semibold text-navy/60 ${mode === 'mes' ? 'hidden' : ''}`} data-legend aria-label="Legenda">
+      <ul className={`px-4 sm:px-6 mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] font-semibold text-navy/70 ${mode === 'mes' ? 'hidden' : ''}`} data-legend aria-label="Legenda">
         {[...Object.entries(TYPE), ['conflito', { label: 'Conflito', color: 'text-signal' }]].map(([k, t]) => <li key={k} className="flex items-center gap-1 whitespace-nowrap"><CalIcon type={k} size={13} className={t.color} />{t.label}</li>)}
       </ul>
 
       <div ref={track} onScroll={onScroll} aria-label={{ dia: 'Dias', semana: 'Semanas', mes: 'Meses' }[mode]} aria-roledescription="carrossel"
         className="mt-2 flex-1 min-h-0 flex overflow-x-auto snap-x snap-mandatory overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {slides.map((d, i) => (
-          <article key={`${mode}-${d}`} data-slide={d} aria-hidden={i !== idx} className="w-full shrink-0 snap-center px-5 min-h-0 overflow-y-auto pb-4">
+          <article key={`${mode}-${d}`} data-slide={d} aria-hidden={i !== idx} className="w-full shrink-0 snap-center px-4 sm:px-6 min-h-0 overflow-y-auto pb-4">
             {Math.abs(i - idx) > 1 ? null : mode === 'mes' ? (
               <>
                 <MonthGrid ym={d} byDay={byDay} today={data.today} clash={clash} brands={brands} onOpen={setSheet} />
@@ -403,7 +396,7 @@ export default function Calendario() {
                 <div className="divide-y divide-navy/8 lg:divide-y-0 lg:grid lg:grid-cols-7 lg:gap-2">
                   {[0, 1, 2, 3, 4, 5, 6].map((n) => {
                     const day = addDays(d, n)
-                    return <div key={day} className="lg:rounded-xl lg:border lg:border-navy/10 lg:px-1.5 lg:min-h-[12rem]"><DayList day={day} items={byDay.get(day) ?? []} brands={brands} clash={clash} today={data.today} cols /></div>
+                    return <div key={day} className="lg:rounded-xl lg:bg-white lg:border lg:border-navy/[0.07] lg:px-1.5 lg:min-h-[12rem]"><DayList day={day} items={byDay.get(day) ?? []} brands={brands} clash={clash} today={data.today} cols /></div>
                   })}
                 </div>
               </>
@@ -415,7 +408,7 @@ export default function Calendario() {
       </div>
 
       {!full && (
-        <Link to="/admin/calendario/datas" className="mx-5 mb-2 mt-1 flex items-center gap-3 rounded-2xl bg-navy text-paper px-4 py-2.5 active:scale-[0.99] transition">
+        <Link to="/admin/calendario/datas" className="mx-4 sm:mx-6 mb-2 mt-1 flex items-center gap-3 rounded-2xl bg-navy text-paper px-4 py-2.5 active:scale-[0.99] transition">
           <span className="flex-1 min-w-0 text-[13px] font-semibold truncate">Datas do ano{datas ? ` · ${datas.year}` : ''}</span>
           <span className="text-[12px] text-paper/70 tabular-nums whitespace-nowrap">{datas ? `${done} de ${datas.dates.length}` : ''}</span>
           <span className="text-[18px] text-signal leading-none" aria-hidden="true">›</span>

@@ -37,12 +37,12 @@ const broken = (p) => p.evaluate(() => [...document.querySelectorAll('button, a.
     const lines = new Set()
     const tw = document.createTreeWalker(b, NodeFilter.SHOW_TEXT)
     for (let n = tw.nextNode(); n; n = tw.nextNode()) {
-      if (!n.textContent.trim() || n.parentElement.closest('[data-count]')) continue
+      if (!n.textContent.trim() || n.parentElement.closest('[data-count], [data-logo]')) continue
       const r = document.createRange()
       r.selectNodeContents(n)
       for (const x of r.getClientRects()) if (x.width > 1) lines.add(Math.round(x.bottom))
     }
-    const rowCut = b.hasAttribute('data-row') && [...b.querySelectorAll('span span')].some((x) => x.scrollWidth > x.clientWidth + 1)
+    const rowCut = b.hasAttribute('data-row') && [...b.querySelectorAll('span span')].some((x) => !x.closest('.truncate') && x.scrollWidth > x.clientWidth + 1) // "…" on purpose: not a cut
     return { text: b.innerText.trim().replace(/\s+/g, ' '), lines: b.hasAttribute('data-row') ? 1 : lines.size, cut: rowCut || b.scrollWidth > b.clientWidth + 1 }
   })
   .filter((x) => x.lines > 1 || x.cut)
@@ -82,17 +82,33 @@ try {
   await menu.locator('[data-count]').waitFor()
   ok((await menu.locator('[data-count]').innerText()) === '19', 'menu: "Precisa de ti" com 19 (todas as linhas do mock)')
   await shot(page, '1440-hoje')
-  // 6.4 Pausar on Hoje: one tap, POST pausar, the row says "Pausado"; again → Retomar
+  // a row of Hoje opens the post's own page; Pausar there: one tap, POST pausar, the page says "Pausado"; again → Retomar
   const hojeList = page.getByRole('region', { name: 'Publicações de hoje' })
   ok(await hojeList.locator('li', { hasText: 'Teste: post do dia' }).getByText('Pausado', { exact: true }).count() === 1, 'post já pausado aparece "Pausado" em Hoje')
-  const rowB = hojeList.locator('li', { hasText: 'Teste B: post' })
+  await hojeList.locator('li', { hasText: 'Teste B: post' }).getByRole('link').click()
+  await page.waitForURL('**/admin/item/0000000000000000000000000000b101')
+  await page.getByRole('heading', { level: 1, name: 'Teste B: post' }).waitFor()
+  const rowB = page.locator('main')
   await rowB.getByRole('button', { name: 'Pausar Teste B: post' }).click()
   await rowB.getByText('Pausado', { exact: true }).waitFor()
   const pz = api.filter((r) => r.method === 'POST' && r.body && JSON.parse(r.body).action === 'pausar').at(-1)
-  ok(pz && JSON.parse(pz.body).on === true && JSON.parse(pz.body).id === '0000000000000000000000000000b101', 'Pausar em Hoje → POST pausar {id, on: true}, a linha mostra "Pausado"')
+  ok(pz && JSON.parse(pz.body).on === true && JSON.parse(pz.body).id === '0000000000000000000000000000b101', 'página do post: Pausar → POST pausar {id, on: true} e mostra "Pausado"')
   await rowB.getByRole('button', { name: 'Retomar Teste B: post' }).click()
   await rowB.getByRole('button', { name: 'Pausar Teste B: post' }).waitFor()
   ok(true, 'Retomar → volta ao normal')
+  // status on the post's page: asks first, Cancelar sends nothing
+  const sentBefore = api.filter((r) => r.method === 'POST').length
+  await rowB.getByRole('button', { name: 'Mudar status', exact: true }).click()
+  await page.getByRole('list', { name: 'Status' }).getByRole('button', { name: 'Publicado' }).click()
+  ok((await page.getByRole('dialog').innerText()).includes('→ Publicado'), 'página do post: Mudar status pergunta antes')
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click()
+  ok(api.filter((r) => r.method === 'POST').length === sentBefore, 'Cancelar → nada enviado')
+  await page.getByRole('button', { name: 'Voltar' }).click()
+  await page.waitForURL(/\/admin$/)
+  ok(true, 'Voltar → Hoje')
+  await page.goto(`${base}/admin/item/00000000000000000000000000000fff`)
+  await page.getByRole('heading', { level: 1, name: 'Não encontrado' }).waitFor()
+  ok(true, 'post que não existe → "Não encontrado"')
   for (const [path, title] of SECTIONS) {
     await menu.getByRole('link', { name: new RegExp(`^${title}`) }).click()
     await page.waitForURL(`**/admin/${path}`)
@@ -105,37 +121,42 @@ try {
   await page.goto(`${base}/admin`)
   const resumo = page.getByRole('link', { name: 'Resumo de hoje' })
   await resumo.waitFor()
-  const nPosts = Number(await resumo.locator('[data-n="posts"]').innerText())
-  const nTodo = Number(await resumo.locator('[data-n="todo"]').innerText())
+  const nPosts = Number(await page.locator('[data-n="posts"]').innerText())
+  const nUrgent = Number(await resumo.locator('[data-n="urgent"]').innerText())
+  const nTodo = Number(await menu.locator('[data-count]').innerText())
   const listaPosts = await page.getByRole('region', { name: 'Publicações de hoje' }).locator('li').count()
-  ok(nPosts === listaPosts && nPosts > 0, `faixa: ${nPosts} publicações = ${listaPosts} na lista`)
+  ok(nPosts === listaPosts && nPosts > 0, `Sai hoje: ${nPosts} publicações = ${listaPosts} na lista`)
   ok((await page.getByRole('region', { name: 'Saúde' }).locator('li').count()) === 5, 'bloco Saúde com as 5 verificações')
   await shot(page, '1440-hoje')
-  const kpi = page.locator('[data-kpi="Para aprovar"]')
-  const nKpi = Number((await kpi.innerText()).split(/\s/)[0])
+  const kpi = page.locator('[data-kpi="Aprovar"]')
+  await kpi.waitFor()
+  const nKpi = Number(await kpi.getAttribute('data-total'))
+  const cells = await page.locator('[data-etapa="Aprovar"]').allInnerTexts()
+  ok(nKpi > 0 && cells.reduce((s, x) => s + Number(x), 0) === nKpi, `andamento: as marcas somam ${nKpi} em Aprovar (${cells.join(' + ')})`)
   await kpi.click()
   await page.waitForURL('**/admin/quadro?status=*')
   await page.getByRole('link', { name: /Só Para aprovar/ }).waitFor()
   const colsShown = await page.locator('section[aria-label]').filter({ has: page.locator('h2') }).count()
   const inCol = await page.getByRole('region', { name: 'Para aprovar', exact: true }).locator('li').count()
-  ok(colsShown === 1 && inCol === nKpi, `cartão "Para aprovar ${nKpi}" → o quadro só com essa coluna (${inCol})`)
+  ok(colsShown === 1 && inCol === nKpi, `etapa "Aprovar ${nKpi}" → o quadro só com essa coluna (${inCol})`)
   await page.getByRole('link', { name: /Só Para aprovar/ }).click()
   await page.waitForURL(/\/admin\/quadro$/)
   await page.goto(`${base}/admin/precisa`)
   await page.locator('[data-needs] li[data-kind]').first().waitFor()
   const rows = page.locator('[data-needs] li[data-kind]')
   const nRows = await rows.count()
-  ok(nRows === nTodo, `Precisa de ti: ${nRows} cartões (pedidos incluídos) = "${nTodo} coisas para fazer" da faixa`)
+  ok(nRows === nTodo, `Precisa de ti: ${nRows} cartões (pedidos incluídos) = ${nTodo} no menu`)
   const kinds = await rows.evaluateAll((ls) => ls.map((l) => l.dataset.kind))
   const per = (k) => kinds.filter((x) => x === k).length
   ok(per('saude') === 4 && per('travou') === 2 && per('conflito') === 3 && per('cota') === 2 && per('mudou') === 1 && per('atrasado') === 1
     && per('bloqueado') === 1 && per('ajuste') === 2 && per('pedido') === 3,
     `um cartão por caso: 4 saúde, 2 travou, 3 conflitos (gravações, posts, agenda), 2 metas, mudou, atrasado, bloqueado, 2 ajustes, 3 pedidos (${kinds.join(', ')})`)
-  ok(await rows.filter({ hasText: 'Atrasado' }).getByRole('link', { name: 'Ver no quadro' }).count() === 1
-    && await rows.first().getByRole('link').count() === 0, 'cada cartão com a sua ação (atrasado → Ver no quadro; saúde só informa)')
+  ok(/\/admin\/item\/[0-9a-f]{32}$/.test(await rows.and(page.locator('[data-kind="atrasado"]')).getByRole('link').getAttribute('href'))
+    && await rows.first().getByRole('link').count() === 0, 'cada cartão com a sua ação (atrasado → a página do post; saúde só informa)')
   // priorities: groups in order, each card in its own group, chips = group sizes, urgent count in the Hoje banner
   const prios = await rows.evaluateAll((ls) => ls.map((l) => l.dataset.prio))
   const rank = { urgente: 0, hoje: 1, depois: 2 }
+  ok(prios.filter((p) => p === 'urgente').length === nUrgent, `Hoje avisa ${nUrgent} urgentes, os mesmos daqui`)
   ok(prios.every((p, i) => i === 0 || rank[prios[i - 1]] <= rank[p]), `cartões em ordem de prioridade (${prios.join(', ')})`)
   for (const [k, label] of [['urgente', 'Urgente'], ['hoje', 'Hoje'], ['depois', 'Pode esperar']]) {
     const n = prios.filter((p) => p === k).length
@@ -151,10 +172,6 @@ try {
   const flashed = page.locator('main ul[aria-label="Pedidos"] > li.ring-signal')
   await flashed.waitFor({ timeout: 3000 })
   ok(await flashed.count() === 1 && await flashed.isVisible(), '"Responder" leva ao pedido certo e o destaca')
-  await page.locator('[aria-label="Prioridades"] a[data-prio="depois"]').click()
-  await page.waitForTimeout(700)
-  const top = await page.getByRole('region', { name: 'Pode esperar', exact: true }).evaluate((el) => el.getBoundingClientRect().top)
-  ok(top >= 0 && top < 300, `chip "Pode esperar" rola até o grupo (topo ${Math.round(top)} px)`)
   await shot(page, '1440-precisa')
   // all green: the normal day (fixture hoje.json) → no Saúde rows
   await page.route('**/api/admin.php?view=hoje', (r) => r.fulfill({ path: 'src/fixtures/admin/hoje.json' }))
@@ -231,7 +248,7 @@ try {
   await page.waitForTimeout(800)
   ok(api.every((r) => r.method === 'GET'), 'aprovar dentro do "Ver como cliente" → nenhum POST sai do navegador',
     api.filter((r) => r.method !== 'GET').map((r) => r.url).join(' | '))
-  ok(api.every((r) => /ver\.php/.test(r.url)), 'o post do cliente também veio por ver.php')
+  ok(api.some((r) => /ver\.php/.test(r.url)) && api.every((r) => /ver\.php|admin\.php\?view=logo&id=/.test(r.url)), 'o post do cliente também veio por ver.php')
   await ctx.close()
 
   // ── phone ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -256,6 +273,11 @@ try {
       ok(!bad.length && await noSideScroll(page), `${width} · ${title}: rótulos em uma linha, sem rolagem lateral`, bad.join(', '))
       if (width === 360 && ['quadro', 'clientes', 'precisa'].includes(path)) await shot(page, `360-${path}`)
     }
+    await page.goto(`${base}/admin/precisa`)
+    await page.locator('[aria-label="Prioridades"] a[data-prio="depois"]').click()
+    await page.waitForTimeout(700)
+    const top = await page.getByRole('region', { name: 'Pode esperar', exact: true }).evaluate((el) => el.getBoundingClientRect().top)
+    ok(top >= 0 && top < 300, `chip "Pode esperar" rola até o grupo (topo ${Math.round(top)} px)`)
     await page.goto(`${base}/admin/quadro`)
     const statusTabs = page.getByRole('tablist', { name: 'Status' })
     await statusTabs.waitFor()

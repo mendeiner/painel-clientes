@@ -5,9 +5,10 @@
   python tools/deploy_ftp.py --simular --offline  # idem, sem conectar (como se fosse o primeiro deploy)
   python tools/deploy_ftp.py                      # envia dist/ para /www/painel/
   python tools/deploy_ftp.py --segredos [--simular]  # envia private/secrets.json para /painel_private/ (separado, raro)
+  python tools/deploy_ftp.py --metricas [--simular]  # envia private/metricas_importar.json para /painel_private/ (6.9)
 
 Regras (ROADMAP 1.9):
-- Só escreve dentro de /www/painel/ (deploy) ou /painel_private/ (só com --segredos). Nunca no portfolio.
+- Só escreve dentro de /www/painel/ (deploy) ou /painel_private/ (só com --segredos ou --metricas). Nunca no portfolio.
 - Nunca toca /www/painel/api/_data/ nem /painel_private/data/ (cache e log do servidor).
 - Só apaga arquivos que ELE MESMO enviou antes (listados no manifesto antigo) e que sumiram do dist/.
 - Antes de enviar, roda tools/notion_schema_check.py e para se houver diferenças (R5).
@@ -456,7 +457,27 @@ def upload_secrets(remote, simulate=False, log=print, path=None):
     log("Segredos enviados.")
 
 
-OPTIONS = {"--simular", "--offline", "--segredos"}
+def upload_metrics(remote, simulate=False, log=print, path=None):
+    """6.9: números lidos no Business Suite. O cron "metricas" os guarda na próxima corrida."""
+    path = path or os.path.join(PRIVATE, "metricas_importar.json")
+    if not os.path.isfile(path):
+        raise DeployError("private/metricas_importar.json não existe.")
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    if set(data) != {"lida", "posts"} or not isinstance(data["lida"], int) or not data["posts"] or not all(
+            re.fullmatch(r"[0-9]{5,30}", str(p.get("id", ""))) and all(isinstance(v, int) for k, v in p.items() if k != "id") for p in data["posts"]):
+        raise DeployError("metricas_importar.json: formato inesperado.")
+    target = f"{REMOTE_PRIVATE}/metricas_importar.json"
+    log(f"  ENVIAR  {target} ({len(data['posts'])} posts)")
+    if simulate:
+        log("(simulação: nada foi gravado)")
+        return
+    remote.mkdirs(REMOTE_PRIVATE)
+    remote.write(target, json.dumps(data).encode("utf-8"))
+    log("Números enviados.")
+
+
+OPTIONS = {"--simular", "--offline", "--segredos", "--metricas"}
 
 
 def main(argv):
@@ -473,10 +494,12 @@ def main(argv):
     try:
         if offline and not simulate:
             raise DeployError("--offline só existe com --simular.")
-        if "--segredos" in argv:
+        if "--metricas" in argv and "--segredos" in argv:
+            raise DeployError("--metricas e --segredos: um de cada vez.")
+        if "--segredos" in argv or "--metricas" in argv:
             remote = None if simulate and offline else Remote(ftp_password())
             try:
-                upload_secrets(remote, simulate)
+                (upload_metrics if "--metricas" in argv else upload_secrets)(remote, simulate)
             finally:
                 if remote:
                     remote.close()

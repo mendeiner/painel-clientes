@@ -34,7 +34,7 @@ const broken = (p) => p.evaluate(() => [...document.querySelectorAll('button, a.
     const lines = new Set()
     const tw = document.createTreeWalker(b, NodeFilter.SHOW_TEXT)
     for (let n = tw.nextNode(); n; n = tw.nextNode()) {
-      if (!n.textContent.trim() || n.parentElement.closest('[data-count]')) continue
+      if (!n.textContent.trim() || n.parentElement.closest('[data-count], [data-logo]')) continue
       const r = document.createRange()
       r.selectNodeContents(n)
       for (const x of r.getClientRects()) if (x.width > 1) lines.add(Math.round(x.bottom))
@@ -188,8 +188,8 @@ try {
   await page.goto(`${base}/admin/precisa`)
   await page.locator('[data-needs] li[data-kind]').first().waitFor()
   const cota = page.locator('[data-needs] li[data-kind="cota"]')
-  ok(await cota.count() === 2 && await cota.first().getByText('Meta da semana').isVisible() && await cota.first().getByRole('link', { name: 'Ver no quadro' }).count() === 1,
-    'Precisa de ti: 2 cartões "Meta da semana" com "Ver no quadro"')
+  ok(await cota.count() === 2 && await cota.first().getByText('Meta da semana').isVisible() && /\/admin\/quadro\?marca=/.test(await cota.first().getByRole('link').getAttribute('href')),
+    'Precisa de ti: 2 cartões "Meta da semana" que abrem o quadro da marca')
   const ag = page.locator('[data-needs] li[data-kind="conflito"]', { hasText: 'Choca com a sua agenda' })
   ok(await ag.count() === 1, 'Precisa de ti: gravação × agenda ("Choca com a sua agenda")')
   ok(await page.locator('[data-needs] li[data-kind="conflito"]', { hasText: 'quase no mesmo horário' }).count() === 1, 'Precisa de ti: dois posts da mesma marca quase no mesmo horário')

@@ -21,6 +21,7 @@ import Avisos from './pages/Avisos'
 import Precisa from './pages/Admin'
 import AdminShell from './pages/AdminShell'
 import Datas from './pages/AdminDatas'
+import AdminItem from './pages/AdminItem'
 import { Calendario, Clientes, Desempenho, Hoje, Planejamento, Quadro, Revisao, Tarefas, VerComo } from './pages/AdminPages'
 
 export default function App() {
@@ -41,6 +42,7 @@ export default function App() {
           <Route path="desempenho" element={<Desempenho />} />
           <Route path="tarefas" element={<Tarefas />} />
           <Route path="clientes" element={<Clientes />} />
+          <Route path="item/:id" element={<AdminItem />} />
           <Route path="ver/:id" element={<VerComo />} />
         </Route>
         <Route element={<RequireSession />}>

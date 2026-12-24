@@ -7,30 +7,31 @@
 // The list comes from the shell (same as the bell); it is fetched again when this page opens.
 import { Link, useOutletContext } from 'react-router'
 import { useBrands } from '../lib/brands'
+import BrandLogo from '../components/BrandLogo'
 import { groupNews, newsText, shortWhen } from '../lib/avisos'
 import { PLATFORM } from '../lib/labels'
 import { Back } from './Detail'
 
-const kicker = 'text-[11px] font-semibold uppercase tracking-[0.2em] text-navy/60'
+const kicker = 'text-[12px] font-semibold text-navy/70'
 
 function Dot({ brand }) {
   if (!brand) return null
-  return <span className="inline-block h-2 w-2 rounded-full align-middle mr-1.5 mb-px" style={{ background: brand.color }} aria-label={brand.name} />
+  return <BrandLogo brand={brand} size={18} label className="mr-1.5" />
 }
 
 function PendingRow({ p, brand }) {
   return (
     <li>
-      <Link to={`/post/${p.id}`} className="flex items-center gap-3 rounded-xl border border-navy/10 border-l-[5px] border-l-signal px-3.5 py-3 active:scale-[0.99] transition">
+      <Link to={`/post/${p.id}`} className="flex items-center gap-3 rounded-xl border border-navy/10 border-l-4 border-l-signal bg-paper px-3 py-2 active:scale-[0.99] transition">
         <span className="min-w-0 flex-1">
-          <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-navy/60 truncate">
+          <span className="block text-[12px] font-semibold text-navy/70 truncate">
             <Dot brand={brand} />{p.platforms.map((x) => PLATFORM[x]).join(' · ') || 'Post'}
           </span>
           <span className="block text-[15px] font-semibold leading-snug mt-0.5 break-words">{p.title}</span>
           <span className="block text-[13px] text-navy/70 mt-0.5 tabular-nums">Aprovar · {shortWhen(p.start)}</span>
         </span>
-        {p.late && <span className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] bg-signal text-paper">Atrasado</span>}
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="text-navy/50 shrink-0" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+        {p.late && <span className="shrink-0 rounded-full px-2 py-0.5 text-[12px] font-bold bg-signal text-paper">Atrasado</span>}
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="text-navy/70 shrink-0" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
       </Link>
     </li>
   )
@@ -41,7 +42,7 @@ function NewsRow({ n, brand }) {
   const url = n.kind === 'publicado' ? n.item.publishedUrl : null
   return (
     <li className="flex items-start gap-2">
-      <Link to={t.to} className="min-w-0 flex-1 block rounded-xl px-3.5 py-3 bg-navy/[0.035] active:scale-[0.99] transition">
+      <Link to={t.to} className="min-w-0 flex-1 block rounded-xl px-3 py-2 bg-paper border border-navy/10 active:scale-[0.99] transition">
         <span className="block text-[14px] font-bold leading-snug"><Dot brand={brand} />{t.title}</span>
         {t.text && <span className="block text-[13px] text-navy/75 leading-snug mt-0.5 break-words">{t.text}</span>}
       </Link>
@@ -63,27 +64,27 @@ export default function Avisos() {
   return (
     <>
       <Back />
-      <div className="px-5 pt-3 pb-1">
-        <h1 className="font-body font-extrabold text-[28px] leading-tight tracking-tight">Avisos</h1>
+      <div className="px-4 pt-3 pb-1">
+        <h1 className="font-body font-extrabold text-[20px] leading-tight tracking-tight">Avisos</h1>
       </div>
       {!avisos ? (
-        <p className="px-5 py-6 text-sm text-navy/60">Carregando…</p>
+        <p className="px-4 py-6 text-sm text-navy/70">Carregando…</p>
       ) : (
         <>
-          <section className="px-5 pt-4" aria-labelledby="responder-titulo">
+          <section className="px-4 pt-4" aria-labelledby="responder-titulo">
             <h2 id="responder-titulo" className={`${kicker} pb-2`}>Para responder{avisos.pending.length ? ` · ${avisos.pending.length}` : ''}</h2>
             {avisos.pending.length ? (
-              <ul className="flex flex-col gap-2">{avisos.pending.map((p) => <PendingRow key={p.id} p={p} brand={brandOf(p)} />)}</ul>
+              <ul className="flex flex-col gap-1.5">{avisos.pending.map((p) => <PendingRow key={p.id} p={p} brand={brandOf(p)} />)}</ul>
             ) : (
               <p className="text-[15px] text-navy/70 py-1">Nada para responder. ✓</p>
             )}
           </section>
-          <section className="px-5 pt-7" aria-labelledby="novidades-titulo">
+          <section className="px-4 pt-3.5" aria-labelledby="novidades-titulo">
             <h2 id="novidades-titulo" className={`${kicker} pb-1`}>Novidades</h2>
             {avisos.news.length ? groupNews(avisos.news, avisos.today).map((g) => (
-              <div key={g.label} className="pt-3">
-                <p className="text-[13px] font-bold pb-2">{g.label}</p>
-                <ul className="flex flex-col gap-2">{g.items.map((n) => <NewsRow key={`${n.kind}-${n.item.id}-${n.at}`} n={n} brand={brandOf(n.item)} />)}</ul>
+              <div key={g.label} className="pt-2">
+                <p className="text-[13px] font-bold pb-1">{g.label}</p>
+                <ul className="flex flex-col gap-1.5">{g.items.map((n) => <NewsRow key={`${n.kind}-${n.item.id}-${n.at}`} n={n} brand={brandOf(n.item)} />)}</ul>
               </div>
             )) : (
               <p className="text-[15px] text-navy/70 py-2">Nenhuma novidade nos últimos 30 dias.</p>

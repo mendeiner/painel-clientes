@@ -1,9 +1,10 @@
+import { basename } from 'node:path'
 import { createServer } from 'vite'
 
 export async function startAdminTestServer() {
   const server = await createServer({
     mode: 'mock',
-    cacheDir: 'node_modules/.vite-admin-test',
+    cacheDir: `node_modules/.vite-admin-test/${basename(process.argv[1] ?? 'x', '.mjs')}`, // one per suite, so suites can run at the same time
     server: { host: '127.0.0.1', port: 0, strictPort: true },
   })
 

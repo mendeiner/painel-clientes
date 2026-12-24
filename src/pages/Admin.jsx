@@ -10,8 +10,8 @@ import { PERIODS } from '../lib/requests'
 import { NeedRows, PrioritySummary } from './AdminPages'
 import PushCard from '../components/PushCard'
 
-const kicker = 'text-[10px] font-semibold uppercase tracking-[0.18em] text-navy/50'
-const btn = 'inline-flex items-center justify-center rounded-full h-11 px-5 text-[12px] font-semibold uppercase tracking-[0.12em] whitespace-nowrap active:scale-[0.98] transition disabled:opacity-50'
+const kicker = 'text-[12px] font-semibold text-navy/70'
+const btn = 'inline-flex items-center justify-center rounded-xl h-11 px-4 sm:px-6 text-[13px] font-semibold whitespace-nowrap active:scale-[0.98] transition disabled:opacity-50'
 const field = 'w-full h-11 rounded-xl border border-navy/20 bg-paper px-3 text-[15px] text-navy'
 const PERIOD_LABEL = Object.fromEntries(PERIODS.map(([k, v]) => [k, v]))
 const PERIOD_TIME = { manha: '09:00', tarde: '14:00', noite: '19:00' }
@@ -45,7 +45,7 @@ function ConfirmForm({ r, start, busy, onSend, onCancel }) {
           <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={field} aria-describedby={`dica-${r.id}`} />
         </label>
       </div>
-      {date && <p className="text-[12px] text-navy/60 -mt-1.5" id={`dica-${r.id}`}>{cap(dayLong(date))}{time ? ` às ${time}` : ' · sem horário = dia todo'}</p>}
+      {date && <p className="text-[12px] text-navy/70 -mt-1.5" id={`dica-${r.id}`}>{cap(dayLong(date))}{time ? ` às ${time}` : ' · sem horário = dia todo'}</p>}
       {time && (
         <label className="flex flex-col gap-1"><span className={kicker}>Duração</span>
           <select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className={field}>
@@ -68,7 +68,7 @@ function RequestCard({ r, busy, act }) {
   const [pick, setPick] = useState(null)   // {date, time} prefilled from an option, or null (form closed)
   const isNew = r.kind === 'nova'
   return (
-    <li id={`pedido-${r.id}`} className="rounded-2xl border border-navy/10 px-4 py-4 scroll-mt-24 transition-shadow">
+    <li id={`pedido-${r.id}`} className="rounded-2xl bg-white border border-navy/[0.07] shadow-[0_1px_2px_rgba(1,34,77,0.05)] px-4 py-4 scroll-mt-24 transition-shadow">
       <p className={`${kicker} flex flex-wrap gap-x-1.5`}>
         <span className="text-navy">{r.brand}</span><span aria-hidden="true">·</span>
         <span>{isNew ? 'Gravação pedida' : 'Remarcação pedida'}</span><span aria-hidden="true">·</span><span>{ago(r.createdAt)}</span>
@@ -79,7 +79,7 @@ function RequestCard({ r, busy, act }) {
       )}
       {r.request && (
         <details className="mt-2 group">
-          <summary className="text-[12px] font-semibold text-navy/70 cursor-pointer select-none">O que o cliente escreveu</summary>
+          <summary className="list-none inline-flex items-center min-h-11 text-[13px] font-semibold text-navy/70 underline underline-offset-4 cursor-pointer select-none">O que o cliente escreveu</summary>
           <p className="text-[13px] text-navy/80 leading-relaxed whitespace-pre-wrap break-words mt-1.5">{r.request}</p>
         </details>
       )}
@@ -92,13 +92,13 @@ function RequestCard({ r, busy, act }) {
               className="w-full flex items-center gap-3 text-left rounded-xl border border-dashed border-navy/30 px-3.5 py-2.5 active:scale-[0.99] transition">
               <span className="flex-1 min-w-0">
                 <span className="block text-[14px] font-semibold whitespace-nowrap">{cap(dayLong(o.date))}</span>
-                <span className="block text-[12px] text-navy/60 whitespace-nowrap">{PERIOD_LABEL[o.period] ?? 'Qualquer horário'}</span>
+                <span className="block text-[12px] text-navy/70 whitespace-nowrap">{PERIOD_LABEL[o.period] ?? 'Qualquer horário'}</span>
               </span>
               <span className="text-signal text-[16px] font-semibold" aria-hidden="true">→</span>
             </button>
           </li>
         ))}
-        {!r.options.length && <li className="text-[13px] text-navy/60">Nenhuma data no pedido. Veja o texto acima.</li>}
+        {!r.options.length && <li className="text-[13px] text-navy/70">Nenhuma data no pedido. Veja o texto acima.</li>}
       </ul>
       {pick ? (
         <ConfirmForm r={r} start={pick} busy={busy} onCancel={() => setPick(null)}
@@ -119,7 +119,7 @@ function RequestCard({ r, busy, act }) {
           )}
         </div>
       )}
-      <a href={r.notionUrl} target="_blank" rel="noopener noreferrer" className="inline-block mt-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-navy/50 underline underline-offset-4">
+      <a href={r.notionUrl} target="_blank" rel="noopener noreferrer" className="inline-block mt-3 text-[12px] font-semibold text-navy/70 underline underline-offset-4">
         Abrir no Notion
       </a>
     </li>
@@ -150,31 +150,30 @@ export default function Precisa() {
   const total = hoje ? hoje.needs.length : list.length
   const brands = Object.fromEntries((hoje?.brands ?? []).map((b) => [b.key, b]))
   return (
-    <div className="max-w-5xl">
-      <h1 className="px-5 pt-5 text-[22px] font-extrabold tracking-tight">Precisa de ti{data ? ` · ${total}` : ''}</h1>
-      <p className="px-5 text-[13px] text-navy/60 mt-1">Por ordem de prioridade: o mais urgente primeiro.</p>
+    <div className="max-w-[1280px]">
+      <h1 className="px-4 sm:px-6 pt-4 text-[22px] font-extrabold tracking-tight leading-tight">Precisa de ti{data ? ` · ${total}` : ''}</h1>
       {hoje && <PrioritySummary needs={hoje.needs} />}
       {hoje && <NeedRows needs={hoje.needs} brands={brands} />}
-      <h2 id="pedidos" className="px-5 pt-8 scroll-mt-20 text-[10px] font-semibold uppercase tracking-[0.18em] text-navy/50">Responder pedidos dos clientes · {list.length}</h2>
+      <h2 id="pedidos" className="px-4 sm:px-6 pt-6 scroll-mt-20 text-[14px] font-bold">Responder pedidos dos clientes · {list.length}</h2>
       {failed && (
-        <div className="mx-5 mt-5 rounded-xl bg-signal/10 px-4 py-3 text-[13px] text-navy">
+        <div className="mx-4 sm:mx-6 mt-5 rounded-xl bg-signal/10 px-4 py-3 text-[13px] text-navy">
           Não foi possível carregar agora. <button type="button" onClick={reload} className="font-semibold underline">Tentar de novo</button>
         </div>
       )}
-      {note && <p role="status" className="mx-5 mt-4 rounded-xl bg-navy text-paper px-4 py-3 text-[13px] font-semibold">{note}</p>}
+      {note && <p role="status" className="mx-4 sm:mx-6 mt-4 rounded-xl bg-navy text-paper px-4 py-3 text-[13px] font-semibold">{note}</p>}
       {data && (list.length ? (
-        <ul aria-label="Pedidos" className="px-5 pt-2 flex flex-col gap-3">
+        <ul aria-label="Pedidos" className="px-3 sm:px-6 pt-2 grid gap-3 items-start lg:grid-cols-3">
           {list.map((r) => <RequestCard key={r.id} r={r} busy={busy} act={act} />)}
         </ul>
       ) : (
-        <section className="mx-5 mt-5 rounded-2xl border border-navy/10 px-5 py-6 text-center">
+        <section className="mx-4 sm:mx-6 mt-5 rounded-2xl bg-white border border-navy/[0.07] shadow-[0_1px_2px_rgba(1,34,77,0.05)] px-4 sm:px-6 py-6 text-center">
           <p className="text-[16px] font-semibold">Nenhum pedido esperando ✓</p>
-          <p className="text-[13px] text-navy/60 mt-1">Quando um cliente pedir uma gravação ou uma remarcação, ela aparece aqui.</p>
+          <p className="text-[13px] text-navy/70 mt-1">Quando um cliente pedir uma gravação ou uma remarcação, ela aparece aqui.</p>
         </section>
       ))}
       {data && (
         <div className="flex justify-center mt-4">
-          <button type="button" onClick={() => { reload(); reloadHoje() }} disabled={busy} className="text-[11px] font-semibold uppercase tracking-[0.16em] text-navy/50 py-2">Atualizar</button>
+          <button type="button" onClick={() => { reload(); reloadHoje() }} disabled={busy} className="h-11 px-4 text-[13px] font-semibold text-navy/70">Atualizar</button>
         </div>
       )}
       {data?.push && (

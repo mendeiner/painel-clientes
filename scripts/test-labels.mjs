@@ -20,13 +20,13 @@ let fails = 0
 const ok = (cond, name) => { if (!cond) fails++; console.log(`${cond ? '  ✓' : '  ✗'} ${name}`) }
 
 /** Buttons and pill links whose TEXT runs on more than one line, or is cut. Icons / dots inside don't count. */
-const broken = (p) => p.evaluate(() => [...document.querySelectorAll('button, a.rounded-full')]
+const broken = (p) => p.evaluate(() => [...document.querySelectorAll('button:not([data-cell]), a.rounded-full')]
   .filter((b) => b.offsetParent && b.innerText.trim())
   .map((b) => {
     const lines = new Set()
     const tw = document.createTreeWalker(b, NodeFilter.SHOW_TEXT)
     for (let n = tw.nextNode(); n; n = tw.nextNode()) {
-      if (!n.textContent.trim()) continue
+      if (!n.textContent.trim() || n.parentElement.closest('[data-logo]')) continue // a logo's initials are a picture
       const r = document.createRange()
       r.selectNodeContents(n)
       for (const x of r.getClientRects()) if (x.width > 1) lines.add(Math.round(x.bottom))

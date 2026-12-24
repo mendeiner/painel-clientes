@@ -52,8 +52,8 @@ export default function PushCard({
   })
 
   return (
-    <section className="mx-5 mt-5 rounded-2xl border border-navy/10 px-5 py-5" aria-label="Avisos no celular">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-navy/50">Avisos no celular</p>
+    <section className="mx-4 mt-5 rounded-2xl bg-white border border-navy/10 px-5 py-5" aria-label="Avisos no celular">
+      <p className="text-[12px] font-semibold text-navy/70">Avisos no celular</p>
       <p className="text-[15px] font-semibold leading-snug mt-1.5">{text}</p>
       {support === 'ios_instalar' && (
         <p className="text-[13px] text-navy/70 leading-relaxed mt-3">

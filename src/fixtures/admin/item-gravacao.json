@@ -1,0 +1,37 @@
+{
+  "kind": "recording",
+  "brand": {
+    "key": "0000000000000000000000000000d101",
+    "name": "Teste",
+    "color": "#2F6FED"
+  },
+  "item": {
+    "id": "0000000000000000000000000000c101",
+    "title": "Teste: gravação da semana",
+    "brand": "0000000000000000000000000000d101",
+    "start": "2026-12-09T14:00:00-03:00",
+    "end": "2026-12-09T17:00:00-03:00",
+    "status": "Confirmada",
+    "address": "Rua Exemplo, 123 - Centro, Farroupilha - RS",
+    "checklist": [
+      "Separar 3 looks da coleção",
+      "Produtos limpos e etiquetas retiradas",
+      "Espaço organizado 30 min antes"
+    ],
+    "posts": [
+      {
+        "id": "0000000000000000000000000000a101",
+        "title": "Teste: em produção",
+        "start": "2026-12-10T18:00:00-03:00",
+        "status": "Em produção"
+      },
+      {
+        "id": "0000000000000000000000000000a102",
+        "title": "Teste: para aprovar",
+        "start": "2026-12-11T12:00:00-03:00",
+        "status": "Para aprovar"
+      }
+    ],
+    "notionUrl": "https://www.notion.so/0000000000000000000000000000c101"
+  }
+}

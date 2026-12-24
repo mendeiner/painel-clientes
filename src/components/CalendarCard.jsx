@@ -9,43 +9,61 @@ import { platformOf } from '../lib/device'
 
 export const googleUrl = (webcalUrl) => `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcalUrl)}`
 
-const btn = 'w-full inline-flex items-center justify-center gap-2 rounded-full h-12 px-5 text-[12px] font-semibold uppercase tracking-[0.12em] active:scale-[0.98] transition'
+const btn = 'inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold transition'
 
 export default function CalendarCard() {
   const { session } = useSession()
-  const [copied, setCopied] = useState(false)
+  const [copyStatus, setCopyStatus] = useState(null)
   const cal = session?.calendar
   if (!cal) return null
   const p = platformOf()
   const copy = async () => {
-    try { await navigator.clipboard.writeText(cal.httpsUrl); setCopied(true); setTimeout(() => setCopied(false), 2200) } catch { /* the link stays visible below */ }
+    try {
+      await navigator.clipboard.writeText(cal.httpsUrl)
+      setCopyStatus('copied')
+    } catch {
+      setCopyStatus('manual')
+    }
   }
   return (
-    <section className="mx-5 mt-6 rounded-2xl bg-navy text-paper px-5 py-5">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-signal">Gravações no seu calendário</p>
-      <p className="text-[15px] font-semibold leading-snug mt-1.5">
-        Receba cada gravação marcada no calendário do seu celular. Atualiza sozinho.
-      </p>
-      <div className="flex flex-col gap-2 mt-4">
+    <section className="mx-4 mt-3 rounded-2xl border border-navy/10 bg-paper p-5" aria-labelledby="calendario-conta">
+      <div className="flex items-start gap-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-mist" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+            <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4m8-4v4m-6 8h4m-2-2v4" />
+          </svg>
+        </span>
+        <div>
+          <h2 id="calendario-conta" className="text-base font-bold">Gravações no seu calendário</h2>
+          <p className="mt-1 text-sm leading-relaxed text-navy/75">As gravações confirmadas aparecem na sua agenda e se atualizam automaticamente.</p>
+        </div>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2 [&>*]:grow">
         {(p === 'ios' || p === 'desktop') && (
-          <a href={cal.webcalUrl} className={`${btn} bg-paper text-navy`}>
+          <a href={cal.webcalUrl} className={`${btn} bg-navy text-paper hover:bg-navy/90`}>
             {p === 'ios' ? 'Adicionar ao meu calendário' : 'Apple / Outlook'}
           </a>
         )}
         {(p === 'android' || p === 'desktop') && (
-          <a href={googleUrl(cal.webcalUrl)} target="_blank" rel="noopener noreferrer" className={`${btn} bg-paper text-navy`}>
+          <a href={googleUrl(cal.webcalUrl)} target="_blank" rel="noopener noreferrer" className={`${btn} bg-navy text-paper hover:bg-navy/90`}>
             {p === 'android' ? 'Adicionar ao meu calendário' : 'Google Agenda'}
           </a>
         )}
         {p === 'desktop' && (
-          <button type="button" onClick={copy} className={`${btn} border border-paper/30 text-paper`}>{copied ? 'Link copiado ✓' : 'Copiar link'}</button>
+          <button type="button" onClick={copy} className={`${btn} border border-navy/20 hover:bg-mist`}>Copiar link</button>
         )}
       </div>
-      <p className="text-[11px] text-paper/60 leading-relaxed mt-3">
-        Só as gravações (os posts ficam aqui no painel).
-        {p === 'ios' && ' No iPhone, toque em "Assinar" para confirmar.'}
-        {p === 'android' && ' No Google, confirme em "Adicionar". O Google Agenda pode levar algumas horas para mostrar uma mudança.'}
-        {p === 'desktop' && ' O Google Agenda pode levar algumas horas para mostrar uma mudança.'}
+      {copyStatus === 'copied' && <p role="status" className="mt-2 text-xs font-semibold">Link copiado.</p>}
+      {copyStatus === 'manual' && (
+        <label className="mt-3 block text-xs font-semibold">
+          Selecione e copie o link da sua agenda
+          <input readOnly value={cal.httpsUrl} onFocus={(e) => e.target.select()} className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-navy/20 px-3 text-base" />
+        </label>
+      )}
+      <p className="mt-3 text-xs leading-relaxed text-navy/70">
+        {p === 'ios' && 'No iPhone, toque em "Assinar" para confirmar.'}
+        {p === 'android' && 'Toque em "Adicionar" para confirmar. Mudanças podem levar algumas horas para aparecer no Google Agenda.'}
+        {p === 'desktop' && 'Mudanças podem levar algumas horas para aparecer no Google Agenda.'}
       </p>
     </section>
   )

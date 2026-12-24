@@ -20,6 +20,10 @@
 //   6.6: GET ?view=tarefas → {"tasks":[Task…],"count":{fila,rodando,precisa,feito,travou}}
 //        POST {"action":"tarefa", tipo, title, passos:[…], material?, esperado?, post?, brand?} → {"result":"ok","task"}
 //        POST {"action":"retomar","id"} → Travou / Precisa back to the queue, fresh attempts, from the last checkpoint.
+//   6.9: GET ?view=desempenho&periodo=7|30|90|semana|mes|mes_passado|livre(&de&ate)&escopo=todos|organico|anuncios
+//        → {periodo, escopo, marcas:[…]} (lib/metricas.php) · GET ?view=capa&id=<media id> → the piece's small cover (JPEG)
+//        GET ?view=logo&id=<brand> → the brand's logo (JPEG, lib/logos.php; 404 = none)
+//        GET ?view=item&id=<post or recording> → {kind, item, brand}: everything about it, for the admin's own page (/admin/item/:id)
 // Every answer to a request returns {"result":"ok"|"ja_respondido","message","requests":[…]}. "ja_respondido" = it is no
 // longer an open request (answered in Notion, trashed, unknown id): nothing written.
 // POSTs: X-Painel + same-origin Origin; actions after login: Bruno's session + 30 per hour; audit log with ids only.
@@ -30,9 +34,11 @@ require __DIR__ . '/lib/avisos.php';
 require __DIR__ . '/lib/saude.php';
 require __DIR__ . '/lib/pipeline.php';
 require __DIR__ . '/lib/publicar.php';    // 6.8: why a post didn't go out
+require __DIR__ . '/lib/metricas.php';    // 6.9 Desempenho
 require __DIR__ . '/lib/datas.php';
 require __DIR__ . '/lib/tarefas.php';     // 6.6 Tarefas queue
-require __DIR__ . '/lib/conflitos.php';   // 6.5 conflicts    // 6.5 Datas do ano
+require __DIR__ . '/lib/conflitos.php';   // 6.5 conflicts
+require __DIR__ . '/lib/plano.php';       // 6.11 Planejamento
 
 const ADMIN_MESSAGES = [
     'confirmar' => 'Gravação confirmada. O cliente já vê a data no painel.',
@@ -81,6 +87,34 @@ function admin_board(): array {
         $out[] = ['status' => $st === '' ? null : $st, 'items' => $items];
     }
     return ['columns' => $out, 'brands' => $brands];
+}
+
+/** view=item: one post (also one with no date) or recording of any active account, with Notion's own labels. null = 404. */
+function admin_item(mixed $id): ?array {
+    if (!is_string($id) || !preg_match('/^[0-9a-f]{32}\z/', $id)) return null;
+    [$posts, $recs, $brands] = admin_all();
+    $brandOf = fn ($x) => array_values(array_filter($brands, fn ($b) => $b['key'] === $x['brand']))[0];
+    foreach ($posts as $p) {
+        if ($p['id'] !== $id) continue;
+        $rec = null;
+        foreach ($recs as $r) if ($r['id'] === $p['recording']) $rec = ['id' => $r['id'], 'title' => $r['title'], 'start' => $r['start']];
+        return ['kind' => 'post', 'brand' => $brandOf($p), 'item' => [
+            'id' => $id, 'title' => $p['title'], 'brand' => $p['brand'], 'start' => $p['date'], 'platforms' => $p['platforms'], 'status' => $p['status'],
+            'approval' => $p['approval'], 'paused' => isset(painel_paused_ids()[$id]), 'comment' => $p['clientComment'], 'answeredAt' => $p['answeredAt'],
+            'caption' => $p['caption'], 'hashtags' => $p['hashtags'], 'driveUrl' => $p['driveUrl'], 'drive' => painel_drive_media($p['driveUrl']),
+            'publishedUrl' => $p['publishedUrl'], 'recording' => $rec, 'notionUrl' => painel_notion_url($id)]];
+    }
+    foreach ($recs as $r) {
+        if ($r['id'] !== $id) continue;
+        $made = [];
+        foreach ($posts as $p) if ($p['recording'] === $id) $made[] = ['id' => $p['id'], 'title' => $p['title'], 'start' => $p['date'], 'status' => $p['status']];
+        usort($made, fn ($a, $b) => strcmp($a['start'] ?? '9999', $b['start'] ?? '9999'));
+        return ['kind' => 'recording', 'brand' => $brandOf($r), 'item' => [
+            'id' => $id, 'title' => $r['title'], 'brand' => $r['brand'], 'start' => $r['start'], 'end' => $r['end'], 'status' => $r['status'], 'address' => $r['address'],
+            'checklist' => array_values(array_filter(array_map('trim', explode("\n", $r['checklist'])), fn ($s) => $s !== '')),
+            'posts' => $made, 'notionUrl' => painel_notion_url($id)]];
+    }
+    return null;
 }
 
 /** view=clientes: the accounts, each brand with its weekly target (6.5; 0 = none). */
@@ -180,8 +214,8 @@ function admin_data_answer(array $admin, mixed $id, mixed $decision, mixed $bran
     painel_json(200, ['result' => 'ok', 'item' => $row, 'done' => $v['done'], 'total' => count($v['dates']), 'toSave' => $v['toSave']]);
 }
 
-/** POST datas_salvar: Bruno's "Salvar no Notion" on the review's summary. Kept dates → Notion "Datas especiais". */
-function admin_datas_save(array $admin): never {
+/** Active brand key => its Clientes page id in Notion. */
+function admin_brand_notion(): array {
     $brandNotion = [];
     foreach (admin_accounts() as $acc) {
         if (!$acc['active']) continue;
@@ -189,6 +223,54 @@ function admin_datas_save(array $admin): never {
             foreach ($acc['brands'] as $b) if ($b['key'] === $c['id']) $brandNotion[$c['id']] = $c['notionId'];
         }
     }
+    return $brandNotion;
+}
+
+/** GET view=planejamento&mes=YYYY-MM (default: next month). */
+function admin_planejamento(mixed $mes): array {
+    $first = painel_now()->modify('first day of this month');
+    $mes ??= $first->modify('+1 month')->format('Y-m');
+    if (!is_string($mes) || !preg_match('/^20\d\d-(0[1-9]|1[0-2])\z/', $mes) || $mes < $first->modify('-12 months')->format('Y-m')
+        || $mes > $first->modify('+' . PAINEL_PLANO_MONTHS . ' months')->format('Y-m')) painel_error('parametro_invalido');
+    [$posts, $recs, $brands] = admin_all();
+    $suggestions = $formats = [];
+    $keys = array_column($brands, 'key');
+    foreach (painel_clients()['data'] as $c) {
+        if (!in_array($c['id'], $keys, true)) continue;
+        $suggestions[$c['id']] = painel_suggestions($c)['data'];
+        $formats += array_column(painel_plano_formats($c), 'format', 'id');
+    }
+    return painel_plano_view($mes, $posts, $recs, $brands, $suggestions, $formats);
+}
+
+/** POST plano (create / change a draft), plano_apagar: the panel's store only. */
+function admin_plano(array $admin, string $action, array $b): never {
+    $gone = ['error' => 'conflito', 'message' => 'Esta peça já foi para o Notion. Atualize a página.'];
+    if ($action === 'plano_apagar') {
+        $id = $b['id'] ?? null;
+        if (!is_string($id) || !preg_match('/^[0-9a-f]{16}\z/', $id)) painel_error('parametro_invalido');
+        if (!painel_plano_delete($id)) painel_json(409, $gone);
+        painel_audit($admin, 'admin_plano_apagar', $id, 'ok');
+        painel_json(200, ['result' => 'ok', 'id' => $id]);
+    }
+    $item = painel_plano_save($b, array_column(admin_active_brands(), 'key'));
+    if ($item === null) painel_json(409, $gone);
+    painel_audit($admin, 'admin_plano', $item['id'], 'ok');
+    painel_json(200, ['result' => 'ok', 'item' => $item]);
+}
+
+/** POST plano_enviar {ids}: Bruno's "Mandar para o Notion". From here on the clients see these posts. */
+function admin_plano_send(array $admin, mixed $ids): never {
+    if (!is_array($ids) || !array_is_list($ids) || !$ids || count($ids) > PAINEL_PLANO_SEND_MAX) painel_error('parametro_invalido');
+    foreach ($ids as $id) if (!is_string($id) || !preg_match('/^[0-9a-f]{16}\z/', $id)) painel_error('parametro_invalido');
+    $r = painel_plano_send(array_values(array_unique($ids)), admin_brand_notion());
+    painel_audit($admin, 'admin_plano_enviar', '-', $r['falhas'] ? 'parcial' : 'ok');
+    painel_json(200, ['result' => $r['falhas'] ? 'parcial' : 'ok'] + $r);
+}
+
+/** POST datas_salvar: Bruno's "Salvar no Notion" on the review's summary. Kept dates → Notion "Datas especiais". */
+function admin_datas_save(array $admin): never {
+    $brandNotion = admin_brand_notion();
     $r = painel_datas_sync($brandNotion);
     painel_audit($admin, 'admin_datas_salvar', (string) PAINEL_DATAS_YEAR, $r['falhas'] ? 'parcial' : 'ok');
     $v = painel_datas_view(array_keys($brandNotion));
@@ -482,7 +564,16 @@ painel_run(function () {
         if ($view === 'hoje') painel_json(200, admin_hoje());
         if ($view === 'datas') painel_json(200, admin_datas());
         if ($view === 'calendario') painel_json(200, admin_calendario());
+        if ($view === 'planejamento') painel_json(200, admin_planejamento($_GET['mes'] ?? null));
         if ($view === 'tarefas') painel_json(200, painel_tasks_list());
+        if ($view === 'desempenho') painel_json(200, painel_met_view(admin_active_brands(), $_GET));
+        if ($view === 'capa') painel_met_cover($_GET['id'] ?? null);
+        if ($view === 'logo') painel_logo_serve($_GET['id'] ?? null);
+        if ($view === 'item') {
+            $item = admin_item($_GET['id'] ?? null);
+            if ($item === null) painel_error('nao_encontrado');
+            painel_json(200, $item);
+        }
         if ($view === 'tarefa') {
             $id = $_GET['id'] ?? null;
             if (!is_string($id) || !preg_match('/^[0-9a-f]{16}\z/', $id)) painel_error('parametro_invalido');
@@ -522,7 +613,12 @@ painel_run(function () {
         if ($action === 'meta') admin_meta($admin, $b['brand'] ?? null, $b['perWeek'] ?? null);
         admin_data_answer($admin, $b['id'] ?? null, $b['decision'] ?? null, $b['brands'] ?? []);
     }
+    if ($action === 'plano' || $action === 'plano_apagar') {   // 6.11 drafts: the panel's store only
+        painel_write_rate($admin, 'd', ADMIN_DATAS_WRITE_LIMIT);
+        admin_plano($admin, $action, $b);
+    }
     painel_write_rate($admin);
+    if ($action === 'plano_enviar') admin_plano_send($admin, $b['ids'] ?? null);
     if ($action === 'datas_salvar') admin_datas_save($admin);
     if (in_array($action, ['tarefa', 'retomar'], true)) admin_task($admin, $action, $b);
     $id = is_string($b['id'] ?? null) ? $b['id'] : '';

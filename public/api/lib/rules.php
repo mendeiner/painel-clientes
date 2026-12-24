@@ -32,11 +32,11 @@ function painel_job_rules(): array|string {
     if (painel_vapid() === null) return 'desligado';
     $out = ['aprovar' => 0, 'agendada' => 0, 'lembrete' => 0, 'semana' => 0, 'enviados' => 0];
     $now = painel_now();
+    if (($_GET['teste'] ?? '') === '1') return painel_push_test_all(painel_push_logins());   // cron.php?job=avisos&teste=1, any hour
     $hour = (int) $now->format('G');
     if ($hour >= PAINEL_QUIET_FROM || $hour < PAINEL_QUIET_UNTIL) return $out + ['silencio' => true];
     $logins = painel_push_logins();
     $out['logins'] = count($logins);   // logins with at least one phone signed up (a number only: diagnosis)
-    if (($_GET['teste'] ?? '') === '1') return painel_push_test_all($logins);   // cron.php?job=avisos&teste=1
     if (!$logins) return $out;
     $sent = painel_sent_keys();
     $editing = painel_webhook_recent();   // a Notion event in the last minute: wait until Bruno stops editing
