@@ -1,6 +1,7 @@
 """Real local PHP/SQLite: structured result, admin decisions and client isolation."""
 import copy
 import json
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -38,6 +39,13 @@ def main():
         assert row['shortlist']['referencias'][0]['likes'] is None
         assert row['shortlist']['referencias'][0]['coletadoEm'] == '2026-12-22T15:00:00-03:00'
         assert 'segredo_ignorado' not in json.dumps(row)
+        db = sqlite3.connect(env.data('painel.sqlite'))
+        with db:   # 25 newer finished tasks: the list shows only the last 20
+            cols = 'tipo, titulo, post, brand, material, passos, esperado, estado, criado'
+            for n in range(25):
+                db.execute(f"INSERT INTO tarefas (id, {cols}, at) SELECT ?, {cols}, '2099-01-01T00:00:00-03:00' FROM tarefas WHERE id = ?", (f'{n:016x}', task_id))
+        db.close()
+        assert [(t['id'], t['revisar']) for t in env.req('GET', 'admin.php?view=hoje', cookie=cookie)[1]['tasks']] == [(task_id, 1)]
         action = {'action': 'revisar_referencia', 'id': task_id, 'referencia': '1000000000000000001'}
         for decision in ('aprovada', 'aprovada', 'descartada', 'pendente'):
             status, body = admin({**action, 'decisao': decision})

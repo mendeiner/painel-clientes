@@ -109,6 +109,18 @@ def main():
         ok(b["estado"] == "erro" and [p["ok"] for p in b["passos"]] == [False, True], "sem celular: diz isso e segue com o resto", str(b))
         ok(adm("receita_rodar", id=f"{4:016x}", vez="x")[0] == 400 and adm("receita_rodar", id="9" * 16, vez="c" * 16)[0] == 404, "vez estranha → 400, fluxo que não existe → 404")
 
+        adm("receita", **receita(9, quando={"tipo": "mao"}, passos=[{"peca": "se_falta"}, {"peca": "tarefa", "texto": "Não deve nascer"}]))
+        shutil.rmtree(E.data("cache"), ignore_errors=True)
+        ver("receitas")   # the client list is back in the cache, the posts are not
+        antes, consulta = len(tarefas()), R.FakeNotion.do_POST
+        R.FakeNotion.do_POST = lambda s: s.send_error(503)
+        try:
+            b = adm("receita_rodar", id=f"{9:016x}", vez="9" * 16)[1]["item"]["vezes"][0]
+        finally:
+            R.FakeNotion.do_POST = consulta
+        ok(b["estado"] == "erro" and [p["peca"] for p in b["passos"]] == ["se_falta"] and len(tarefas()) == antes, "a pergunta não teve resposta: para ali com erro, sem fazer o resto", str(b))
+        adm("receita_apagar", id=f"{9:016x}")
+
         print("Ideias no plano")
         ver("memes&brand=" + R.CL_A)   # makes the table
         db = sqlite3.connect(E.data("painel.sqlite"))
@@ -142,6 +154,15 @@ def main():
         ok(cron() == {"rodaram": 1} and cron() == {"rodaram": 0}, "depois roda uma vez, só na marca certa e só para aprovação")
         t = [x for x in tarefas() if x["title"] in ("Conferir capa", "Da outra marca")]
         ok(len(t) == 1 and t[0]["post"] == P2.replace("-", ""), "a tarefa já vem com o post", str(t)[:300])
+
+        p4 = R.uid(0x703)
+        R.PAGES[p4] = post(p4, R.CL_A, "Post 703", "Para aprovar", data="2027-01-20T15:00:00.000Z")
+        shutil.rmtree(E.data("cache"), ignore_errors=True)
+        adm("receita", **receita(10, quando={"tipo": "ajuste"}, passos=[{"peca": "tarefa", "texto": "Ver o pedido"}]))
+        st, b = E.post("approve.php", {"id": p4, "decision": "ajuste", "comment": "Preço errado", "blocked": True}, ck_a)
+        agora("2027-01-11T09:08:00")
+        ok(st == 200 and cron() == {"rodaram": 1} and [x["post"] for x in tarefas() if x["title"] == "Ver o pedido"] == [p4.replace("-", "")], "pedido com 'não pode seguir' também roda 'Cliente pediu ajuste'", f"{st} {b}")
+        adm("receita_apagar", id=f"{10:016x}")
 
         print("Apagar e contrato")
         (out / "admin" / "receitas.json").write_text(json.dumps(ver("receitas")[1]), encoding="utf-8")

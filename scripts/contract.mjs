@@ -212,6 +212,10 @@ const day = obj({ date: str({ pattern: RE.date }), items: arr(anySummary) })
 
 // a post's small picture on the admin's lists: Drive file, Instagram cover or its reference's thumbnail (lib/ideias.php painel_post_foto)
 const FOTO = obj({ id: str({ pattern: RE.id }), thumb: nul(obj({ id: str({ min: 1 }), resourceKey: nul(str({ min: 1 })) })), capa: nul(str({ min: 1 })), ref: nul(str({ pattern: /^plano:[0-9a-f]{16}$/ })) })
+// one idea of the bank (lib/ideias.php painel_banco)
+const BANCO_ITEM = obj({ origem: str({ pattern: /^((ideia|pauta|link|video):[0-9a-f]{16}|cliente:[0-9a-f]{32})$/ }), de: str({ enum: ['video', 'meme', 'link', 'pauta', 'cliente'] }), brand: nul(str({ pattern: RE.id })),
+  titulo: str({ min: 1, max: 120 }), nota: nul(str({ min: 1, max: 500 })), link: nul(str({ pattern: RE.https })), rede: nul(REDES), capa: bool, autor: nul(str({ min: 1 })), views: nul(int({ min: 0 })), vezes: nul(num({ min: 0 })), top: TOP,
+  at: nul(str({ pattern: RE.datetime })), usos: arr(obj({ brand: str({ pattern: RE.id }), semana: str({ pattern: RE.date }) })) })
 export const SCHEMAS = {
   session: obj({
     client: obj({ name: str({ min: 1 }), logoUrl: nul(str({ pattern: RE.https })) }),
@@ -299,7 +303,7 @@ export const SCHEMAS = {
     status: nul(str({ min: 1 })), address: nul(str({ min: 1 })), checklist: arr(str({ min: 1 })),
     ...GRAVAR,
     notionUrl: str({ pattern: RE.https }) }) }),
-  adminGravarEscolher: obj({ result: lit('ok'), ...GRAVAR }),
+  adminGravarEscolher: obj({ result: lit('ok'), ...GRAVAR, presas: arr(str({ min: 1 })) }),
   adminGravado: obj({ result: lit('ok'), item: obj({ id: str({ pattern: /^([0-9a-f]{16}|[0-9a-f]{32})$/ }), feito: bool }) }),
   // 6.11 admin.php ?view=planejamento&mes=YYYY-MM; POST plano / plano_apagar / plano_enviar
   adminPlanejamento: obj({
@@ -330,9 +334,7 @@ export const SCHEMAS = {
   adminIdeias: obj({ baralho: arr(CARTAO, { max: 60 }), esperando: int({ min: 0 }), gostou: int({ min: 0 }), pcLigado: bool, brands: MARCAS, prontas: arr(PRONTA),
     buscas: arr(obj({ id: str({ pattern: /^[0-9a-f]{16}$/ }), estado: str({ enum: TASK_STATES }), nome: str({ min: 1 }), erro: nul(str({ min: 1 })), resultado: nul(str({ min: 1 })), at: str({ pattern: RE.datetime }) })),
     tipos: arr(obj({ id: str({ enum: VIDEO_TIPOS }), nome: str({ min: 1 }), sobre: str({ min: 1 }), campo: nul(str({ min: 1 })) }), { min: 1 }), categorias: arr(obj({ id: str({ min: 1 }), nome: str({ min: 1 }) }), { min: 1 }) }),
-  adminBanco: obj({ brands: MARCAS, itens: arr(obj({ origem: str({ pattern: /^((ideia|pauta|link|video):[0-9a-f]{16}|cliente:[0-9a-f]{32})$/ }), de: str({ enum: ['video', 'meme', 'link', 'pauta', 'cliente'] }), brand: nul(str({ pattern: RE.id })),
-    titulo: str({ min: 1, max: 120 }), nota: nul(str({ min: 1, max: 500 })), link: nul(str({ pattern: RE.https })), rede: nul(REDES), capa: bool, autor: nul(str({ min: 1 })), views: nul(int({ min: 0 })), vezes: nul(num({ min: 0 })), top: TOP,
-    at: nul(str({ pattern: RE.datetime })), usos: arr(obj({ brand: str({ pattern: RE.id }), semana: str({ pattern: RE.date }) })) })) }),
+  adminBanco: obj({ brands: MARCAS, itens: arr(BANCO_ITEM) }),
   adminVideoVoto: obj({ result: lit('ok'), item: CARTAO }),
   adminProntas: obj({ result: lit('ok'), prontas: arr(PRONTA) }),
   // 6.9.6 admin.php ?view=pesquisa&brand=<key>; POST pauta_voto (pesquisa_buscar answers like adminTask)
@@ -361,6 +363,18 @@ export const SCHEMAS = {
   adminEnqueteMarcar: obj({ result: lit('ok'), message: str({ min: 1 }), id: str({ pattern: RE.id }) }),
   adminEditar: obj({ result: lit('ok'), reaberto: bool, message: str({ min: 1 }), item: obj({ id: str({ pattern: RE.id }), title: str({ min: 1 }), caption: nul(str({ min: 1 })), start: nul(str({ pattern: /^\d{4}-\d{2}-\d{2}/ })),
     driveUrl: nul(str({ pattern: RE.https })), drive: nul(obj({ kind: str({ enum: ['file', 'folder'] }), id: str({ min: 1 }), resourceKey: nul(str({ min: 1 })) })), status: nul(str({ min: 1 })), approval: nul(str({ min: 1 })), approved: bool }) }), // also agendar
+  // 6.9.2.11 admin.php ?view=cliente&brand=<key>: one client's page (lib/cliente.php)
+  adminCliente: obj({ today: str({ pattern: RE.date }), brand: obj({ key: str({ pattern: RE.id }), name: str({ min: 1 }), color: str({ pattern: RE.color }) }), brands: MARCAS,
+    conta: obj({ id: str({ pattern: RE.id }), name: str({ min: 1 }) }), ajustes: obj({ perWeek: int({ min: 0, max: 21 }), conectada: bool, numeros: bool }),
+    semanas: arr(obj({ semana: str({ pattern: RE.date }), rascunhos: int({ min: 0 }), posts: int({ min: 0 }) }), { len: 4 }),
+    etapas: arr(obj({ status: nul(str({ enum: ADMIN_STATUSES })), n: int({ min: 0 }) }), { len: ADMIN_STATUSES.length + 1 }),
+    proximos: arr(obj({ id: str({ pattern: RE.id }), title: str({ min: 1 }), start: str({ pattern: /^\d{4}-\d{2}-\d{2}/ }), platforms: arr(str({ min: 1 })), status: nul(str({ min: 1 })), approval: nul(str({ min: 1 })), paused: bool,
+      foto: FOTO, falta: arr(str({ enum: ['vídeo', 'arte', 'legenda', 'horário', 'aprovação'] })) })), proximosTotal: int({ min: 0 }),
+    gravacoes: arr(obj({ id: str({ pattern: RE.id }), title: str({ min: 1 }), start: str({ pattern: /^\d{4}-\d{2}-\d{2}/ }), end: nul(str({ pattern: /./ })), status: nul(str({ min: 1 })), itens: int({ min: 0 }), feitos: int({ min: 0 }) })), gravacoesTotal: int({ min: 0 }),
+    ideias: obj({ dele: int({ min: 0 }), livres: int({ min: 0 }), itens: arr(BANCO_ITEM) }),
+    resultados: nul(obj({ de: str({ pattern: RE.date }), ate: str({ pattern: RE.date }), totais: obj({ posts: int({ min: 0 }), views: COUNT, interacoes: COUNT, seguidores: COUNT, seguidoresDelta: nul(int()) }),
+      anterior: nul(obj({ posts: int({ min: 0 }), views: COUNT, interacoes: COUNT })),
+      melhores: arr(obj({ id: str({ min: 1 }), title: str({ min: 1 }), publicado: str({ pattern: RE.datetime }), link: nul(str({ pattern: RE.https })), capa: bool, views: COUNT, interacoes: COUNT, post: nul(str({ pattern: RE.id })) })) })) }),
   // 6.10 admin.php ?view=revisao&semana=<Monday>
   adminRevisao: obj({ semana: str({ pattern: RE.date }), today: str({ pattern: RE.date }), marcas: arr(obj({
     key: str({ pattern: RE.id }), name: str({ min: 1 }), color: str({ pattern: RE.color }), feita: nul(str({ pattern: RE.datetime })), meta: int({ min: 0, max: 21 }),

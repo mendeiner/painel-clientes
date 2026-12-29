@@ -3,11 +3,11 @@
 // keep the current date (reschedule) or decline (new request → Notion's trash). Plus the notifications on HIS phone
 // (3.7). The data (admin.php) is loaded by the admin frame (AdminShell) and shared through the Outlet context.
 import { useEffect, useState } from 'react'
-import { useOutletContext } from 'react-router'
+import { useLocation, useOutletContext } from 'react-router'
 import { api } from '../lib/api'
 import { dayLong, hhmm } from '../lib/dates'
 import { PERIODS } from '../lib/requests'
-import { NeedRows, PrioritySummary, SystemRows, isSystem } from './AdminPages'
+import { NeedRows, PrioritySummary, SystemRows, isSystem, showRequest } from './AdminPages'
 import PushCard from '../components/PushCard'
 
 const kicker = 'text-[12px] font-semibold text-navy/70'
@@ -130,6 +130,13 @@ export default function Precisa() {
   const { pedidos: data, setPedidos, reload, failed, signedOut, hoje, reloadHoje } = useOutletContext()
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
+  const { hash } = useLocation()
+  const ready = Boolean(data && hoje)
+  useEffect(() => { // from a client's page: "Responder" opens that request's card (#pedido-<id>)
+    if (!ready || !hash.startsWith('#pedido-')) return undefined
+    const t = setTimeout(() => showRequest(hash.slice(8)), 60)
+    return () => clearTimeout(t)
+  }, [ready, hash])
 
   const act = async (action, r, extra = {}, done) => {
     setBusy(true)

@@ -165,7 +165,7 @@ def main():
         ok(st == 200 and r.get("result") == "ok" and set(props) == {"Status"} and props["Status"] == {"select": {"name": "Confirmada"}},
            "manter a data → só Status = Confirmada (Data igual)", f"{r.get('result')} {props}")
 
-        st, novo = E.post("requests.php", {"note": "Bastidores", "options": [{"date": "2026-12-28", "period": "manha"}]}, ck_a)
+        st, novo = E.post("requests.php", {"note": "Bastidores", "options": [{"date": R.dia(6), "period": "manha"}]}, ck_a)
         nid = (novo.get("item") or {}).get("id")
         n0 = len(R.WRITES)
         st, r = adm({"action": "manter", "id": nid}, ck_adm)
@@ -203,17 +203,17 @@ def main():
         got = recebidos()
         ok(st == 200 and r == {"sent": 1} and list(got) == ["/sub/bruno"] and got["/sub/bruno"]["url"] == "/painel/admin",
            "teste → só o celular do Bruno, abre /painel/admin", f"{r} {list(got)}")
-        st, novo = E.post("requests.php", {"note": "Vídeo da loja", "options": [{"date": "2026-12-29", "period": "tarde"}]}, ck_a)
+        st, novo = E.post("requests.php", {"note": "Vídeo da loja", "options": [{"date": R.dia(7), "period": "tarde"}]}, ck_a)
         got = recebidos()
         pb = got.get("/sub/bruno", {})
-        ok(st == 200 and pb.get("title") == "Pedido de gravação: Login A" and "29/12 (tarde)" in pb.get("body", "") and "/sub/cliente" not in got,
+        ok(st == 200 and pb.get("title") == "Pedido de gravação: Login A" and f"{R.ddmm(R.dia(7))} (tarde)" in pb.get("body", "") and "/sub/cliente" not in got,
            "pedido de gravação → aviso no celular do Bruno (marca + datas), nada no do cliente", f"{st} {got}")
         ok("Vídeo da loja" not in json.dumps(got, ensure_ascii=False), "o aviso não leva o texto do cliente (só marca e datas)")
         R.PAGES[R.R_ACONF]["properties"]["Status"] = R.sel("A confirmar")
-        st, r = E.post("reschedule.php", {"id": R.R_ACONF, "reason": "Viagem", "options": [{"date": "2026-12-30", "period": "noite"}]}, ck_a)
+        st, r = E.post("reschedule.php", {"id": R.R_ACONF, "reason": "Viagem", "options": [{"date": R.dia(8), "period": "noite"}]}, ck_a)
         got = recebidos()
         pb = got.get("/sub/bruno", {})
-        ok(st == 200 and r.get("result") == "ok" and pb.get("title", "").startswith("Remarcação pedida:") and "30/12 (noite)" in pb.get("body", ""),
+        ok(st == 200 and r.get("result") == "ok" and pb.get("title", "").startswith("Remarcação pedida:") and f"{R.ddmm(R.dia(8))} (noite)" in pb.get("body", ""),
            "remarcação → aviso no celular do Bruno", f"{st} {r.get('result')} {got}")
         st, b, _ = E.req("GET", "cron.php?job=avisos", headers={"X-Cron-Key": "c" * 40})
         E.write_secrets({**ADMIN, "cron_key": "c" * 40})
@@ -221,7 +221,7 @@ def main():
         ok(st == 200 and b.get("ok") is True, "o cron de avisos aos clientes ignora o celular do Bruno (sem erro)", f"{st} {b}")
         st, r = adm({"action": "push_unsubscribe", "endpoint": origin + "/sub/bruno"}, ck_adm)
         recebidos()
-        E.post("requests.php", {"note": "x", "options": [{"date": "2026-12-31"}]}, ck_a)
+        E.post("requests.php", {"note": "x", "options": [{"date": R.dia(9)}]}, ck_a)
         ok("/sub/bruno" not in recebidos(), "desativou → nenhum aviso de pedido")
 
         print("6.2 Clientes e quadro (admin.php ?view=)")
@@ -309,7 +309,7 @@ def main():
         ok(st == 401, "ver.php com cookie de cliente → 401", str(st))
         st, b, _ = E.req("GET", f"ver.php?c={R.CL_A}&ep=board")
         ok(st == 401, "ver.php sem cookie → 401", str(st))
-        for ep, corpo in [("suggestions", {"text": "x"}), ("requests", {"note": "x", "options": [{"date": "2026-12-31"}]}), ("session", {"action": "logout"})]:
+        for ep, corpo in [("suggestions", {"text": "x"}), ("requests", {"note": "x", "options": [{"date": R.dia(9)}]}), ("session", {"action": "logout"})]:
             st, b, _ = E.req("POST", f"ver.php?c={R.CL_A}&ep={ep}", corpo, cookie=ck_adm, headers=E.BOA)
             ok(st == 405, f"POST ver.php ep={ep} → 405", f"{st} {b}")
         ok(len(R.WRITES) == n0, "ver.php: nenhuma escrita no Notion", str(R.WRITES[n0:]))

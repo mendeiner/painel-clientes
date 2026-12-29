@@ -1,6 +1,6 @@
 // Hoje's blocks (Bruno 2026-12-23: one phone screen, "I want to see these pipelines", no banner, no giant scroll):
 //   Esteira: one line per brand (logo), one column per stage, how many posts sit in each. Red = waiting for an answer or stuck.
-//     A number opens the board on exactly those posts.
+//     A number opens the board on exactly those posts; the name opens the client's page (6.9.2.11).
 //   ProximosDias: are the next 7 days ready? (ready = Agendado, Publicado or Medido.) A day opens in the calendar.
 //     Posts without a status are left out: nobody said they go through the pipeline.
 //   Resultados: each brand's last 7 days on Instagram, one tap from Desempenho. Hidden while there are no numbers.
@@ -40,8 +40,8 @@ export function StatusPill({ item, className = '' }) {
   return <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[12px] font-semibold leading-tight whitespace-nowrap ${cls} ${className}`}>{text}</span>
 }
 
-const STAGES = [['Gravar', ['Planejado', 'Gravação']], ['Editar', ['Em produção']], ['Aprovar', ['Para aprovar']], ['Pronto', ['Aprovado', 'Agendado']]]
-const quadro = (statuses, brand) => `/admin/quadro?${brand ? `marca=${brand}&` : ''}status=${encodeURIComponent(statuses.join(','))}`
+export const STAGES = [['Gravar', ['Planejado', 'Gravação']], ['Editar', ['Em produção']], ['Aprovar', ['Para aprovar']], ['Pronto', ['Aprovado', 'Agendado']]]
+export const quadro = (statuses, brand) => `/admin/quadro?${brand ? `marca=${brand}&` : ''}status=${encodeURIComponent(statuses.join(','))}`
 
 export function Esteira({ board, failed }) {
   const items = (board?.columns ?? []).flatMap((c) => c.items)
@@ -66,7 +66,7 @@ export function Esteira({ board, failed }) {
                     <span className="flex min-w-0 items-center gap-2">
                       <BrandLogo brand={b} size={26} />
                       <span className="min-w-0">
-                        <Link to={`/admin/quadro?marca=${b.key}`} className="block truncate text-[13px] font-semibold leading-tight">{b.name}</Link>
+                        <Link to={`/admin/clientes/${b.key}`} className="block truncate text-[13px] font-semibold leading-tight">{b.name}</Link>
                         {stuck > 0 && <Link to={quadro([...PROBLEM], b.key)} data-parados className="block text-[12px] font-bold leading-tight text-[#C8102E]">{stuck} {stuck === 1 ? 'parado' : 'parados'}</Link>}
                       </span>
                     </span>

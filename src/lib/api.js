@@ -111,6 +111,7 @@ export const api = {
   adminPushTest: () => call('admin.php', { method: 'POST', body: { action: 'push_test' } }),
   // 6.2 the admin: login accounts + brands, the board by Notion Status, the board's status change
   adminClients: () => call('admin.php?view=clientes'),
+  adminCliente: (brand) => call(`admin.php?view=cliente&brand=${encodeURIComponent(brand)}`), // 6.9.2.11 one client's page
   adminBoard: () => call('admin.php?view=quadro'),
   adminHoje: () => call('admin.php?view=hoje'), // 6.3 Hoje + Precisa de você
   adminItem: (id) => call(`admin.php?view=item&id=${encodeURIComponent(id)}`), // everything about one post / recording

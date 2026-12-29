@@ -158,7 +158,7 @@ export default function AdminItem() {
             <div className="min-w-0 flex-1">
               <h1 className="break-words text-[19px] font-extrabold leading-tight tracking-tight">{it.title}</h1>
               <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-navy/70">
-                <span>{data.brand.name} · {data.kind === 'post' ? it.platforms.join(', ') || 'Post' : 'Gravação'}{it.start ? ` · ${shortWhen(it.start)}` : ' · sem data'}</span>
+                <span><Link to={`/admin/clientes/${data.brand.key}`} className="-my-3 inline-block py-3 font-semibold text-navy underline underline-offset-2">{data.brand.name}</Link> · {data.kind === 'post' ? it.platforms.join(', ') || 'Post' : 'Gravação'}{it.start ? ` · ${shortWhen(it.start)}` : ' · sem data'}</span>
                 <StatusPill item={it} />
               </p>
             </div>

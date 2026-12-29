@@ -153,6 +153,14 @@ def main():
         avisos()
         P.PUSH.clear()
 
+        print("Marca que o painel não publica")
+        relogio("2027-03-23 08:00")
+        story("Sem conta", "2027-03-24 11:00")
+        ok(cron("2027-03-23 18:30")["problemas"] == 0, "conectada: agendado conta como certo")
+        E.write_secrets({**BASE, "stories_ate": {R.CL_A: REGRA}, "instagram": {}})
+        ok(cron("2027-03-23 18:31")["enviados"] == 1 and "Sem conta" in avisos()[0]["body"], "conta desligada: avisa já na véspera")
+        P.PUSH.clear()
+
         print("Dois relógios (3.2)")
         E.write_secrets(BASE)
         ok(cron("2027-03-20 09:00", None, CK2)[0] == 404, "chave reserva sem configurar: 404")
@@ -174,6 +182,20 @@ def main():
         cron("2027-03-20 15:30", None)
         av = avisos()
         ok(len(av) == 1 and "GitHub) não chama há 6 h" in av[0]["body"], "6 h sem o reserva: avisa", str(av))
+        cron("2027-03-20 15:31", None)
+        ok(not avisos(), "sem repetir")
+        E.write_secrets({**BASE, "cron_key_github": CK2, "integracao_key": "n" * 40})
+
+        def n8n(quando):
+            relogio(quando)
+            return E.req("POST", "integracao.php", {"action": "saude"}, headers={"X-Integracao-Key": "n" * 40})[0]
+        ok(n8n("2027-03-20 15:50") == 200, "n8n confere a saúde")
+        av = avisos()
+        ok(len(av) == 1 and "Último cron há 19 min" in av[0]["body"], "o reserva já estava parado e o principal para também: avisa", str(av))
+        n8n("2027-03-20 16:05")
+        ok(not avisos(), "sem repetir")
+        cron("2027-03-20 16:10", None)
+        ok(not avisos(), "o principal volta: o reserva, já avisado, não avisa de novo")
         log = open(E.data("painel.log"), encoding="utf-8").read()
         ok(" ERROR " not in log and CK2 not in log, "nenhum erro de programa, nenhuma chave no log", "\n".join(x for x in log.splitlines() if " ERROR " in x)[:600])
     finally:

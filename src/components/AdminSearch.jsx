@@ -1,5 +1,5 @@
 // Search everything in the admin (Ctrl K, "/" or the magnifier): pages, brands and every post on the board.
-//   Only reads: the board is asked once when the box opens. A post opens its own page, a brand opens it filtered.
+//   Only reads: the board is asked once when the box opens. A post opens its own page, a brand opens its client page.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { api } from '../lib/api'
@@ -28,7 +28,7 @@ export default function AdminSearch({ pages, onClose }) {
     const out = pages.filter(([, name]) => hit(name)).map(([to, name]) => ({ key: to, group: 'Páginas', title: name, to }))
     if (!words.length || !board) return out
     const brands = Object.fromEntries(board.brands.map((b) => [b.key, b]))
-    for (const b of board.brands) if (hit(b.name)) out.push({ key: b.key, group: 'Marcas', title: b.name, sub: 'Ver só esta marca no quadro', brand: b, to: `/admin/quadro?marca=${b.key}` })
+    for (const b of board.brands) if (hit(b.name)) out.push({ key: b.key, group: 'Marcas', title: b.name, sub: 'Página do cliente', brand: b, to: `/admin/clientes/${b.key}` })
     const posts = board.columns.flatMap((c) => c.items).filter((i) => hit(`${i.title} ${brands[i.brand]?.name ?? ''} ${i.status ?? ''} ${i.platforms.join(' ')}`))
     for (const i of posts.slice(0, 30)) {
       out.push({ key: i.id, group: 'Posts', title: i.title, sub: [brands[i.brand]?.name, i.status ?? 'Sem status', i.start && shortWhen(i.start)].filter(Boolean).join(' · '), brand: brands[i.brand], to: `/admin/item/${i.id}` })

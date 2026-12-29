@@ -62,19 +62,31 @@ function painel_gravar_escolha(array $rec, array $recs): array {
     }, $st->fetchAll(PDO::FETCH_ASSOC));
 }
 
-/** Ties drafts to this recording / takes them out. Another brand's, a sent or an unknown draft is left alone. */
-function painel_gravar_escolher(array $rec, mixed $por, mixed $tirar): void {
+/**
+ * Ties drafts to this recording / takes them out. Another brand's or an unknown draft is left alone.
+ * @return list<string> titles left as they were because they are on their way to Notion, or already there
+ */
+function painel_gravar_escolher(array $rec, mixed $por, mixed $tirar): array {
     foreach ([$por, $tirar] as $l) {
         if (!is_array($l) || !array_is_list($l) || count($l) > PAINEL_GRAVAR_MAX) painel_error('parametro_invalido');
         foreach ($l as $id) if (!is_string($id) || !preg_match('/^[0-9a-f]{16}\z/', $id)) painel_error('parametro_invalido');
     }
     $db = painel_gravar_db();
     $db->beginTransaction();
-    $in = $db->prepare("UPDATE plano SET gravacao = ? WHERE id = ? AND brand = ? AND post = ''");
-    $off = $db->prepare("UPDATE plano SET gravacao = '' WHERE id = ? AND gravacao = ? AND post = ''");
-    foreach ($por as $id) $in->execute([$rec['id'], $id, $rec['brand']]);
-    foreach ($tirar as $id) $off->execute([$id, $rec['id']]);
+    $in = $db->prepare("UPDATE plano SET gravacao = ? WHERE id = ? AND brand = ? AND post = '' AND enviando < ?");
+    $off = $db->prepare("UPDATE plano SET gravacao = '' WHERE id = ? AND gravacao = ? AND post = '' AND enviando < ?");
+    $free = time() - PAINEL_PLANO_LOCK;   // the same lock painel_plano_send takes
+    $left = [];
+    foreach ($por as $id) {
+        $in->execute([$rec['id'], $id, $rec['brand'], $free]);
+        if ($in->rowCount() !== 1 && ($r = painel_plano_row($id)) && $r['brand'] === $rec['brand'] && $r['gravacao'] !== $rec['id']) $left[] = $r['ideia'];
+    }
+    foreach ($tirar as $id) {
+        $off->execute([$id, $rec['id'], $free]);
+        if ($off->rowCount() !== 1 && ($r = painel_plano_row($id)) && $r['gravacao'] === $rec['id']) $left[] = $r['ideia'];
+    }
     $db->commit();
+    return $left;
 }
 
 /** "Gravado ✓" / undo. $id = a draft (16) or a post (32) of this recording. false = it is not in this recording (any more). */

@@ -113,7 +113,7 @@ function PostLine({ p, brand, hide }) {
 }
 
 /** "Suas tarefas": what Bruno does by hand (Revisão semanal and the automations create them) and reference lists to judge. Only there when there are any. */
-function SuasTarefas({ tasks, brands, reload }) {
+export function SuasTarefas({ tasks, brands, reload }) {
   const [busy, setBusy] = useState(null)
   const [msg, setMsg] = useState('')
   const feito = async (t) => {
@@ -226,7 +226,10 @@ export const PRIORITIES = [
 /** "Responder": scroll to that request's card below and flash it. */
 function goToRequest(e, key) {
   e.preventDefault()
-  const el = document.getElementById(`pedido-${key.split(':')[1]}`)
+  showRequest(key.split(':')[1])
+}
+export function showRequest(id) {
+  const el = document.getElementById(`pedido-${id}`)
   if (!el) return
   el.scrollIntoView({ behavior: 'smooth', block: 'center' })
   el.classList.add('ring-2', 'ring-signal')
@@ -273,9 +276,9 @@ function TaskButtons({ n, act, busy }) {
   )
 }
 
-function NeedRow({ n, brands, act, busy }) {
+export function NeedRow({ n, brands, act, busy, fora = false }) { // fora = on another page: a request opens its card in Precisa de você
   const kicker = n.key.startsWith('precisa:') ? 'Tarefa precisa de você' : NEED_KICKER[n.kind]
-  const to = needTo(n)
+  const to = fora && n.kind === 'pedido' ? `/admin/precisa#pedido-${n.key.split(':')[1]}` : needTo(n)
   const sub = [kicker, !same(n.detail, kicker) && n.detail, n.when && n.kind !== 'conflito' && n.kind !== 'cota' && shortWhen(n.when)].filter(Boolean).join(' · ')
   const body = (
     <>
@@ -298,7 +301,7 @@ function NeedRow({ n, brands, act, busy }) {
   const cls = 'flex min-h-11 items-center gap-2.5 px-3 py-1.5'
   return (
     <li data-kind={n.kind} data-prio={n.priority} className="border-t border-navy/[0.07] first:border-0">
-      {n.kind === 'pedido' ? <a href="#pedidos" onClick={(e) => goToRequest(e, n.key)} aria-label={`Responder: ${n.title}`} className={`${cls} active:bg-navy/5`}>{body}</a>
+      {n.kind === 'pedido' && !fora ? <a href="#pedidos" onClick={(e) => goToRequest(e, n.key)} aria-label={`Responder: ${n.title}`} className={`${cls} active:bg-navy/5`}>{body}</a>
         : to ? <Link to={to} className={`${cls} active:bg-navy/5`}>{body}</Link> : <div className={cls}>{body}</div>}
     </li>
   )
@@ -577,7 +580,7 @@ export function Quadro() {
 
 // ── Clientes ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 /** 6.5 a brand's weekly target (posts per week; 0 = sem meta): Precisa de você warns when a week is short or over. */
-function BrandMeta({ brand, active }) {
+export function BrandMeta({ brand, active, onSaved = null, to = null }) {
   const [n, setN] = useState(brand.perWeek)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -587,16 +590,17 @@ function BrandMeta({ brand, active }) {
     setN(next)
     setBusy(true)
     setFailed(false)
-    try { await api.adminMeta(brand.key, next) } catch { setN(prev); setFailed(true) } finally { setBusy(false) }
+    try { await api.adminMeta(brand.key, next); onSaved?.() } catch { setN(prev); setFailed(true) } finally { setBusy(false) }
   }
+  const Nome = to ? Link : 'span' // on Clientes: the way to the client's page (6.9.2.11)
   const step = 'h-11 w-11 rounded-full border border-navy/15 text-[18px] leading-none font-semibold disabled:opacity-30'
   return (
     <li className="py-2 flex items-center gap-3" data-brand={brand.key}>
       <BrandLogo brand={brand} size={32} />
-      <span className="flex-1 min-w-0">
-        <span className="block text-[14px] font-semibold truncate">{brand.name}</span>
+      <Nome {...(to ? { to, className: 'flex-1 min-w-0 min-h-11 flex flex-col justify-center' } : { className: 'flex-1 min-w-0' })}>
+        <span className={`block text-[14px] font-semibold truncate ${to ? 'underline underline-offset-2' : ''}`}>{brand.name}</span>
         <span className={`block text-[12px] ${failed ? 'text-signal font-semibold' : 'text-navy/70'}`}>{failed ? 'Não salvou. Tente de novo.' : n === 0 ? 'Posts por semana · sem meta' : 'Posts por semana'}</span>
-      </span>
+      </Nome>
       {active && (
         <span className="flex items-center gap-2 shrink-0">
           <button type="button" className={step} disabled={busy || n === 0} onClick={() => change(n - 1)} aria-label={`Menos posts por semana para ${brand.name}`}>−</button>
@@ -609,7 +613,7 @@ function BrandMeta({ brand, active }) {
 }
 
 /** 6.9.5.5 may this client see the brand's Instagram numbers? Only for connected brands; off until Bruno switches it on. */
-function BrandNumeros({ brand }) {
+export function BrandNumeros({ brand }) {
   const [on, setOn] = useState(brand.numeros)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -647,7 +651,7 @@ export function Clientes() {
                 : <span className={`${pill} border border-navy/15 text-navy/70`}>Ver como cliente</span>}
             </div>
             <ul className="mt-3 flex flex-col divide-y divide-navy/5" aria-label={`Marcas de ${c.name}`}>
-              {c.brands.map((b) => <Fragment key={b.key}><BrandMeta brand={b} active={c.active} />{c.active && b.conectada && <li className="!border-0"><BrandNumeros brand={b} /></li>}</Fragment>)}
+              {c.brands.map((b) => <Fragment key={b.key}><BrandMeta brand={b} active={c.active} to={c.active ? `/admin/clientes/${b.key}` : null} />{c.active && b.conectada && <li className="!border-0"><BrandNumeros brand={b} /></li>}</Fragment>)}
             </ul>
             {STORIES_ON && <Pessoas conta={c.id} />}
           </li>

@@ -192,6 +192,7 @@ export default function Postar() {
   const [reading, setReading] = useState(false)
   const [msg, setMsg] = useState('')
   const input = useRef(null)
+  const lote = useRef({ de: '', foram: 0 }) // a batch that stopped halfway goes on from the next minute, not from the first one again
 
   const load = () => api.adminPostar().then((d) => { setData(d); setError(''); setBrand((b) => b ?? (d.marcas.length === 1 ? d.marcas[0].key : null)) }, (e) => setError(e.message))
   useEffect(() => { load() }, [])
@@ -231,11 +232,15 @@ export default function Postar() {
     setSending(true)
     setMsg('')
     let sent = 0
+    const de = agora ? '' : `${kind}|${brand}|${quando}`
+    if (lote.current.de !== de) lote.current = { de, foram: 0 }
+    const { foram } = lote.current
     for (const [i, x] of good.entries()) {
       set(x.key, { falha: null, pct: 0 })
       try {
-        await sendFile(x, { brand, formato: kind, quando: agora ? null : plusMinutes(quando, i) }, (p) => set(x.key, p))
+        await sendFile(x, { brand, formato: kind, quando: agora ? null : plusMinutes(quando, foram + i) }, (p) => set(x.key, p))
         sent++
+        lote.current.foram++
         remove(x)
         await load()
       } catch (e) {
@@ -245,6 +250,8 @@ export default function Postar() {
     }
     setSending(false)
     const all = sent === good.length
+    if (all) lote.current = { de: '', foram: 0 }
+    else load() // the one that failed may be there already
     setMsg(all ? (agora ? 'Enviado. Vai ao ar em cerca de 2 minutos.' : 'Agendado.') : `${sent} de ${good.length} enviados. Toque de novo para continuar.`)
   }
 

@@ -1,0 +1,318 @@
+{
+  "today": "2026-12-08",
+  "brand": {
+    "key": "0000000000000000000000000000d104",
+    "name": "Teste Café",
+    "color": "#F08A24"
+  },
+  "brands": [
+    {
+      "key": "0000000000000000000000000000d101",
+      "name": "Teste",
+      "color": "#2F6FED"
+    },
+    {
+      "key": "0000000000000000000000000000d104",
+      "name": "Teste Café",
+      "color": "#F08A24"
+    },
+    {
+      "key": "0000000000000000000000000000d103",
+      "name": "Teste Loja",
+      "color": "#17A673"
+    },
+    {
+      "key": "0000000000000000000000000000d102",
+      "name": "Teste B",
+      "color": "#2F6FED"
+    },
+    {
+      "key": "0000000000000000000000000000d106",
+      "name": "Teste B Filial",
+      "color": "#17A673"
+    }
+  ],
+  "conta": {
+    "id": "0000000000000000000000000000d101",
+    "name": "Teste"
+  },
+  "ajustes": {
+    "perWeek": 0,
+    "conectada": true,
+    "numeros": false
+  },
+  "semanas": [
+    {
+      "semana": "2026-12-07",
+      "rascunhos": 0,
+      "posts": 3
+    },
+    {
+      "semana": "2026-12-14",
+      "rascunhos": 0,
+      "posts": 0
+    },
+    {
+      "semana": "2026-12-21",
+      "rascunhos": 0,
+      "posts": 0
+    },
+    {
+      "semana": "2026-12-28",
+      "rascunhos": 0,
+      "posts": 0
+    }
+  ],
+  "etapas": [
+    {
+      "status": "Ideia",
+      "n": 0
+    },
+    {
+      "status": "Planejado",
+      "n": 0
+    },
+    {
+      "status": "Gravação",
+      "n": 0
+    },
+    {
+      "status": "Em produção",
+      "n": 1
+    },
+    {
+      "status": "Para aprovar",
+      "n": 0
+    },
+    {
+      "status": "Aprovado",
+      "n": 0
+    },
+    {
+      "status": "Agendado",
+      "n": 1
+    },
+    {
+      "status": "Publicado",
+      "n": 0
+    },
+    {
+      "status": "Medido",
+      "n": 0
+    },
+    {
+      "status": "Atrasado",
+      "n": 0
+    },
+    {
+      "status": "Bloqueado",
+      "n": 0
+    },
+    {
+      "status": "Travou",
+      "n": 0
+    },
+    {
+      "status": null,
+      "n": 1
+    }
+  ],
+  "proximos": [
+    {
+      "id": "0000000000000000000000000000e301",
+      "title": "Teste Café: stories",
+      "start": "2026-12-10",
+      "platforms": [
+        "IG Story"
+      ],
+      "status": null,
+      "approval": null,
+      "paused": false,
+      "foto": {
+        "id": "0000000000000000000000000000e301",
+        "thumb": null,
+        "capa": null,
+        "ref": null
+      },
+      "falta": [
+        "vídeo",
+        "horário",
+        "aprovação"
+      ]
+    },
+    {
+      "id": "0000000000000000000000000000e311",
+      "title": "Teste Café: post do dia",
+      "start": "2026-12-10T12:00:00-03:00",
+      "platforms": [
+        "IG Feed"
+      ],
+      "status": "Agendado",
+      "approval": null,
+      "paused": false,
+      "foto": {
+        "id": "0000000000000000000000000000e311",
+        "thumb": null,
+        "capa": null,
+        "ref": null
+      },
+      "falta": [
+        "arte",
+        "legenda"
+      ]
+    },
+    {
+      "id": "0000000000000000000000000000e312",
+      "title": "Teste Café: reel do dia",
+      "start": "2026-12-10T19:00:00-03:00",
+      "platforms": [
+        "IG Reel"
+      ],
+      "status": "Em produção",
+      "approval": null,
+      "paused": false,
+      "foto": {
+        "id": "0000000000000000000000000000e312",
+        "thumb": null,
+        "capa": null,
+        "ref": null
+      },
+      "falta": [
+        "vídeo",
+        "legenda",
+        "aprovação"
+      ]
+    }
+  ],
+  "proximosTotal": 3,
+  "gravacoes": [],
+  "gravacoesTotal": 0,
+  "ideias": {
+    "dele": 0,
+    "livres": 2,
+    "itens": [
+      {
+        "origem": "video:000000000000ab06",
+        "de": "video",
+        "brand": null,
+        "titulo": "Oito caixas e nenhuma mão livre",
+        "nota": "Entregador equilibrando as caixas",
+        "link": "https://www.tiktok.com/@teste6/video/2000000006",
+        "rede": "tiktok",
+        "capa": true,
+        "autor": "teste6",
+        "views": 681000,
+        "vezes": 9.1,
+        "top": [
+          {
+            "texto": "pra mim eles são esses dois",
+            "curtidas": 32000
+          },
+          {
+            "texto": "eu na segunda-feira",
+            "curtidas": 5925
+          },
+          {
+            "texto": "esse atendente merece um aumento",
+            "curtidas": 540
+          },
+          {
+            "texto": "kkkkkkk",
+            "curtidas": 520
+          },
+          {
+            "texto": "achei que ia dar certo",
+            "curtidas": 140
+          }
+        ],
+        "at": "2026-12-08T10:05:00-03:00",
+        "usos": []
+      },
+      {
+        "origem": "video:000000000000ab07",
+        "de": "video",
+        "brand": null,
+        "titulo": "O cliente que volta para trocar",
+        "nota": null,
+        "link": "https://www.tiktok.com/@teste7/video/2000000007",
+        "rede": "tiktok",
+        "capa": true,
+        "autor": "teste7",
+        "views": 681000,
+        "vezes": 3.2,
+        "top": [
+          {
+            "texto": "pra mim eles são esses dois",
+            "curtidas": 32000
+          },
+          {
+            "texto": "eu na segunda-feira",
+            "curtidas": 5925
+          },
+          {
+            "texto": "esse atendente merece um aumento",
+            "curtidas": 540
+          },
+          {
+            "texto": "kkkkkkk",
+            "curtidas": 520
+          },
+          {
+            "texto": "achei que ia dar certo",
+            "curtidas": 140
+          }
+        ],
+        "at": "2026-12-08T10:05:00-03:00",
+        "usos": []
+      }
+    ]
+  },
+  "resultados": {
+    "de": "2026-11-08",
+    "ate": "2026-12-07",
+    "totais": {
+      "posts": 14,
+      "views": 43509,
+      "interacoes": 2708,
+      "seguidores": 5776,
+      "seguidoresDelta": 96
+    },
+    "anterior": {
+      "posts": 17,
+      "views": 42835,
+      "interacoes": 3040
+    },
+    "melhores": [
+      {
+        "id": "179000000010026",
+        "title": "Teste Café: pergunta do cliente",
+        "publicado": "2026-11-14T18:00:00-03:00",
+        "link": "https://www.instagram.com/p/teste179000000010026/",
+        "capa": false,
+        "views": 7794,
+        "interacoes": 388,
+        "post": null
+      },
+      {
+        "id": "179000000010031",
+        "title": "Teste Café: antes e depois",
+        "publicado": "2026-11-24T19:00:00-03:00",
+        "link": "https://www.instagram.com/p/teste179000000010031/",
+        "capa": false,
+        "views": 5616,
+        "interacoes": 254,
+        "post": null
+      },
+      {
+        "id": "179000000010027",
+        "title": "Teste Café: promoção",
+        "publicado": "2026-11-17T19:00:00-03:00",
+        "link": "https://www.instagram.com/p/teste179000000010027/",
+        "capa": false,
+        "views": 5211,
+        "interacoes": 241,
+        "post": null
+      }
+    ]
+  }
+}

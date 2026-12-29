@@ -13,3 +13,4 @@
   Montserrat Black, lowercase, round red dot). No Anton or Trykker in the panel (Bruno, 2026-12-08).
 - The GitHub repo is PUBLIC. Never commit real client data (names, addresses, phones, tokens, PINs).
   Fixtures and docs use "Teste" / "Teste B" only. Run `tools/prepush_check.py` before every push.
+- Before any design work (posts, stories, covers, notices), read `private/design/README.md` and follow it. New verdicts from Bruno go there.

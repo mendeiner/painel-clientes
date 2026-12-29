@@ -11,8 +11,8 @@ require_once __DIR__ . '/admin.php';
 require_once __DIR__ . '/webpush.php';
 require_once __DIR__ . '/write.php';
 
-/** Start => the events that set it off (lib/fluxos.php). "hora" and "mao" have none. */
-const PAINEL_RECEITA_QUANDO = ['hora' => [], 'ajuste' => ['ajuste'], 'aprovar' => ['aprovar'], 'sugestao' => ['sugestao'],
+/** Start => the events that set it off (lib/fluxos.php). "hora" and "mao" have none. "bloqueado" = a change asked for with "não pode seguir". */
+const PAINEL_RECEITA_QUANDO = ['hora' => [], 'ajuste' => ['ajuste', 'bloqueado'], 'aprovar' => ['aprovar'], 'sugestao' => ['sugestao'],
     'gravacao' => ['pedido_gravacao', 'remarcacao'], 'mao' => []];
 /** Piece => longest text it takes (0 = none). */
 const PAINEL_RECEITA_PECAS = ['se_pc' => 0, 'se_livre' => 0, 'se_falta' => 0, 'memes' => 80, 'pesquisa' => 80, 'plano' => 0, 'tarefa' => 120, 'avisar' => 120, 'resumo' => 0];
@@ -264,17 +264,18 @@ function painel_receita_run(array $r, string $chave, array $client, bool $mao, s
     $estado = 'feito';
     foreach (json_decode($r['passos'], true) as $p) {
         $se = str_starts_with($p['peca'], 'se_');
+        $broke = false;
         try {
             [$ok, $texto] = painel_receita_peca($p, $client, "{$r['id']}|$chave", $post);
         } catch (Throwable $e) {
             painel_log('warn', "receita {$r['id']} {$p['peca']}: " . get_class($e) . ': ' . $e->getMessage());
             [$ok, $texto] = [false, 'Não deu certo agora.'];
-            $se = false;
+            $broke = true;
         }
         $done[] = ['peca' => $p['peca'], 'ok' => $ok, 'texto' => $texto];
         if ($ok) continue;
-        if ($se) {   // the answer was no: it ends here, as asked
-            if ($estado === 'feito') $estado = 'parou';
+        if ($se) {   // the answer was no, or nobody knows: it ends here, what the question guards never runs
+            $estado = $broke ? 'erro' : ($estado === 'feito' ? 'parou' : $estado);
             break;
         }
         $estado = 'erro';   // one piece that failed doesn't hold back the others

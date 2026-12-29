@@ -72,11 +72,9 @@ def test_pc():
         ok(v[0]["capa"] == JPEG and v[1]["capa"] is None and {None, "kkk"} >= {x["top"] and x["top"][0]["texto"] for x in v}, "sem capa ou sem resposta = vazio, nunca inventado")
         achar.entregues(db, [x["link"] for x in v])
         (pasta / "videos.json").unlink()
-        try:
-            achar.buscar(db, {"tipo": "parecidos", "alvo": "teste 1000000001"}, pasta, **{**fontes, "ler_um": lambda link: ler(link) if link in [x["link"] for x in v] else None})
-            ok(False, "vídeo já entregue volta")
-        except n.MemeError as error:
-            ok("já viu" in str(error), "o que já foi para o painel não vai de novo", str(error))
+        achar.buscar(db, {"tipo": "parecidos", "alvo": "teste 1000000001"}, pasta, **{**fontes, "ler_um": lambda link: ler(link) if link in [x["link"] for x in v] else None})
+        ok(json.loads((pasta / "videos.json").read_text(encoding="utf-8")) == [], "o que já foi para o painel não vai de novo; nada novo termina normal, sem erro")
+        (pasta / "videos.json").unlink()
         for tipo, alvo in (("tema", "garçom e cliente"), ("hashtag", "humor"), ("som", "teste 1000000001"), ("criador", "tiktok teste"), ("youtube", "garçom")):
             achou, _ = achar.procurar(tipo, alvo, paginas, web, ler, lambda t, a, l: ([video(5000000000 + i) for i in range(4)], []))
             ok(len(achou) > 0, f"{tipo}: traz vídeos")

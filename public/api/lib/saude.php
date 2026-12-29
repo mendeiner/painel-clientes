@@ -53,16 +53,17 @@ function painel_saude_notion_errors(): int {
     return $n;
 }
 
-/** A stopped clock, in words. null = both fine, or one that never called yet. */
-function painel_saude_clocks(): ?string {
+/** The stopped clocks: key => in words, the main one first. [] = both fine, or one that never called yet. */
+function painel_saude_clocks(): array {
     $cfg = painel_config() ?? [];
-    if (strlen((string) ($cfg['cron_key_github'] ?? '')) < 32) return null;
+    if (strlen((string) ($cfg['cron_key_github'] ?? '')) < 32) return [];
+    $out = [];
     $age = fn (string $c) => painel_saude_age(painel_saude_read(painel_saude_file("relogio_$c"))['at'] ?? null);
     $main = $age('principal');
-    if ($main !== null && $main > PAINEL_SAUDE_CRON_MIN) return 'O relógio principal (cron-job.org) parou ' . painel_saude_since($main) . '. O reserva chama só de vez em quando.';
+    if ($main !== null && $main > PAINEL_SAUDE_CRON_MIN) $out['relogio_principal'] = 'O relógio principal (cron-job.org) parou ' . painel_saude_since($main) . '. O reserva chama só de vez em quando.';
     $second = $age('reserva');
-    if ($second !== null && $second > PAINEL_SAUDE_CLOCK2_MIN) return 'O relógio reserva (GitHub) não chama ' . painel_saude_since($second) . '.';
-    return null;
+    if ($second !== null && $second > PAINEL_SAUDE_CLOCK2_MIN) $out['relogio_reserva'] = 'O relógio reserva (GitHub) não chama ' . painel_saude_since($second) . '.';
+    return $out;
 }
 
 /**
@@ -78,7 +79,7 @@ function painel_saude(): array {
     if ($c === null || $age === null) $add('cron', 'vermelho', 'O cron ainda não rodou.');
     elseif ($age > PAINEL_SAUDE_CRON_MIN) $add('cron', 'vermelho', 'Último cron ' . painel_saude_since($age) . '.');
     elseif (($c['ok'] ?? true) === false) $add('cron', 'vermelho', 'O último cron teve erro.');
-    elseif (($why = painel_saude_clocks()) !== null) $add('cron', 'vermelho', $why);
+    elseif ($why = painel_saude_clocks()) $add('cron', 'vermelho', implode(' ', $why));
     else $add('cron', 'ok', 'Último cron ' . ($age < 1 ? 'agora há pouco' : painel_saude_since($age)) . '.');
 
     $pc = painel_saude_read(painel_saude_file('pc'));
@@ -117,10 +118,13 @@ function painel_saude(): array {
 
 const PAINEL_SAUDE_LABEL = ['cron' => 'Cron', 'pc' => 'Computador', 'tarefas' => 'Tarefas', 'notion' => 'Notion', 'instagram' => 'Instagram'];
 
-/** What is red now, as stable keys: "cron", "travou:<id>", … (tarefas red = its Travou tasks). */
+/** What is red now, as stable keys: "cron" (the cron itself), "relogio_…" (one of its clocks), "travou:<id>", … (tarefas red = its Travou tasks). */
 function painel_saude_red(array $s): array {
     $keys = [];
-    foreach ($s['checks'] as $c) if ($c['state'] === 'vermelho' && $c['key'] !== 'tarefas') $keys[$c['key']] = PAINEL_SAUDE_LABEL[$c['key']] . ': ' . $c['detail'];
+    $clocks = painel_saude_clocks();
+    foreach ($s['checks'] as $c) if ($c['key'] === 'cron' && $clocks && $c['detail'] === implode(' ', $clocks)) {   // each clock apart: one already told must not hide the other
+        foreach ($clocks as $k => $why) $keys[$k] = "Cron: $why";
+    } elseif ($c['state'] === 'vermelho' && $c['key'] !== 'tarefas') $keys[$c['key']] = PAINEL_SAUDE_LABEL[$c['key']] . ': ' . $c['detail'];
     foreach ($s['travou'] as $t) $keys['travou:' . $t['id']] = 'Travou: ' . $t['title'];
     return $keys;
 }
@@ -131,7 +135,7 @@ function painel_job_saude(bool $cron = true): array {
     $red = painel_saude_red(painel_saude());
     if ($cron) {   // the cron is running right now: a stopped cron can't report itself, n8n's call does (6.9.8)
         unset($red['cron']);
-        if (($why = painel_saude_clocks()) !== null) $red['cron'] = "Cron: $why";   // … or the other clock's visit (3.2)
+        foreach (painel_saude_clocks() as $k => $why) $red[$k] = "Cron: $why";   // … or the other clock's visit (3.2)
     }
     $file = painel_data_dir() . '/saude_avisado.json';
     $before = painel_json_read($file, [], false);
@@ -149,6 +153,8 @@ function painel_job_saude(bool $cron = true): array {
             $out['enviados'] = $r['sent'];
         }
     }
-    painel_file_write($file, (string) json_encode(array_keys($red)));
+    // a clock already told stays told while the stopped cron covers it
+    $told = array_intersect(array_keys(painel_saude_clocks()), array_filter($before, 'is_string'));
+    painel_file_write($file, (string) json_encode(array_values(array_unique([...array_keys($red), ...$told]))));
     return $out;
 }

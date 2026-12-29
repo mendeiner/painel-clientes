@@ -23,6 +23,7 @@
 //   6.9: GET ?view=desempenho&periodo=7|30|90|semana|mes|mes_passado|livre(&de&ate)&escopo=todos|organico|anuncios
 //        → {periodo, escopo, marcas:[…]} (lib/metricas.php) · GET ?view=capa&id=<media id> → the piece's small cover (JPEG)
 //        GET ?view=logo&id=<brand> → the brand's logo (JPEG, lib/logos.php; 404 = none)
+//        GET ?view=cliente&brand=<key> → one client's page: weeks, stages, next posts, recordings, ideas, results (lib/cliente.php, 6.9.2.11)
 //        GET ?view=item&id=<post or recording> → {kind, item, brand}: everything about it, for the admin's own page (/admin/item/:id)
 //   6.9.2: GET ?view=memes&brand=<key> → {brand, ideias, buscadores, busca, pcLigado} (lib/memes.php; never touches Notion) · ?view=meme_capa&id=<idea> → JPEG
 //        POST {"action":"memes_buscar", brand, tema, buscadores:[…], ordem?} → {"result":"ok","task"} · {"action":"meme_voto", id, voto, motivo?}
@@ -58,6 +59,7 @@ require __DIR__ . '/lib/receitas.php';    // 6.9.9 Meus fluxos
 require __DIR__ . '/lib/combinar.php';    // 6.11 ideas and dates asked to the client
 require __DIR__ . '/lib/revisao.php';     // 6.10 Revisão semanal
 require __DIR__ . '/lib/edicao.php';      // 6.9.3.5 Editar post
+require __DIR__ . '/lib/cliente.php';     // 6.9.2.11 Página do cliente
 
 const ADMIN_MESSAGES = [
     'confirmar' => 'Gravação confirmada. O cliente já vê a data no painel.',
@@ -80,6 +82,15 @@ function admin_accounts(): array {
     }
     usort($out, fn ($a, $b) => strcmp($a['name'], $b['name']));
     return $out;
+}
+
+/** 6.9.2.11 GET view=cliente&brand=<key>: one client's page. */
+function admin_cliente(string $brand): array {
+    [$posts, $recs, $brands] = admin_all();
+    $conta = array_values(array_filter(admin_accounts(), fn ($a) => $a['active'] && in_array($brand, array_column($a['brands'], 'key'), true)))[0];
+    $suggestions = [];
+    foreach (painel_clients()['data'] as $c) if ($c['id'] === $brand) $suggestions = painel_suggestions($c)['data'];
+    return painel_cliente_view($brand, $conta, $brands, $posts, $recs, admin_board()['columns'], $suggestions);
 }
 
 /** The admin board: every active account's posts by Status. */
@@ -142,9 +153,9 @@ function admin_gravar(array $admin, string $action, array $b): never {
     $rec = array_values(array_filter($recs, fn ($r) => $r['id'] === $rid))[0] ?? painel_error('nao_encontrado');
     if ($action === 'gravar_escolher') {
         if (!painel_plano_rec_ahead($rec)) painel_json(409, ['error' => 'conflito', 'message' => 'Esta gravação já passou.']);
-        painel_gravar_escolher($rec, $b['por'] ?? null, $b['tirar'] ?? null);
+        $presas = painel_gravar_escolher($rec, $b['por'] ?? null, $b['tirar'] ?? null);
         painel_audit($admin, 'admin_gravar_escolher', $rid, 'ok');
-        painel_json(200, ['result' => 'ok', 'itens' => painel_gravar_itens($rec, $posts), 'escolha' => painel_gravar_escolha($rec, $recs)]);
+        painel_json(200, ['result' => 'ok', 'itens' => painel_gravar_itens($rec, $posts), 'escolha' => painel_gravar_escolha($rec, $recs), 'presas' => $presas]);
     }
     $id = $b['id'] ?? null;
     if (!is_string($id) || !preg_match('/^([0-9a-f]{16}|[0-9a-f]{32})\z/', $id) || !is_bool($b['on'] ?? null)) painel_error('parametro_invalido');
@@ -403,6 +414,8 @@ function admin_edit(array $admin, string $id, array $b): never {
     if ($result === 'nao_encontrado') painel_error('nao_encontrado');
     if ($result === 'conflito') painel_json(409, ['error' => 'conflito', 'message' => 'Alguém mudou este post no Notion. Mostrei a versão nova: confira e edite de novo.']);
     if ($result === 'publicado') painel_json(409, ['error' => 'conflito', 'message' => 'Este post já saiu. A data e o vídeo não mudam mais.']);
+    if ($result === 'sem_hora') painel_json(422, ['error' => 'entrada_invalida', 'message' => 'Este post está na agenda e precisa de dia e horário para sair. Para tirar da agenda, mude o Status.']);
+    if ($result === 'passou') painel_json(422, ['error' => 'entrada_invalida', 'message' => 'Esse horário já passou. Escolha outro.']);
     painel_json(200, ['result' => 'ok', 'reaberto' => $result === 'reaberto', 'message' => match ($result) {
         'igual' => 'Nada mudou.', 'reaberto' => 'Salvo. Como mudou o vídeo, o post voltou para aprovação. Se já estava agendado, volta para a agenda sozinho quando for aprovado.', default => 'Salvo. O Notion já está atualizado.'},
         'item' => admin_edit_item($p)]);
@@ -720,6 +733,11 @@ function admin_hoje(): array {
     foreach ($byStatus('Atrasado') as $p) $need('atrasado', "atrasado:{$p['id']}", $p['title'], 'Atrasado', $p['brand'], painel_notion_url($p['id']), '/admin/quadro?status=Atrasado', $p['date']);
     foreach ($byStatus('Bloqueado') as $p) $need('bloqueado', "bloqueado:{$p['id']}", $p['title'], 'Bloqueado', $p['brand'], painel_notion_url($p['id']), '/admin/quadro?status=Bloqueado', $p['date']);
     $soon = $now->modify('+2 days')->getTimestamp();
+    foreach (array_filter($posts, fn ($p) => in_array($p['status'], PAINEL_APPROVED_STATUS, true) && strlen((string) $p['date']) === 10) as $p) {   // the time was cleared in Notion
+        if ($p['date'] >= $today && strtotime($p['date']) < $soon && painel_post_auto(['date' => "{$p['date']}T00:00"] + $p, (string) $p['brand'])) {
+            $need('agendar', "agendar:{$p['id']}", $p['title'], 'Aprovado, mas sem horário: assim não sai', $p['brand'], painel_notion_url($p['id']), null, $p['date']);
+        }
+    }
     foreach ($byStatus('Para aprovar') as $p) {
         if ($p['approval'] === 'Aprovado' && painel_reopen_get($p['id']) === null && painel_post_auto($p, (string) $p['brand'])
             && ($t = strtotime($p['date'])) > $now->getTimestamp() && $t < $soon) {
@@ -731,7 +749,8 @@ function admin_hoje(): array {
         if (isset($brandName[$b])) $need($kind, "$kind:$id", $title, $detail, $b, null, '/admin/planejamento?marca=' . $b, $when);
     }
     foreach (painel_admin_requests() as $r) {
-        $need('pedido', "pedido:{$r['id']}", $r['title'], ($r['kind'] === 'remarcacao' ? 'Remarcação pedida' : 'Gravação pedida') . ' · ' . $r['brand'], null, $r['notionUrl'], '/admin/precisa#pedidos', $r['start']);
+        $need('pedido', "pedido:{$r['id']}", $r['title'], ($r['kind'] === 'remarcacao' ? 'Remarcação pedida' : 'Gravação pedida') . ' · ' . $r['brand'],
+            array_search($r['brand'], $brandName, true) ?: null, $r['notionUrl'], '/admin/precisa#pedidos', $r['start']);
     }
 
     // 6.4 (Bruno): priority order — urgente, hoje, depois; inside each, undated first (system problems, requests), then
@@ -862,6 +881,7 @@ painel_run(function () {
         [, $exp] = painel_require_admin();
         $view = $_GET['view'] ?? null;
         if ($view === 'clientes') painel_json(200, ['clients' => admin_clients_with_metas()]);
+        if ($view === 'cliente') painel_json(200, admin_brand_view($_GET['brand'] ?? null, 'admin_cliente'));
         if ($view === 'quadro') painel_json(200, admin_board());
         if ($view === 'hoje') painel_json(200, admin_hoje());
         if ($view === 'datas') painel_json(200, admin_datas());

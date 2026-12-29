@@ -863,7 +863,7 @@ const postApproved = (p) => ['Aprovado', 'Agendado'].includes(p.status) || (['Pa
 /** admin.php ?view=item: one post / recording of any active account (Notion labels). null = 404. */
 // posts planned in the panel keep the reference of their idea (lib/ideias.php painel_post_referencia)
 export const REFS = new Map([[id('a101'), { origem: 'plano:00000000000000c9', link: 'https://www.tiktok.com/@teste/video/7300000000000000001', capa: true }]])
-function postFoto(p) {
+export function postFoto(p) {
   const thumb = thumbOf(p.driveUrl)
   const capa = thumb ? null : CAPAS.get(p.id) ?? null
   return { id: p.id, thumb, capa, ref: !thumb && !capa && REFS.get(p.id)?.capa ? REFS.get(p.id).origem : null }
@@ -1416,7 +1416,7 @@ export function buildAdminHoje({ today = '2026-12-10', full = false } = {}) {
     need('bloqueado', `bloqueado:${id('b101')}`, 'Teste B: post', 'Bloqueado', id('d102'), notionUrl(id('b101')), '/admin/quadro?status=Bloqueado', '2026-12-10T10:00:00-03:00')
   }
   for (const p of all) if (p.status === 'Para aprovar' && p.approval === 'Ajuste pedido') need('ajuste', `ajuste:${p.id}`, p.title, 'O cliente pediu ajuste', p.brand, notionUrl(p.id), null, p.start)
-  for (const r of buildAdmin().requests) need('pedido', `pedido:${r.id}`, r.title, `${r.kind === 'remarcacao' ? 'Remarcação pedida' : 'Gravação pedida'} · ${r.brand}`, null, r.notionUrl, '/admin/precisa#pedidos', r.start)
+  for (const r of buildAdmin().requests) need('pedido', `pedido:${r.id}`, r.title, `${r.kind === 'remarcacao' ? 'Remarcação pedida' : 'Gravação pedida'} · ${r.brand}`, board.brands.find((b) => b.name === r.brand)?.key ?? null, r.notionUrl, '/admin/precisa#pedidos', r.start)
   for (const r of PLANO) if (!r.post && r.cliente === 'ajuste') need('ideia', `ideia:${r.id}`, r.ideia, `O cliente quer mudar a ideia: ${r.clienteNota}`, r.brand, null, `/admin/planejamento?marca=${r.brand}`, r.semana)
   for (const e of ENQUETES) if (e.estado === 'respondida') need('enquete', `enquete:${e.id}`, e.titulo, e.escolha >= 0 ? `O cliente escolheu ${e.opcoes[e.escolha].slice(8, 10)}/${e.opcoes[e.escolha].slice(5, 7)} às ${e.opcoes[e.escolha].slice(11, 16)}. Falta marcar.` : `Nenhum horário serviu: ${e.comentario}`, e.brand, null, `/admin/planejamento?marca=${e.brand}`, e.escolha >= 0 ? e.opcoes[e.escolha] : null)
   // a far-away adjustment so the preview shows "Pode esperar" too (full only)

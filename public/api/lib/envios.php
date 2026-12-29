@@ -28,7 +28,7 @@ function painel_envio_db(): PDO {
             brand TEXT NOT NULL, titulo TEXT NOT NULL, tamanho INTEGER NOT NULL, tipo TEXT NOT NULL DEFAULT '',
             estado TEXT NOT NULL DEFAULT 'recebendo', pedido TEXT, due INTEGER NOT NULL DEFAULT 0, post TEXT, criado INTEGER NOT NULL)");
         $have = array_column($db->query('PRAGMA table_info(envios)')->fetchAll(PDO::FETCH_ASSOC), 'name');
-        foreach (['formato' => "TEXT NOT NULL DEFAULT 'story'", 'legenda' => "TEXT NOT NULL DEFAULT ''", 'capa' => 'INTEGER NOT NULL DEFAULT 0'] as $col => $def) {   // capa = its size, 0 = none
+        foreach (['formato' => "TEXT NOT NULL DEFAULT 'story'", 'legenda' => "TEXT NOT NULL DEFAULT ''", 'capa' => 'INTEGER NOT NULL DEFAULT 0', 'pedido_inicio' => 'TEXT'] as $col => $def) {   // capa = its size, 0 = none; pedido_inicio = the time asked when it was sent ("pedido" follows later moves)
             if (!in_array($col, $have, true)) $db->exec("ALTER TABLE envios ADD COLUMN $col $def");
         }
         $ready = true;
@@ -99,10 +99,42 @@ function painel_envio_date(int $due): string {
     return (new DateTimeImmutable("@$due"))->setTimezone(new DateTimeZone(PAINEL_TZ))->format('Y-m-d\TH:i:sP');
 }
 
+/**
+ * The time each waiting post has now. It can be moved outside Postar (the post's page, Notion): then "due" and "pedido" follow it here.
+ * @return ?array<string, ?string> post id => its date (null or only a day = it won't go out). null = the posts can't be read now
+ */
+function painel_envio_sync(): ?array {
+    require_once __DIR__ . '/publicar.php';
+    $db = painel_envio_db();
+    $open = [];
+    foreach ($db->query("SELECT * FROM envios WHERE estado = 'pronto' AND post IS NOT NULL")->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        if ((painel_pub_row($r['post'])['state'] ?? '') !== 'publicado' && is_file(painel_envio_file($r['id']))) $open[$r['brand']][$r['post']] = $r;
+    }
+    if (!$open) return [];
+    $out = [];
+    try {
+        foreach (painel_clients()['data'] as $c) {
+            foreach (isset($open[$c['id']]) ? painel_posts($c)['data'] : [] as $p) {
+                $r = $open[$c['id']][$p['id']] ?? null;
+                if ($r === null) continue;
+                $out[$p['id']] = $p['date'];
+                $t = $p['date'] !== null && strlen($p['date']) > 10 ? (int) strtotime($p['date']) : 0;
+                if (!$t || $t === (int) $r['due']) continue;
+                $db->prepare('UPDATE envios SET due = ?, pedido = ? WHERE id = ? AND due = ?')->execute([$t, substr(painel_envio_date($t), 0, 16), $r['id'], $r['due']]);
+            }
+        }
+    } catch (NotionError $e) {
+        painel_log('warn', "postar: horários não conferidos ({$e->kind})");
+        return null;
+    }
+    return $out;
+}
+
 /** Old files leave: published a day ago, abandoned for a day, or a week past their time. Rows stay (the list, "never twice"). */
 function painel_envio_clean(): void {
     require_once __DIR__ . '/publicar.php';
     $now = painel_now()->getTimestamp();
+    $dates = painel_envio_sync();
     foreach (painel_envio_db()->query('SELECT id, estado, due, post, criado FROM envios')->fetchAll(PDO::FETCH_ASSOC) as $r) {
         $file = painel_envio_file($r['id']);
         if (!is_file($file)) continue;
@@ -111,7 +143,8 @@ function painel_envio_clean(): void {
             $r['estado'] === 'cancelado' => true,
             $r['estado'] !== 'pronto' => $r['criado'] < $now - 86400,
             ($pub['state'] ?? '') === 'publicado' => $r['due'] < $now - 86400,
-            default => $r['due'] < $now - 7 * 86400,
+            $dates === null => false,   // it may have a new time: better to keep it
+            default => max($r['due'], (int) strtotime((string) ($dates[$r['post']] ?? ''))) < $now - 7 * 86400,
         };
         if ($old) painel_envio_unlink($r['id']);
     }
@@ -124,7 +157,13 @@ function painel_envio_start(array $b, array $brands): array {
     $st = painel_envio_db()->prepare('SELECT * FROM envios WHERE chave = ?');
     $st->execute([$key]);
     $old = $st->fetch(PDO::FETCH_ASSOC) ?: null;
-    if ($old && $old['estado'] !== 'recebendo') return $old;
+    if ($old && $old['estado'] !== 'recebendo') {   // it is already a post (the answer got lost): never let the screen think its new choices count
+        $same = $old['estado'] === 'cancelado' || (($b['brand'] ?? null) === $old['brand'] && ($b['quando'] ?? null) === $old['pedido_inicio']
+            && (painel_valid_text($b['titulo'] ?? null, 80, false) ?? '') === $old['titulo']
+            && ($old['formato'] !== 'reel' || (painel_valid_text($b['legenda'] ?? null, 2200, false) ?? '') === $old['legenda']));
+        if (!$same) painel_envio_refuse('Este arquivo já foi enviado antes da mudança. Confira em Enviados: lá dá para mudar o horário ou cancelar.', 409);
+        return $old;
+    }
 
     $brand = $b['brand'] ?? null;
     $size = $b['tamanho'] ?? null;
@@ -142,8 +181,8 @@ function painel_envio_start(array $b, array $brands): array {
     $title = painel_valid_text($b['titulo'] ?? null, 80, false) ?? '';
     if ($old) {
         if ((int) $old['tamanho'] !== $size || $old['formato'] !== $kind || (int) $old['capa'] !== $cover) painel_error('parametro_invalido');   // another file needs another key
-        painel_envio_db()->prepare("UPDATE envios SET brand = ?, titulo = ?, pedido = ?, legenda = ? WHERE id = ? AND estado = 'recebendo'")
-            ->execute([$brand, $title, $b['quando'] ?? null, $caption, $old['id']]);
+        painel_envio_db()->prepare("UPDATE envios SET brand = ?, titulo = ?, pedido = ?, pedido_inicio = ?, legenda = ? WHERE id = ? AND estado = 'recebendo'")
+            ->execute([$brand, $title, $b['quando'] ?? null, $b['quando'] ?? null, $caption, $old['id']]);
         return painel_envio_row($old['id']);
     }
     painel_envio_clean();
@@ -153,8 +192,8 @@ function painel_envio_start(array $b, array $brands): array {
     }
     if ($used + $size + $cover > PAINEL_ENVIO_TOTAL) painel_envio_refuse('O espaço para vídeos está cheio. Espere os agendados saírem ou cancele algum.');
     $id = bin2hex(random_bytes(8));
-    painel_envio_db()->prepare('INSERT INTO envios (id, segredo, chave, brand, titulo, tamanho, pedido, criado, formato, legenda, capa) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        ->execute([$id, bin2hex(random_bytes(16)), $key, $brand, $title, $size, $b['quando'] ?? null, painel_now()->getTimestamp(), $kind, $caption, $cover]);
+    painel_envio_db()->prepare('INSERT INTO envios (id, segredo, chave, brand, titulo, tamanho, pedido, pedido_inicio, criado, formato, legenda, capa) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        ->execute([$id, bin2hex(random_bytes(16)), $key, $brand, $title, $size, $b['quando'] ?? null, $b['quando'] ?? null, painel_now()->getTimestamp(), $kind, $caption, $cover]);
     return painel_envio_row($id);
 }
 
@@ -296,13 +335,14 @@ function painel_envio_cancel(array $r): void {
 }
 
 /** For the screen: agendado | preparando | no_ar | falhou. */
-function painel_envio_public(array $r): array {
+function painel_envio_public(array $r, ?array $dates = null): array {
     require_once __DIR__ . '/publicar.php';
     $now = painel_now()->getTimestamp();
     $pub = $r['post'] ? painel_pub_row($r['post']) : null;
     [$state, $why] = match (true) {
         ($pub['state'] ?? '') === 'publicado' => ['no_ar', null],
         ($pub['state'] ?? '') === 'travou' && (int) $pub['due'] === (int) $r['due'] => ['falhou', $pub['erro']],
+        $r['post'] !== null && array_key_exists($r['post'], $dates ?? []) && strlen((string) $dates[$r['post']]) <= 10 => ['falhou', 'O post está sem horário no Notion: assim não sai. Escolha um horário.'],
         $now > (int) $r['due'] + PAINEL_PUB_LATE + 360 => ['falhou', 'Não saiu na hora. Pode ter sido pausado ou mudado no Notion.'],
         (int) $r['due'] > $now + 60 => ['agendado', null],
         default => ['preparando', $pub['erro'] ?? null],
@@ -313,9 +353,10 @@ function painel_envio_public(array $r): array {
 
 /** What was sent in the last 7 days and what is still to go out, by time. */
 function painel_envio_list(): array {
+    $dates = painel_envio_sync();
     $st = painel_envio_db()->prepare("SELECT * FROM envios WHERE estado = 'pronto' AND due > ? ORDER BY due DESC LIMIT 60");
     $st->execute([painel_now()->getTimestamp() - 7 * 86400]);
-    return array_map('painel_envio_public', $st->fetchAll(PDO::FETCH_ASSOC));
+    return array_map(fn ($r) => painel_envio_public($r, $dates), $st->fetchAll(PDO::FETCH_ASSOC));
 }
 
 /** A ready file by the text in its address (id + secret). */

@@ -10,6 +10,7 @@ import { MOCK_VAPID_PUBLIC, buildAdmin, buildAdminAnswer, buildAdminClients, bui
 } from './fixtures-data.mjs'
 import { buildAdminGravar, buildAdminItemFull } from './gravar-data.mjs'
 import { VIDEOS, buildAdminBanco, buildAdminIdeias, buildAdminIdeiasWrite } from './ideias-data.mjs'
+import { buildAdminCliente } from './cliente-data.mjs'
 import { buildAdminNovo, buildAdminRevisao, buildCombinar, buildCombinarResposta } from './combinar-data.mjs'
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'fixtures')
@@ -138,6 +139,8 @@ write('admin/enquete-marcar.json', { result: 'ok', message: 'Gravação marcada.
 write('admin/editar.json', buildAdminNovo({ action: 'editar', id: pid('Teste: em produção'), antes: { title: 'Teste: em produção' }, novo: { title: 'Teste: outro título' } }).body)
 write('admin/agendar.json', buildAdminNovo({ action: 'agendar', id: pid('Teste: aprovado'), antes: '2026-12-13T10:00:00-03:00', date: '2026-12-14T18:30' }).body)
 write('admin/revisao.json', buildAdminRevisao().body)
+write('admin/cliente-marca.json', buildAdminCliente(T).body)
+write('admin/cliente-vazio.json', buildAdminCliente('0000000000000000000000000000d104').body)
 write('combinar/combinar.json', buildCombinar(T))
 write('combinar/resposta.json', buildCombinarResposta(T, { tipo: 'enquete', id: '00000000000000f9', opcao: 1 }).body)
 // 6.9.6 Pesquisa, 6.9.7 Fluxograma

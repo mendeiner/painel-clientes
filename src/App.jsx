@@ -7,6 +7,7 @@
 //   /post/:id  /gravacao/:id  /gravacao/nova (2.4 "Sugerir gravação")
 //   /                session → /semana; else the saved link; else the code login (1.13: one address, 6-digit code)
 //   /tv              6.13 the TV's own screen (admin cookie): four pages that change by themselves. In TV mode /admin opens it.
+//   /admin/clientes/:id  6.9.2.11 one client (brand key): everything about it, each block opens its tab on that client
 //   /admin/gravar/:id  6.9.2.10 the shooting mode: the whole screen, no admin bars around it
 //   *                404
 import { Navigate, Route, Routes } from 'react-router'
@@ -31,6 +32,7 @@ import ComoFunciona from './pages/AdminComoFunciona'
 import Postar from './pages/AdminPostar'
 import Revisar, { TarefasAntiga } from './pages/AdminRevisar'
 import AdminGravar from './pages/AdminGravar'
+import AdminCliente from './pages/AdminCliente'
 import Tv from './pages/Tv'
 import { Calendario, Clientes, Desempenho, Hoje, Ideias, Planejamento, Quadro, VerComo } from './pages/AdminPages'
 
@@ -59,6 +61,7 @@ export default function App() {
           <Route path="fluxograma" element={<Fluxograma />} />
           <Route path="ajuda" element={<ComoFunciona />} />
           <Route path="clientes" element={<Clientes />} />
+          <Route path="clientes/:id" element={<AdminCliente />} />
           <Route path="item/:id" element={<AdminItem />} />
           <Route path="ver/:id" element={<VerComo />} />
         </Route>

@@ -581,6 +581,18 @@ def main():
         tira(p)
         avisos()
 
+        p = novo("Sem hora não", em=600)
+        minuto()
+        i, w = pagina(p), len(R.WRITES)
+        tenta = lambda d: adm({"action": "editar", "id": p, "antes": {"date": i["start"]}, "novo": {"date": d}})  # noqa: E731
+        rs = [tenta(i["start"][:10]), tenta(None), tenta(hora(-60))]
+        ok([r[0] for r in rs] == [422] * 3 and "dia e horário" in rs[0][1]["message"] and "já passou" in rs[2][1]["message"] and len(R.WRITES) == w, "agendado: tirar a hora, a data ou pôr no passado → recusado, nada muda", str(rs))
+        ok(tenta(hora(700))[0] == 200 and status(p) == "Agendado", "outra hora: continua agendado")
+        R.PAGES[p]["properties"]["Data"]["date"]["start"] = AGORA[0].strftime("%Y-%m-%d")
+        ok("sem horário" in (precisa().get(f"agendar:{p}") or {}).get("detail", ""), "hora apagada no Notion → aparece em Precisa de você")
+        tira(p)
+        avisos()
+
         p = novo("Bruno tirou da agenda", em=600)
         minuto()
         remarca(p, 30)

@@ -87,7 +87,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 6.9 | Metrics: weekly + monthly collection, Desempenho view 🔒 | Claude | 🟨 live 2026-12-23 with Business Suite readings for three connected brands. Compact look, logos, Monday push and weekly PC copy live since the upload of 2026-12-23 23:58. Open: Insights access, five-piece comparison, Medido OK, clients' version and sign-off |
 | 6.9.1 | Safety: daily copy of the panel database + restore test | Claude (upload needs Bruno's OK) | ✅ 2026-12-24: first real copy taken, restored in a local panel with every row the same |
 | 6.9.2 | Meme search: pick the app (Buscador), search from the web, review, into a week 🔒 | Claude + Bruno | 🟨 one search asked on the live site finished on this PC. OpenOutlier (YouTube profiles) and Outlyr installed and connected 2026-12-24, OpenOutlier live since the upload of 12:53. Built and not uploaded: search order and scoreboard. Open: upload, YouTube key for Outlyr, profile lists (the daily reading starts with them), Bruno marks ideas |
-| 6.9.3 | Fixes from the 2026-12-24 review | Claude | 🟨 6.9.3.1–6.9.3.8 built + tested locally 2026-12-24, live since the upload of 2026-12-24 11:35. Open: measuring the first open on the live site, second review (6.9.3.9) |
+| 6.9.3 | Fixes from the 2026-12-24 review | Claude | 🟨 6.9.3.1–6.9.3.8 built + tested locally 2026-12-24, live since the upload of 2026-12-24 11:35. 6.9.3.10 (13 findings of the code review) built + tested locally 2026-12-29, **not uploaded**. Open: that upload, measuring the first open on the live site, second review (6.9.3.9) |
 | 6.9.4 | Leftovers of 6.7–6.13 and old unchecked boxes 🔒 | Claude + Bruno | ⬜ |
 | 6.9.5 | Client panel: post thumbnails + more information 🔒 | Claude + Bruno | 🟨 6.9.5.1–6.9.5.5 built + tested locally 2026-12-24, live since the upload of 2026-12-24 11:35; waits for Bruno's look and sign-off |
 | 6.9.6 | Pesquisa da semana: questions, searches and videos → 5 pautas | Claude | 🟨 built + tested locally 2026-12-24, one real run on this PC. Live since the upload of 2026-12-24 11:35. 2026-12-28: it now follows what the brand really posts, built + tested locally, **not uploaded**. Open: upload, then run from the live site |
@@ -95,7 +95,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 6.9.8 | n8n joined to the panel (Door B + 4 workflows) | Claude | 🟨 live 2026-12-24: 3 of 4 workflows seen working against the real panel. Open: Pesquisa da semana, first run Monday 2026-12-28 02:05 |
 | 6.9.9 | Meus fluxos: Bruno builds flows with ready pieces | Claude | 🟨 built + tested locally 2026-12-24. Open: upload, Bruno builds one, one run by itself on the live site |
 | 6.10 | Weekly review: one brand at a time 🔒 | Claude | 🟨 built + tested locally 2026-12-24, live since the upload of 2026-12-24 11:35. Open: one real review by Bruno, sign-off |
-| 6.11 | Monthly planning by the 10th + meme research 🔒 | Claude + Bruno | 🟨 planning screen live 2026-12-23 (before 6.10, at Bruno's request). Meme search: step 6.9.2; Ideias (swipe + bank + window, 6.9.2.9) built + tested locally 2026-12-28, not uploaded. Client approval of ideas and the recording poll built + tested locally 2026-12-24, live since the upload of 2026-12-24 11:35. Open: one real month, WhatsApp |
+| 6.11 | Monthly planning by the 10th + meme research 🔒 | Claude + Bruno | 🟨 planning screen live 2026-12-23 (before 6.10, at Bruno's request). Meme search: step 6.9.2; Ideias (swipe + bank + window, 6.9.2.9) and Dia de gravação (6.9.2.10) live since the upload of 2026-12-28 23:50. Client page (6.9.2.11.1) built + tested locally 2026-12-29, **not uploaded**. Client approval of ideas and the recording poll built + tested locally 2026-12-24, live since the upload of 2026-12-24 11:35. Open: one real month, WhatsApp |
 | 6.12 | One month of real use 🔒 | Bruno | ⬜ |
 | 6.13 | TV mode: a look-only "what is today" screen for the TV stick (grows over time) | Claude + Bruno | 🟨 `/tv` built + tested locally 2026-12-24 (four pages, 30 s each). Open: upload, Bruno's look on the TV |
 | 6.14 | Stories on air, as on Instagram + one login per person 🔒 | Claude + Bruno | 🟨 preview with fake data built 2026-12-28; waits for Bruno's OK |
@@ -1778,7 +1778,7 @@ played inside the card in Chrome at 390 and 1440. **Not checked:** the live site
 - [x] Shooting mode `/admin/gravar/:id`: one idea at a time, the video large, with sound and repeating, ‹ › and swipe, "Gravado ✓" → next one missing, undo, the list at the end, screen kept on, position and unsaved marks kept on the phone.
 - [x] In one tap from Hoje ("Gravar"); from the calendar and the Planejamento week through the recording's page.
 - [ ] Bruno used it on a real recording, on his own phone.
-- [ ] 🔒 Uploaded, after OK Bruno.
+- [x] 🔒 Uploaded: Bruno pressed Publicar on 2026-12-28 23:50. The live app has the new screens (its file read from the site, 2026-12-29).
 
 **Evidence (2026-12-28, local only, nothing uploaded, Notion never touched):**
 `tools/test_gravar.py` 49/49 (old database without the column, other brand / past / unknown recording, choose, mark and undo on drafts and posts, the relation in `plano_enviar`, a recording deleted in Notion, client cookie 401 and nothing in week / item / combinar, contract on the real PHP answers).
@@ -1787,6 +1787,16 @@ Screens, all pass: planejamento 34, ideias 61, combinar 81, admin-shell 93, admi
 `test_admin.py` and `test_publicar.py` pass with this PC's OpenSSL setting (`OPENSSL_CONF`). All 51 suites again on the merged code ✓.
 Real check: four real TikTok memes filmed one after the other at phone size (each played, 4 de 4 gravados); two more played in shooting mode on `painel.localhost`, one at a time, with sound, in desktop Chrome.
 Not checked: a real phone (iPhone / Android), sound and screen lock there, real Instagram and YouTube videos in this page.
+
+**6.9.2.11 Conectar as abas** (Bruno 2026-12-28: "now connect the tabs, start with the client page")
+- [x] 6.9.2.11.1 **Client page** `/admin/clientes/<brand>`: Precisa de você, own tasks, next posts and what each one misses, recordings, weeks against the target, stages, ideas, Instagram, settings. Each block opens its tab already on that client. Ways in: Hoje, Clientes, search, the post / recording page. A client's request now shows whose it is.
+- [ ] 6.9.2.11.2 The chosen client stays chosen from tab to tab.
+- [ ] 6.9.2.11.3 Hoje shows the planning: pieces missing, videos waiting to be chosen.
+- [ ] The rest of the list: Desempenho posts open the panel's post page; Calendário with drafts and empty slots.
+- [ ] 🔒 Uploaded, after OK Bruno.
+
+**Evidence 6.9.2.11.1 (2026-12-29, local only, not uploaded, Notion never touched):** `tools/test_cliente.py` 30/30 (every number equal to Quadro, Precisa de você, Revisão semanal, Dia de gravação and Desempenho; other brand, inactive brand, client cookie). `npm run test:cliente-pagina-ui` at 390, 320 and 1440 px ✓. Pictures in `docs/screens/6.9.2.11`. All 63 suites on the version merged with 6.9.3.10 and the finished Postar, contract 125 fixtures, build ✓ (two screen suites timed out on their first page load while all ran at once and passed when run again). Not checked: the live site with real clients, a real phone.
+**Found on the way:** `test_admin.py` asked for recordings on fixed dates (28 to 31/12/2026), so from 2026-12-29 it failed and would have stopped "Publicar". It now uses dates counted from today.
 
 *Not in this block:* automatic TikTok reading, AI adapting ideas to each brand, and clients approving ideas. All come after 6.9.2.8.
 
@@ -1853,6 +1863,24 @@ Implementation findings (2026-12-24): OpenOutlier's pinned manifest uses a Chrom
 - [x] **6.9.3.8 First-time guide:** one short "Como funciona" page (planejar → gravar → editar → aprovar → publicar → medir) and
   useful empty states with the next button.
 - [ ] **6.9.3.9 Second review** of all screens, phone and computer, as programmer, director and newcomer. New problems become 6.9.3.10+.
+- [x] **6.9.3.10 The 13 findings of the code review (2026-12-28).** Each in 3 steps: **a** cause · **b** fix · **c** test that fails on the old code and passes now.
+  - **6.9.3.10.1 Story on the wrong client.** a) Same file, other brand / time / title on the second try. b) Server: an upload still arriving takes the new choices (already done 23:29); one that is already a post answers 409 and points to Enviados. c) `test_postar`: brand changed halfway → post born in the new brand.
+  - **6.9.3.10.2 Rescheduled Story loses its file.** a) A post moved outside Postar kept the old time in `envios.due`. b) `painel_envio_sync` follows the post's real date (panel or Notion) before the list and the clean-up; Notion down → nothing waiting is deleted. c) `test_postar`: moved 12 days ahead, file still there on day 10, goes out on the new date.
+  - **6.9.3.10.3 Scheduled post without a time.** a) Editar / Remarcar accepted no time, no date or a past one. b) Refused (422, in words) for approved posts the panel publishes; time cleared in Notion → row in Precisa de você, up to 2 days before. c) `test_publicar`.
+  - **6.9.3.10.4 Client's change request invisible.** a) n8n's tasks were not `manual`. b) The panel marks them itself (no change needed in n8n); the ones already queued are listed too, with Feito. c) `test_integracao`.
+  - **6.9.3.10.5 Daily video search with nothing new = Travou.** a) `achar.py` raised an error. b) Ends normally with an empty list; no video found at all is still an error. c) `test_ideias`.
+  - **6.9.3.10.6 Backup clock hides the main one.** a) Both used the key `cron`. b) Keys `relogio_principal`, `relogio_reserva` and `cron`; each told once. c) `test_stories`.
+  - **6.9.3.10.7 Flow goes on after a question that failed.** a) The error turned the question into an ordinary piece. b) It stops there with state `erro`. c) `test_receitas`.
+  - **6.9.3.10.8 Stories warning silent for a brand not connected.** a) The count did not look at the Instagram account. b) Counts as ready only if the panel publishes that brand. c) `test_stories`.
+  - **6.9.3.10.9 Second try of a batch repeats minutes.** a) Counted from 0 again. b) Goes on from the minute after the last one sent. c) `test:postar-ui`.
+  - **6.9.3.10.10 Reference list disappears from Hoje.** a) Only the last 20 finished tasks were read. b) Lists still to judge are read directly. c) `test_shortlist_review`: 25 newer tasks.
+  - **6.9.3.10.11 "Ver vídeo" → empty 404 for the client.** a) The panel's own file address went to the client. b) It no longer leaves the server; Drive links as before. c) `test_postar`.
+  - **6.9.3.10.12 Flow "Cliente pediu ajuste" skips blocked posts.** a) Event `bloqueado` was not in the list. b) `ajuste` starts on both. c) `test_receitas`.
+  - **6.9.3.10.13 Draft tied while it goes to Notion.** a) No check of the sending lock. b) Same lock as the rest of the plan; the screen says which ones did not change. c) `test_gravar`.
+
+  **Evidence (2026-12-29, not uploaded, not committed):** built in a separate copy, then brought over in one go. The new checks were run on the old code too: all 13 fail there,
+  except the brand change of 1, which another session had already fixed. ✓ 32 server / PC suites, 10 screen suites (postar, gravar, tarefas, combinar, admin, shell, look, detail,
+  meus-fluxos, planejamento), 123 fixtures, build. Not looked at by eye: the new "Não mudou" line in Dia de gravação. Open: upload, with Bruno's OK.
 
 **Evidence:** all on this PC, nothing uploaded (2026-12-24).
 - **6.9.3.1** `tools/antes_de_publicar.py`: "Publicar" shows the files by area and asks, runs the contract and 21 server suites (about 1 min), then sends.
@@ -2418,3 +2446,5 @@ Not checked: real Instagram stories, real phones. No PHP written yet. Screens in
 | 2026-12-28 | 6.9.2.10 | **Dia de gravação.** Bruno: "Lets say im going to record 4 memes. I need to easily go through them in the making to show and reproduce." What to film is chosen in the panel (drafts) or in Notion (posts, by the Gravação relation). "Gravado" on a draft = it has material; on a post it is a panel mark and never changes the Notion status. A post in Em produção or later counts as filmed until marked otherwise. Stories are left out. A recording that is over can't get new ideas, but its marks still work. |
 | 2026-12-28 | 6.6 | **The Tarefas page is gone; the queue behind it stays.** Bruno's own tasks and lists to judge → "Suas tarefas" in Hoje (only when there are any). Tasks that stopped → Retomar / Já fiz à mão in Precisa de você. Postar story → button in Hoje. What the computer is doing → Fluxograma. "Nova tarefa → O computador" and the types Render, Exportar, Publicar and Medir were removed: no program ever took them. Old links redirect. Built + tested locally; not uploaded. | Bruno: "I don't know if it's worth keeping up"; OK 2026-12-28. The live queue had 7 tasks ever, none marked as his, and one (type Publicar) waiting since 2026-12-24 with no program to do it. |
 | 2026-12-28 | apart (Stories) | **"Postar story" is now "Postar": a Story or a Reel.** The server half written 2026-12-28 02:28 was finished with its screen: one video up to 300 MB (3 s to 15 min), caption (2200 letters, 30 hashtags) and an optional cover. Fixed on the way, Stories too: after a send failed halfway, a changed time, title or brand was ignored when trying again. Built + tested locally (`test_postar`, `test:postar-ui`) against a fake Instagram; no real Reel sent yet. | Bruno: "look what it is, complete, then post all". |
+| 2026-12-29 | 6.9.3.10 | **The 13 findings of the code review were fixed before the open steps.** A scheduled post the panel publishes can no longer lose its time in Editar / Remarcar: to take it off the schedule, change the Status. Clients no longer get a button for the file of a Story or Reel sent with Postar. | Bruno: "plan 1 by 1 […] fix like this. Note as you go down. Dont need me." |
+| 2026-12-29 | 6.9.2.11 | **The admin tabs get connected, starting with one page per client.** In Hoje and in the search a client's name opens that page, no longer the Quadro; the numbers of the stages still open the Quadro. Next: the chosen client stays chosen between tabs, then the planning in Hoje. | Bruno: "now connect the tabs, start with the client page". |

@@ -36,8 +36,8 @@ function painel_stories_open(array $rule, DateTimeImmutable $day): bool {
     return in_array((int) $day->format('N'), $rule['dias'], true);
 }
 
-/** That day's Stories up to the hour: how many are live, how many go out by themselves, and the titles of the others. */
-function painel_stories_count(array $posts, string $day, int $limit, int $now): array {
+/** That day's Stories up to the hour: how many are live, how many go out by themselves ($on = the panel publishes this brand), and the titles of the others. */
+function painel_stories_count(array $posts, string $day, int $limit, int $now, bool $on): array {
     $live = $ready = 0;
     $missing = [];
     foreach ($posts as $p) {
@@ -48,7 +48,7 @@ function painel_stories_count(array $posts, string $day, int $limit, int $now): 
             || ($many !== null && $many['posted'] >= $many['total']) || (painel_pub_row($p['id'])['state'] ?? '') === 'publicado') { $live++; continue; }
         $due = strlen($p['date']) === 10 ? null : (int) strtotime($p['date']);
         if (($due !== null && $due > $limit) || painel_paused($p['id'])) continue;
-        $goes = $due !== null && $many === null && $now <= $due + PAINEL_STORIES_GRACE && in_array($p['status'], PAINEL_APPROVED_STATUS, true)
+        $goes = $on && $due !== null && $many === null && $now <= $due + PAINEL_STORIES_GRACE && in_array($p['status'], PAINEL_APPROVED_STATUS, true)
             && in_array(painel_publish_gate($p)['why'], ['ok', 'sem_aprovacao'], true);   // sem_aprovacao: "regras" adopts it within a minute
         if ($goes) $ready++; else $missing[] = $p['title'];
     }
@@ -119,7 +119,7 @@ function painel_job_stories(): array|string {
             $limit = $at->setTime(...array_map('intval', explode(':', $rule['ate'])))->getTimestamp();
             $isToday = $i === 0;
             if (!painel_stories_open($rule, $at) || ($isToday ? $ts > $limit + PAINEL_STORIES_AFTER : $hour < PAINEL_STORIES_EVE[0])) continue;
-            [$live, $ready, $missing] = painel_stories_count($posts, $day, $limit, $ts);
+            [$live, $ready, $missing] = painel_stories_count($posts, $day, $limit, $ts, isset(painel_ig_accounts()[$c['id']]));
             $detail = painel_stories_problem($live, $ready, $missing, $rule['ate']);
             if ($detail === null) continue;
             $pushTime = $isToday ? $ts >= $limit - PAINEL_STORIES_BEFORE : $hour < PAINEL_STORIES_EVE[1];

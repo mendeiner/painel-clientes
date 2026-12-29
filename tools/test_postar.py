@@ -195,6 +195,11 @@ def main():
         ruim = url[:-1] + ("0" if url[-1] != "0" else "1")
         ok(baixa(ruim)[0] == 404 and baixa(SITE + "arquivo.php")[0] == 404 and baixa(SITE + "arquivo.php?f[]=1")[0] == 404, "segredo errado ou sem segredo → 404")
 
+        for f in glob.glob(E.data("cache", "*.json")):
+            os.remove(f)
+        st, b, _ = E.req("GET", f"item.php?id={post}", cookie=ck_cliente)
+        ok(st == 200 and b["item"]["driveUrl"] is None and "arquivo.php" not in json.dumps(b), "o cliente vê o post, sem o endereço do arquivo", f"{st} {str(b)[:300]}")
+
         print("Vai ao ar uma vez")
         r = cron()
         c = list(IG.containers.values())[-1]["q"]
@@ -273,7 +278,21 @@ def main():
         parte(i, MB, v[MB:])
         e = op("fim", {"id": i})[1]["envio"]
         ok(e["titulo"] == "novo" and e["estado"] == "agendado" and e["quando"].startswith(amanha), "vale o horário e o título novos", str(e))
+        ok(comeca(v, titulo="novo", quando=amanha, key=k)[1]["recebido"] == len(v), "resposta perdida: os mesmos dados → é o mesmo envio")
+        ok(comeca(v, titulo="novo", quando=None, key=k)[0] == 409 and comeca(v, titulo="outro", quando=amanha, key=k)[0] == 409 and comeca(v, titulo="novo", quando=amanha, brand=R.CL_A2, key=k)[0] == 409,
+           "já virou post: outro horário, título ou marca → avisa, não finge que mudou")
         ok(op("cancelar", {"id": i})[0] == 200, "cancelado")
+        segredos = lambda *marcas: E.write_secrets({"cron_key": P.CK, "admin": P.ADMIN, "pipeline_brands": [R.CL_A, R.CL_A2], "instagram": {m: {"user_id": P.USER, "token": P.TOKEN} for m in marcas}})  # noqa: E731
+        segredos(R.CL_A, R.CL_A2)
+        k = chave()
+        i = comeca(v, key=k)[1]["id"]
+        parte(i, 0, v[:MB])
+        ok(comeca(v, brand=R.CL_A2, key=k)[1]["id"] == i, "marca trocada no meio do envio")
+        parte(i, MB, v[MB:])
+        e = op("fim", {"id": i})[1]["envio"]
+        ok(e["brand"] == R.CL_A2 and R.PAGES[e["post"]]["properties"]["Cliente"]["relation"][0]["id"].replace("-", "") == R.CL_A2, "o post nasce na marca nova, nunca na antiga", str(e))
+        op("cancelar", {"id": i})
+        segredos(R.CL_A)
 
         print("Agendar, mudar a hora, cancelar")
         futuro = (agora[0] + datetime.timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M")
@@ -299,6 +318,32 @@ def main():
         ontem = (agora[0] - datetime.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M")
         longe = (agora[0] + datetime.timedelta(days=90)).strftime("%Y-%m-%dT%H:%M")
         ok(comeca(v, quando=ontem)[0] == 422 and comeca(v, quando=longe)[0] == 422 and comeca(v, quando="amanhã")[0] == 400, "hora passada, longe demais ou malformada → recusada")
+
+        print("Remarcado fora do Postar")
+        em = lambda **k: (agora[0] + datetime.timedelta(**k)).strftime("%Y-%m-%dT%H:%M")  # noqa: E731
+        st, e, i = envia(video(6200), quando=em(hours=2))
+        post, arq = e["post"], E.data("envios", i + ".bin")
+        novo = em(days=12)
+        st, b = E.post("admin.php", {"action": "agendar", "id": post, "antes": e["quando"], "date": novo}, ck)
+        x = next(x for x in lista()["envios"] if x["id"] == i)
+        ok(st == 200 and x["estado"] == "agendado" and x["quando"].startswith(novo), "mudou na página do post: Postar mostra a hora nova", f"{st} {b} {x}")
+        guardado = agora[0]
+        relogio(10 * 1440)
+        comeca(video(90))
+        ok(os.path.exists(arq) and estado(i) == "agendado", "10 dias depois do horário antigo: o arquivo continua lá")
+        R.PAGES[post]["properties"]["Data"]["date"]["start"] = agora[0].strftime("%Y-%m-%d")
+        for f in glob.glob(E.data("cache", "*.json")):
+            os.remove(f)
+        x = next(x for x in lista()["envios"] if x["id"] == i)
+        ok(x["estado"] == "falhou" and "sem horário" in x["erro"], "horário apagado no Notion: diz que assim não sai", str(x))
+        R.PAGES[post]["properties"]["Data"]["date"]["start"] = agora[0].replace(second=0).isoformat()
+        antes = len(IG.publicados)
+        cron()
+        ok(len(IG.publicados) == antes + 1 and estado(i) == "no_ar", "e sai na data nova")
+        agora[0] = guardado
+        relogio()
+        sql("DELETE FROM envios WHERE id = ?", i)
+        os.remove(arq)
 
         print("Arquivos que o Instagram não aceita")
         st, b = op("inicio", {"key": chave(), "brand": R.CL_A, "tamanho": 134 * MB, "titulo": "", "quando": None})

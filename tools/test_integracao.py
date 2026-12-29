@@ -6,6 +6,7 @@ Real PHP, fake Notion, temp folders. No n8n here: tools/n8n_instalar.py testar r
 import json
 import os
 import shutil
+import sqlite3
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -76,6 +77,15 @@ def main():
         with ThreadPoolExecutor(4) as pool:
             rs = list(pool.map(lambda _: n8n("tarefa_criar", **nova), range(4)))
         ok({r[0] for r in rs} == {200} and len({r[1]["task"]["id"] for r in rs}) == 1, "a mesma chave 4 vezes ao mesmo tempo = uma tarefa", str(rs)[:300])
+        suas = lambda: [x["id"] for x in E.req("GET", "admin.php?view=hoje", cookie=ck)[1]["tasks"]]  # noqa: E731
+        aj = rs[0][1]["task"]
+        ok(aj["manual"] is True and suas() == [aj["id"]], "o pedido de ajuste aparece em Suas tarefas", str(aj)[:300])
+        db = sqlite3.connect(E.data("painel.sqlite"))
+        with db:
+            db.execute("UPDATE tarefas SET manual = 0 WHERE id = ?", (aj["id"],))
+        db.close()
+        ok(suas() == [aj["id"]], "os que o n8n criou antes disso também")
+        ok(E.post("admin.php", {"action": "tarefa_feito", "id": aj["id"]}, ck)[0] == 200 and suas() == [], "e dá para marcar como feito")
         ok(n8n("tarefa_criar", **{**nova, "key": "curta"})[0] == 400 and n8n("tarefa_criar", **{**nova, "key": "evento-000000000002", "tipo": "invadir"})[0] in (400, 422), "chave curta ou tipo estranho: recusado")
         ok(n8n("tarefa_pegar")[1] == {"task": None}, "tarefa que não é do n8n não é entregue a ele")
         resumo = n8n("tarefa_criar", key="resumo-de-teste-0001", tipo="n8n", title="Resumo do dia", passos=["Ler", "Escrever"])[1]["task"]

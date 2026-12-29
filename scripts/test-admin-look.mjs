@@ -11,7 +11,7 @@ const CHROME = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Pro
 mkdirSync(OUT, { recursive: true })
 let fails = 0
 const ok = (cond, name, extra = '') => { if (!cond) fails++; console.log(`${cond ? '  ✓' : '  ✗'} ${name}${!cond && extra ? `  [${extra}]` : ''}`) }
-const PAGES = ['', 'precisa', 'quadro', 'calendario', 'calendario/datas', 'postar', 'revisar/0000000000000006', 'clientes', 'revisao', 'planejamento', 'ideias', 'ideias?aba=banco', 'item/0000000000000000000000000000a102', 'item/0000000000000000000000000000c101']
+const PAGES = ['', 'precisa', 'quadro', 'calendario', 'calendario/datas', 'postar', 'revisar/0000000000000006', 'clientes', 'clientes/0000000000000000000000000000d101', 'revisao', 'planejamento', 'ideias', 'ideias?aba=banco', 'item/0000000000000000000000000000a102', 'item/0000000000000000000000000000c101']
 
 const audit = (page) => page.evaluate(() => {
   const out = new Set()
@@ -101,8 +101,8 @@ try {
     else await page.keyboard.press('/')
     await box.getByRole('combobox').fill('teste loja')
     await box.getByRole('option').first().click()
-    await page.waitForURL('**/admin/quadro?marca=*')
-    ok(await page.getByRole('group', { name: 'Marca' }).getByRole('button', { name: 'Teste Loja', pressed: true }).waitFor({ timeout: 5000 }).then(() => true, () => false), 'marca → quadro só dela')
+    await page.waitForURL('**/admin/clientes/0000000000000000000000000000d103')
+    ok(await page.getByRole('heading', { level: 1, name: 'Teste Loja' }).waitFor({ timeout: 5000 }).then(() => true, () => false), 'marca → a página do cliente')
     ok(writes.length === 0, 'nada disso grava', writes.join())
     await ctx.close()
   }

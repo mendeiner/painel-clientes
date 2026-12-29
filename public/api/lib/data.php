@@ -389,11 +389,13 @@ function painel_build_item(array $data, string $id): ?array {
         foreach ($data['recordings'] as $r) {
             if ($r['id'] === $p['recording'] && $r['start']) $rec = painel_recording_summary($r);
         }
+        // sent with Postar: the panel's own address, only for Instagram, and the file leaves a day after it goes out
+        $video = str_contains((string) $p['driveUrl'], '/painel/api/arquivo.php?') ? null : $p['driveUrl'];
         return [
             'kind' => 'post',
             'item' => painel_post_summary($p) + [
-                'caption' => $p['caption'], 'hashtags' => $p['hashtags'], 'driveUrl' => $p['driveUrl'],
-                'drive' => painel_drive_media($p['driveUrl']),
+                'caption' => $p['caption'], 'hashtags' => $p['hashtags'], 'driveUrl' => $video,
+                'drive' => painel_drive_media($video),
                 'publishedUrl' => $p['publishedUrl'], 'recording' => $rec,
                 'answer' => painel_post_answer($p),
             ],

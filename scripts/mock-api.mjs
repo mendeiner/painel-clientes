@@ -15,6 +15,7 @@ import { MOCK_VAPID_PUBLIC,
 import { mockPostar } from './postar-data.mjs'
 import { buildAdminGravar, buildAdminItemFull } from './gravar-data.mjs'
 import { buildAdminBanco, buildAdminIdeias, buildAdminIdeiasWrite } from './ideias-data.mjs'
+import { buildAdminCliente } from './cliente-data.mjs'
 import { buildAdminNovo, buildAdminRevisao, buildCombinar, buildCombinarResposta } from './combinar-data.mjs'
 
 const ADMIN_COOKIE = 'painel_a'
@@ -145,6 +146,7 @@ export default function mockApi() {
             if (!adminIn(req)) return err(res, 401)
             const view = url.searchParams.get('view')
             if (view === 'clientes') return send(res, 200, buildAdminClients())
+            if (view === 'cliente') { const r = buildAdminCliente(url.searchParams.get('brand')); return send(res, r.status, r.body) } // 6.9.2.11
             if (view === 'quadro') return send(res, 200, buildAdminBoard())
           if (view === 'hoje') return send(res, 200, buildAdminHoje({ full: true })) // every row type, for the preview
             if (view === 'datas') return send(res, 200, buildAdminDatas())

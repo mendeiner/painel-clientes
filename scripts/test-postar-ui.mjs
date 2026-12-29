@@ -87,6 +87,20 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('[data-estado="agendado"]').length === 1)
   ok(await fits(page), 'cabe na tela com tudo aberto')
 
+  await files.setInputFiles([video('f1.mp4', 5000), video('f2.mp4', 5000), video('f3.mp4', 5000)])
+  await page.locator('[data-arquivo="f3.mp4"]').waitFor()
+  await page.getByLabel('Horário', { exact: true }).fill('2027-01-05T15:00')
+  calls.length = 0
+  let fins = 0
+  const falha = (r) => (++fins === 2 ? r.fulfill({ status: 422, json: { error: 'entrada_invalida', message: 'Falhou de teste.' } }) : r.continue())
+  await ctx.route('**/api/postar.php?op=fim', falha)
+  await page.getByRole('button', { name: 'Agendar 3 stories' }).click()
+  await page.locator('[data-n="msg"]', { hasText: '1 de 3 enviados' }).waitFor()
+  await page.getByRole('button', { name: 'Agendar 2 stories' }).click()
+  await page.locator('[data-n="msg"]', { hasText: 'Agendado.' }).waitFor()
+  await ctx.unroute('**/api/postar.php?op=fim', falha)
+  ok(calls.filter((x) => x !== 'parte').map((x) => x.quando.slice(11)).join() === '15:00,15:01,15:01,15:02', 'parou no meio: ao tentar de novo cada um fica no seu minuto', JSON.stringify(calls))
+
   console.log('Reel')
   await files.setInputFiles([video('fica.mp4', 5000)])
   await page.locator('[data-arquivo="fica.mp4"]').waitFor()

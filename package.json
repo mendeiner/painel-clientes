@@ -36,6 +36,7 @@
     "test:desempenho-ui": "node scripts/test-desempenho-ui.mjs",
     "test:planejamento-ui": "node scripts/test-planejamento-ui.mjs",
     "test:ideias-ui": "node scripts/test-ideias-ui.mjs",
+    "test:cliente-pagina-ui": "node scripts/test-cliente-pagina-ui.mjs",
     "test:gravar-ui": "node scripts/test-gravar-ui.mjs",
     "test:pesquisa-ui": "node scripts/test-pesquisa-ui.mjs",
     "test:memes-ui": "node scripts/test-memes-ui.mjs",

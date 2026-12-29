@@ -90,6 +90,7 @@ function Itens({ r }) {
 
 export default function GravacaoRelatorio({ r, onChange }) {
   const [choosing, setChoosing] = useState(false)
+  const [presas, setPresas] = useState([]) // on their way to Notion when Bruno saved: not changed
   const minutes = r.start?.length > 10 && r.end?.length > 10 ? Math.round((Date.parse(r.end) - Date.parse(r.start)) / 60000) : 0
   const n = r.itens.length
   const done = r.itens.filter((i) => i.feito).length
@@ -114,6 +115,7 @@ export default function GravacaoRelatorio({ r, onChange }) {
           <h2 className={h2}>O que gravar · {n}{done > 0 && <span className="font-semibold text-navy/70"> · {done} {done === 1 ? 'gravado' : 'gravados'}</span>}</h2>
           {n > 0 && escolher}
         </div>
+        {presas.length > 0 && <p role="alert" className="mt-1.5 rounded-xl bg-signal/10 px-3 py-2 text-[13px] leading-snug"><b className="font-semibold">Não mudou: {presas.join(', ')}.</b> Está indo para o Notion ou já é um post. Se faltar aqui, escolha a gravação na página dele no Notion.</p>}
         {n > 0 ? <Itens r={r} /> : (
           <>
             <p className="mt-1 text-[13px] text-navy/75">{escolher ? 'Nada escolhido ainda. Escolha entre os rascunhos desta marca.' : r.escolha ? 'Esta marca ainda não tem rascunhos. Crie as peças no Planejamento e escolha aqui.' : 'Nada foi ligado a esta gravação.'}</p>
@@ -126,7 +128,7 @@ export default function GravacaoRelatorio({ r, onChange }) {
           <ul className="mt-1 list-disc pl-5 text-[14px] leading-relaxed">{r.checklist.map((c, i) => <li key={i}>{c}</li>)}</ul>
         </section>
       )}
-      {choosing && <Escolher r={r} onClose={() => setChoosing(false)} onSaved={(x) => { setChoosing(false); onChange({ itens: x.itens, escolha: x.escolha }) }} />}
+      {choosing && <Escolher r={r} onClose={() => setChoosing(false)} onSaved={(x) => { setChoosing(false); setPresas(x.presas); onChange({ itens: x.itens, escolha: x.escolha }) }} />}
     </div>
   )
 }

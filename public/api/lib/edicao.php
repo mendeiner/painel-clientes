@@ -4,6 +4,7 @@
 //   Notion has something else by now, nothing is written and the app shows the fresh version (409).
 //   A new video on an approved post sends it back to "Para aprovar" (the 6.4 fingerprint rule, here at once). A new date or
 //   time does not: the client approves the post, Bruno chooses when it goes out (2026-12-28).
+//   A post the panel publishes by itself must keep a time still to come while it is Aprovado / Agendado: without it nobody would post it.
 //   {action:"agendar", id, antes: <date Bruno saw>, date}: date + Status Agendado in one write, only for an approved post.
 //   A post that already went out keeps its date and video.
 declare(strict_types=1);
@@ -56,7 +57,7 @@ function painel_schedule_post(string $id, mixed $antes, mixed $date): array {
     return ['ok', isset($updated['properties']) ? painel_post_row($updated) : ['date' => $want, 'status' => 'Agendado'] + $live];
 }
 
-/** @return array{0: string, 1: ?array}  result: ok | igual | conflito | publicado | nao_encontrado, the post as it is now */
+/** @return array{0: string, 1: ?array}  result: ok | igual | conflito | publicado | sem_hora | passou | nao_encontrado, the post as it is now */
 function painel_edit_post(string $id, mixed $antes, mixed $novo): array {
     if (!preg_match('/^[0-9a-f]{32}\z/', $id) || !is_array($antes) || !is_array($novo) || !$novo || array_diff(array_keys($novo), PAINEL_EDIT_FIELDS)
         || array_diff_key($novo, $antes)) painel_error('parametro_invalido');
@@ -75,6 +76,11 @@ function painel_edit_post(string $id, mixed $antes, mixed $novo): array {
     if (!$want) return ['igual', $live];
     $moves = array_key_exists('date', $want) || array_key_exists('driveUrl', $want);
     if ($moves && in_array($live['status'], ['Publicado', 'Medido'], true)) return ['publicado', $live];
+    if (array_key_exists('date', $want) && in_array($live['status'], PAINEL_APPROVED_STATUS, true) && !array_key_exists('driveUrl', $want)) {   // a new video takes it off the schedule anyway
+        $auto = array_filter(ids_of(prop($page, 'Cliente', 'relation', 'Posts')), fn ($cid) => painel_post_auto($live, painel_id($cid)));
+        if ($auto && strlen((string) $want['date']) <= 10) return ['sem_hora', $live];
+        if ($auto && strtotime($want['date']) <= painel_now()->getTimestamp()) return ['passou', $live];
+    }
     $props = [];
     foreach ($want as $k => $v) {
         $props += match ($k) {

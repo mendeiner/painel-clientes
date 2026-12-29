@@ -312,12 +312,23 @@ function painel_tasks_saude_write(): void {
     }, false);
 }
 
-/** "Suas tarefas" in Hoje: what Bruno does by hand, and the reference lists he hasn't finished judging (revisar = how many are left). */
+/**
+ * "Suas tarefas" in Hoje: what Bruno does by hand, and the reference lists they haven't finished judging (revisar = how many are left).
+ * $tasks = painel_tasks_list, which stops at 20 finished ones: older lists still to judge are added here. Also what n8n queued for
+ * Bruno before its tasks were saved as "manual" (integracao.php).
+ */
 function painel_tasks_mine(array $tasks): array {
+    $db = painel_tasks_db();
+    $tasks = array_column($tasks, null, 'id');
+    foreach ($db->query("SELECT t.* FROM tarefas t JOIN tarefas_shortlists s ON s.tarefa = t.id WHERE t.estado = 'feito' ORDER BY t.at DESC, t.rowid DESC")->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $tasks[$r['id']] ??= painel_task_public($r);
+    }
+    $n8n = $db->query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'integracao_envios'")->fetchColumn()
+        ? array_flip($db->query("SELECT e.tarefa FROM integracao_envios e JOIN tarefas t ON t.id = e.tarefa WHERE t.tipo = 'outro' AND t.estado = 'fila'")->fetchAll(PDO::FETCH_COLUMN)) : [];
     $out = [];
     foreach ($tasks as $t) {
         $left = $t['estado'] === 'feito' ? count(array_filter($t['shortlist']['referencias'] ?? [], fn ($r) => $r['decisao'] === 'pendente')) : 0;
-        if ($left || ($t['manual'] && $t['estado'] === 'fila')) $out[] = ['id' => $t['id'], 'title' => $t['title'], 'brand' => $t['brand'], 'post' => $t['post'], 'revisar' => $left];
+        if ($left || (($t['manual'] || isset($n8n[$t['id']])) && $t['estado'] === 'fila')) $out[] = ['id' => $t['id'], 'title' => $t['title'], 'brand' => $t['brand'], 'post' => $t['post'], 'revisar' => $left];
     }
     return $out;
 }

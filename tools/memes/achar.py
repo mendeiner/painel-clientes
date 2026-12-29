@@ -242,8 +242,10 @@ def buscar(db, pedido, pasta, **fontes):
         raise n.MemeError("Nada encontrado agora. " + ("Tente outras palavras." if tipo in ("tema", "youtube") else "Confira o que você escreveu, ou tente mais tarde."))
     n.guardar(db, videos, "yt-dlp")
     lista = escolher(db, tipo, videos, medir(db, videos, perfil))
-    if not lista:
-        raise n.MemeError("Só achei vídeos que você já viu ou fracos demais. Tente outra busca.")
+    if not lista:   # it worked, there is just nothing new today: an error here would try again 3 times and end as Travou
+        (pasta / "resultado.txt").write_text("Nenhum vídeo novo desta vez.", encoding="utf-8")
+        pronto.write_text("[]", encoding="utf-8")
+        return
     with ThreadPoolExecutor(3) as pool:
         top = pool.submit(lambda: list(ThreadPoolExecutor(3).map(lambda v: sem_nomes(comentar(v["id"][3:])) if v["rede"] == "tiktok" else None, lista)))
         fotos = pool.submit(baixar, [enderecos_da_capa(v) for v in lista])

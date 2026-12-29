@@ -679,8 +679,21 @@ In `view=item` of a recording: `posts` is gone, replaced by
 - `escolha`: this brand's drafts that can be chosen, without material first: `{id, titulo, formato, semana, origem, temMaterial, aqui, outra (start of the other recording it is in)}`; `null` when the recording is over.
 
 `POST admin.php` (Bruno's cookie; the panel's store only, never Notion; the same write limit as drafts):
-- `{"action":"gravar_escolher","id":<recording>,"por":[drafts],"tirar":[drafts]}` (0 to 60 each) → `{result, itens, escolha}`. Drafts of another brand are ignored. 409 when the recording is over.
+- `{"action":"gravar_escolher","id":<recording>,"por":[drafts],"tirar":[drafts]}` (0 to 60 each) → `{result, itens, escolha, presas}`. Drafts of another brand are ignored. `presas` = titles not changed because they are on their way to Notion or already there. 409 when the recording is over.
 - `{"action":"gravado","gravacao":<recording>,"id":<draft or post>,"on":true|false}` → `{result, item: {id, feito}}`. Draft: `material`. Post: table `gravados`. 404 when it isn't in that recording. Safe to repeat.
+
+#### Página do cliente (6.9.2.11)
+
+`GET admin.php?view=cliente&brand=<key>` (Bruno's cookie; only reads; 400 malformed, 404 unknown or inactive brand). `lib/cliente.php`; fields: `adminCliente` in `scripts/contract.mjs`.
+- `brand`, `conta` (the login it belongs to, for "Ver como cliente"), `brands` (every active brand, to switch), `ajustes: {perWeek, conectada, numeros}`.
+- `semanas`: this week and the next 3: `{semana, posts, rascunhos}`. `posts` = dated posts, the same count as the weekly target in `view=hoje`.
+- `etapas`: `{status, n}` in the board's column order, the same posts as `view=quadro`.
+- `proximos`: up to 8 posts dated today or later, with `foto` and `falta` (the same rule as `view=revisao`); `proximosTotal` = all of them.
+- `gravacoes`: up to 5 that aren't over, with `itens` / `feitos` (Dia de gravação); `gravacoesTotal`.
+- `ideias: {dele, livres, itens}`: unused ideas that are only this client's, unused ones for any client, and up to 6 of them (`view=banco` items), the client's first.
+- `resultados`: the last 30 days, `null` when Instagram isn't connected. `melhores` = the 3 best; `post` = that post's id in the panel, or null.
+
+What needs Bruno comes from `view=hoje`: `needs[].brand`. A `pedido` row now carries its brand too (it was null).
 
 #### Desempenho (6.9)
 

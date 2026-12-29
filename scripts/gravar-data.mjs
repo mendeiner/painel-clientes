@@ -45,7 +45,7 @@ export function buildAdminGravar(body, { apply = false } = {}) {
       if (body.por.includes(r.id)) r.gravacao = rec.id
       else if (body.tirar.includes(r.id) && r.gravacao === rec.id) r.gravacao = null
     }
-    const out = { status: 200, body: { result: 'ok', itens: itens(rec), escolha: escolha(rec) } }
+    const out = { status: 200, body: { result: 'ok', itens: itens(rec), escolha: escolha(rec), presas: [] } }
     if (!apply) PLANO.forEach((r, i) => { r.gravacao = was[i] })
     return out
   }

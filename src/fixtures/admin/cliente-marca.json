@@ -1,0 +1,504 @@
+{
+  "today": "2026-12-08",
+  "brand": {
+    "key": "0000000000000000000000000000d101",
+    "name": "Teste",
+    "color": "#2F6FED"
+  },
+  "brands": [
+    {
+      "key": "0000000000000000000000000000d101",
+      "name": "Teste",
+      "color": "#2F6FED"
+    },
+    {
+      "key": "0000000000000000000000000000d104",
+      "name": "Teste Café",
+      "color": "#F08A24"
+    },
+    {
+      "key": "0000000000000000000000000000d103",
+      "name": "Teste Loja",
+      "color": "#17A673"
+    },
+    {
+      "key": "0000000000000000000000000000d102",
+      "name": "Teste B",
+      "color": "#2F6FED"
+    },
+    {
+      "key": "0000000000000000000000000000d106",
+      "name": "Teste B Filial",
+      "color": "#17A673"
+    }
+  ],
+  "conta": {
+    "id": "0000000000000000000000000000d101",
+    "name": "Teste"
+  },
+  "ajustes": {
+    "perWeek": 3,
+    "conectada": true,
+    "numeros": false
+  },
+  "semanas": [
+    {
+      "semana": "2026-12-07",
+      "rascunhos": 0,
+      "posts": 9
+    },
+    {
+      "semana": "2026-12-14",
+      "rascunhos": 0,
+      "posts": 0
+    },
+    {
+      "semana": "2026-12-21",
+      "rascunhos": 0,
+      "posts": 0
+    },
+    {
+      "semana": "2026-12-28",
+      "rascunhos": 0,
+      "posts": 0
+    }
+  ],
+  "etapas": [
+    {
+      "status": "Ideia",
+      "n": 0
+    },
+    {
+      "status": "Planejado",
+      "n": 0
+    },
+    {
+      "status": "Gravação",
+      "n": 1
+    },
+    {
+      "status": "Em produção",
+      "n": 2
+    },
+    {
+      "status": "Para aprovar",
+      "n": 3
+    },
+    {
+      "status": "Aprovado",
+      "n": 0
+    },
+    {
+      "status": "Agendado",
+      "n": 2
+    },
+    {
+      "status": "Publicado",
+      "n": 1
+    },
+    {
+      "status": "Medido",
+      "n": 0
+    },
+    {
+      "status": "Atrasado",
+      "n": 0
+    },
+    {
+      "status": "Bloqueado",
+      "n": 0
+    },
+    {
+      "status": "Travou",
+      "n": 0
+    },
+    {
+      "status": null,
+      "n": 1
+    }
+  ],
+  "proximos": [
+    {
+      "id": "0000000000000000000000000000e101",
+      "title": "Teste: stories",
+      "start": "2026-12-10",
+      "platforms": [
+        "IG Story"
+      ],
+      "status": null,
+      "approval": null,
+      "paused": false,
+      "foto": {
+        "id": "0000000000000000000000000000e101",
+        "thumb": null,
+        "capa": null,
+        "ref": null
+      },
+      "falta": [
+        "vídeo",
+        "horário",
+        "aprovação"
+      ]
+    },
+    {
+      "id": "0000000000000000000000000000e111",
+      "title": "Teste: post do dia",
+      "start": "2026-12-10T12:00:00-03:00",
+      "platforms": [
+        "IG Feed"
+      ],
+      "status": "Agendado",
+      "approval": null,
+      "paused": true,
+      "foto": {
+        "id": "0000000000000000000000000000e111",
+        "thumb": null,
+        "capa": null,
+        "ref": null
+      },
+      "falta": [
+        "arte",
+        "legenda"
+      ]
+    },
+    {
+      "id": "0000000000000000000000000000a101",
+      "title": "Teste: em produção",
+      "start": "2026-12-10T18:00:00-03:00",
+      "platforms": [
+        "IG Reel"
+      ],
+      "status": "Em produção",
+      "approval": null,
+      "paused": false,
+      "foto": {
+        "id": "0000000000000000000000000000a101",
+        "thumb": null,
+        "capa": null,
+        "ref": "plano:00000000000000c9"
+      },
+      "falta": [
+        "vídeo",
+        "aprovação"
+      ]
+    },
+    {
+      "id": "0000000000000000000000000000e112",
+      "title": "Teste: reel do dia",
+      "start": "2026-12-10T19:00:00-03:00",
+      "platforms": [
+        "IG Reel"
+      ],
+      "status": "Em produção",
+      "approval": null,
+      "paused": false,
+      "foto": {
+        "id": "0000000000000000000000000000e112",
+        "thumb": null,
+        "capa": null,
+        "ref": null
+      },
+      "falta": [
+        "vídeo",
+        "legenda",
+        "aprovação"
+      ]
+    },
+    {
+      "id": "0000000000000000000000000000a102",
+      "title": "Teste: para aprovar",
+      "start": "2026-12-11T12:00:00-03:00",
+      "platforms": [
+        "IG Feed",
+        "TikTok"
+      ],
+      "status": "Para aprovar",
+      "approval": null,
+      "paused": false,
+      "foto": {
+        "id": "0000000000000000000000000000a102",
+        "thumb": {
+          "id": "EXEMPLO-TESTE",
+          "resourceKey": null
+        },
+        "capa": null,
+        "ref": null
+      },
+      "falta": [
+        "aprovação"
+      ]
+    },
+    {
+      "id": "0000000000000000000000000000a104",
+      "title": "Teste: só o dia",
+      "start": "2026-12-12",
+      "platforms": [
+        "TikTok"
+      ],
+      "status": "Agendado",
+      "approval": null,
+      "paused": false,
+      "foto": {
+        "id": "0000000000000000000000000000a104",
+        "thumb": null,
+        "capa": null,
+        "ref": null
+      },
+      "falta": [
+        "vídeo",
+        "legenda",
+        "horário"
+      ]
+    },
+    {
+      "id": "0000000000000000000000000000a107",
+      "title": "Teste: aprovado",
+      "start": "2026-12-13T10:00:00-03:00",
+      "platforms": [
+        "IG Reel"
+      ],
+      "status": "Para aprovar",
+      "approval": "Aprovado",
+      "paused": false,
+      "foto": {
+        "id": "0000000000000000000000000000a107",
+        "thumb": null,
+        "capa": null,
+        "ref": null
+      },
+      "falta": [
+        "vídeo",
+        "legenda"
+      ]
+    },
+    {
+      "id": "0000000000000000000000000000a108",
+      "title": "Teste: ajuste pedido",
+      "start": "2026-12-13T16:00:00-03:00",
+      "platforms": [
+        "IG Reel"
+      ],
+      "status": "Para aprovar",
+      "approval": "Ajuste pedido",
+      "paused": false,
+      "foto": {
+        "id": "0000000000000000000000000000a108",
+        "thumb": null,
+        "capa": null,
+        "ref": null
+      },
+      "falta": [
+        "vídeo",
+        "legenda",
+        "aprovação"
+      ]
+    }
+  ],
+  "proximosTotal": 9,
+  "gravacoes": [
+    {
+      "id": "0000000000000000000000000000c101",
+      "title": "Teste: gravação da semana",
+      "start": "2026-12-09T14:00:00-03:00",
+      "end": "2026-12-09T17:00:00-03:00",
+      "status": "Confirmada",
+      "itens": 4,
+      "feitos": 2
+    },
+    {
+      "id": "0000000000000000000000000000c102",
+      "title": "Teste: virada",
+      "start": "2026-12-11T22:00:00-03:00",
+      "end": "2026-12-12T01:00:00-03:00",
+      "status": "A confirmar",
+      "itens": 0,
+      "feitos": 0
+    },
+    {
+      "id": "0000000000000000000000000000c103",
+      "title": "Teste: estúdio",
+      "start": "2026-12-17T09:00:00-03:00",
+      "end": "2026-12-17T11:00:00-03:00",
+      "status": "Pedido de remarcação",
+      "itens": 0,
+      "feitos": 0
+    }
+  ],
+  "gravacoesTotal": 3,
+  "ideias": {
+    "dele": 3,
+    "livres": 2,
+    "itens": [
+      {
+        "origem": "link:00000000000000f1",
+        "de": "link",
+        "brand": "0000000000000000000000000000d101",
+        "titulo": "O corte no espelho, com as nossas peças.",
+        "nota": "O corte no espelho, com as nossas peças.",
+        "link": "https://www.instagram.com/reel/EXEMPLO-REF",
+        "rede": "instagram",
+        "capa": false,
+        "autor": null,
+        "views": null,
+        "vezes": null,
+        "top": null,
+        "at": "2026-12-06T21:14:00-03:00",
+        "usos": []
+      },
+      {
+        "origem": "cliente:00000000000000000000000000005101",
+        "de": "cliente",
+        "brand": "0000000000000000000000000000d101",
+        "titulo": "Link do Instagram",
+        "nota": null,
+        "link": "https://www.instagram.com/reel/EXEMPLO-TESTE/",
+        "rede": "instagram",
+        "capa": false,
+        "autor": null,
+        "views": null,
+        "vezes": null,
+        "top": null,
+        "at": null,
+        "usos": []
+      },
+      {
+        "origem": "cliente:00000000000000000000000000005102",
+        "de": "cliente",
+        "brand": "0000000000000000000000000000d101",
+        "titulo": "Bastidores da costura em câmera lenta",
+        "nota": "Bastidores da costura em câmera lenta\nCom aquela música calma do último reel.",
+        "link": null,
+        "rede": null,
+        "capa": false,
+        "autor": null,
+        "views": null,
+        "vezes": null,
+        "top": null,
+        "at": null,
+        "usos": []
+      },
+      {
+        "origem": "video:000000000000ab06",
+        "de": "video",
+        "brand": null,
+        "titulo": "Oito caixas e nenhuma mão livre",
+        "nota": "Entregador equilibrando as caixas",
+        "link": "https://www.tiktok.com/@teste6/video/2000000006",
+        "rede": "tiktok",
+        "capa": true,
+        "autor": "teste6",
+        "views": 681000,
+        "vezes": 9.1,
+        "top": [
+          {
+            "texto": "pra mim eles são esses dois",
+            "curtidas": 32000
+          },
+          {
+            "texto": "eu na segunda-feira",
+            "curtidas": 5925
+          },
+          {
+            "texto": "esse atendente merece um aumento",
+            "curtidas": 540
+          },
+          {
+            "texto": "kkkkkkk",
+            "curtidas": 520
+          },
+          {
+            "texto": "achei que ia dar certo",
+            "curtidas": 140
+          }
+        ],
+        "at": "2026-12-08T10:05:00-03:00",
+        "usos": []
+      },
+      {
+        "origem": "video:000000000000ab07",
+        "de": "video",
+        "brand": null,
+        "titulo": "O cliente que volta para trocar",
+        "nota": null,
+        "link": "https://www.tiktok.com/@teste7/video/2000000007",
+        "rede": "tiktok",
+        "capa": true,
+        "autor": "teste7",
+        "views": 681000,
+        "vezes": 3.2,
+        "top": [
+          {
+            "texto": "pra mim eles são esses dois",
+            "curtidas": 32000
+          },
+          {
+            "texto": "eu na segunda-feira",
+            "curtidas": 5925
+          },
+          {
+            "texto": "esse atendente merece um aumento",
+            "curtidas": 540
+          },
+          {
+            "texto": "kkkkkkk",
+            "curtidas": 520
+          },
+          {
+            "texto": "achei que ia dar certo",
+            "curtidas": 140
+          }
+        ],
+        "at": "2026-12-08T10:05:00-03:00",
+        "usos": []
+      }
+    ]
+  },
+  "resultados": {
+    "de": "2026-11-08",
+    "ate": "2026-12-07",
+    "totais": {
+      "posts": 16,
+      "views": 34911,
+      "interacoes": 2247,
+      "seguidores": 2681,
+      "seguidoresDelta": 93
+    },
+    "anterior": {
+      "posts": 13,
+      "views": 19483,
+      "interacoes": 1553
+    },
+    "melhores": [
+      {
+        "id": "179000000000026",
+        "title": "Teste: pergunta do cliente",
+        "publicado": "2026-11-20T18:00:00-03:00",
+        "link": "https://www.instagram.com/p/teste179000000000026/",
+        "capa": false,
+        "views": 8015,
+        "interacoes": 380,
+        "post": "0000000000000000000000000000a103"
+      },
+      {
+        "id": "179000000000025",
+        "title": "Teste: meme da segunda",
+        "publicado": "2026-11-18T12:00:00-03:00",
+        "link": "https://www.instagram.com/p/teste179000000000025/",
+        "capa": false,
+        "views": 2998,
+        "interacoes": 184,
+        "post": null
+      },
+      {
+        "id": "179000000000033",
+        "title": "Teste: novidade da semana",
+        "publicado": "2026-12-03T12:00:00-03:00",
+        "link": "https://www.instagram.com/p/teste179000000000033/",
+        "capa": false,
+        "views": 2811,
+        "interacoes": 265,
+        "post": null
+      }
+    ]
+  }
+}

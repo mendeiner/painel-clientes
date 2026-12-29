@@ -116,6 +116,14 @@ def main():
             ok(adm({"action": "gravar_escolher", "id": R.R_CONF, "por": por, "tirar": tirar})[0] == 400, f"{nome} → 400")
         ok(escolher("0" * 32, [i16(1)])[0] == 404, "gravação que não existe → 404")
 
+        with db:
+            db.execute("UPDATE plano SET enviando = strftime('%s', 'now') WHERE id IN (?, ?)", (i16(1), i16(2)))
+        st, b = escolher(R.R_CONF, [i16(1), i16(3)], [i16(2)])
+        ok(st == 200 and sorted(b["presas"]) == ["Teste 2", "Teste antigo"] and {x["id"] for x in b["itens"]} == {i16(2), i16(3)}, "indo para o Notion agora: não muda, e diz quais", f"{st} {b.get('presas')}")
+        with db:
+            db.execute("UPDATE plano SET enviando = 0")
+        ok(escolher(R.R_CONF, [], [i16(3)])[1]["presas"] == [], "depois muda normalmente")
+
         print("6.9.2.10 Gravado ✓")
         limpa_limite()
         st, b = gravado(R.R_CONF, i16(2))

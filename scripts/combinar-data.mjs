@@ -233,7 +233,7 @@ function schedule(body, apply) {
 // ── 6.10 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const ORDEM = []
 const FEITAS = new Map()
-function missing(p) {
+export function missing(p) {
   if (['Publicado', 'Medido'].includes(p.status)) return []
   const story = p.storiesTotal != null || p.platforms.join() === 'IG Story'
   return [!p.driveUrl && (p.platforms.join() === 'IG Feed' ? 'arte' : 'vídeo'), !story && !p.caption && 'legenda', p.date.length === 10 && 'horário',

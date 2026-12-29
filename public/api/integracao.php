@@ -5,7 +5,7 @@
 //   POST {"action":"eventos","depois":n}                    → {eventos:[{n, tipo, item, at}]}   what clients did after number n
 //   POST {"action":"pesquisa_semanal"}                      → {criadas}     this week's searches; calling twice creates nothing twice
 //   POST {"action":"tarefas_listar"}                        → {tasks:[{id, tipo, title, estado, passo, passos}], count}
-//   POST {"action":"tarefa_criar","key", tipo, title, passos, …} → {task}   key 16–64 [A-Za-z0-9_-]: the same key = the same task
+//   POST {"action":"tarefa_criar","key", tipo, title, passos, …} → {task}   key 16–64 [A-Za-z0-9_-]: the same key = the same task. tipo "outro" = for Bruno (always manual)
 //   POST {"action":"tarefa_pegar"}                          → {task|null}   only tasks of type "n8n"
 //   POST {"action":"tarefa_relatar","op": extend|checkpoint|finish|fail|precisa, "id","tentativa","execucao"?, …} → {task} (409 = no longer yours)
 // Never here: publishing, approving for a client, login or PIN data, client text.
@@ -31,6 +31,7 @@ function painel_integ_create(array $b): array {
     $key = $b['key'] ?? null;
     if (!is_string($key) || !preg_match('/^[A-Za-z0-9_-]{16,64}\z/', $key)) throw new InvalidArgumentException('key');
     $t = painel_task_clean($b);
+    if ($t['tipo'] !== 'n8n') $t['manual'] = true;   // no program takes it: it is for Bruno, in "Suas tarefas"
     painel_tasks_db()->exec('CREATE TABLE IF NOT EXISTS integracao_envios (chave TEXT PRIMARY KEY, tarefa TEXT NOT NULL, at TEXT NOT NULL)');
     return painel_task_tx(function (PDO $db) use ($key, $t) {
         $st = $db->prepare('SELECT tarefa FROM integracao_envios WHERE chave = ?');
