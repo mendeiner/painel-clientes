@@ -1,4 +1,4 @@
-// npm run test:tarefas-ui — 6.6 Tarefas (phone first): groups by state, step bar, Retomar, "Nova tarefa" sheet.
+// npm run test:tarefas-ui — where the old Tarefas page went: Suas tarefas + Postar story in Hoje, Retomar in Precisa de você, old links.
 // Runs against its own mock server.
 import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -9,7 +9,6 @@ import { MOCK_LINK_TOKEN, MOCK_PIN } from './fixtures-data.mjs'
 const OUT = join('docs', 'screens', '6.6')
 let base
 const ADMIN_TOKEN = 'MockAdminTokenBruno0000000000000'
-const CLIENT = '0000000000000000000000000000d101'
 const CHROME = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
@@ -21,8 +20,6 @@ let fails = 0
 const ok = (cond, name, extra = '') => { if (!cond) fails++; console.log(`${cond ? '  ✓' : '  ✗'} ${name}${!cond && extra ? `  [${extra}]` : ''}`) }
 const shot = async (page, name) => { await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(250); await page.screenshot({ path: join(OUT, `${name}.png`) }) }
 const noSideScroll = (page) => page.evaluate(() => document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth + 1)
-const SECTIONS = [['precisa', 'Precisa de você'], ['quadro', 'Quadro'], ['calendario', 'Calendário'], ['revisao', 'Revisão semanal'],
-  ['planejamento', 'Planejamento'], ['desempenho', 'Desempenho'], ['tarefas', 'Tarefas'], ['clientes', 'Clientes']]
 
 /** Buttons / pill links / menu links whose text runs on two lines or is cut (same rule as test:labels). Not counted:
  *  the red count badges (they sit above / beside the label on purpose) and the two-line date rows on Precisa (data-row:
@@ -69,82 +66,43 @@ try {
   base = server.base
   browser = await chromium.launch({ executablePath: CHROME, headless: true })
 
-  console.log('6.6 Tarefas (celular 360)')
-  let { ctx, page, api } = await newPage(browser, 360, 780)
-  await adminLogin(page)
-  await page.goto(`${base}/admin/tarefas`)
-  await page.locator('[data-task]').first().waitFor()
-  const count = async (k) => (await page.locator(`[data-count="${k}"]`).innerText()).trim()
-  ok(await count('precisa') === '1' && await count('travou') === '1' && await count('rodando') === '1' && await count('fila') === '2' && await count('feito') === '1' && await count('voce') === '1',
-    'contagem: 1 para você · 1 precisa · 1 travou · 1 rodando · 2 na fila · 1 feita')
-  const order = await page.locator('[data-task]').evaluateAll((els) => els.map((e) => e.dataset.estado))
-  ok(JSON.stringify(order) === JSON.stringify(['fila', 'precisa', 'travou', 'rodando', 'fila', 'fila', 'feito']), 'ordem: para você fazer, precisa de você, travou, rodando, na fila, feitas', order.join(','))
-  const trav = page.locator('[data-task="0000000000000002"]')
-  ok((await trav.locator('[data-n="passo"]').innerText()) === '1 de 3 passos' && (await trav.locator('[data-n="erro"]').innerText()).includes('Disco cheio')
-    && (await trav.locator('[data-n="linha"]').innerText()).includes('3 tentativas, no passo 2'), 'travada: "1 de 3 passos", o último erro, "parou no passo 2"')
-  const run = page.locator('[data-task="0000000000000003"]')
-  ok((await run.locator('[data-n="linha"]').innerText()) === 'Tentativa 1 de 3 · prazo 09:20' && (await run.locator('[data-n="passo"]').innerText()) === '2 de 4 passos', 'rodando: tentativa, prazo, 2 de 4 passos')
-  ok((await page.locator('[data-task="0000000000000005"] [data-n="linha"]').innerText()).startsWith('Tenta de novo às 09:12'), 'na fila depois de falhar: "Tenta de novo às 09:12"')
-  ok((await page.locator('[data-task="0000000000000001"] [data-n="erro"]').innerText()).startsWith('Pergunta: Qual música'), 'precisa de você: mostra a pergunta')
-  ok(!(await broken(page)).length && await noSideScroll(page), '360 · rótulos em uma linha, sem rolagem lateral', (await broken(page)).join(', '))
-  await shot(page, '360-tarefas')
-
-  await trav.getByText('Passos e histórico').click()
-  ok(await trav.getByText('Falhou: Disco cheio').isVisible() && await trav.getByText('G:/Projetos/Teste/reel-do-dia.drp').isVisible(), '"Passos e histórico": log, material')
-  ok((await trav.locator('ol li').first().innerText()).includes('✓'), 'o passo feito aparece marcado ✓')
-  await shot(page, '360-tarefas-historico')
-
-  api.length = 0
-  await Promise.all([
-    page.waitForResponse((r) => r.url().includes('admin.php') && r.request().method() === 'POST'),
-    trav.getByRole('button', { name: 'Retomar do passo 2' }).click(),
-  ])
-  await page.locator('[data-n="msg"]', { hasText: 'voltou para a fila' }).waitFor()
-  const pr = JSON.parse(api.find((r) => r.method === 'POST').body)
-  ok(pr.action === 'retomar' && pr.id === '0000000000000002', 'Retomar → POST retomar com o id')
-  ok(await count('travou') === '0' && (await page.locator('[data-task="0000000000000002"]').getAttribute('data-estado')) === 'fila', 'depois: 0 travadas, a tarefa está na fila')
-
-  await page.getByRole('button', { name: '+ Nova tarefa' }).click()
-  const dlg = page.getByRole('dialog', { name: 'Nova tarefa' })
-  ok(await dlg.getByRole('button', { name: 'Você', exact: true }).getAttribute('aria-pressed') === 'true', 'nova tarefa começa como sua')
-  await dlg.getByRole('button', { name: 'O computador' }).click()
-  ok(await dlg.getByRole('button', { name: 'Pôr na fila' }).isDisabled(), 'sem título e passos → "Pôr na fila" parado')
-  await dlg.getByRole('button', { name: 'Exportar' }).click()
-  await dlg.getByRole('button', { name: 'Teste B', exact: true }).click()
-  await dlg.getByLabel('Título').fill('Teste B: exportar fotos')
-  await dlg.getByLabel(/Passos/).fill('Abrir\n\nExportar\nConferir')
-  const pl = await dlg.getByText(/Passos · um por linha/).innerText()
-  ok(/\(3 de 20\)/i.test(pl), 'conta 3 passos (linha vazia ignorada)', pl)
-  ok(!(await broken(page)).length, '360 · Nova tarefa: rótulos em uma linha', (await broken(page)).join(', '))
-  await shot(page, '360-tarefas-nova')
-  api.length = 0
-  await Promise.all([
-    page.waitForResponse((r) => r.url().includes('admin.php') && r.request().method() === 'POST'),
-    dlg.getByRole('button', { name: 'Pôr na fila' }).click(),
-  ])
-  const pn = JSON.parse(api.find((r) => r.method === 'POST').body)
-  ok(pn.action === 'tarefa' && pn.tipo === 'exportar' && pn.brand === '0000000000000000000000000000d102' && JSON.stringify(pn.passos) === '["Abrir","Exportar","Conferir"]',
-    'POST tarefa: tipo, cliente, 3 passos', JSON.stringify(pn))
-  await page.locator('[data-n="msg"]', { hasText: 'está na fila' }).waitFor()
-  ok(await count('fila') === '4' && await page.getByText('Teste B: exportar fotos', { exact: true }).isVisible(), 'a nova tarefa aparece na fila')
-  await ctx.close()
-
-  console.log('Hoje → Tarefas')
-  ;({ ctx, page, api } = await newPage(browser, 360, 780))
-  await adminLogin(page)
-  await page.goto(`${base}/admin/tarefas`)
-  await page.locator('[data-task]').first().waitFor()
-  ok(!(await page.getByText('chega na etapa').count()), 'a página não diz mais "em construção"')
-  await ctx.close()
-
-  for (const w of [320, 1440]) {
+  let ctx, page, api
+  for (const w of [320, 1440, 360]) {
     console.log(`${w} px`)
     ;({ ctx, page, api } = await newPage(browser, w, 800))
     await adminLogin(page)
+    const suas = page.getByRole('region', { name: 'Suas tarefas' })
+    await suas.waitFor()
+    ok(await suas.locator('[data-task]').count() === 2 && !(await suas.innerText()).includes('medir os posts'), 'Hoje: só o que é de Bruno (1 à mão, 1 lista para revisar), nada do computador')
+    ok(await page.getByRole('link', { name: 'Postar', exact: true }).getAttribute('href') === '/painel/admin/postar', 'Hoje: "Postar"')
+    ok(!(await broken(page)).length && await noSideScroll(page), 'Hoje: rótulos em uma linha, sem rolagem lateral', (await broken(page)).join(', '))
+    await shot(page, `${w}-hoje-suas-tarefas`)
+    ok(await page.locator('a[href$="/admin/tarefas"]').count() === 0, 'Tarefas saiu do menu')
     await page.goto(`${base}/admin/tarefas`)
-    await page.locator('[data-task]').first().waitFor()
-    ok(!(await broken(page)).length && await noSideScroll(page), `${w} · rótulos em uma linha, sem rolagem lateral`, (await broken(page)).join(', '))
-    await shot(page, `${w}-tarefas`)
+    await page.waitForURL('**/admin/precisa')
+    const row = page.locator('li[data-kind="travou"]', { hasText: 'render do Reel do dia' })
+    await row.waitFor()
+    ok((await row.innerText()).includes('Parou: Disco cheio'), 'o endereço antigo abre Precisa de você; a linha diz o erro')
+    ok((await page.locator('li[data-kind="travou"]', { hasText: 'trilha do Reel' }).innerText()).includes('Qual música usar?'), 'a pergunta do computador inteira')
+    ok(!(await broken(page)).length && await noSideScroll(page), 'Precisa: rótulos em uma linha, sem rolagem lateral', (await broken(page)).join(', '))
+    await row.scrollIntoViewIfNeeded()
+    await shot(page, `${w}-precisa-tarefas`)
+    if (w === 360) {
+      api.length = 0
+      await row.getByRole('button', { name: /^Retomar/ }).click()
+      await page.locator('[data-n="tarefa-msg"]', { hasText: 'voltou para a fila' }).waitFor()
+      let p = JSON.parse(api.find((r) => r.method === 'POST').body)
+      ok(p.action === 'retomar' && p.id === '0000000000000002' && await row.count() === 0, 'Retomar → POST retomar; a linha sai')
+      api.length = 0
+      const ask = page.locator('li[data-kind="travou"]', { hasText: 'trilha do Reel' })
+      await ask.getByRole('button', { name: /^Já fiz à mão/ }).click()
+      await page.locator('[data-n="tarefa-msg"]', { hasText: 'feita ✓' }).waitFor()
+      p = JSON.parse(api.find((r) => r.method === 'POST').body)
+      ok(p.action === 'tarefa_feito' && p.id === '0000000000000001' && await page.locator('li[data-kind="travou"]').count() === 0, 'Já fiz à mão → feita; a linha sai')
+      await page.goto(`${base}/admin/tarefas?revisar=0000000000000006`)
+      await page.waitForURL('**/admin/revisar/0000000000000006')
+      ok(await page.getByRole('heading', { name: 'Revisar ideias', exact: true }).waitFor().then(() => true), 'o endereço antigo da revisão ainda abre')
+    }
     await ctx.close()
   }
 

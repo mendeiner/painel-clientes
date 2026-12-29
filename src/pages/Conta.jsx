@@ -26,7 +26,7 @@ export default function Conta() {
     <>
       <div className="px-4 pb-1 pt-3.5">
         <h1 className="text-[20px] font-extrabold leading-tight tracking-tight sm:text-3xl">Conta</h1>
-        <p className="mt-1 text-sm font-semibold text-navy/75">{session?.client?.name}</p>
+        <p className="mt-1 text-sm font-semibold text-navy/75">{session?.pessoa ? `${session.pessoa.nome} · ${session.client.name}` : session?.client?.name}</p>
         {brands.length > 1 && (
           <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-3">
             {brands.map((b) => (

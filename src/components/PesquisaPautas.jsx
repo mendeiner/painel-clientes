@@ -4,10 +4,11 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { api, newSendKey } from '../lib/api'
 import { shortWhen } from '../lib/avisos'
+import { VerClipe } from './Clipe'
 import { card } from './HojeExtras'
 import { Status, open, useIdeas } from './MemeIdeias'
 
-const FONTE = { pergunta: 'Pergunta', busca: 'Buscam', video: 'Vídeo', alta: 'Em alta' }
+const FONTE = { casa: 'Da casa', pergunta: 'Pergunta', busca: 'Buscam', video: 'Vídeo', alta: 'Em alta' }
 const btn = 'inline-flex items-center justify-center rounded-xl h-11 px-4 text-[13px] font-semibold whitespace-nowrap active:scale-[0.98] transition disabled:opacity-50'
 const field = 'w-full rounded-xl border border-navy/15 bg-white px-3 h-11 text-[16px] sm:text-[14px] text-navy placeholder:text-navy/50 focus:outline-none focus:border-navy'
 const kicker = 'text-[12px] font-semibold text-navy/70'
@@ -24,6 +25,7 @@ function Fonte({ f }) {
   return (
     <li className="text-[12px] leading-snug break-words">
       {f.link ? <a href={f.link} target="_blank" rel="noreferrer" className="flex min-h-10 items-center py-1 underline decoration-navy/30 underline-offset-2"><span className="min-w-0">{text}</span></a> : <span className="block py-1.5">{text}</span>}
+      <VerClipe link={f.link} />
     </li>
   )
 }
@@ -94,7 +96,8 @@ function Form({ data, onSearch, onCancel }) {
     <form onSubmit={go} aria-label="Fazer pesquisa" className="max-w-lg rounded-2xl border border-navy/10 bg-white px-3.5 py-3">
       <label className="block"><span className={kicker}>Tema</span>
         <input className={`${field} mt-1`} value={tema} maxLength={80} onChange={(e) => setTema(e.target.value)} placeholder="Ex.: pizzaria" /></label>
-      <p className="mt-1 text-[12px] leading-snug text-navy/70">Uma ou duas palavras que o cliente final digitaria. Não use o nome do cliente.</p>
+      <p className="mt-1 text-[12px] leading-snug text-navy/70">Uma ou duas palavras que o cliente final digitaria. Não use o nome do cliente. O computador também olha o que esta marca já postou e planejou.</p>
+      {/\bmemes?\b/i.test(tema) && <p className="mt-1 text-[13px] font-semibold leading-snug">Quer piada? Use Memes, logo abaixo. A pesquisa procura dúvidas e assuntos.</p>}
       <Check on={semanal} busy={busy} onChange={setSemanal} />
       {err && <p role="alert" className={`mt-1 text-[13px] font-semibold ${RED}`}>{err}</p>}
       <div className="mt-2 flex gap-2">
@@ -117,7 +120,9 @@ export function Pesquisa({ pesquisa, brand, canUse, onUse }) {
   const searching = open(data.busca)
   const showForm = !searching && (form || !data.pautas.length)
   const rank = (p) => (p.usada ? 2 : p.voto === null ? 0 : 1)
-  const list = data.pautas.filter((p) => p.voto !== false).sort((a, b) => rank(a) - rank(b))
+  // no answer and from a search before the last one: out of the way, so the page follows what the brand does now
+  const old = data.pautas.filter((p) => p.voto === null && !p.usada && data.relatorio && Date.parse(p.at) < Date.parse(data.relatorio.at) - 6e5)
+  const list = data.pautas.filter((p) => p.voto !== false && !old.includes(p)).sort((a, b) => rank(a) - rank(b))
   const no = data.pautas.filter((p) => p.voto === false)
   const news = list.filter((p) => p.voto === null && !p.usada).length
   const search = async (tema, semanal) => { await api.adminPesquisaBuscar(brand.key, tema, semanal); setForm(false); await load() }
@@ -151,6 +156,12 @@ export function Pesquisa({ pesquisa, brand, canUse, onUse }) {
             <p className="text-[12px] text-navy/70">"{r.tema}", {shortWhen(r.at)}{r.avisos.length > 0 && `. ${r.avisos.join(' ')}`}</p>
             <ul className="mt-1 divide-y divide-navy/[0.06]">{r.achados.map((f, n) => <Fonte key={n} f={f} />)}</ul>
           </div>
+        </details>
+      )}
+      {old.length > 0 && (
+        <details className="w-full">
+          <summary className={`${link} cursor-pointer list-none`}>De pesquisas anteriores ({old.length})</summary>
+          <ul aria-label="Pautas de pesquisas anteriores" className={`mt-1 ${grid}`}>{old.map((p) => <Pauta key={p.id} p={p} {...props} />)}</ul>
         </details>
       )}
       {no.length > 0 && (

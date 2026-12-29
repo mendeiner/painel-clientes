@@ -7,6 +7,7 @@
 //   /post/:id  /gravacao/:id  /gravacao/nova (2.4 "Sugerir gravação")
 //   /                session → /semana; else the saved link; else the code login (1.13: one address, 6-digit code)
 //   /tv              6.13 the TV's own screen (admin cookie): four pages that change by themselves. In TV mode /admin opens it.
+//   /admin/gravar/:id  6.9.2.10 the shooting mode: the whole screen, no admin bars around it
 //   *                404
 import { Navigate, Route, Routes } from 'react-router'
 import { SessionProvider } from './lib/session'
@@ -27,8 +28,11 @@ import AdminItem from './pages/AdminItem'
 import Fluxograma from './pages/AdminFluxograma'
 import Revisao from './pages/AdminRevisao'
 import ComoFunciona from './pages/AdminComoFunciona'
+import Postar from './pages/AdminPostar'
+import Revisar, { TarefasAntiga } from './pages/AdminRevisar'
+import AdminGravar from './pages/AdminGravar'
 import Tv from './pages/Tv'
-import { Calendario, Clientes, Desempenho, Hoje, Planejamento, Quadro, Tarefas, VerComo } from './pages/AdminPages'
+import { Calendario, Clientes, Desempenho, Hoje, Ideias, Planejamento, Quadro, VerComo } from './pages/AdminPages'
 
 const tvMode = () => document.documentElement.classList.contains('tv') // set by main.jsx (?tv=1)
 
@@ -47,14 +51,18 @@ export default function App() {
           <Route path="calendario/datas" element={<Datas />} />
           <Route path="revisao" element={<Revisao />} />
           <Route path="planejamento" element={<Planejamento />} />
+          <Route path="ideias" element={<Ideias />} />
           <Route path="desempenho" element={<Desempenho />} />
-          <Route path="tarefas" element={<Tarefas />} />
+          <Route path="postar" element={<Postar />} />
+          <Route path="revisar/:id" element={<Revisar />} />
+          <Route path="tarefas" element={<TarefasAntiga />} />
           <Route path="fluxograma" element={<Fluxograma />} />
           <Route path="ajuda" element={<ComoFunciona />} />
           <Route path="clientes" element={<Clientes />} />
           <Route path="item/:id" element={<AdminItem />} />
           <Route path="ver/:id" element={<VerComo />} />
         </Route>
+        <Route path="/admin/gravar/:id" element={<AdminGravar />} />
         <Route path="/tv" element={<Tv />} />
         <Route element={<RequireSession />}>
           <Route path="/semana" element={<Andamento />} />

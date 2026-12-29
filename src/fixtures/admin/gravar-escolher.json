@@ -1,0 +1,99 @@
+{
+  "result": "ok",
+  "itens": [
+    {
+      "id": "0000000000000000000000000000a101",
+      "de": "post",
+      "titulo": "Teste: em produção",
+      "formato": "reel",
+      "semana": "2026-12-07",
+      "quando": "2026-12-10T18:00:00-03:00",
+      "nota": "Começar pelo espelho.",
+      "link": "https://www.tiktok.com/@teste/video/2000000032",
+      "origem": "link:00000000000000f2",
+      "status": "Em produção",
+      "feito": true
+    },
+    {
+      "id": "0000000000000000000000000000a102",
+      "de": "post",
+      "titulo": "Teste: para aprovar",
+      "formato": "reel",
+      "semana": "2026-12-07",
+      "quando": "2026-12-11T12:00:00-03:00",
+      "nota": null,
+      "link": null,
+      "origem": null,
+      "status": "Para aprovar",
+      "feito": true
+    },
+    {
+      "id": "00000000000000a2",
+      "de": "rascunho",
+      "titulo": "Quando o cliente pede só mais uma foto",
+      "formato": "meme",
+      "semana": "2027-01-04",
+      "quando": null,
+      "nota": "Fazer no balcão, com a cliente de costas.",
+      "link": "https://www.tiktok.com/@teste/video/2000000031",
+      "origem": null,
+      "status": null,
+      "feito": false
+    },
+    {
+      "id": "00000000000000a3",
+      "de": "rascunho",
+      "titulo": "Três looks para voltar das férias",
+      "formato": "feed",
+      "semana": "2027-01-18",
+      "quando": "2027-01-19T12:00:00-03:00",
+      "nota": null,
+      "link": null,
+      "origem": null,
+      "status": null,
+      "feito": false
+    }
+  ],
+  "escolha": [
+    {
+      "id": "00000000000000a2",
+      "titulo": "Quando o cliente pede só mais uma foto",
+      "formato": "meme",
+      "semana": "2027-01-04",
+      "origem": null,
+      "temMaterial": false,
+      "aqui": true,
+      "outra": null
+    },
+    {
+      "id": "00000000000000a3",
+      "titulo": "Três looks para voltar das férias",
+      "formato": "feed",
+      "semana": "2027-01-18",
+      "origem": null,
+      "temMaterial": false,
+      "aqui": true,
+      "outra": null
+    },
+    {
+      "id": "00000000000000a4",
+      "titulo": "Um dia com a costureira",
+      "formato": "reel",
+      "semana": "2027-01-18",
+      "origem": null,
+      "temMaterial": false,
+      "aqui": false,
+      "outra": null
+    },
+    {
+      "id": "00000000000000a1",
+      "titulo": "Bastidores da coleção de verão",
+      "formato": "reel",
+      "semana": "2027-01-04",
+      "origem": null,
+      "temMaterial": true,
+      "aqui": false,
+      "outra": null
+    }
+  ]
+}

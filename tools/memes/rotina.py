@@ -7,7 +7,7 @@
 And once a day per profile Bruno follows (6.9.2.3), without Claude:
   rotina.py perfil youtube @nome     reads it into the store and prints {"videos": n | null, "erro"?}
 
-The request is pedido.json {marca, tema, buscadores, perfis, votos, claude}. Each step can run again after an interruption.
+The request is pedido.json {marca, tema, buscadores, ordem, perfis, votos, claude}. Each step can run again after an interruption.
 Claude gets text only: no tools, no files, no internet. Captions are strangers' words, so nothing in them can make it act,
 and everything it answers is checked here (nucleo.py) before it is kept. The client's name is never sent anywhere.
 """
@@ -244,10 +244,13 @@ def criar(db, pedido, pasta, pergunta=perguntar, baixar=baixar_capas):
     if pronto.is_file():
         return
     redes, valem = {REDE[b] for b in pedido["buscadores"]}, do_pedido(db, pedido)
-    refs = [r for r in n.ordenar(db, limite=200) if r["id"] in valem]
+    ordem = pedido.get("ordem") or "equilibrado"
+    refs = [r for r in n.ordenar(db, ordem, limite=200) if r["id"] in valem]
     # half from each network when both were asked, so the two can be compared
     por_rede = [[r for r in refs if rede_do_id(r["id"]) == rede][:14 // len(redes)] for rede in sorted(redes)]
     refs = sorted((r for lista in por_rede for r in lista), key=lambda r: -r["pontos"])
+    if not refs and ordem != "equilibrado":
+        raise n.MemeError("Nenhum vídeo serve para esta ordem. Peça de novo com Equilibrado.")
     if not refs:
         raise n.MemeError("Não achei piada nova com este tema. Tente outro.")
     videos = {v["id"]: v for v in n.todos(db)}

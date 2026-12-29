@@ -94,7 +94,7 @@ def main():
         st, b = adm(peca(1, ideia="  Bastidores\n da  massa ", dia=qua, hora="18:00", link="https://www.instagram.com/reel/TESTE/", nota="Abrir com o forno.", material=True))
         keep("plano.json", b)
         ok(st == 200 and b["item"] == {"id": f"{1:016x}", "brand": R.CL_A, "semana": sem[1], "formato": "reel", "ideia": "Bastidores da massa", "dia": qua, "hora": "18:00",
-           "link": "https://www.instagram.com/reel/TESTE/", "nota": "Abrir com o forno.", "material": True, "origem": None, "cliente": None, "clienteTexto": None, "clienteNota": None}, "peça salva, título em uma linha", f"{st} {b}")
+           "link": "https://www.instagram.com/reel/TESTE/", "nota": "Abrir com o forno.", "material": True, "origem": None, "cliente": None, "clienteTexto": None, "clienteNota": None, "gravacao": None}, "peça salva, título em uma linha", f"{st} {b}")
         adm(peca(1, ideia="Bastidores da massa", dia=qua, hora="18:00", link="https://www.instagram.com/reel/TESTE/", nota="Abrir com o forno.", material=True))
         st, b = adm(peca(2, formato="meme"))
         ok(st == 200 and b["item"]["dia"] is None and b["item"]["semana"] == sem[1] and b["item"]["material"] is None, "peça sem dia fica na semana escolhida")
@@ -176,6 +176,19 @@ def main():
         v = view()[1]
         ok([x["id"] for x in v["pieces"]] == [ids[1]] and any(x["title"] == "Bastidores da massa" and x["formato"] == "reel" and x["status"] == "Planejado" for x in v["posts"]),
            "a peça sai dos rascunhos e aparece como post")
+        feito = next(x for x in v["posts"] if x["title"] == "Bastidores da massa")
+        def item():
+            return E.req("GET", f"admin.php?view=item&id={feito['id']}", cookie=ck)[1]["item"]
+        origem = f"plano:{ids[0]}"
+        ok(item()["referencia"] == {"origem": origem, "link": "https://www.instagram.com/reel/TESTE/", "capa": False} and item()["foto"]["ref"] is None
+           and feito["foto"] == {"id": feito["id"], "thumb": None, "capa": None, "ref": None}, "a página do post mostra a referência do plano; sem miniatura ainda", str(item()))
+        with db:
+            db.execute("INSERT INTO capas_links (link, capa, at) VALUES ('https://www.instagram.com/reel/TESTE/', '/9j/4AAQ', 'x')")
+        ok(item()["referencia"]["capa"] is True and item()["foto"]["ref"] == origem and next(x for x in view()[1]["posts"] if x["id"] == feito["id"])["foto"]["ref"] == origem,
+           "com a miniatura guardada, ela vira a foto do post", str(item()))
+        ok(E.req("GET", f"admin.php?view=ideia_capa&o={origem}", cookie=ck_a)[0] == 401 and E.req("GET", "admin.php?view=ideia_capa&o=plano:" + "e" * 16, cookie=ck)[0] == 404,
+           "miniatura da referência: só na sessão do Bruno")
+        keep("item-post.json", E.req("GET", f"admin.php?view=item&id={feito['id']}", cookie=ck)[1])
         n0 = len(R.WRITES)
         st, b = adm({"action": "plano_enviar", "ids": ids})
         ok(b["enviadas"] == 0 and b["puladas"] == 3 and len(R.WRITES) == n0, "mandar de novo não cria nada", str(b))
@@ -218,7 +231,7 @@ def main():
         E.close()
     r = subprocess.run(["node", os.path.join("scripts", "check-contract.mjs"), f"--dir={OUT}"], cwd=H.RAIZ, capture_output=True, text=True, encoding="utf-8")
     n = len(os.listdir(os.path.join(OUT, "admin")))
-    ok(r.returncode == 0 and n == 4, f"contrato com as respostas reais do PHP ({n})", (r.stdout + r.stderr)[-900:])
+    ok(r.returncode == 0 and n == 5, f"contrato com as respostas reais do PHP ({n})", (r.stdout + r.stderr)[-900:])
     shutil.rmtree(OUT, ignore_errors=True)
     print(f"\n{'✓ Planejamento: tudo passou.' if not H.FALHAS else f'✗ {len(H.FALHAS)} falha(s).'}")
     return 1 if H.FALHAS else 0

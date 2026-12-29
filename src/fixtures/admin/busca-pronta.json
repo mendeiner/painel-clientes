@@ -1,0 +1,54 @@
+{
+  "result": "ok",
+  "prontas": [
+    {
+      "id": "000000000000bc00",
+      "tipo": "alta",
+      "alvo": "comedia",
+      "nome": "Em alta: Comédia",
+      "auto": true
+    },
+    {
+      "id": "000000000000bc01",
+      "tipo": "tema",
+      "alvo": "garçom e cliente humor",
+      "nome": "garçom e cliente humor",
+      "auto": true
+    },
+    {
+      "id": "000000000000bc02",
+      "tipo": "tema",
+      "alvo": "atendente e cliente engraçado",
+      "nome": "atendente e cliente engraçado",
+      "auto": true
+    },
+    {
+      "id": "000000000000bc03",
+      "tipo": "alta",
+      "alvo": "relacionamento",
+      "nome": "Em alta: Casal",
+      "auto": false
+    },
+    {
+      "id": "000000000000bc04",
+      "tipo": "tema",
+      "alvo": "humor pizzaria",
+      "nome": "humor pizzaria",
+      "auto": false
+    },
+    {
+      "id": "000000000000bc05",
+      "tipo": "tema",
+      "alvo": "humor loja de roupa",
+      "nome": "humor loja de roupa",
+      "auto": false
+    },
+    {
+      "id": "000000000000be06",
+      "tipo": "tema",
+      "alvo": "humor academia",
+      "nome": "humor academia",
+      "auto": false
+    }
+  ]
+}

@@ -182,6 +182,21 @@ def main():
     d = json.load(open(nokey, encoding="utf-8"))
     ok("--desligar: tira só a conta", rc == 0 and d["instagram"] == {} and d["pipeline_brands"] == [marca], out)
 
+    print("Relógio reserva + stories")
+    rc, out = run(nokey, "relogio-reserva", "--sem-copiar")
+    d = json.load(open(nokey, encoding="utf-8"))
+    k = d.get("cron_key_github", "")
+    ok("cria a chave do relógio reserva, sem mostrar", rc == 0 and len(k) >= 32 and k != d.get("cron_key") and k not in out, out)
+    rc, out = run(nokey, "relogio-reserva", "--sem-copiar")
+    ok("de novo: a mesma chave", rc == 0 and json.load(open(nokey, encoding="utf-8"))["cron_key_github"] == k, out)
+    rc, out = run(nokey, "stories", "--marca-id", marca, "--ate", "12:00", "--dias", "7,2,3", "--fechado", "2026-12-31:2027-01-04")
+    ok("stories: salva a regra", rc == 0 and json.load(open(nokey, encoding="utf-8"))["stories_ate"] == {marca: {"ate": "12:00", "dias": [2, 3, 7], "fechado": [["2026-12-31", "2027-01-04"]]}}, out)
+    h = digest(nokey)
+    rc, out = run(nokey, "stories", "--marca-id", marca, "--ate", "25:00")
+    ok("stories com hora errada: nada muda", rc != 0 and digest(nokey) == h, out)
+    rc, out = run(nokey, "stories", "--marca-id", marca, "--desligar")
+    ok("stories --desligar: tira a regra", rc == 0 and json.load(open(nokey, encoding="utf-8"))["stories_ate"] == {}, out)
+
     import configurar_fase3 as C
     guarda = sys.stdin, C.__dict__.get("input")
     class Tty:

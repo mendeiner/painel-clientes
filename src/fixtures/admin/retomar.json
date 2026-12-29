@@ -2,7 +2,7 @@
   "result": "ok",
   "task": {
     "id": "0000000000000002",
-    "tipo": "render",
+    "tipo": "outro",
     "title": "Teste: render do Reel do dia",
     "post": null,
     "brand": "0000000000000000000000000000d101",

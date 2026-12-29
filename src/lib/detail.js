@@ -33,8 +33,10 @@ export const whatsappText = (item) => `Oi Bruno, sobre ${item.title} (${ddmm(ite
 export const mapsUrl = (address) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
 
 /** Step 2.2, the client's own answer: "Você aprovou em 08/12 às 09:12" · "Você pediu ajuste em 08/12 às 09:30". */
-export function answerText(status, answer) {
-  const verb = status === 'aprovado' ? 'Você aprovou' : 'Você pediu ajuste'
+/** me = the logged-in person's id: someone else's answer carries their name. */
+export function answerText(status, answer, me = null) {
+  const who = answer?.por && answer.por.id !== me ? answer.por.nome : 'Você'
+  const verb = `${who} ${status === 'aprovado' ? 'aprovou' : 'pediu ajuste'}`
   return answer?.at ? `${verb} em ${ddmm(answer.at)} às ${hhmm(answer.at)}` : verb
 }
 

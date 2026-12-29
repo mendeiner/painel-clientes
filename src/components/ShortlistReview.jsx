@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { VerClipe } from './Clipe'
 
 const number = (value) => value == null ? 'Não disponível' : new Intl.NumberFormat('pt-BR').format(value)
 const date = (iso) => new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' })
@@ -10,7 +11,7 @@ export default function ShortlistReview({ task, brand, busy, message, onReview }
   const count = (decision) => report.referencias.filter((ref) => ref.decisao === decision).length
   return (
     <div className="px-4 sm:px-6 pt-5 pb-10 max-w-3xl">
-      <Link to="/admin/tarefas" className="text-[13px] font-semibold underline underline-offset-4">← Voltar às tarefas</Link>
+      <Link to="/admin" className="inline-flex min-h-11 items-center text-[13px] font-semibold underline underline-offset-4">← Hoje</Link>
       <p className="mt-5 text-[12px] font-semibold text-navy/70">{brand?.name ?? 'Pesquisa de referências'}</p>
       <h1 className="mt-1 text-[24px] font-extrabold leading-tight">Revisar ideias</h1>
       <p className="mt-2 text-[15px] font-semibold break-words">{task.title}</p>
@@ -26,6 +27,7 @@ export default function ShortlistReview({ task, brand, busy, message, onReview }
             <p className="text-[12px] font-bold text-navy/70" data-decision>{labels[ref.decisao]}</p>
             <h2 className="mt-1 text-[18px] font-bold leading-snug break-words">{index + 1}. {ref.ideia}</h2>
             <a href={ref.url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex rounded-full bg-navy px-4 py-3 text-[13px] font-bold text-paper">Abrir referência ↗</a>
+            <div><VerClipe link={ref.url} /></div>
             <p className="mt-2 text-[12px] text-navy/70 break-all">{ref.url}</p>
             <dl className="mt-4 grid grid-cols-2 gap-3 text-[12px]">
               {[['Visualizações', ref.views], ['Curtidas', ref.likes], ['Comentários', ref.comments], ['Compartilhamentos', ref.shares]].map(([label, value]) => (

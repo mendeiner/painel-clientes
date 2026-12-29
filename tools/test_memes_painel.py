@@ -98,6 +98,16 @@ def test_routine():
     rotina.criar(db, order, folder, baixar=lambda x: [None] * len(x), pergunta=lambda *a: (writer(*a) if not calls else [sketch(f"Nova {i}", calls[0]["referencias"][0]["id"]) for i in range(6)]))
     ok(calls[0]["bruno_gostou"] == [{"gancho": "Ideia 0", "tipo": "atendimento", "porque": "A última fala"}] and calls[0]["bruno_nao_gostou"][0]["gancho"] == "Ideia 1",
        "a próxima busca conta ao Claude o que Bruno gostou e por quê", str(calls[0]["bruno_gostou"]))
+    vistos = []
+    (folder / "ideias.json").unlink(missing_ok=True)
+    n.guardar(db, [video(50, "youtube", "antigo", publicado=int(time.time() - 60 * 86400), views=9_000_000), video(51, "youtube", "novo")], "yt-dlp")
+    n.analisar(db, [{"id": f"yt:{i:011d}", "entendi": True, "tipo": "virada", "piada": "Um pede e o outro faz o contrário.", "gancho": "Teste", "humor": 3, "gravavel": 4} for i in (50, 51)])
+    try:
+        rotina.criar(db, {**order, "ordem": "top-recentes"}, folder, lambda _c, _i, dados, _m: vistos.append(dados) or [], lambda x: [])
+    except n.MemeError:
+        pass
+    ids = [r["id"] for r in vistos[0]["referencias"]]
+    ok("yt:00000000051" in ids and "yt:00000000050" not in ids, "ordem Só recentes: vídeo de 60 dias não vira referência", str(ids))
     velho = n.buscar
     pedidos = []
     n.buscar = lambda _db, nome, tipo, alvo, limite: pedidos.append((nome, tipo, alvo)) or ([], [], "")
@@ -153,17 +163,17 @@ def main():
         ok(st == 200 and v["ideias"] == [] and v["busca"] is None and v["pcLigado"] is False, "marca sem memes; PC nunca visto = desligado", str(v)[:200])
         ok(view(cookie=ck_a)[0] == 401 and search(cookie=ck_a)[0] == 401 and adm({"action": "meme_voto", "id": "a" * 16, "voto": True}, ck_a)[0] == 401, "cliente não vê, não busca e não vota → 401")
         ok(view("x")[0] == 400 and view(R.CL_A3)[0] == 404, "marca estranha → 400, inativa → 404")
-        for extra, st_e, name in (({"buscadores": []}, 400, "sem buscador"), ({"buscadores": ["instaloader"]}, 400, "buscador não instalado"), ({"buscadores": ["outlyr"]}, 400, "buscador sem chave"), ({"buscadores": ["../x"]}, 400, "buscador inventado"),
+        for extra, st_e, name in (({"buscadores": []}, 400, "sem buscador"), ({"buscadores": ["instaloader"]}, 400, "buscador não instalado"), ({"buscadores": ["outlyr"]}, 400, "buscador sem chave"), ({"ordem": "x"}, 400, "ordem inventada"), ({"ordem": ["envios"]}, 400, "ordem que não é texto"), ({"buscadores": ["../x"]}, 400, "buscador inventado"),
                                   ({"tema": "ab"}, 422, "tema curto"), ({"tema": "x" * 81}, 422, "tema longo"), ({"tema": ["x"]}, 422, "tema que não é texto"), ({"brand": R.CL_A3}, 404, "marca inativa")):
             ok(search(**extra)[0] == st_e, f"{name} → {st_e}")
         for brand, link in ((R.CL_A, "https://www.youtube.com/@testecanal"), (R.CL_B, "https://www.youtube.com/@outramarca")):
             ok(adm({"action": "perfil", "brand": brand, "link": link})[0] == 200, "perfil guardado")
         with concurrent.futures.ThreadPoolExecutor(3) as pool:
-            tasks = [r[1]["task"]["id"] for r in pool.map(lambda _: search(comando="calc.exe", passos=["x"]), range(3))]
+            tasks = [r[1]["task"]["id"] for r in pool.map(lambda _: search(comando="calc.exe", passos=["x"], ordem="top-recentes"), range(3))]
         st, b = search()
         keep("memes-buscar.json", b)
         ok(len({*tasks, b["task"]["id"]}) == 1 and "calc" not in json.dumps(b), "toque repetido = uma busca só; campo a mais é ignorado", str(tasks))
-        ok(b["task"]["material"] == ["restaurante, garçom", "yt-dlp", "tiktok-pagina"], "a tarefa só leva tema e buscadores")
+        ok(b["task"]["material"] == ["restaurante, garçom", "yt-dlp", "tiktok-pagina", "ordem:top-recentes"], "a tarefa só leva tema, buscadores e ordem")
         ok(adm({"action": "tarefa", "tipo": "memes", "title": "x", "passos": ["x"]})[0] == 400, "tarefa manual não pode se passar por busca de memes")
         ok(queue.call("claim")["task"] is None, "um PC antigo, que não conhece memes, não pega a busca")
 
@@ -172,7 +182,7 @@ def main():
         fake.write_text(f"""import json, sys, shutil
 from pathlib import Path
 p = json.loads(Path('pedido.json').read_text(encoding='utf-8'))
-assert p['marca'] == '{R.CL_A}' and p['tema'] == 'restaurante, garçom' and p['perfis'] == [{{'rede': 'youtube', 'nome': '@testecanal'}}], p
+assert p['marca'] == '{R.CL_A}' and p['tema'] == 'restaurante, garçom' and p['ordem'] == 'top-recentes' and p['buscadores'] == ['yt-dlp', 'tiktok-pagina'] and p['perfis'] == [{{'rede': 'youtube', 'nome': '@testecanal'}}], p
 if Path(r'{OUT}', 'falhar').exists():
     Path('erro.txt').write_text('O YouTube não respondeu.', encoding='utf-8'); sys.exit(1)
 if sys.argv[1] == 'criar':
@@ -218,6 +228,7 @@ if sys.argv[1] == 'criar':
         keep("meme-voto.json", b)
         ok(st == 200 and b["item"]["voto"] is True and b["item"]["buscador"] in ("yt-dlp", "tiktok-pagina"), "gostei: agora diz qual buscador achou")
         adm({"action": "meme_voto", "id": c, "voto": False})
+        ok(sum(p["gostou"] for p in view()[1]["placar"]) == 1 and sum(p["total"] for p in view()[1]["placar"]) == 2, "placar: só o que foi julgado, por buscador", str(view()[1]["placar"]))
         ok({(x["id"], x["voto"], x["motivo"]) for x in queue.call("memes")["votos"]} == {(a, True, "A última fala"), (c, False, "")}, "o PC recebe as respostas")
         ok(adm({"action": "meme_voto", "id": a, "voto": "sim"})[0] == 400 and adm({"action": "meme_voto", "id": "e" * 16, "voto": True})[0] == 404, "voto estranho → 400, ideia desconhecida → 404")
         st, p = E.req("GET", "admin.php?view=planejamento", cookie=ck)[:2]

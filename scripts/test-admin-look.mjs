@@ -11,7 +11,7 @@ const CHROME = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Pro
 mkdirSync(OUT, { recursive: true })
 let fails = 0
 const ok = (cond, name, extra = '') => { if (!cond) fails++; console.log(`${cond ? '  ✓' : '  ✗'} ${name}${!cond && extra ? `  [${extra}]` : ''}`) }
-const PAGES = ['', 'precisa', 'quadro', 'calendario', 'calendario/datas', 'tarefas', 'clientes', 'revisao', 'planejamento', 'item/0000000000000000000000000000a102', 'item/0000000000000000000000000000c101']
+const PAGES = ['', 'precisa', 'quadro', 'calendario', 'calendario/datas', 'postar', 'revisar/0000000000000006', 'clientes', 'revisao', 'planejamento', 'ideias', 'ideias?aba=banco', 'item/0000000000000000000000000000a102', 'item/0000000000000000000000000000c101']
 
 const audit = (page) => page.evaluate(() => {
   const out = new Set()
@@ -52,7 +52,7 @@ try {
       await page.waitForTimeout(250)
       const bad = await audit(page)
       ok(!bad.length, p || 'hoje', bad.slice(0, 8).join(' | '))
-      if (w !== 320) await page.screenshot({ path: join(OUT, `${w}-${(p || 'hoje').replace('/', '-')}.png`), fullPage: !p.startsWith('calendario') })
+      if (w !== 320) await page.screenshot({ path: join(OUT, `${w}-${(p || 'hoje').replace(/[/?=]/g, '-')}.png`), fullPage: !p.startsWith('calendario') })
     }
 
     await page.goto(`${server.base}/admin`)
@@ -93,16 +93,16 @@ try {
     else await page.keyboard.press('Control+k')
     await box.getByRole('combobox').fill('zzzz')
     ok(await box.getByText('Nada encontrado.').waitFor({ timeout: 5000 }).then(() => true, () => false), 'sem resultado: diz isso')
-    await box.getByRole('combobox').fill('tarefas')
+    await box.getByRole('combobox').fill('planejamento')
     await page.keyboard.press('Enter')
-    await page.waitForURL('**/admin/tarefas')
+    await page.waitForURL('**/admin/planejamento')
     ok(await box.count() === 0, 'Enter abre a página e fecha a busca')
     if (phone) await page.getByRole('banner').getByRole('button', { name: 'Buscar' }).click()
     else await page.keyboard.press('/')
     await box.getByRole('combobox').fill('teste loja')
     await box.getByRole('option').first().click()
     await page.waitForURL('**/admin/quadro?marca=*')
-    ok(await page.getByRole('group', { name: 'Marca' }).getByRole('button', { name: 'Teste Loja' }).getAttribute('aria-pressed') === 'true', 'marca → quadro só dela')
+    ok(await page.getByRole('group', { name: 'Marca' }).getByRole('button', { name: 'Teste Loja', pressed: true }).waitFor({ timeout: 5000 }).then(() => true, () => false), 'marca → quadro só dela')
     ok(writes.length === 0, 'nada disso grava', writes.join())
     await ctx.close()
   }

@@ -58,6 +58,7 @@ OPTIONAL_SECRETS = {
     "worker_key": None,                                                           # texto, 32+ caracteres (6.7)
     "integracao_key": None,                                                        # texto, 32+ caracteres (6.9.8, n8n)
     "cron_key": None,                                                              # texto, 32+ caracteres (3.2)
+    "cron_key_github": None,                                                       # texto, 32+ caracteres (3.2, relógio reserva)
     "alert_email": {"to", "from", "from_name", "transport", "smtp_host", "smtp_port", "smtp_tls_name",
                     "smtp_user", "smtp_pass"},                                     # 3.1
     "vapid": {"public", "private", "subject"},                                     # 3.3
@@ -65,7 +66,7 @@ OPTIONAL_SECRETS = {
     "admin": {"token", "pin"},                                                     # 3.6: link + PIN do Bruno
 }
 # 6.4 / 6.8, conferidas à parte (formato próprio): lista de marcas com regras automáticas e contas do Instagram por marca
-PIPELINE_SECRETS = {"pipeline_brands", "instagram"}
+PIPELINE_SECRETS = {"pipeline_brands", "instagram", "stories_ate"}   # stories_ate: lib/stories.php
 
 # Enviados por último, nesta ordem: quando index.html muda, tudo que ele referencia já está lá.
 LAST = ["manifest.webmanifest", "sw.js", "index.html"]
@@ -434,6 +435,18 @@ def secrets_payload(path=None):
         if not re.fullmatch(r"[0-9a-f]{32}", marca) or not isinstance(c, dict) or set(c) - {"user_id", "token"} \
                 or not re.fullmatch(r"[0-9]{5,30}", str(c.get("user_id", ""))) or len(str(c.get("token", ""))) < 20:
             raise DeployError("instagram: cada marca precisa só de user_id e token.")
+    if data.get("cron_key_github") and data["cron_key_github"] == data.get("cron_key"):
+        raise DeployError("cron_key_github precisa ser diferente de cron_key.")
+    regras = data.get("stories_ate", {})
+    dia = r"\d{4}-\d{2}-\d{2}"
+    if not isinstance(regras, dict) or not all(
+            re.fullmatch(r"[0-9a-f]{32}", m) and isinstance(r, dict) and set(r) <= {"ate", "dias", "fechado"}
+            and re.fullmatch(r"(0[1-9]|1\d|2[0-2]):[0-5]\d", str(r.get("ate", "")))
+            and isinstance(r.get("dias"), list) and r["dias"] and all(type(d) is int and 1 <= d <= 7 for d in r["dias"])
+            and isinstance(r.get("fechado", []), list)
+            and all(isinstance(f, list) and len(f) == 2 and all(re.fullmatch(dia, str(x)) for x in f) and f[0] <= f[1] for f in r.get("fechado", []))
+            for m, r in regras.items()):
+        raise DeployError('stories_ate: cada marca precisa de ate ("12:00"), dias (1 = segunda … 7 = domingo) e, opcional, fechado [["AAAA-MM-DD", "AAAA-MM-DD"]].')
     missing = [k for k in SECRET_KEYS if not data.get(k)]
     ds = data.get("data_sources") or {}
     missing += [f"data_sources.{k}" for k in ("Clientes", "Posts", "Gravações") if not ds.get(k)]

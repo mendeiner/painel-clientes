@@ -1,5 +1,5 @@
 // npm run test:memes-ui — 6.9.2 Memes in Planejamento: ask for a search, wait, judge, fill the empty weeks. Own mock server.
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
 import { startAdminTestServer } from './admin-test-server.mjs'
@@ -35,6 +35,7 @@ async function open(browser, width, height) {
   const phone = width < 1024
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone, locale: 'pt-BR', serviceWorkers: 'block' })
   await ctx.clock.setFixedTime(new Date('2026-12-08T10:05:00-03:00'))
+  await ctx.route(/youtube-nocookie|tiktok\.com|instagram\.com/, (r) => r.fulfill({ contentType: 'text/html', body: '<body style="background:#01224D">' })) // no real player in the test
   const page = await ctx.newPage()
   page.setDefaultTimeout(8000)
   page.on('pageerror', (e) => { fails++; console.error('  [erro na página]', e.message) })
@@ -67,6 +68,15 @@ try {
     await o.ctx.close()
   }
 
+  console.log('Links que tocam aqui')
+  {
+    const { clipe } = await import(`data:text/javascript,${encodeURIComponent(readFileSync('src/components/Clipe.jsx', 'utf8').match(/export function clipe[\s\S]*?\n}\n/)[0])}`)
+    const yes = { 'https://youtu.be/EXEMPLO0001?si=x': 'youtube', 'https://www.youtube.com/watch?v=EXEMPLO0001&t=3': 'youtube', 'https://m.youtube.com/shorts/EXEMPLO0001': 'youtube', 'https://www.instagram.com/reel/ABCdef_12-3/?igsh=x': 'instagram',
+      'https://www.instagram.com/p/ABCdef123/': 'instagram', 'https://www.instagram.com/teste/reel/ABCdef123/': 'instagram', 'https://www.tiktok.com/@te.ste/video/1234567890?q=1': 'tiktok' }
+    ok(Object.entries(yes).every(([l, r]) => clipe(l)?.rede === r), 'YouTube, TikTok e Instagram, com o lixo do link ou sem')
+    ok(['https://vm.tiktok.com/abc/', 'https://www.instagram.com/teste/', 'https://youtube.com.mau.com/shorts/EXEMPLO0001', 'http://youtu.be/EXEMPLO0001', 'javascript:alert(1)', 'https://drive.google.com/file/d/x', ''].every((l) => clipe(l) === null), 'link curto, perfil ou site estranho nunca vira player')
+  }
+
   console.log('Escolher (390)')
   const { ctx, page, posts } = await open(browser, 390, 844)
   const row = page.locator('[data-n="memes"]')
@@ -78,8 +88,22 @@ try {
   const pic = idea(1).locator('img')
   await pic.scrollIntoViewIfNeeded()
   await pic.evaluate((i) => i.decode())
-  ok(await pic.evaluate((i) => i.naturalWidth > 0) && await idea(1).getByRole('link', { name: 'Ver o vídeo de referência' }).getAttribute('target') === '_blank', 'cada ideia tem a capa, que abre o vídeo')
-  ok(await idea(3).locator('img').count() === 0 && await idea(3).getByRole('link').isVisible(), 'sem capa: o quadro fica e o vídeo abre igual')
+  ok(await pic.evaluate((i) => i.naturalWidth > 0) && await page.locator('iframe').count() === 0, 'cada ideia tem a capa; nenhum vídeo carrega antes do toque')
+  const see = (n) => idea(n).getByRole('button', { name: 'Ver o vídeo de referência' })
+  const src = (n) => idea(n).locator('iframe').getAttribute('src')
+  await see(1).click()
+  ok(await src(1) === 'https://www.tiktok.com/player/v1/1000001?autoplay=1&rel=0', 'tocar na capa toca o TikTok no próprio cartão')
+  await whole(page, '390 vídeo aberto')
+  await idea(1).evaluate((e) => e.scrollIntoView({ block: 'center' }))
+  await shot(page, '390-video')
+  await see(3).click()
+  await idea(3).locator('iframe').waitFor()
+  ok(await idea(3).locator('img').count() === 0 && (await src(3)).startsWith('https://www.youtube-nocookie.com/embed/EXEMPLO0001?') && await page.locator('iframe').count() === 1, 'YouTube também, mesmo sem capa; abrir um fecha o outro')
+  await see(2).click()
+  await idea(2).getByRole('button', { name: 'Vídeo 2' }).click()
+  ok((await src(2)).includes('/EXEMPLO0002?') && await idea(2).getByRole('link', { name: 'Abrir no YouTube ↗' }).getAttribute('href') === 'https://www.youtube.com/shorts/EXEMPLO0002', 'ideia com dois vídeos: dá para trocar, e o original continua a um toque')
+  await idea(2).getByRole('button', { name: 'Fechar vídeo' }).click()
+  ok(await page.locator('iframe').count() === 0 && await see(2).isVisible(), 'fechar traz a capa de volta')
   ok(await dlg.getByText('achada no').count() === 0, 'antes do voto não diz qual buscador achou')
   ok(await dlg.getByRole('button', { name: /semanas vazias/ }).count() === 0, 'sem ideia aprovada, nada para colocar')
   await whole(page, '390 ideias')
@@ -127,9 +151,13 @@ try {
   await dlg.locator('[data-buscador="tiktok-pagina"]').click()
   ok(await go.isDisabled(), 'sem buscador não busca')
   await dlg.locator('[data-buscador="tiktok-pagina"]').click()
+  await dlg.getByText('Mais opções').click()
+  await dlg.getByRole('radio', { name: 'Só recentes' }).check()
+  await shot(page, '390-buscar')
   await go.dblclick()
   await dlg.locator('[data-busca="fila"], [data-busca="rodando"]').waitFor()
-  ok(posts.filter((p) => p.action === 'memes_buscar').length === 1 && posts.at(-1).buscadores.join() === 'tiktok-pagina', 'toque duplo pede uma vez, só com o buscador escolhido')
+  ok(posts.filter((p) => p.action === 'memes_buscar').length === 1 && posts.at(-1).buscadores.join() === 'tiktok-pagina' && posts.at(-1).ordem === 'top-recentes', 'toque duplo pede uma vez, só com o buscador e a ordem escolhidos')
+  ok(/^Você gostou de: \d+ de \d+ do /.test(await dlg.locator('[data-n="placar"]').textContent()), 'placar: quanto você gostou de cada buscador')
   ok(await dlg.getByRole('button', { name: 'Buscar mais memes' }).count() === 0, 'com uma busca aberta não dá para pedir outra')
   await shot(page, '390-buscando')
   await page.reload()

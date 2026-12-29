@@ -5,12 +5,15 @@
   pesquisa.py radar       short videos that went far beyond their channel
   pesquisa.py pautas      Claude crosses the three and writes 5 pautas; entrega.json goes to the panel
 
-The request is pedido.json {marca, tema, votos, claude}. Each step can run again after an interruption. Claude gets text only: no
+The request is pedido.json {marca, tema, votos, claude, casa}. "casa" is what this brand really published and planned, without its name:
+the searches go after its own subjects (assuntos.json), videos of anything else are left out, and every pauta points at a line of it.
+Each step can run again after an interruption. Claude gets text only: no
 tools, no files, no internet. Every pauta must point at things really found (by id), and the numbers shown come from here, never
 from its answer. The client's name is never sent anywhere.
 """
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -24,6 +27,7 @@ from rotina import REGRA_DADOS, achar_claude, guardar_json, ler_json, perguntar 
 
 PAUTAS = 5
 MINIMO = 3
+ASSUNTOS = 5
 
 CEREBRO = """Você planeja posts de Instagram para um comércio local brasileiro. """ + REGRA_DADOS + """
 Recebe: o tema e achados reais, cada um com um id: perguntas de clientes (p), o que as pessoas digitam (b), buscas em alta (a), vídeos que passaram do normal (v). Também o que o Bruno já gostou e não gostou.
@@ -35,7 +39,59 @@ Cada pauta: {"titulo": "assunto, até 80 letras", "formato": "reel" ou "feed", "
 - Gancho + roteiro + chamada, tudo junto, até 430 letras.
 - Português do Brasil falado, simples. Gravável com um celular e a equipe da loja.
 - Não invente preço, promoção, endereço, prazo nem fato sobre a marca. Não cite nomes de marcas ou de pessoas. Nada de conselho médico, jurídico ou financeiro.
-- Pautas diferentes entre si. Achado que não tem a ver com um comércio deste tema: ignore. O gosto do Bruno vale mais que os números."""
+- Um reel parte de um vídeo (v) que serve para o tema: use a ideia dele adaptada para a loja, sem copiar, e ponha o id nas evidencias. O Bruno vai assistir a esse vídeo. Só cite um vídeo se a pauta realmente vem dele.
+- Pautas diferentes entre si. Achado que não tem a ver com um comércio deste tema, ou que fala de programa de TV, novela, jogo ou desenho: ignore. Nunca imite um programa de TV. O gosto do Bruno vale mais que os números."""
+
+
+CASA = """
+Você também recebe "casa": o que ESTE comércio publicou, está produzindo ou planejou (ids m), "hoje" e "ja_sugeridas". Isso manda mais que os achados:
+- Só escreva sobre prato, produto, serviço ou situação que aparece em "casa". Achado de outra coisa (outro prato, outro tipo de comida ou de loja): ignore, mesmo com números altos.
+- Cada pauta ganha mais um campo: "casa": ["ids m que provam que o comércio faz isso, 1 a 3"].
+- Traga um ângulo que ainda não foi feito. Não repita um post publicado, planejado nem uma pauta de "ja_sugeridas".
+- Olhe "hoje": nada de data que já passou.
+- Não cite nomes de pessoas que apareçam ali."""
+
+ESCOLHER = """Você escolhe o que pesquisar para um comércio local brasileiro. """ + REGRA_DADOS + """
+Recebe "casa": o que ele publicou, está produzindo ou planejou, cada linha com um id; o tema pedido; e a data de hoje.
+Escolha até 5 assuntos concretos que ESTE comércio faz e que muita gente procura no YouTube: um prato, um produto, uma técnica, uma ocasião.
+Cada um: {"termo": "1 a 3 palavras, como as pessoas digitam", "casa": ["ids das linhas onde ele aparece"]}
+- Use as palavras que estão nas linhas. Não acrescente nada que não esteja nelas.
+- Prefira o que é próprio da casa e o que está em produção ou planejado. Assuntos bem diferentes entre si, e mais perto do tema quando ele ajudar.
+- Nada genérico (comida, restaurante, almoço), nada de data que já passou, nenhum nome de pessoa, marca ou cidade."""
+
+
+def linhas(pedido):
+    """id → one line of what the brand does."""
+    casa = pedido.get("casa") or {}
+    return {f"m{n}": c for n, c in enumerate(casa.get("linhas") or []) if isinstance(c, dict) and str(c.get("texto") or "").strip()}
+
+
+def raizes(texto):
+    return {p[:5] for p in fontes.palavras(texto)}
+
+
+def nomeia(termo, texto):
+    """Every word of the subject is in the text (hashtags don't count: anyone borrows them)."""
+    pedidas = raizes(termo) - {"meme", "memes", "video"}
+    return bool(pedidas) and pedidas <= raizes(re.sub(r"#\S+", " ", texto))
+
+
+def assuntos(pedido, pasta, pergunta):
+    """What to search for besides the theme: words really found in the brand's own posts."""
+    arquivo, casa = pasta / "assuntos.json", linhas(pedido)
+    if arquivo.is_file():
+        return ler_json(arquivo)
+    certos = []
+    if casa:
+        claude = achar_claude(pedido.get("claude")) if pergunta is perguntar else ""
+        dados = {"tema": pedido["tema"], "hoje": pedido["casa"].get("hoje"), "casa": [{"id": k, **c} for k, c in casa.items()]}
+        for a in pergunta(claude, ESCOLHER, dados, "sonnet"):
+            termo = " ".join(str(a.get("termo") or "").lower().split()) if isinstance(a, dict) else ""
+            ids = [str(i) for i in a.get("casa") or []] if termo and isinstance(a.get("casa"), list) else []
+            if re.fullmatch(r"[^\W_]+([ -][^\W_]+){0,3}", termo) and len(termo) <= 40 and any(i in casa and nomeia(termo, casa[i]["texto"]) for i in ids) and termo not in certos:
+                certos.append(termo)
+    guardar_json(arquivo, certos[:ASSUNTOS])
+    return certos[:ASSUNTOS]
 
 
 def tentar(avisos, nome, funcao, *args):
@@ -53,13 +109,21 @@ def avisar(pasta, novos):
     guardar_json(arquivo, list(dict.fromkeys([*antes, *novos])))
 
 
-def passo_perguntas(pedido, pasta, f=fontes):
-    avisos = []
-    achados = tentar(avisos, "O YouTube", f.videos, pedido["tema"])
+def passo_perguntas(pedido, pasta, f=fontes, pergunta=perguntar):
+    avisos, extras, casa = [], assuntos(pedido, pasta, pergunta), linhas(pedido)
+    if casa and not extras:
+        avisos.append("Os posts desta marca ainda dizem pouco sobre o que ela faz.")
+    achados, com = {}, []
+    for termo in [*extras, pedido["tema"]]:
+        lista = tentar(avisos, "O YouTube", f.videos, termo, *([14] if extras else []))
+        if casa:   # a video of another dish or shop is no use, however many views it has
+            lista = [v for v in lista if nomeia(termo, f"{v['titulo']} {v['fala']}" if termo in extras else v["titulo"]) or any(nomeia(a, v["titulo"]) for a in extras)]
+        lista = [v for v in lista if v["link"] not in achados]
+        achados.update((v["link"], v) for v in lista)
+        com += sorted((v for v in lista if v["views"] and not v["publi"]), key=lambda v: -(v["comentarios"] or 0))[:2 if extras else 8]
     if not achados and not avisos:
         avisos.append("O YouTube não trouxe vídeos em português deste tema.")
-    guardar_json(pasta / "videos.json", achados)
-    com = sorted((v for v in achados if v["views"] and not v["publi"]), key=lambda v: -(v["comentarios"] or 0))[:8]
+    guardar_json(pasta / "videos.json", list(achados.values()))
     with ThreadPoolExecutor(2) as pool:
         lidos = [pool.submit(tentar, avisos, "Comentários do YouTube", f.comentarios, [v["link"] for v in com]) if com else None, pool.submit(tentar, avisos, "O Reddit", f.reddit, pedido["tema"])]
         guardar_json(pasta / "perguntas.json", f.perguntas([c for r in lidos if r for c in r.result()]))
@@ -68,8 +132,11 @@ def passo_perguntas(pedido, pasta, f=fontes):
 
 def passo_buscas(pedido, pasta, f=fontes):
     avisos = []
-    guardar_json(pasta / "buscas.json", tentar(avisos, "O Google", f.sugestoes, pedido["tema"]))
-    guardar_json(pasta / "alta.json", tentar(avisos, "O Google Trends", f.em_alta, pedido["tema"]))
+    temas = [*(ler_json(pasta / "assuntos.json") if (pasta / "assuntos.json").is_file() else []), pedido["tema"]]
+    listas = [tentar(avisos, "O Google", f.sugestoes, t) for t in temas]
+    vez = [lista[n] for n in range(40) for lista in listas if n < len(lista)]   # one of each subject at a time
+    guardar_json(pasta / "buscas.json", list({b["termo"]: b for b in reversed(vez)}.values())[::-1])
+    guardar_json(pasta / "alta.json", tentar(avisos, "O Google Trends", f.em_alta, " ".join(temas)))
     avisar(pasta, avisos)
 
 
@@ -101,7 +168,14 @@ def nota(p):
     return "\n".join([f"Gancho: {p['gancho']}", *p["roteiro"], f"Chamada: {p['chamada']}"])
 
 
-def conferir(p, reais, falas, marca):
+def da_casa(linha):
+    dia = str(linha.get("dia") or "")
+    quando = f" em {dia[8:10]}/{dia[5:7]}" if re.fullmatch(r"\d{4}-\d\d-\d\d", dia) and linha.get("estado") == "publicado" else ""
+    texto = linha["texto"]
+    return {"tipo": "casa", "texto": texto if len(texto) <= 90 else texto[:89].rsplit(" ", 1)[0] + "…", "numero": f"{linha.get('estado')}{quando}", "link": None}
+
+
+def conferir(p, reais, falas, marca, casa=None, ja=()):
     def texto(v, campo, maximo):
         v = " ".join(v.split()) if isinstance(v, str) else ""
         if not 1 <= len(v) <= maximo:
@@ -112,10 +186,17 @@ def conferir(p, reais, falas, marca):
     ids = p.get("evidencias")
     if not isinstance(ids, list) or not 1 <= len(ids) <= 5 or any(i not in reais for i in map(str, ids)):
         raise PesquisaError("evidencias: use só os ids que recebeu, de 1 a 5.")
+    prova = [str(i) for i in p["casa"]] if isinstance(p.get("casa"), list) else []
+    if casa and (not 1 <= len(prova) <= 3 or any(i not in casa for i in prova)):
+        raise PesquisaError("casa: aponte de 1 a 3 linhas de \"casa\" que mostram que o comércio faz isso. Se nenhuma mostra, troque de assunto.")
+    if casa and not (raizes(" ".join([str(p.get("titulo")), str(p.get("gancho")), *map(str, p.get("roteiro") or [])])) & set().union(*(raizes(casa[i]["texto"]) for i in prova))):
+        raise PesquisaError("casa: a linha apontada não fala deste assunto.")
+    if str(p.get("titulo")).strip().lower() in ja:
+        raise PesquisaError("titulo: esta pauta já foi sugerida.")
     if not isinstance(p.get("roteiro"), list) or not 2 <= len(p["roteiro"]) <= 6:
         raise PesquisaError("roteiro: de 2 a 6 linhas.")
     out = {"brand": marca, "titulo": texto(p.get("titulo"), "titulo", 120), "formato": p["formato"], "porque": texto(p.get("porque"), "porque", 300), "gancho": texto(p.get("gancho"), "gancho", 140),
-           "roteiro": [texto(x, "roteiro", 200) for x in p["roteiro"]], "chamada": texto(p.get("chamada"), "chamada", 140), "fontes": [reais[i] for i in dict.fromkeys(map(str, ids))]}
+           "roteiro": [texto(x, "roteiro", 200) for x in p["roteiro"]], "chamada": texto(p.get("chamada"), "chamada", 140), "fontes": [*([da_casa(casa[prova[0]])] if casa else []), *(reais[i] for i in dict.fromkeys(map(str, ids)))]}
     if len(nota(out)) > 500:
         raise PesquisaError("comprido demais: gancho + roteiro + chamada até 430 letras.")
     if any(copia(nota(out), fala) for fala in falas):
@@ -135,13 +216,21 @@ def passo_pautas(pedido, pasta, pergunta=perguntar):
     gosto = lambda sim: [{"titulo": v["titulo"], "porque": v["motivo"]} for v in minhas if v["voto"] is sim][:20]   # noqa: E731
     dados = {"tema": pedido["tema"], "quantas": PAUTAS, "achados": [{"id": k, "tipo": a["tipo"], "texto": a["texto"], "numero": a["numero"]} for k, a in reais.items()],
              "falas_dos_videos": {f"v{n}": v["fala"][:600] for n, v in enumerate(videos) if v["fala"]}, "bruno_gostou": gosto(True), "bruno_nao_gostou": gosto(False)}
+    casa, instrucao = linhas(pedido), CEREBRO
+    ja = {str(t).strip().lower() for t in (pedido.get("casa") or {}).get("ja") or []}
+    if casa:
+        instrucao += CASA
+        dados.update(hoje=pedido["casa"].get("hoje"), casa=[{"id": k, **c} for k, c in casa.items()], ja_sugeridas=pedido["casa"].get("ja") or [])
     claude = achar_claude(pedido.get("claude")) if pergunta is perguntar else ""
-    boas = {}
-    for _ in range(2):
+    boas, sem_video = {}, {}
+    for volta in range(2):
         recusadas = []
-        for p in pergunta(claude, CEREBRO, dados, "opus")[:PAUTAS + 3]:
+        for p in pergunta(claude, instrucao, dados, "opus")[:PAUTAS + 3]:
             try:
-                certa = conferir(p, reais, [v["fala"] for v in videos], pedido["marca"])
+                certa = conferir(p, reais, [v["fala"] for v in videos], pedido["marca"], casa, ja)
+                if volta == 0 and len(videos) >= MINIMO and certa["formato"] == "reel" and not any(f["tipo"] == "video" for f in certa["fontes"]):
+                    sem_video[certa["id"]] = certa   # kept: it is used when the second round doesn't bring five
+                    raise PesquisaError("reel sem vídeo: parta de um dos vídeos (v) que sirva para o tema.")
                 boas.setdefault(certa["id"], certa)
             except PesquisaError as error:
                 print(error)
@@ -149,9 +238,12 @@ def passo_pautas(pedido, pasta, pergunta=perguntar):
         if len(boas) >= PAUTAS or not recusadas:
             break
         dados = {**dados, "quantas": PAUTAS - len(boas), "corrija": recusadas, "ja_escritas": [b["titulo"] for b in boas.values()]}
+    for k, p in sem_video.items():
+        if len(boas) < PAUTAS:
+            boas.setdefault(k, p)
     if len(boas) < MINIMO:
         raise PesquisaError("As pautas não ficaram boas o suficiente. Tente outro tema.")
-    lista = list(boas.values())[:PAUTAS]
+    lista = sorted(list(boas.values())[:PAUTAS], key=lambda p: not any(f["tipo"] == "video" for f in p["fontes"]))   # the ones with a clip to watch come first
     mostrar = [a for k in "pavb" for i, a in reais.items() if i[0] == k][:40]
     (pasta / "resultado.txt").write_text(" ".join([f"{len(lista)} pautas novas em Planejamento.", *avisos])[:500], encoding="utf-8")
     guardar_json(pronto, {"pautas": lista, "relatorio": {"brand": pedido["marca"], "tema": pedido["tema"], "achados": mostrar, "avisos": avisos[:6]}})   # last: with it on disk the step is done

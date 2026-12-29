@@ -1,0 +1,16 @@
+{
+  "result": "ok",
+  "reaberto": false,
+  "message": "Agendado para 14/12 às 18:30. O Notion já está atualizado.",
+  "item": {
+    "id": "0000000000000000000000000000a107",
+    "title": "Teste: aprovado",
+    "caption": null,
+    "start": "2026-12-14T18:30:00-03:00",
+    "driveUrl": null,
+    "drive": null,
+    "status": "Agendado",
+    "approval": "Aprovado",
+    "approved": true
+  }
+}

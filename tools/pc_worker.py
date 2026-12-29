@@ -192,21 +192,95 @@ def run_perfis(queue, options, work_dir, now=None):
 def run_memes(queue, options, work_dir):
     """6.9.2: a meme search asked for in the panel."""
     def order(task, theme, *searchers):
+        order_by = "equilibrado"
+        if searchers and searchers[-1] in {"ordem:mesma-regua", "ordem:top-recentes"}:
+            *searchers, last = searchers
+            order_by = last[6:]
         if not searchers or not set(searchers) <= MEMES_BUSCADORES:
             return None
         try:
             found = queue.call("perfis", brand=task["brand"]).get("perfis") or []
         except QueueError:   # an older server: the search still runs
             found = []
-        return {"buscadores": searchers, "perfis": valid_profiles(found)}
+        return {"buscadores": searchers, "ordem": order_by, "perfis": valid_profiles(found)}
     return run_routine(queue, options, work_dir, "memes", ROOT / "tools" / "memes" / "rotina.py", ("procurar", "ler", "criar"), order,
                        lambda folder: {"ideias": json.loads((folder / "ideias.json").read_text(encoding="utf-8"))})
 
 
+VIDEOS_TIPOS = {   # what the panel may ask for, checked again here (lib/ideias.php painel_video_alvo)
+    "tema": r"[^\x00-\x1f]{3,80}", "youtube": r"[^\x00-\x1f]{3,80}", "hashtag": r"\w{2,60}", "alta": r"[a-z]{3,20}", "criador": rf"tiktok (?:{PERFIL['tiktok']})|youtube (?:{PERFIL['youtube']})",
+    "parecidos": r"[A-Za-z0-9_.]{2,24} \d{10,30}|curto [A-Za-z0-9]{5,20}", "som": r"[A-Za-z0-9_.]{2,24} \d{10,30}|curto [A-Za-z0-9]{5,20}"}
+LOTE_VIDEOS = 8   # per call: PAINEL_VIDEO_DELIVERY
+
+
+def achar(options, step, folder, timeout):
+    """tools/memes/achar.py outside a task: marks what was delivered, or reads thumbnails."""
+    python = Path(sys.executable).with_name("python.exe")
+    env = {k: v for k, v in os.environ.items() if k.upper() not in {"FTP_PASSWORD", "PAINEL_WORKER_KEY"}}
+    run = subprocess.run([str(python if python.is_file() else sys.executable), options.get("achar") or str(ROOT / "tools" / "memes" / "achar.py"), step], cwd=folder, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=timeout, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    return run.returncode == 0
+
+
+def run_videos(queue, options, work_dir):
+    """6.9.2.9: one search for videos to swipe (Ideias). No Claude."""
+    task = queue.call("videos_claim").get("task")
+    if task is None:
+        return None
+    if not isinstance(task, dict) or not TASK_ID.fullmatch(str(task.get("id"))) or task.get("tipo") != "videos":
+        raise QueueError("A fila retornou uma busca de vídeos inválida.")
+    material, folder = task.get("material") or [], work_dir / task["id"]
+
+    def prepare():
+        if len(material) != 2 or not all(isinstance(x, str) for x in material) or not re.fullmatch(VIDEOS_TIPOS.get(material[0], "(?!)"), material[1]):
+            raise WorkerError("O pedido desta busca não é válido neste computador.")
+        (folder / "pedido.json").write_text(json.dumps({"tipo": material[0], "alvo": material[1]}, ensure_ascii=False), encoding="utf-8")
+        (folder / "erro.txt").unlink(missing_ok=True)
+
+    def deliver():
+        videos = json.loads((folder / "videos.json").read_text(encoding="utf-8"))
+        new = sum(queue.call("videos", veio={"tipo": material[0], "alvo": material[1]}, videos=videos[i:i + LOTE_VIDEOS])["novos"] for i in range(0, len(videos), LOTE_VIDEOS))
+        try:
+            achar(options, "entregues", folder, 60)
+        except (OSError, subprocess.SubprocessError):   # only means they may be read again; the panel ignores repeated ones
+            pass
+        return "Nenhum vídeo novo desta vez." if not new else "1 vídeo novo para escolher." if new == 1 else f"{new} vídeos novos para escolher."
+
+    python = Path(sys.executable).with_name("python.exe")
+    job = {"passos": [[str(python if python.is_file() else sys.executable), options.get("achar") or str(ROOT / "tools" / "memes" / "achar.py")]], "timeout": 420, "resultado": "Vídeos em Ideias."}
+    return execute(queue, task, job, work_dir, prepare, deliver)
+
+
+def run_capas(queue, options, work_dir):
+    """6.9.2.9: thumbnails of the links Bruno saved, a few per run."""
+    links = queue.call("capas").get("links") or []
+    links = [x for x in links if isinstance(x, str) and re.fullmatch(r"https://([\w-]+\.)?(tiktok\.com|youtube\.com|youtu\.be)/[^\s<>\"]{1,400}", x)][:LOTE_VIDEOS]
+    if not links:
+        return None
+    folder = work_dir / "capas"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "capas.json").unlink(missing_ok=True)
+    (folder / "links.json").write_text(json.dumps(links), encoding="utf-8")
+    try:
+        found = json.loads((folder / "capas.json").read_text(encoding="utf-8")) if achar(options, "capas", folder, 150) else [{"link": x, "capa": None} for x in links]
+    except (OSError, ValueError, subprocess.SubprocessError):
+        found = [{"link": x, "capa": None} for x in links]
+    queue.call("capas_prontas", capas=found)
+    return f"Capas: {sum(bool(c['capa']) for c in found)} de {len(links)}."
+
+
 def run_pesquisa(queue, options, work_dir):
     """6.9.6: the weekly research, asked for in the panel or queued by it on Mondays."""
+    def order(task, theme, *more):
+        if more:
+            return None
+        try:
+            casa = queue.call("pesquisa_casa", brand=task["brand"]).get("casa")
+        except QueueError:   # an older server: the search runs with the theme alone, as before
+            casa = None
+        return {"casa": casa} if isinstance(casa, dict) else {}
     return run_routine(queue, options, work_dir, "pesquisa", ROOT / "tools" / "pesquisa" / "pesquisa.py", ("perguntas", "buscas", "radar", "pautas"),
-                       lambda task, theme, *more: None if more else {}, lambda folder: json.loads((folder / "entrega.json").read_text(encoding="utf-8")))
+                       order, lambda folder: json.loads((folder / "entrega.json").read_text(encoding="utf-8")))
 
 
 def run_routine(queue, options, work_dir, kind, program, steps, order, result):
@@ -296,7 +370,8 @@ def execute(queue, task, job, work_dir, prepare=None, deliver=None):
             except (ValueError, UnicodeError):
                 raise WorkerError("O relatório estruturado não contém JSON válido.") from None
         if deliver:   # before "finish": when the panel says it is done, the result is already there
-            deliver()
+            said = deliver()
+            result = said if isinstance(said, str) else result
     except QueueError:
         raise
     except (WorkerError, OSError) as error:
@@ -348,7 +423,7 @@ def main():
         print(run_once(queue, jobs, args.work_dir.resolve()))
         memes = config.get("memes")   # {"claude": folder}. Without it this PC never asks for meme searches nor the weekly research
         if isinstance(memes, dict):
-            for name, routine in (("Memes", run_memes), ("Pesquisa", run_pesquisa), ("Perfis", run_perfis)):
+            for name, routine in (("Vídeos", run_videos), ("Memes", run_memes), ("Pesquisa", run_pesquisa), ("Capas", run_capas), ("Perfis", run_perfis)):
                 try:
                     line = routine(queue, memes, args.work_dir.resolve())
                 except (OSError, ValueError, WorkerError) as error:   # also a server that doesn't know this kind yet

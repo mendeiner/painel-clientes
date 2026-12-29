@@ -1,0 +1,206 @@
+{
+  "brands": [
+    {
+      "key": "0000000000000000000000000000d101",
+      "name": "Teste",
+      "color": "#2F6FED"
+    },
+    {
+      "key": "0000000000000000000000000000d104",
+      "name": "Teste Café",
+      "color": "#F08A24"
+    },
+    {
+      "key": "0000000000000000000000000000d103",
+      "name": "Teste Loja",
+      "color": "#17A673"
+    },
+    {
+      "key": "0000000000000000000000000000d102",
+      "name": "Teste B",
+      "color": "#2F6FED"
+    },
+    {
+      "key": "0000000000000000000000000000d106",
+      "name": "Teste B Filial",
+      "color": "#17A673"
+    }
+  ],
+  "itens": [
+    {
+      "origem": "video:000000000000ab06",
+      "de": "video",
+      "brand": null,
+      "titulo": "Oito caixas e nenhuma mão livre",
+      "nota": "Entregador equilibrando as caixas",
+      "link": "https://www.tiktok.com/@teste6/video/2000000006",
+      "rede": "tiktok",
+      "capa": true,
+      "autor": "teste6",
+      "views": 681000,
+      "vezes": 9.1,
+      "top": [
+        {
+          "texto": "pra mim eles são esses dois",
+          "curtidas": 32000
+        },
+        {
+          "texto": "eu na segunda-feira",
+          "curtidas": 5925
+        },
+        {
+          "texto": "esse atendente merece um aumento",
+          "curtidas": 540
+        },
+        {
+          "texto": "kkkkkkk",
+          "curtidas": 520
+        },
+        {
+          "texto": "achei que ia dar certo",
+          "curtidas": 140
+        }
+      ],
+      "at": "2026-12-08T10:05:00-03:00",
+      "usos": []
+    },
+    {
+      "origem": "video:000000000000ab07",
+      "de": "video",
+      "brand": null,
+      "titulo": "O cliente que volta para trocar",
+      "nota": null,
+      "link": "https://www.tiktok.com/@teste7/video/2000000007",
+      "rede": "tiktok",
+      "capa": true,
+      "autor": "teste7",
+      "views": 681000,
+      "vezes": 3.2,
+      "top": [
+        {
+          "texto": "pra mim eles são esses dois",
+          "curtidas": 32000
+        },
+        {
+          "texto": "eu na segunda-feira",
+          "curtidas": 5925
+        },
+        {
+          "texto": "esse atendente merece um aumento",
+          "curtidas": 540
+        },
+        {
+          "texto": "kkkkkkk",
+          "curtidas": 520
+        },
+        {
+          "texto": "achei que ia dar certo",
+          "curtidas": 140
+        }
+      ],
+      "at": "2026-12-08T10:05:00-03:00",
+      "usos": []
+    },
+    {
+      "origem": "link:00000000000000f1",
+      "de": "link",
+      "brand": "0000000000000000000000000000d101",
+      "titulo": "O corte no espelho, com as nossas peças.",
+      "nota": "O corte no espelho, com as nossas peças.",
+      "link": "https://www.instagram.com/reel/EXEMPLO-REF",
+      "rede": "instagram",
+      "capa": false,
+      "autor": null,
+      "views": null,
+      "vezes": null,
+      "top": null,
+      "at": "2026-12-06T21:14:00-03:00",
+      "usos": []
+    },
+    {
+      "origem": "cliente:00000000000000000000000000005101",
+      "de": "cliente",
+      "brand": "0000000000000000000000000000d101",
+      "titulo": "Link do Instagram",
+      "nota": null,
+      "link": "https://www.instagram.com/reel/EXEMPLO-TESTE/",
+      "rede": "instagram",
+      "capa": false,
+      "autor": null,
+      "views": null,
+      "vezes": null,
+      "top": null,
+      "at": null,
+      "usos": []
+    },
+    {
+      "origem": "cliente:00000000000000000000000000005102",
+      "de": "cliente",
+      "brand": "0000000000000000000000000000d101",
+      "titulo": "Bastidores da costura em câmera lenta",
+      "nota": "Bastidores da costura em câmera lenta\nCom aquela música calma do último reel.",
+      "link": null,
+      "rede": null,
+      "capa": false,
+      "autor": null,
+      "views": null,
+      "vezes": null,
+      "top": null,
+      "at": null,
+      "usos": []
+    },
+    {
+      "origem": "cliente:00000000000000000000000000005201",
+      "de": "cliente",
+      "brand": "0000000000000000000000000000d103",
+      "titulo": "Vitrine de Natal",
+      "nota": "Vitrine de Natal\nMostrar a montagem em timelapse.",
+      "link": null,
+      "rede": null,
+      "capa": false,
+      "autor": null,
+      "views": null,
+      "vezes": null,
+      "top": null,
+      "at": null,
+      "usos": []
+    },
+    {
+      "origem": "cliente:00000000000000000000000000005301",
+      "de": "cliente",
+      "brand": "0000000000000000000000000000d102",
+      "titulo": "Teste B: sugestão",
+      "nota": null,
+      "link": "https://www.instagram.com/reel/EXEMPLO-B/",
+      "rede": "instagram",
+      "capa": false,
+      "autor": null,
+      "views": null,
+      "vezes": null,
+      "top": null,
+      "at": null,
+      "usos": []
+    },
+    {
+      "origem": "link:00000000000000f2",
+      "de": "link",
+      "brand": "0000000000000000000000000000d101",
+      "titulo": "Referência do TikTok",
+      "nota": null,
+      "link": "https://www.tiktok.com/@teste/video/1",
+      "rede": "tiktok",
+      "capa": true,
+      "autor": null,
+      "views": null,
+      "vezes": null,
+      "top": null,
+      "at": "2026-12-02T18:00:00-03:00",
+      "usos": [
+        {
+          "brand": "0000000000000000000000000000d101",
+          "semana": "2026-12-07"
+        }
+      ]
+    }
+  ]
+}

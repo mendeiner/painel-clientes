@@ -20,6 +20,7 @@ import BrandLogo from '../components/BrandLogo'
 import PostThumb from '../components/PostThumb'
 import { PendingRequests } from '../components/PendingRequests'
 import Combinar from '../components/Combinar'
+import StoriesTray, { STORIES_ON } from '../components/Stories'
 import { BrandChips } from './Calendar'
 
 const sectionTitle = 'text-[14px] font-bold'
@@ -169,6 +170,7 @@ export default function Andamento() {
   return (
     <>
       <h1 className="px-4 pb-2.5 pt-3.5 text-[20px] font-extrabold leading-tight tracking-tight sm:text-2xl">Seus posts e gravações</h1>
+      {STORIES_ON && <StoriesTray brands={b.brands} className="px-4 pb-3" />}
       <BrandChips b={b} />
       <ApprovalBanner pending={pending} />
       <Combinar b={b} />

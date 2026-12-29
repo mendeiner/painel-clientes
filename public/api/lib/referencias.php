@@ -36,9 +36,10 @@ function painel_ref_link(string $link): string {
     return 'https://' . strtolower($u['host']) . rtrim($u['path'] ?? '', '/') . $keep;
 }
 
-/** POST guardar {brand, link, nota?}: the same link again only changes the note. */
+/** POST guardar {brand, link, nota?}: the same link again only changes the note. brand null = for every brand (the Ideias page, 6.9.2.9). */
 function painel_guardar(array $b, array $brandKeys): array {
-    if (!in_array($b['brand'] ?? null, $brandKeys, true)) painel_error('nao_encontrado');
+    if (array_key_exists('brand', $b) && $b['brand'] === null) $b['brand'] = '';
+    elseif (!in_array($b['brand'] ?? null, $brandKeys, true)) painel_error('nao_encontrado');
     $link = painel_ref_link(painel_valid_link($b['link'] ?? null));
     $nota = painel_valid_text($b['nota'] ?? null, 300, false) ?? '';
     $db = painel_ref_db();
@@ -54,7 +55,7 @@ function painel_guardar(array $b, array $brandKeys): array {
 
 /** $used = ["<brand>|link:<id>" => …] */
 function painel_guardado_public(array $r, array $used): array {
-    return ['id' => $r['id'], 'brand' => $r['brand'], 'link' => $r['link'], 'rede' => painel_ref_rede($r['link']), 'nota' => $r['nota'] === '' ? null : $r['nota'],
+    return ['id' => $r['id'], 'brand' => $r['brand'] === '' ? null : $r['brand'], 'link' => $r['link'], 'rede' => painel_ref_rede($r['link']), 'nota' => $r['nota'] === '' ? null : $r['nota'],
         'at' => $r['at'], 'usada' => isset($used["{$r['brand']}|link:{$r['id']}"])];
 }
 

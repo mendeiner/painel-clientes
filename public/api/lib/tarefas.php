@@ -21,8 +21,8 @@ const PAINEL_TASK_ATTEMPTS = 3;
 const PAINEL_TASK_BACKOFF = 60;         // first wait after a failure; doubles each attempt
 const PAINEL_TASK_JITTER = 30;          // + 1…30 s at random
 const PAINEL_TASK_LOG_MAX = 50;
-const PAINEL_TASK_TYPES = ['render', 'exportar', 'publicar', 'medir', 'outro', 'n8n'];   // what a person (or n8n) may create
-const PAINEL_TASK_KINDS = ['memes', 'pesquisa', 'n8n'];   // each has its own fixed program: only a claim that asks for the kind gets it
+const PAINEL_TASK_TYPES = ['outro', 'n8n'];   // what a person (or n8n) may create. Render / exportar / publicar / medir left on 2026-12-28: no program ever took them
+const PAINEL_TASK_KINDS = ['memes', 'pesquisa', 'n8n', 'videos'];   // each has its own fixed program: only a claim that asks for the kind gets it
 const PAINEL_TASK_STATES = ['fila', 'rodando', 'precisa', 'feito', 'travou'];
 
 final class TaskConflict extends RuntimeException {}   // old tentativa / wrong state → 409
@@ -310,6 +310,16 @@ function painel_tasks_saude_write(): void {
     painel_json_update("$dir/tarefas.json", function (array &$d) use ($c, $travou): void {
         $d = ['esperando' => $c['fila'] ?? 0, 'rodando' => $c['rodando'] ?? 0, 'precisa' => $c['precisa'] ?? 0, 'travou' => $travou];
     }, false);
+}
+
+/** "Suas tarefas" in Hoje: what Bruno does by hand, and the reference lists he hasn't finished judging (revisar = how many are left). */
+function painel_tasks_mine(array $tasks): array {
+    $out = [];
+    foreach ($tasks as $t) {
+        $left = $t['estado'] === 'feito' ? count(array_filter($t['shortlist']['referencias'] ?? [], fn ($r) => $r['decisao'] === 'pendente')) : 0;
+        if ($left || ($t['manual'] && $t['estado'] === 'fila')) $out[] = ['id' => $t['id'], 'title' => $t['title'], 'brand' => $t['brand'], 'post' => $t['post'], 'revisar' => $left];
+    }
+    return $out;
 }
 
 /** The tasks waiting for Bruno's answer (estado precisa), for Precisa de você. */

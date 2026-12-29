@@ -6,7 +6,7 @@ const PASSOS = [
   ['Planejar', 'Uma vez por mês, cada marca ganha 1 Reel, 1 Meme e 1 Feed por semana. Tudo é rascunho: só você vê, até tocar em Mandar para o Notion.', '/admin/planejamento', 'Abrir o Planejamento'],
   ['Combinar', 'No rascunho dá para perguntar ao cliente se ele gosta da ideia, e mandar horários para ele escolher o da gravação.', '/admin/planejamento', null],
   ['Gravar', 'As gravações aparecem no Calendário. O cliente recebe um lembrete antes.', '/admin/calendario', 'Abrir o Calendário'],
-  ['Editar', 'Ponha o link do vídeo no Drive e a legenda no post. O que o computador ou você têm a fazer fica em Tarefas.', '/admin/tarefas', 'Abrir as Tarefas'],
+  ['Editar', 'Ponha o link do vídeo no Drive e a legenda no post. O que você tem a fazer à mão aparece em Hoje.', '/admin', 'Abrir Hoje'],
   ['Aprovar', 'Mude o status para Para aprovar: o cliente vê o vídeo no painel e aprova, ou pede ajuste. A resposta chega em Precisa de você.', '/admin/precisa', 'Abrir Precisa de você'],
   ['Publicar', 'Aprovado e com horário, o post vira Agendado. Se a data ou o vídeo mudar depois, ele volta para aprovação. Pausar segura qualquer post.', '/admin/quadro', 'Abrir o Quadro'],
   ['Medir', 'Os números do Instagram chegam sozinhos. O que foi melhor aparece no Planejamento do mês seguinte.', '/admin/desempenho', 'Abrir o Desempenho'],

@@ -23,7 +23,7 @@ const ok = (cond, name, extra = '') => { if (!cond) fails++; console.log(`${cond
 const shot = async (page, name) => { await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(250); await page.screenshot({ path: join(OUT, `${name}.png`) }) }
 const noSideScroll = (page) => page.evaluate(() => document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth + 1)
 const SECTIONS = [['precisa', 'Precisa de você'], ['quadro', 'Quadro'], ['calendario', 'Calendário'], ['revisao', 'Revisão semanal'],
-  ['planejamento', 'Planejamento'], ['desempenho', 'Desempenho'], ['tarefas', 'Tarefas'], ['clientes', 'Clientes']]
+  ['planejamento', 'Planejamento'], ['desempenho', 'Desempenho'], ['clientes', 'Clientes']]
 
 /** Buttons / pill links / menu links whose text runs on two lines or is cut (same rule as test:labels). Not counted:
  *  the red count badges (they sit above / beside the label on purpose) and the two-line date rows on Precisa (data-row:
@@ -188,8 +188,8 @@ try {
   await page.goto(`${base}/admin/precisa`)
   await page.locator('[data-needs] li[data-kind]').first().waitFor()
   const cota = page.locator('[data-needs] li[data-kind="cota"]')
-  ok(await cota.count() === 2 && await cota.first().getByText('Meta da semana').isVisible() && /\/admin\/quadro\?marca=/.test(await cota.first().getByRole('link').getAttribute('href')),
-    'Precisa de você: 2 cartões "Meta da semana" que abrem o quadro da marca')
+  ok(await cota.count() === 2 && await cota.first().getByText('Meta da semana').isVisible() && /\/admin\/planejamento\?marca=[0-9a-f]{32}&mes=2026-12&semana=2026-12-07$/.test(await cota.first().getByRole('link').getAttribute('href')),
+    'Precisa de você: 2 cartões "Meta da semana" que abrem aquela semana no Planejamento')
   const ag = page.locator('[data-needs] li[data-kind="conflito"]', { hasText: 'Choca com a sua agenda' })
   ok(await ag.count() === 1, 'Precisa de você: gravação × agenda ("Choca com a sua agenda")')
   ok(await page.locator('[data-needs] li[data-kind="conflito"]', { hasText: 'quase no mesmo horário' }).count() === 1, 'Precisa de você: dois posts da mesma marca quase no mesmo horário')

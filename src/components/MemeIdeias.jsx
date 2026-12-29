@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, newSendKey } from '../lib/api'
 import { full } from '../lib/metrics'
 import { card } from './HojeExtras'
+import { Player, useClipe } from './Clipe'
 
 const TIPO = { atendimento: 'Atendente e cliente', absurdo: 'Absurdo levado a sério', trabalho: 'Vida de quem trabalha', virada: 'Virada seca', discurso: 'Discurso épico',
   medo: 'Medo em voz alta', pessoa: 'Tipo de pessoa', lista: 'Lista que aumenta', casal: 'Casal e amizade', oficio: 'Mão na massa' }
@@ -63,13 +64,14 @@ function SearchForm({ data, onSearch, onCancel }) {
   const ready = data.buscadores.filter((b) => !b.motivo)
   const [tema, setTema] = useState(data.busca?.tema ?? '')
   const [on, setOn] = useState(ready.map((b) => b.id))
+  const [ordem, setOrdem] = useState(data.ordens?.[0]?.id) // ?. : an answer kept from the version before
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const go = async (e) => {
     e.preventDefault()
     setBusy(true)
     setErr('')
-    try { await onSearch(tema.trim(), on) } catch (x) { setErr(x.field === 'text' ? 'Escreva o tema com 3 a 80 letras.' : x.message); setBusy(false) }
+    try { await onSearch(tema.trim(), on, ordem) } catch (x) { setErr(x.field === 'text' ? 'Escreva o tema com 3 a 80 letras.' : x.message); setBusy(false) }
   }
   return (
     <form onSubmit={go} aria-label="Buscar memes" className="rounded-2xl border border-navy/10 bg-white px-3.5 py-3">
@@ -88,6 +90,19 @@ function SearchForm({ data, onSearch, onCancel }) {
           )
         })}
       </div>
+      <details className="mt-1">
+        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-[13px] font-semibold text-navy/70 underline underline-offset-2">Mais opções</summary>
+        <fieldset>
+          <legend className={kicker}>Quais vídeos vêm primeiro</legend>
+          {(data.ordens ?? []).map((o) => (
+            <label key={o.id} className="relative flex min-h-12 items-center gap-2.5 rounded-xl text-[13px] leading-tight focus-within:ring-2 focus-within:ring-navy/40">
+              <input type="radio" name="meme-ordem" value={o.id} checked={ordem === o.id} onChange={() => setOrdem(o.id)} className="peer absolute inset-0 h-full min-h-12 w-full cursor-pointer appearance-none rounded-xl focus:outline-none" />
+              <span aria-hidden="true" className="h-4 w-4 shrink-0 rounded-full border-2 border-navy/40 peer-checked:border-[5px] peer-checked:border-navy" />
+              <span><b className="font-semibold">{o.nome}</b><span className="block text-[12px] text-navy/70">{o.sobre}</span></span>
+            </label>
+          ))}
+        </fieldset>
+      </details>
       {err && <p role="alert" className={`mt-2 text-[13px] font-semibold ${RED}`}>{err}</p>}
       <div className="mt-3 flex gap-2">
         {onCancel && <button type="button" onClick={onCancel} className={`${btn} flex-1 border border-navy/20 bg-white`}>Cancelar</button>}
@@ -97,15 +112,14 @@ function SearchForm({ data, onSearch, onCancel }) {
   )
 }
 
-/** The reference video's picture; tapping it opens the video. */
-function Capa({ i }) {
+/** The reference video's picture; tapping it plays the video on the card. */
+function Capa({ i, onOpen }) {
   const [broken, setBroken] = useState(false)
-  const r = i.refs[0]
   return (
-    <a href={r.link} target="_blank" rel="noreferrer" aria-label="Ver o vídeo de referência" className="relative block h-[128px] w-[72px] shrink-0 overflow-hidden rounded-xl bg-navy/[0.08]">
+    <button type="button" onClick={onOpen} aria-label="Ver o vídeo de referência" className="relative block h-[128px] w-[72px] shrink-0 overflow-hidden rounded-xl bg-navy/[0.08]">
       {i.capa && !broken && <img src={api.adminMemeCapaUrl(i.id)} alt="" loading="lazy" width="72" height="128" onError={() => setBroken(true)} className="h-full w-full object-cover" />}
       <span aria-hidden="true" className="absolute inset-x-0 bottom-0 bg-navy/75 py-0.5 text-center text-[12px] font-semibold text-paper">▶ Ver</span>
-    </a>
+    </button>
   )
 }
 
@@ -113,6 +127,7 @@ function Idea({ i, buscadores, onVote, onUse, canUse }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [motivo, setMotivo] = useState(i.motivo ?? '')
+  const [playing, setPlaying] = useClipe()
   const vote = async (voto, why) => {
     setBusy(true)
     setErr('')
@@ -126,8 +141,9 @@ function Idea({ i, buscadores, onVote, onUse, canUse }) {
   const ref = i.refs[0]
   return (
     <li data-ideia={i.id} className={`${card} flex flex-col px-3.5 py-3`}>
+      {playing && <Player links={i.refs.map((r) => r.link)} onClose={() => setPlaying(false)} />}
       <div className="flex gap-3">
-        <Capa i={i} />
+        {!playing && <Capa i={i} onOpen={() => setPlaying(true)} />}
         <div className="min-w-0 flex-1">
           <p className={kicker}>{TIPO[i.tipo]} · {i.segundos} s</p>
           <h3 className="mt-0.5 break-words text-[15px] font-bold leading-snug">{i.gancho}</h3>
@@ -191,8 +207,8 @@ export function Memes({ memes, brand, emptyWeeks, canUse, onUse, onFilled }) {
   const news = list.filter((i) => i.voto === null && !i.usada).length
   const liked = list.filter((i) => i.voto === true && !i.usada).length
   const fill = fillPlan(data.ideias, emptyWeeks)
-  const search = async (tema, buscadores) => { await api.adminMemesBuscar(brand.key, tema, buscadores); setForm(false); await load() }
-  const vote = async (id, voto, motivo) => patch((await api.adminMemeVoto(id, voto, motivo)).item)
+  const search = async (tema, buscadores, ordem) => { await api.adminMemesBuscar(brand.key, tema, buscadores, ordem); setForm(false); await load() }
+  const vote = async (id, voto, motivo) => { patch((await api.adminMemeVoto(id, voto, motivo)).item); load().catch(() => {}) } // load: the scoreboard
   const fillAll = async () => {
     setFilling(true)
     setErr('')
@@ -222,6 +238,7 @@ export function Memes({ memes, brand, emptyWeeks, canUse, onUse, onFilled }) {
     <Status data={data} />
     {error && <p className="text-[12px] text-navy/70">Sem resposta agora. Mostrando o que já tinha chegado.</p>}
     {showForm && <div className="max-w-lg"><SearchForm data={data} onSearch={search} onCancel={data.ideias.length ? () => setForm(false) : null} /></div>}
+    {data.placar?.length > 0 && <p data-n="placar" className="text-[12px] leading-snug text-navy/70">Você gostou de: {data.placar.map((p) => `${p.gostou} de ${p.total} do ${p.nome}`).join(' · ')}</p>}
     {list.length > 0 && <ul aria-label="Ideias de memes" className={grid}>{list.map((i) => <Idea key={i.id} i={i} {...props} />)}</ul>}
     {no.length > 0 && (
       <details>

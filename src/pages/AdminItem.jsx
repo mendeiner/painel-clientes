@@ -5,11 +5,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../lib/api'
 import { shortWhen } from '../lib/avisos'
-import { duration, mapsUrl } from '../lib/detail'
-import { hhmm } from '../lib/dates'
+import Agendar from '../components/Agendar'
 import BrandLogo from '../components/BrandLogo'
 import EditarPost from '../components/EditarPost'
+import GravacaoRelatorio from '../components/GravacaoRelatorio'
 import PostDriveMedia from '../components/PostDriveMedia'
+import PostThumb from '../components/PostThumb'
+import Referencia, { temVideo } from '../components/Referencia'
 import { card, StatusPill } from '../components/HojeExtras'
 import { copyText } from './Detail'
 import { ADMIN_STATUSES, ConfirmStatus, PauseButton, StatusMenu } from './AdminPages'
@@ -47,6 +49,24 @@ function Caption({ p }) {
   )
 }
 
+/** The video the idea came from (chosen in Planejamento): its picture first, playing here on tap. */
+function VideoReferencia({ r }) {
+  const [open, setOpen] = useState(false)
+  const [bad, setBad] = useState(false)
+  return (
+    <section aria-label="Referência" className={`${card} p-3`}>
+      <h2 className={`${h2} mb-2`}>Referência</h2>
+      {open ? <Referencia link={r.link} origem={r.origem} list={[]} autoplay move={null} /> : (<>
+        <button type="button" aria-label="Ver a referência" onClick={() => setOpen(true)} className="relative mx-auto block aspect-[9/16] w-full max-w-[200px] overflow-hidden rounded-xl bg-navy">
+          {r.capa && !bad && <img src={api.adminIdeiaCapaUrl(r.origem)} alt="" onError={() => setBad(true)} className="h-full w-full object-cover" />}
+          <span aria-hidden="true" className="absolute left-1/2 top-1/2 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-paper/95"><svg width="22" height="22" viewBox="0 0 24 24" fill="#01224D"><path d="M8 5v14l11-7z" /></svg></span>
+        </button>
+        <a href={r.link} target="_blank" rel="noreferrer" className="mt-1 flex min-h-11 items-center justify-center text-[13px] font-semibold underline underline-offset-2">Abrir o original ↗</a>
+      </>)}
+    </section>
+  )
+}
+
 function Post({ p, setP, setNote, reload }) {
   const [edit, setEdit] = useState(false)
   const [menu, setMenu] = useState(false)
@@ -54,35 +74,41 @@ function Post({ p, setP, setNote, reload }) {
   const [busy, setBusy] = useState(false)
   const yes = async () => {
     setBusy(true)
-    try { const r = await api.adminStatus(p.id, change.to); setP({ status: r.item.status }); setNote(r.message) } catch (e) { setNote(e.message) } finally { setBusy(false); setChange(null) }
+    try { const r = await api.adminStatus(p.id, change.to); setP({ status: r.item.status, approved: r.item.approved }); setNote(r.message) } catch (e) { setNote(e.message) } finally { setBusy(false); setChange(null) }
   }
   const closeEdit = useCallback(() => setEdit(false), [])
   const paused = (r) => { setNote(r.message); if (r.item) setP({ paused: r.item.paused }) }
+  const ref = p.referencia?.link ? p.referencia : null
+  const refVideo = !p.driveUrl && ref && temVideo(ref.link)
   const format = p.platforms.includes('IG Story') ? 'story' : p.platforms.includes('IG Feed') && !p.platforms.includes('IG Reel') ? 'image' : 'video'
   return (
     <>
       <div className={`${card} mt-3 px-3 py-3`}>
         <Steps status={p.status} />
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => setMenu(true)} className={`${btn} bg-navy text-paper`}>Mudar status</button>
+          <button type="button" onClick={() => setMenu(true)} className={`${btn} border border-navy/20`}>Mudar status</button>
           <button type="button" onClick={() => setEdit(true)} className={`${btn} border border-navy/20`}>Editar</button>
           <PauseButton item={p} onDone={paused} wide />
           <a href={p.notionUrl} target="_blank" rel="noreferrer" className={`${btn} border border-navy/20`}>Notion ↗</a>
           {p.publishedUrl && <a href={p.publishedUrl} target="_blank" rel="noreferrer" className={`${btn} border border-navy/20`}>Ver no ar ↗</a>}
         </div>
       </div>
-      <div className={`mt-3 grid items-start gap-3 ${p.driveUrl ? 'lg:grid-cols-[320px_minmax(0,1fr)]' : ''}`}>
+      {!['Publicado', 'Medido'].includes(p.status) && (
+        <Agendar key={`${p.start}|${p.status}`} p={p} onDone={(r) => { setP(r.item); setNote(r.message) }} onStale={(text) => { reload(); setNote(text) }} />
+      )}
+      <div className={`mt-3 grid items-start gap-3 ${p.driveUrl || refVideo ? 'lg:grid-cols-[320px_minmax(0,1fr)]' : ''}`}>
         {p.driveUrl && (
           <section aria-label="Mídia" className={`${card} order-last p-3 lg:order-first`}>
             {p.drive?.kind === 'file' ? <div className="mx-auto max-w-[260px]"><PostDriveMedia key={p.driveUrl} media={p.drive} href={p.driveUrl} title={p.title} format={format} admin /></div>
               : <a href={p.driveUrl} target="_blank" rel="noreferrer" className={`${btn} w-full border border-navy/20`}>Abrir no Drive ↗</a>}
           </section>
         )}
+        {refVideo && <VideoReferencia key={ref.origem} r={ref} />}
         <div className="flex min-w-0 flex-col gap-3">
           {(p.approval || p.comment) && (
             <section className={`${card} px-3 py-2.5`}>
               <h2 className={h2}>Resposta do cliente</h2>
-              <p className="mt-1 text-[14px]"><b className="font-semibold">{p.approval ?? 'Comentário'}</b>{p.answeredAt && <span className="text-navy/70"> · {shortWhen(p.answeredAt)}</span>}</p>
+              <p className="mt-1 text-[14px]"><b className="font-semibold">{p.approval ?? 'Comentário'}{p.respondidoPor && ` por ${p.respondidoPor}`}</b>{p.answeredAt && <span className="text-navy/70"> · {shortWhen(p.answeredAt)}</span>}</p>
               {p.comment && <p className="mt-1.5 whitespace-pre-line break-words rounded-lg bg-navy/[0.04] px-3 py-2 text-[14px]">{p.comment}</p>}
             </section>
           )}
@@ -93,6 +119,7 @@ function Post({ p, setP, setNote, reload }) {
               {p.recording.start && <span className="shrink-0 text-[12px] font-medium text-navy/70">{shortWhen(p.recording.start)}</span>}
             </Link>
           )}
+          {ref && !refVideo && <a href={ref.link} target="_blank" rel="noreferrer" className={`${card} flex min-h-11 items-center px-3 text-[13px] font-semibold`}>Ver a referência ↗</a>}
           {!p.driveUrl && <p className="px-1 text-[13px] text-navy/70">Sem vídeo ainda. <button type="button" onClick={() => setEdit(true)} className="min-h-11 font-semibold underline underline-offset-2">Pôr o link do Drive</button></p>}
         </div>
       </div>
@@ -100,36 +127,6 @@ function Post({ p, setP, setNote, reload }) {
       <ConfirmStatus change={change} busy={busy} onYes={yes} onNo={() => setChange(null)} />
       {edit && <EditarPost p={p} onClose={closeEdit} onDone={(r) => { setEdit(false); setP(r.item); setNote(r.message) }} onStale={(text) => { setEdit(false); reload(); setNote(text) }} />}
     </>
-  )
-}
-
-function Recording({ r }) {
-  const minutes = r.start?.length > 10 && r.end?.length > 10 ? Math.round((Date.parse(r.end) - Date.parse(r.start)) / 60000) : 0
-  return (
-    <div className="mt-3 flex max-w-2xl flex-col gap-3">
-      <section className={`${card} px-3 py-2.5 text-[14px]`}>
-        <p><b className="font-semibold">{r.start ? shortWhen(r.start) : 'Sem data'}</b>{minutes > 0 && ` – ${hhmm(r.end)} · ${duration(minutes)}`}</p>
-        {r.address && <p className="mt-1 break-words">{r.address} <a href={mapsUrl(r.address)} target="_blank" rel="noreferrer" className="whitespace-nowrap font-semibold underline underline-offset-4">Mapa ↗</a></p>}
-        <a href={r.notionUrl} target="_blank" rel="noreferrer" className={`${btn} mt-2.5 border border-navy/20`}>Notion ↗</a>
-      </section>
-      {r.checklist.length > 0 && (
-        <section className={`${card} px-3 py-2.5`}><h2 className={h2}>Para o dia</h2>
-          <ul className="mt-1 list-disc pl-5 text-[14px] leading-relaxed">{r.checklist.map((c, i) => <li key={i}>{c}</li>)}</ul>
-        </section>
-      )}
-      {r.posts.length > 0 && (
-        <section className={`${card} px-3 py-2`}><h2 className={h2}>Posts desta gravação · {r.posts.length}</h2>
-          <ul className="mt-1">{r.posts.map((p) => (
-            <li key={p.id} className="border-t border-navy/[0.07] first:border-0">
-              <Link to={`/admin/item/${p.id}`} className="flex min-h-10 items-center gap-2 py-1">
-                <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{p.title}</span>
-                {p.start && <span className="shrink-0 text-[12px] text-navy/70">{shortWhen(p.start.slice(0, 10))}</span>}<StatusPill item={p} />
-              </Link>
-            </li>
-          ))}</ul>
-        </section>
-      )}
-    </div>
   )
 }
 
@@ -157,7 +154,7 @@ export default function AdminItem() {
       {it && (
         <>
           <div className="flex items-start gap-3">
-            <BrandLogo brand={data.brand} size={40} />
+            {data.kind === 'post' && (it.foto.thumb || it.foto.capa || it.foto.ref) ? <PostThumb item={it.foto} brand={data.brand} /> : <BrandLogo brand={data.brand} size={40} />}
             <div className="min-w-0 flex-1">
               <h1 className="break-words text-[19px] font-extrabold leading-tight tracking-tight">{it.title}</h1>
               <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-navy/70">
@@ -167,7 +164,7 @@ export default function AdminItem() {
             </div>
           </div>
           {note && <p role="status" className="mt-3 rounded-xl bg-navy px-3 py-2 text-[13px] font-semibold text-paper">{note}</p>}
-          {data.kind === 'post' ? <Post p={it} setP={(v) => setData((d) => ({ ...d, item: { ...d.item, ...v } }))} setNote={setNote} reload={load} /> : <Recording r={it} />}
+          {data.kind === 'post' ? <Post p={it} setP={(v) => setData((d) => ({ ...d, item: { ...d.item, ...v } }))} setNote={setNote} reload={load} /> : <GravacaoRelatorio r={it} onChange={(v) => setData((d) => ({ ...d, item: { ...d.item, ...v } }))} />}
         </>
       )}
     </div>

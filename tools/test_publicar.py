@@ -466,6 +466,232 @@ def main():
         ok(not os.path.exists(E.data("saude", "instagram.json")), "conta desligada → Saúde volta a desligado")
         E.write_secrets(LIGADO)
 
+        print("Remarcado depois de agendado (o caso de 28/12/2026)")
+
+        def minuto(n=1):
+            """n visits of the clock, one a minute, with both jobs."""
+            for _ in range(n):
+                relogio(1)
+                for job in ("publicar", "regras"):
+                    limpa_cache()
+                    st, b, _ = E.req("GET", f"cron.php?job={job}", headers={"X-Cron-Key": CK})
+                    assert st == 200, f"{job} {st} {b}"
+            return b["jobs"]["regras"]
+
+        VIDEO2 = "https://drive.google.com/file/d/story/view"
+
+        def pagina(p):
+            zera_limite()
+            limpa_cache()
+            return E.req("GET", f"admin.php?view=item&id={p}", cookie=ck_adm)[1]["item"]
+
+        def hora(em):
+            return (AGORA[0] + datetime.timedelta(minutes=em)).strftime("%Y-%m-%dT%H:%M")
+
+        def remarca(p, em, video=True):
+            """Bruno's "Editar post": a new time and, unless video=False, a new video (that is what needs a new approval)."""
+            i = pagina(p)
+            antes, novo_ = {"date": i["start"]}, {"date": hora(em)}
+            if video:
+                antes["driveUrl"], novo_["driveUrl"] = i["driveUrl"], VIDEO2
+            return adm({"action": "editar", "id": p, "antes": antes, "novo": novo_})
+
+        def agenda(p, em, **k):
+            """Bruno's "Agendar" on the post's page."""
+            i = pagina(p)
+            return adm({"action": "agendar", "id": p, "antes": i["start"], "date": hora(em), **k})
+
+        def responde(p, decisao="aprovar", **k):
+            zera_limite()
+            return E.post("approve.php", {"id": p, "decision": decisao, **k}, ck_cli)
+
+        def aprovacao(p):
+            return (R.PAGES[p]["properties"]["Aprovação"]["select"] or {}).get("name")
+
+        IG.modo = "ok"
+        ck_cli = E.login(R.TOK_A, "1357")
+        minuto()
+        avisos()
+        n = saiu()
+        p = novo("Remarcado no painel", em=600)
+        minuto()
+        st, b = remarca(p, 12)
+        ok(st == 200 and b["reaberto"] and status(p) == "Para aprovar", "mudou o vídeo e a hora → volta para aprovação", f"{st} {b}")
+        minuto()
+        av = avisos()
+        ok(len(av) == 1 and av[0]["title"].startswith("Não vai sair às ") and av[0]["body"] == "Falta a aprovação.", "falta menos de 1 h e não está aprovado → aviso no celular", str(av))
+        minuto()
+        ok(not avisos(), "o aviso não se repete a cada minuto")
+        st, b = responde(p)
+        ok(st == 200 and b["result"] == "ok" and status(p) == "Para aprovar", "o cliente aprova", f"{st} {b}")
+        minuto()
+        ok(status(p) == "Para aprovar", "no minuto do 'Desfazer' ainda espera")
+        minuto(2)
+        ok(status(p) == "Agendado" and aprovacao(p) == "Aprovado", "depois volta SOZINHO para Agendado", f"{status(p)} {aprovacao(p)}")
+        minuto(10)
+        ok(saiu() == n + 1 and status(p) == "Publicado" and not avisos(), "e sai na hora nova, uma vez, sem aviso falso", f"{saiu() - n} {status(p)}")
+        tira(p)
+
+        n = saiu()
+        p = novo("Remarcado no Notion", em=600, aprovar="Aprovado")
+        minuto()
+        R.PAGES[p]["properties"]["Data"]["date"]["start"] = (AGORA[0] + datetime.timedelta(minutes=9)).replace(second=0).isoformat()
+        R.PAGES[p]["properties"]["Link Drive"]["url"] = VIDEO2
+        minuto()
+        ok(status(p) == "Para aprovar", "vídeo e hora mudados no Notion → a regra devolve para aprovação")
+        R.PAGES[p]["properties"]["Aprovação"] = R.sel("Aprovado")
+        minuto(3)
+        ok(status(p) == "Aprovado", "aprovado à mão no Notion → volta ao Status que tinha", status(p))
+        minuto(8)
+        ok(saiu() == n + 1 and status(p) == "Publicado", "e sai", f"{saiu() - n} {status(p)}")
+        tira(p)
+        avisos()
+
+        n = saiu()
+        p = novo("Aprovado em cima da hora", em=600)
+        minuto()
+        remarca(p, 3)
+        minuto(3)
+        responde(p)
+        minuto(5)
+        ok(saiu() == n + 1 and status(p) == "Publicado", "aprovado na hora marcada → ainda sai, dentro dos 15 min", f"{saiu() - n} {status(p)}")
+        tira(p)
+        avisos()
+
+        n = saiu()
+        p = novo("Desfeito", em=600)
+        minuto()
+        remarca(p, 8)
+        responde(p)
+        st, b = responde(p, "desfazer")
+        minuto(26)
+        ok(b["result"] == "ok" and saiu() == n and status(p) == "Atrasado", "aprovou e desfez → não volta para a agenda e não sai", f"{b.get('result')} {status(p)}")
+        av = [a["title"] for a in avisos()]
+        ok(av == ["Não vai sair às " + a for a in [av[0].removeprefix("Não vai sair às ")]] + ["Não saiu: Desfeito"], "um aviso antes e um depois da hora", str(av))
+        tira(p)
+
+        p = novo("Pediu ajuste", em=600)
+        minuto()
+        remarca(p, 30)
+        responde(p, "ajuste", comment="Trocar a foto")
+        minuto(4)
+        R.PAGES[p]["properties"]["Aprovação"] = R.sel("Aprovado")
+        minuto(4)
+        ok(status(p) == "Para aprovar", "pediu ajuste → a agenda antiga é esquecida: só o Bruno agenda de novo", status(p))
+        tira(p)
+        avisos()
+
+        p = novo("Bruno tirou da agenda", em=600)
+        minuto()
+        remarca(p, 30)
+        zera_limite()
+        adm({"action": "status", "id": p, "status": "Para aprovar"})
+        responde(p)
+        minuto(4)
+        av = avisos()
+        ok(status(p) == "Para aprovar" and av and "Mude para Agendado" in av[-1]["body"], "o Bruno escolheu o Status à mão → não volta sozinho, mas avisa o que falta", f"{status(p)} {av}")
+        pr = precisa()
+        ok(pr.get(f"agendar:{p}", {}).get("kind") == "agendar", "e aparece em Precisa de você: 'Aprovado, mas sem agendar'", str(pr.get(f"agendar:{p}")))
+        n = saiu()
+        minuto(45)
+        av = avisos()
+        ok(saiu() == n and status(p) == "Atrasado" and [a["title"] for a in av] == ["Não saiu: Bruno tirou da agenda"], "passou da hora aprovado e sem agendar → Atrasado + aviso (antes: silêncio)", f"{status(p)} {av}")
+        tira(p)
+
+        p = novo("Pausado e sem aprovar", em=30, aprovar=None)
+        zera_limite()
+        limpa_cache()
+        assert adm({"action": "pausar", "id": p, "on": True})[0] == 200
+        q = novo("Outra rede", em=30, aprovar=None, plataforma=("TikTok",))
+        minuto(2)
+        ok(not avisos(), "pausado, ou que o painel não publica (TikTok) → sem aviso")
+        tira(p, q)
+
+        p = novo("Notion fora na volta", em=600)
+        minuto()
+        remarca(p, 30)
+        responde(p)
+        relogio(3)
+        guardado = R.FakeNotion.do_PATCH
+        R.FakeNotion.do_PATCH = lambda self: (self.body(), self.send(503, {"code": "service_unavailable", "message": "fora"}))
+        limpa_cache()
+        st, b, _ = E.req("GET", "cron.php?job=regras", headers={"X-Cron-Key": CK})
+        R.FakeNotion.do_PATCH = guardado
+        ok(status(p) == "Para aprovar", "o Notion falhou ao gravar", f"{st} {b}")
+        minuto(2)
+        ok(status(p) == "Agendado", "no minuto seguinte tenta de novo e volta para Agendado", status(p))
+        tira(p)
+        avisos()
+
+        print("O horário é do Bruno: mudar só a hora não derruba a aprovação")
+        IG.modo = "ok"
+        n = saiu()
+        p = novo("Só a hora, no painel", em=600)
+        minuto()
+        st, b = remarca(p, 12, video=False)
+        ok(st == 200 and not b["reaberto"] and status(p) == "Agendado" and b["item"]["approved"], "hora nova no painel → continua Agendado", f"{st} {b}")
+        q = novo("Só a hora, no Notion", em=600)
+        db = sqlite3.connect(E.data("painel.sqlite"), timeout=5)
+        db.execute("UPDATE approvals SET fp = 'antes-de-28-12' WHERE post = ?", (q,))   # a row saved by the old rule (time inside fp)
+        db.commit()
+        db.close()
+        minuto()
+        R.PAGES[q]["properties"]["Data"]["date"]["start"] = (AGORA[0] + datetime.timedelta(minutes=9)).replace(second=0).isoformat()
+        minuto(14)
+        ok(saiu() == n + 2 and status(p) == status(q) == "Publicado" and not avisos(), "os dois saem na hora nova, uma vez, sem aviso", f"{saiu() - n} {status(p)} {status(q)}")
+        st, b = agenda(p, 60)
+        ok(st == 409 and "já saiu" in b["message"], "o que já saiu não agenda de novo", f"{st} {b}")
+        tira(p, q)
+
+        print("Agendar na página do post")
+        n = saiu()
+        p = novo("Agendar", em=600, aprovar=None)
+        R.PAGES[p]["properties"]["Status"] = R.sel("Para aprovar")
+        w = len(R.WRITES)
+        st, b = agenda(p, 12)
+        ok(st == 409 and "não está aprovado" in b["message"] and len(R.WRITES) == w and not pagina(p)["approved"], "sem aprovação → não agenda, nada escrito", f"{st} {b}")
+        st, b = responde(p)
+        ok(st == 200 and pagina(p)["approved"], "o cliente aprova → dá para agendar", f"{st} {b}")
+        w = len(R.WRITES)
+        st, b = agenda(p, -5)
+        ok(st == 422 and "já passou" in b["message"], "horário que passou → 422", f"{st} {b}")
+        st, b = agenda(p, 12, date=hora(12)[:10])
+        ok(st == 422, "só o dia, sem hora → 422", f"{st} {b}")
+        st, b = agenda(p, 12, antes="2020-01-01T10:00:00-03:00")
+        ok(st == 409 and len(R.WRITES) == w, "a data mudou no Notion enquanto isso → 409; até aqui nada escrito", f"{st} {b}")
+        st, b = agenda(p, 12)
+        ok(st == 200 and status(p) == "Agendado" and len(R.WRITES) == w + 1, "Agendar → Agendado, uma escrita", f"{st} {b}")
+        st, b = responde(p, "desfazer")
+        ok(status(p) == "Agendado" and aprovacao(p) == "Aprovado", "depois de agendado o cliente não desfaz mais", f"{st} {b}")
+        minuto(14)
+        ok(saiu() == n + 1 and status(p) == "Publicado" and not avisos(), "sai sozinho na hora", f"{saiu() - n} {status(p)}")
+        tira(p)
+
+        n = saiu()
+        p = novo("Perdeu a hora", em=5, aprovar=None)
+        R.PAGES[p]["properties"]["Status"] = R.sel("Para aprovar")
+        responde(p)
+        minuto(22)
+        ok(status(p) == "Atrasado" and pagina(p)["approved"], "aprovado e não agendado: passou da hora → Atrasado, ainda aprovado", status(p))
+        st, b = agenda(p, 6)
+        minuto(8)
+        ok(st == 200 and saiu() == n + 1 and status(p) == "Publicado", "novo horário → sai, sem pedir aprovação de novo", f"{st} {saiu() - n} {status(p)}")
+        tira(p)
+
+        n = saiu()
+        p = novo("Vídeo trocado", em=60)
+        minuto()
+        R.PAGES[p]["properties"]["Link Drive"]["url"] = VIDEO2
+        st, b = agenda(p, 5)
+        ok(st == 409, "vídeo trocado no Notion → não agenda", f"{st} {b}")
+        zera_limite()
+        adm({"action": "status", "id": p, "status": "Bloqueado"})
+        st, b = agenda(p, 5)
+        minuto(8)
+        ok(st == 409 and saiu() == n and status(p) == "Bloqueado", "bloqueado → não agenda e não sai", f"{st} {b}")
+        tira(p)
+        avisos()
+
         print("Segredos")
         log = open(E.data("painel.log"), encoding="utf-8").read()
         ok(not any(t in log for t in IG.tokens) and "Legenda de teste" not in log and USER not in log, "painel.log sem token, sem legenda e sem a conta")

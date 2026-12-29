@@ -282,12 +282,13 @@ function UndoButton({ undo }) {
 
 /** The client's answer, once given (aprovado / ajuste_pedido). */
 function AnswerBox({ p, notice, undo }) {
+  const { session } = useSession()
   const ajuste = p.status === 'ajuste_pedido'
   return (
     <section className="mx-4 mt-3 rounded-2xl border border-navy/10 bg-paper px-3.5 py-3" aria-live="polite">
       {notice && <p className="text-[15px] font-semibold leading-snug pb-3 mb-3 border-b border-navy/10">{notice}</p>}
-      <h2 className="text-[12px] font-semibold text-navy/70">Sua resposta</h2>
-      <p className="text-[15px] font-semibold leading-snug mt-1.5">{answerText(p.status, p.answer)}</p>
+      <h2 className="text-[12px] font-semibold text-navy/70">{p.answer?.por ? 'Resposta' : 'Sua resposta'}</h2>
+      <p className="text-[15px] font-semibold leading-snug mt-1.5">{answerText(p.status, p.answer, session?.pessoa?.id)}</p>
       {p.answer?.comment && (
         <p className="mt-2.5 rounded-xl bg-navy/[0.04] px-3.5 py-3 text-[15px] leading-relaxed whitespace-pre-line">{p.answer.comment}</p>
       )}
@@ -340,7 +341,7 @@ function PendingBox({ notice }) {
 // ── pages ───────────────────────────────────────────────────────────────────
 function PostDetail({ p: initial, brand }) {
   const { reloadAvisos } = useOutletContext() ?? {}
-  const { lost } = useSession()
+  const { lost, session } = useSession()
   const [p, setP] = useState(initial)
   const [notice, setNotice] = useState(null)
   // 4.1 undo: when the answer was given (phone clock). Opened again within the minute → the server's "Respondido em".
@@ -388,6 +389,7 @@ function PostDetail({ p: initial, brand }) {
     }
   }
   const st = POST_STATUS[p.status]
+  const other = p.answer?.por && p.answer.por.id !== session?.pessoa?.id ? p.answer.por.nome.split(' ')[0] : null // someone else of the same account answered
   const kicker = p.platforms.map((x) => PLATFORM[x]).join(' · ') || 'Post'
   const driveFile = p.driveUrl && p.drive?.kind === 'file' ? p.drive : null
   const driveFolder = p.drive?.kind === 'folder'
@@ -399,7 +401,7 @@ function PostDetail({ p: initial, brand }) {
     : `${reel ? 'Reels/R' : 'Posts/P'}${p.id.slice(-8).toUpperCase()}/`
   return (
     <>
-      <Head kicker={kicker} title={p.title} brand={brand} chip={st && <Chip cls={st.cls}>{st.long || st.label}</Chip>} />
+      <Head kicker={kicker} title={p.title} brand={brand} chip={st && <Chip cls={st.cls}>{other ? (p.status === 'aprovado' ? `Aprovado por ${other} ✓` : `${other} pediu ajuste`) : st.long || st.label}</Chip>} />
       {!p.stories && <StageBar status={p.status} />}
       <div className="mx-4 rounded-2xl border border-navy/10 bg-paper px-4 py-1">
         <Fact icon={ICON.when}>{postWhen(p)}</Fact>

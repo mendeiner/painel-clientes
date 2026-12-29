@@ -55,7 +55,7 @@ The complete source JSON stays on the PC; the review fields and decisions live i
 
 ### The result Bruno can actually use
 
-Tarefas shows **Revisar N ideias**, opening `/painel/admin/tarefas?revisar=<task-id>`. Each reference shows a clickable
+Hoje, under Suas tarefas, shows **Revisar N ideias**, opening `/painel/admin/revisar/<task-id>`. Each reference shows a clickable
 **Abrir referência** link, metrics and collection time, publication date when available, and its adaptation proposal.
 **Aprovar ideia** selects it for planning; **Descartar** excludes it; **Desfazer decisão** returns it to pending.
 Decisions persist on the server after reload and are available through the admin API. A repeated identical decision
@@ -67,6 +67,38 @@ tasks do not gain structured data automatically: submit a new task with `relator
 
 Implementation and browser tests are local until the explicitly authorized deployment. A mock preview uses Teste,
 not real client data. The n8n integration credentials and endpoints are still future work.
+
+## How other people do it (research of 2026-12-28)
+
+Read: the automatic transcripts of the videos below, plus the pages linked. Creators' results are their own claims.
+
+**The pipeline is nearly the same everywhere**
+
+| Step | What they do | Seen in |
+|---|---|---|
+| 1. List | A hand-picked list of creators per niche. One uses 19 for one account and 91 for another | [Faschang](https://www.youtube.com/watch?v=ePO5EwlQwqs), [Melnikov](https://www.youtube.com/watch?v=JhtbnZUU_8E) |
+| 2. Collect | An outside scraper reads each creator's last 15–30 days or last 40 Reels, without a login. Mostly Apify | the same, [Cooperson](https://www.youtube.com/watch?v=Cz188XkMefQ), [Dhiraj S](https://www.youtube.com/watch?v=XNBSqoIJX5U) |
+| 3. Outlier | Views ÷ that creator's own median. Faschang keeps 5x, or 3x with 50k+ views; others keep the top 2–3 per creator | Faschang, Cooperson |
+| 4. Watch | Only for the winners: download, a few frames + transcript, and the AI says why it worked | Faschang, Cooperson (FFmpeg + Whisper on his computer), Melnikov (Gemini) |
+| 5. Pick | A person says yes / no on a list | Faschang |
+| 6. Write | Three hooks and a script per idea, for the brand | Faschang, Melnikov |
+| 7. Test | The three hooks go out as trial Reels; the best one stays | Faschang |
+
+**How teams with people do it.** Duolingo's former social lead goes through the week every Monday, plans two weeks ahead at most, drops the plan
+when something bigger appears, and calls the comment section "your social brief" ([interview](https://www.youtube.com/watch?v=jnORCh1HiGE)).
+Agency guides (advice, not evidence) ask the scout for three things per find: the link, why it is spreading, and the brand's version. They call a
+format reusable after seeing it 5–10 times from different creators ([HireOverseas](https://www.hireoverseas.com/playbooks/how-to-market-with-meme-accounts)).
+
+**What this panel already has:** steps 3, 5 and 6, transcripts, Bruno's taste, and the no-copy check. **What is missing, in order of value:**
+
+1. **TikTok creators (steps 1 and 2).** Free, no login, no account: `yt-dlp`, already on the PC. Test of 2026-12-28: 5 of 5 creators answered, 30
+   videos each, in under 10 s, with views and shares; 34 of the 150 had 5x the creator's median or more. One test: it failed on a creator on 2026-12-24.
+2. **Instagram, later.** Paid services are out (Bruno, 2026-12-28: "100% free"). The free way is Meta's own Business Discovery, through the app the
+   panel already has: Reels views, likes, comments and link of other Business / Creator accounts. Not tested. The token needs two more permissions
+   (`instagram_manage_insights`, `pages_read_engagement`). No automatic reading with a logged-in client account: those accounts publish the posts.
+3. **Watching (step 4).** Today only speech is read, so a joke made with the picture is skipped. Frames of the 10–15 best only, deleted afterwards.
+4. **Repeated formats.** Group the readings by how the joke works: the same one in 5+ creators within 14 days = "formato em alta".
+5. **Learning.** Bring the result of each published meme back to its reference, so what works for the brand weighs more.
 
 ## Evidence and selection rules
 

@@ -13,6 +13,12 @@
     "chamada": "Qual peça a gente testa agora?",
     "fontes": [
       {
+        "tipo": "casa",
+        "texto": "Teste: a camisa nova, lavada dez vezes",
+        "numero": "publicado em 02/12",
+        "link": null
+      },
+      {
         "tipo": "pergunta",
         "texto": "Essa peça encolhe quando lava?",
         "numero": "4 comentários parecidos · 312 curtidas",

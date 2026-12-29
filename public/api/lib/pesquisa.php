@@ -10,7 +10,7 @@ require_once __DIR__ . '/pipeline.php';   // painel_db
 require_once __DIR__ . '/tarefas.php';
 
 const PAINEL_PESQUISA_PASSOS = ['Ouvir perguntas e dores', 'Ver o que as pessoas digitam', 'Achar vídeos acima do normal', 'Escrever 5 pautas'];
-const PAINEL_PESQUISA_FONTES = ['pergunta', 'busca', 'video', 'alta'];
+const PAINEL_PESQUISA_FONTES = ['pergunta', 'busca', 'video', 'alta', 'casa'];   // casa = what this brand itself did or planned
 const PAINEL_PESQUISA_MAX = 10;     // pautas per delivery
 const PAINEL_PESQUISA_LIST = 40;    // shown per brand
 const PAINEL_PESQUISA_HOUR = 2;     // Monday, local time
@@ -56,7 +56,7 @@ function painel_pauta_clean(mixed $p): array {
     if (!in_array($p['formato'] ?? null, ['reel', 'feed'], true)) throw new InvalidArgumentException('formato');
     $d = ['titulo' => $text($p['titulo'] ?? null, 120), 'formato' => $p['formato'], 'porque' => $text($p['porque'] ?? null, 300), 'gancho' => $text($p['gancho'] ?? null, 140),
         'roteiro' => array_map(fn ($x) => $text($x, 200), $list($p['roteiro'] ?? null, 2, 6)), 'chamada' => $text($p['chamada'] ?? null, 140),
-        'fontes' => array_map($source, $list($p['fontes'] ?? null, 1, 5))];
+        'fontes' => array_map($source, $list($p['fontes'] ?? null, 1, 6))];
     if (mb_strlen(painel_pauta_nota($d)) > 500) throw new InvalidArgumentException('nota');
     return [$p['id'], $p['brand'], $d];
 }
@@ -87,6 +87,74 @@ function painel_pesquisa_receive(mixed $pautas, mixed $report): array {
         $d = json_decode($r['dados'], true, 16, JSON_THROW_ON_ERROR);
         return ['id' => $r['id'], 'brand' => $r['brand'], 'titulo' => $d['titulo'], 'voto' => (int) $r['voto'] === 1, 'motivo' => $r['motivo']];
     }, $db->query('SELECT * FROM pautas WHERE voto IS NOT NULL ORDER BY votou DESC LIMIT 200')->fetchAll(PDO::FETCH_ASSOC));
+}
+
+const PAINEL_PESQUISA_DIAS = 120;    // how far back the brand's own posts are read
+const PAINEL_PESQUISA_COMUNS = ['chef', 'restaurante', 'pizzaria', 'pizza', 'cafe', 'cafeteria', 'loja', 'padaria', 'confeitaria', 'cozinha', 'buffet', 'casa', 'moda', 'gastronomia', 'bar', 'dos', 'das', 'com', 'por', 'the'];
+
+/** A post's own words without who it belongs to: no client name (any client's), @, #, link, e-mail or phone. */
+function painel_pesquisa_sem_nome(string $text, array $names): string {
+    $text = preg_replace('~https?://\S+|www\.\S+|\S+@\S+\.\S+|[@#][\p{L}\p{N}_.]+|[+(]*\d[\d\s().\-]{7,}\d~u', ' ', $text) ?? '';
+    $plain = fn (string $s) => strtr(mb_strtolower($s), ['á' => 'a', 'à' => 'a', 'â' => 'a', 'ã' => 'a', 'é' => 'e', 'ê' => 'e', 'í' => 'i', 'ó' => 'o', 'ô' => 'o', 'õ' => 'o', 'ú' => 'u', 'ü' => 'u', 'ç' => 'c']);
+    $roots = $short = [];
+    foreach ($names as $n) {
+        foreach (preg_split('/[^\p{L}\p{N}]+/u', $n . ' ' . preg_replace('/(?<=\p{Ll})(?=\p{Lu})/u', ' ', $n), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $w) {
+            $w = $plain($w);
+            if (in_array($w, PAINEL_PESQUISA_COMUNS, true) || in_array(rtrim($w, 's'), PAINEL_PESQUISA_COMUNS, true)) continue;
+            if (strlen($w) >= 4) $roots[substr($w, 0, 7)] = true;   // 7 letters: a small spelling change is still the same name
+            elseif (strlen($w) === 3) $short[$w] = true;            // a short one only as the whole word
+        }
+    }
+    $text = preg_replace_callback('/[\p{L}\p{N}]+/u', function ($m) use ($plain, $roots, $short) {
+        $w = $plain($m[0]);
+        if (isset($short[$w])) return '';
+        foreach ($roots as $r => $_) if (str_starts_with($w, (string) $r)) return '';
+        return $m[0];
+    }, $text) ?? '';
+    return trim(preg_replace('/[\s\x00-\x1F\x7F]+/u', ' ', $text) ?? '');
+}
+
+/**
+ * What this brand really does, for the PC to know what to look for: its Instagram captions, the day's Stories, what is in production and planned.
+ * "ja" = titles already suggested. The brand's name never leaves the server.
+ */
+function painel_pesquisa_casa(mixed $brand): array {
+    require_once __DIR__ . '/data.php';
+    require_once __DIR__ . '/metricas.php';
+    require_once __DIR__ . '/referencias.php';
+    $clients = painel_clients()['data'];
+    $client = null;
+    foreach ($clients as $c) if ($c['id'] === $brand && $c['active']) $client = $c;
+    if ($client === null) throw new InvalidArgumentException('brand');
+    $names = array_column($clients, 'name');
+    $out = [];
+    $add = function (string $estado, ?string $dia, string $text) use (&$out, $names) {
+        $text = mb_substr(painel_pesquisa_sem_nome($text, $names), 0, 240);
+        if (mb_strlen($text) >= 5 && !in_array($text, array_column($out, 'texto'), true)) $out[] = ['estado' => $estado, 'dia' => $dia, 'texto' => $text];
+    };
+    $today = painel_now()->format('Y-m-d');
+    $since = painel_now()->getTimestamp() - PAINEL_PESQUISA_DIAS * 86400;
+    foreach (painel_met_all("SELECT publicado, legenda FROM pecas WHERE brand = ? AND tipo != 'story' AND legenda != '' AND publicado >= ? ORDER BY publicado DESC LIMIT 25", [$brand, $since]) as $r) {
+        $add('publicado', painel_now()->setTimestamp((int) $r['publicado'])->format('Y-m-d'), (string) $r['legenda']);
+    }
+    $captions = count($out) > 0;   // Instagram's own text is better than the title in Notion; without it, the published ones count too
+    try {
+        $posts = painel_posts($client)['data'];
+        usort($posts, fn ($a, $b) => strcmp($b['date'] ?? '9999', $a['date'] ?? '9999'));
+        foreach (array_slice($posts, 0, 25) as $p) {
+            $day = $p['date'] === null ? null : substr($p['date'], 0, 10);
+            $live = in_array($p['status'], ['Publicado', 'Medido'], true);
+            if ($live && $captions) continue;
+            if ($day === null || $day >= painel_add_days($today, -30)) $add($live ? 'publicado' : 'em produção', $day, $p['title'] . ($p['caption'] ? ": {$p['caption']}" : ''));
+        }
+    } catch (NotionError $e) {
+        painel_log('warn', "pesquisa: posts indisponíveis ({$e->kind})");
+    }
+    $rows = function (PDO $db, string $sql) use ($brand): array { $st = $db->prepare($sql); $st->execute([$brand]); return $st->fetchAll(PDO::FETCH_NUM); };
+    foreach ($rows(painel_plano_db(), "SELECT ideia, semana FROM plano WHERE brand = ? AND post = '' ORDER BY semana DESC LIMIT 10") as [$idea, $week]) $add('planejado', $week, $idea);
+    foreach ($rows(painel_ref_db(), "SELECT nota FROM guardados WHERE brand = ? AND nota != '' LIMIT 5") as [$note]) $add('guardado', null, $note);
+    $old = array_map(fn ($r) => json_decode($r[0], true, 16, JSON_THROW_ON_ERROR)['titulo'], $rows(painel_pesquisa_db(), 'SELECT dados FROM pautas WHERE brand = ? ORDER BY at DESC LIMIT ' . PAINEL_PESQUISA_LIST));
+    return ['hoje' => $today, 'linhas' => $out, 'ja' => $old];
 }
 
 function painel_pautas_used(string $brand): array {

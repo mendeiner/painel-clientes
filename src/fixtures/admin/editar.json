@@ -10,6 +10,7 @@
     "driveUrl": null,
     "drive": null,
     "status": "Em produção",
-    "approval": null
+    "approval": null,
+    "approved": false
   }
 }

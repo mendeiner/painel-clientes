@@ -857,7 +857,17 @@ export function buildAdminBoard(today = MOCK_TODAY) {
   return { columns, brands }
 }
 
+/** Same rule as painel_post_approved (lib/pipeline.php), without the panel's own store. */
+const postApproved = (p) => ['Aprovado', 'Agendado'].includes(p.status) || (['Para aprovar', 'Atrasado', 'Travou'].includes(p.status) && p.approval === 'Aprovado')
+
 /** admin.php ?view=item: one post / recording of any active account (Notion labels). null = 404. */
+// posts planned in the panel keep the reference of their idea (lib/ideias.php painel_post_referencia)
+export const REFS = new Map([[id('a101'), { origem: 'plano:00000000000000c9', link: 'https://www.tiktok.com/@teste/video/7300000000000000001', capa: true }]])
+function postFoto(p) {
+  const thumb = thumbOf(p.driveUrl)
+  const capa = thumb ? null : CAPAS.get(p.id) ?? null
+  return { id: p.id, thumb, capa, ref: !thumb && !capa && REFS.get(p.id)?.capa ? REFS.get(p.id).origem : null }
+}
 export function buildAdminItem(itemId) {
   const brands = adminAccounts().filter((c) => c.active).flatMap((c) => accountBrands(c.id))
   const brandOf = (x) => brands.find((b) => b.key === x.client)
@@ -867,14 +877,14 @@ export function buildAdminItem(itemId) {
   if (p) {
     const r = RECORDINGS.find((x) => x.id === p.recording)
     return { kind: 'post', brand: brandOf(p), item: { id: p.id, title: p.title, brand: p.client, start: p.date ?? null, platforms: p.platforms, status: p.status ?? null,
-      approval: p.approval ?? null, paused: PAUSED.has(p.id), comment: nn(p.clientComment), answeredAt: p.answeredAt ?? null, caption: nn(p.caption), hashtags: nn(p.hashtags),
-      driveUrl: nn(p.driveUrl), drive: driveMedia(p.driveUrl), publishedUrl: nn(p.publishedUrl), recording: r ? { id: r.id, title: r.title, start: r.start ?? null } : null, notionUrl } }
+      approval: p.approval ?? null, approved: postApproved(p), paused: PAUSED.has(p.id), comment: nn(p.clientComment), answeredAt: p.answeredAt ?? null, caption: nn(p.caption), hashtags: nn(p.hashtags),
+      driveUrl: nn(p.driveUrl), drive: driveMedia(p.driveUrl), publishedUrl: nn(p.publishedUrl), recording: r ? { id: r.id, title: r.title, start: r.start ?? null } : null,
+      foto: postFoto(p), referencia: REFS.get(p.id) ?? null, notionUrl } }
   }
   const r = RECORDINGS.find((x) => x.id === itemId && brandOf(x))
   if (!r) return null
   return { kind: 'recording', brand: brandOf(r), item: { id: r.id, title: r.title, brand: r.client, start: r.start ?? null, end: r.end ?? null, status: r.status ?? null,
-    address: nn(r.address), checklist: lines(r.checklist), posts: POSTS.filter((x) => x.recording === r.id && brandOf(x))
-      .map((x) => ({ id: x.id, title: x.title, start: x.date ?? null, status: x.status ?? null })).sort((a, b) => cmp(a.start ?? '9999', b.start ?? '9999')), notionUrl } }
+    address: nn(r.address), checklist: lines(r.checklist), notionUrl } } // + what to film: scripts/gravar-data.mjs
 }
 
 // 6.4 Pausar (the panel's store in admin.php; here a Set). "Teste: post do dia" starts paused so the preview shows one.
@@ -942,13 +952,13 @@ export function buildAdminData(body, { apply = false, answers = DATAS_ANSWERS } 
 }
 
 // 6.6 Tarefas: the queue (PHP: table "tarefas"). One of each state so the preview shows every card.
-const TASK_TIPOS = ['render', 'exportar', 'publicar', 'medir', 'outro']
+const TASK_TIPOS = ['outro', 'n8n']
 const tk = (n) => `00000000000000${String(n).padStart(2, '0')}`.slice(-16)
 const at = (d, hm) => `${d}T${hm}:00-03:00`
 const T_DAY = MOCK_TODAY
 function mockTask(o) {
   const passos = o.passos ?? ['Abrir o projeto', 'Renderizar', 'Exportar para a pasta']
-  return { id: o.id, tipo: o.tipo ?? 'render', title: o.title, post: o.post ?? null, brand: o.brand ?? null, material: o.material ?? [],
+  return { id: o.id, tipo: o.tipo ?? 'outro', title: o.title, post: o.post ?? null, brand: o.brand ?? null, material: o.material ?? [],
     passos, esperado: o.esperado ?? '', estado: o.estado, tentativa: o.tentativa ?? 0, maxTentativas: 3, passo: o.passo ?? 0,
     erro: o.erro ?? null, resultado: o.resultado ?? null, log: o.log ?? [{ at: at(T_DAY, '08:00'), passo: 0, texto: 'Criada.' }],
     ate: o.ate ?? null, manual: o.manual ?? false, espera: o.espera ?? null, criado: o.criado ?? at(T_DAY, '08:00'), at: o.at ?? at(T_DAY, '09:00') }
@@ -1062,13 +1072,15 @@ export function buildAdminCalendario({ today = MOCK_TODAY, answers = DATAS_ANSWE
 
 // 6.11 Planejamento (PHP: lib/plano.php, table "plano"). `post` = already sent to Notion.
 const PLANO_NOTION = { reel: ['Reel', 'IG Reel'], meme: ['Meme', 'IG Reel'], feed: ['Feed', 'IG Feed'] }
-const pc = (n, o) => ({ id: `00000000000000a${n}`, brand: T, link: null, nota: null, material: null, origem: null, dia: null, hora: null, cliente: null, clienteTexto: null, clienteNota: null, post: null, ...o, semana: o.semana ?? mondayOf(o.dia) })
+const pc = (n, o) => ({ id: `00000000000000a${n}`, brand: T, link: null, nota: null, material: null, origem: null, dia: null, hora: null, cliente: null, clienteTexto: null, clienteNota: null, gravacao: null, post: null, ...o, semana: o.semana ?? mondayOf(o.dia) })
 export const PLANO = [
   pc(1, { formato: 'reel', ideia: 'Bastidores da coleção de verão', dia: '2027-01-06', hora: '18:00', material: true, nota: 'Abrir com a costura em câmera lenta.' }),
-  pc(2, { formato: 'meme', ideia: 'Quando o cliente pede só mais uma foto', semana: '2027-01-04', material: false }),
+  pc(2, { formato: 'meme', ideia: 'Quando o cliente pede só mais uma foto', semana: '2027-01-04', material: false, link: 'https://www.tiktok.com/@teste/video/2000000031', nota: 'Fazer no balcão, com a cliente de costas.', gravacao: id('c101') }),
   pc(3, { formato: 'feed', ideia: 'Três looks para voltar das férias', dia: '2027-01-19', hora: '12:00' }),
-  pc(4, { formato: 'reel', ideia: 'Um dia com a costureira', semana: '2027-01-18', nota: 'Pedir para a costureira levar o avental azul.', cliente: 'enviada',
+  pc(4, { formato: 'reel', ideia: 'Um dia com a costureira', semana: '2027-01-18', nota: 'Pedir para a costureira levar o avental azul.', cliente: 'enviada', gravacao: id('c101'),
     clienteTexto: 'A gente acompanha a costureira do primeiro corte até a peça pronta. Fica bom para vocês?' }),
+  // 6.9.2.10 already a post in Notion, linked there to the recording: its reference comes from this row
+  pc(5, { formato: 'reel', ideia: 'Teste: em produção', dia: '2026-12-10', hora: '18:00', link: 'https://www.tiktok.com/@teste/video/2000000032', nota: 'Começar pelo espelho.', origem: 'link:00000000000000f2', post: id('a101') }),
 ]
 // 6.9.2 saved links and profiles, 6.11 questions about the recording's date (their answers: scripts/combinar-data.mjs)
 export const GUARDADOS = [
@@ -1085,10 +1097,11 @@ export const ENQUETES = [
     estado: 'aberta', escolha: null, comentario: null, at: '2026-12-08T09:00:00-03:00' },
 ]
 const planoWeeks = (mes) => { const out = []; for (let d = `${mes}-01`; d.startsWith(mes); d = addDays(d, 1)) if (parseDay(d).getUTCDay() === 4) out.push(addDays(d, -3)); return out }
-const planoFormat = (p) => (p.format && p.format !== 'Story' ? p.format.toLowerCase() : /\bmeme\b/i.test(p.title) ? 'meme'
+export const planoFormat = (p) => (p.format && p.format !== 'Story' ? p.format.toLowerCase() : /\bmeme\b/i.test(p.title) ? 'meme'
   : p.platforms.includes('IG Reel') || p.platforms.includes('TikTok') ? 'reel' : p.platforms.includes('IG Feed') ? 'feed'
     : p.storiesTotal != null || p.platforms.join() === 'IG Story' ? undefined : null)
-const planoWhen = (r) => (r.dia ? (r.hora ? `${r.dia}T${r.hora}:00-03:00` : r.dia) : null)
+export const planoWhen = (r) => (r.dia ? (r.hora ? `${r.dia}T${r.hora}:00-03:00` : r.dia) : null)
+export const recAhead = (r) => Boolean(r.start) && r.status !== 'Cancelada' && (r.end ?? r.start).slice(0, 10) >= MOCK_TODAY
 export const planoPublic = ({ post: _post, ...r }) => r // eslint-disable-line no-unused-vars
 export function buildAdminPlanejamento({ mes = null, today = MOCK_TODAY, plano = PLANO, answers = DATAS_ANSWERS } = {}) {
   mes ??= `${addDays(`${today.slice(0, 7)}-28`, 5).slice(0, 7)}`
@@ -1119,9 +1132,10 @@ export function buildAdminPlanejamento({ mes = null, today = MOCK_TODAY, plano =
     mes, today, weeks, brands,
     pieces: drafts.filter((r) => weeks.includes(r.semana)).sort((a, b) => cmp(`${a.semana}${a.dia ?? ''}`, `${b.semana}${b.dia ?? ''}`)).map(planoPublic),
     posts: POSTS.filter((p) => keys.has(p.client) && inWin(p.date) && planoFormat(p) !== undefined).sort((a, b) => cmp(a.date, b.date))
-      .map((p) => ({ id: p.id, brand: p.client, semana: mondayOf(p.date.slice(0, 10)), formato: planoFormat(p), title: p.title, start: p.date, status: p.status ?? null })),
+      .map((p) => ({ id: p.id, brand: p.client, semana: mondayOf(p.date.slice(0, 10)), formato: planoFormat(p), title: p.title, start: p.date, status: p.status ?? null, foto: postFoto(p) })),
     recordings: RECORDINGS.filter((r) => keys.has(r.client) && r.start && (r.end ?? r.start).slice(0, 10) >= from && r.start.slice(0, 10) < to)
       .map((r) => ({ id: r.id, brand: r.client, title: r.title, start: r.start, status: r.status ?? null })),
+    gravacoes: RECORDINGS.filter((r) => keys.has(r.client) && recAhead(r)).sort((a, b) => cmp(a.start, b.start)).map((r) => ({ id: r.id, brand: r.client, title: r.title, start: r.start })),
     dates: dates.filter((d) => answers.get(d.id)?.decision === 'manter').map((d) => ({ id: d.id, date: d.date, name: d.name, idea: d.idea ?? '', brands: answers.get(d.id).brands })),
     datesOpen: dates.filter((d) => !answers.get(d.id)).length,
     ideas, used,
@@ -1135,13 +1149,16 @@ export function buildAdminPlanejamento({ mes = null, today = MOCK_TODAY, plano =
 const MEME_BUSCADORES = [['yt-dlp', 'YouTube', 'Procura vídeos pelo tema', null], ['tiktok-pagina', 'TikTok', 'Vê os criadores que você gosta', null],
   ['instaloader', 'Instaloader', 'Instagram', 'O Instagram não responde sem login'], ['openoutlier', 'OpenOutlier', 'Vê os perfis do YouTube da marca', null], ['outlyr', 'Outlyr', 'YouTube', 'Falta a chave gratuita do YouTube']]
   .map(([id, nome, sobre, motivo]) => ({ id, nome, sobre, motivo }))
+const MEME_ORDENS = [['equilibrado', 'Equilibrado', 'Seu gosto, a piada e os números'], ['mesma-regua', 'Acima do normal', 'Quanto passou do normal do perfil'],
+  ['top-recentes', 'Só recentes', 'Últimos 15 dias, os mais vistos']].map(([id, nome, sobre]) => ({ id, nome, sobre }))
+const memePlacar = () => MEME_BUSCADORES.map(({ id, nome }) => { const v = MEMES.filter((m) => m.voto !== null && m.buscador === id); return { id, nome, gostou: v.filter((m) => m.voto).length, total: v.length } }).filter((x) => x.total)
 const MEME_PASSOS = ['Procurar vídeos', 'Ouvir e entender as piadas', 'Escrever ideias novas']
 const mm = (n, o) => ({ id: `00000000000000d${n}`, brand: T, tipo: 'atendimento', falas: ['Cliente: Tem em outra cor?', 'Atendente olha para a peça, muito séria.', 'Cliente: Qualquer cor.'],
   virada: 'Atendente apaga a luz: Agora é preto.', segundos: 14, precisa: 'balcão, uma peça, 2 pessoas', buscador: 'yt-dlp', voto: null, motivo: null,
-  refs: [{ link: `https://www.tiktok.com/@teste/video/10${n}`, views: 230000, porque: ['3,1x o normal do perfil', '2,0% enviaram'] }], ...o })
+  refs: [{ link: `https://www.tiktok.com/@teste/video/100000${n}`, views: 230000, porque: ['3,1x o normal do perfil', '2,0% enviaram'] }], ...o })
 export const MEMES = [
   mm(1, { gancho: 'Cliente: "Tem em outra cor?"' }),
-  mm(2, { gancho: 'Quando o patrão pede para sorrir mais', tipo: 'trabalho', buscador: 'tiktok-pagina' }),
+  mm(2, { gancho: 'Quando o patrão pede para sorrir mais', tipo: 'trabalho', buscador: 'tiktok-pagina', refs: [{ link: 'https://www.tiktok.com/@teste/video/1000002', views: 230000, porque: [] }, { link: 'https://www.youtube.com/shorts/EXEMPLO0002', views: null, porque: [] }] }),
   mm(3, { capa: false, gancho: 'Quatro amigas. Uma última peça no tamanho certo.', tipo: 'discurso', refs: [{ link: 'https://www.youtube.com/shorts/EXEMPLO0001', views: null, porque: [] }] }),
 ]
 export const MEME_BUSCAS = []
@@ -1153,7 +1170,7 @@ export function buildAdminMemes({ brand, apply = false, pcLigado = true }) {
   if (!datasBrands().some((b) => b.key === brand)) return { status: 404, body: ERRORS[404] }
   const t = MEME_BUSCAS.filter((x) => x.brand === brand).at(-1)
   const busca = t ? { id: t.id, estado: t.estado, tema: t.material[0], passo: t.passo, passos: MEME_PASSOS, erro: t.erro, resultado: t.resultado, at: t.at } : null
-  const body = { brand, ideias: MEMES.filter((m) => m.brand === brand).map(memePublic), buscadores: MEME_BUSCADORES, pcLigado, busca }
+  const body = { brand, ideias: MEMES.filter((m) => m.brand === brand).map(memePublic), buscadores: MEME_BUSCADORES, ordens: MEME_ORDENS, placar: memePlacar(), pcLigado, busca }
   if (apply && pcLigado && t && t.estado !== 'feito') {
     if (t.estado === 'fila') t.estado = 'rodando'
     else if (t.passo < 2) t.passo++
@@ -1165,11 +1182,13 @@ export function buildAdminMemesBuscar(body, { apply = false } = {}) {
   if (!datasBrands().some((b) => b.key === body?.brand)) return { status: 404, body: ERRORS[404] }
   const list = body.buscadores
   if (!Array.isArray(list) || !list.length || list.some((x) => !MEME_BUSCADORES.some((b) => b.id === x && !b.motivo))) return { status: 400, body: ERRORS[400] }
+  const ordem = body.ordem ?? 'equilibrado'
+  if (!MEME_ORDENS.some((o) => o.id === ordem)) return { status: 400, body: ERRORS[400] }
   const tema = String(body.tema ?? '').trim()
   if (tema.length < 3 || tema.length > 80) return { status: 422, body: { ...ERRORS[422], field: 'text' } }
   const waiting = MEME_BUSCAS.find((x) => x.brand === body.brand && ['fila', 'rodando'].includes(x.estado))
   if (waiting) return { status: 200, body: { result: 'ok', task: waiting } }
-  const t = mockTask({ id: tk(taskSeq++), tipo: 'memes', title: `Buscar memes: ${tema}`, brand: body.brand, estado: 'fila', passos: MEME_PASSOS, material: [tema, ...list],
+  const t = mockTask({ id: tk(taskSeq++), tipo: 'memes', title: `Buscar memes: ${tema}`, brand: body.brand, estado: 'fila', passos: MEME_PASSOS, material: [tema, ...list, ...(ordem === 'equilibrado' ? [] : [`ordem:${ordem}`])],
     esperado: 'Ideias em Planejamento → Memes.', criado: at(T_DAY, '09:00') })
   if (apply) MEME_BUSCAS.push(t)
   return { status: 200, body: { result: 'ok', task: t } }
@@ -1187,13 +1206,15 @@ export function buildAdminMemeVoto(body, { apply = false } = {}) {
 const PESQUISA_PASSOS = ['Ouvir perguntas e dores', 'Ver o que as pessoas digitam', 'Achar vídeos acima do normal', 'Escrever 5 pautas']
 const F_PERG = { tipo: 'pergunta', texto: 'Essa peça encolhe quando lava?', numero: '4 comentários parecidos · 312 curtidas', link: 'https://www.youtube.com/watch?v=EXEMPLO0001' }
 const F_BUSCA = { tipo: 'busca', texto: 'como saber meu tamanho de calça', numero: null, link: null }
+const F_CASA = { tipo: 'casa', texto: 'Teste: a camisa nova, lavada dez vezes', numero: 'publicado em 02/12', link: null }
 const F_VIDEO = { tipo: 'video', texto: 'Teste: três jeitos de usar a mesma camisa', numero: '184.000 views · 6,2x os inscritos', link: 'https://www.youtube.com/shorts/EXEMPLO0002' }
 const pt = (n, o) => ({ id: `00000000000000e${n}`, brand: T, formato: 'reel', porque: 'Muita gente deixa de comprar porque tem medo de a peça encolher.', gancho: 'Sua roupa nova encolheu na primeira lavagem?',
   roteiro: ['Mostra a etiqueta de perto.', 'Lava a peça e mede antes e depois.', 'Veste e mostra o resultado.'], chamada: 'Qual peça a gente testa agora?', fontes: [F_PERG, F_BUSCA], voto: null, motivo: null, at: at(T_DAY, '03:10'), ...o })
 export const PAUTAS = [
-  pt(1, { titulo: 'Encolhe ou não encolhe? O teste da lavagem' }),
+  pt(1, { titulo: 'Encolhe ou não encolhe? O teste da lavagem', fontes: [F_CASA, F_PERG, F_BUSCA] }),
   pt(2, { titulo: 'Como descobrir o seu tamanho sem provar', formato: 'feed', gancho: 'Compra online e erra o tamanho?', fontes: [F_BUSCA] }),
   pt(3, { titulo: 'Uma camisa, três combinações', gancho: 'Você só usa essa camisa de um jeito?', fontes: [F_VIDEO, F_PERG] }),
+  pt(9, { titulo: 'Teste: pauta de uma pesquisa antiga', at: at('2026-12-01', '03:10') }),
 ]
 export const PESQUISAS = []
 const PESQUISA_TEMAS = new Map([[T, { tema: 'loja de roupa', semanal: true }]])
@@ -1254,6 +1275,38 @@ export function buildAdminFluxos({ off = false } = {}) {
     esperando: { memes: 3, pautas: 3 }, faltando: [{ id: 'email', texto: 'Alertas por e-mail: falta a caixa de e-mail.' }] }
 }
 
+// 6.9.9 Meus fluxos (PHP: lib/receitas.php)
+const RECEITA_SEM_TEXTO = ['se_pc', 'se_livre', 'se_falta', 'plano', 'resumo']
+const RECEITA_DIZ = { se_pc: 'Computador ligado.', se_livre: 'Nenhuma ideia esperando.', se_falta: 'Faltam 2 peças na próxima semana.', memes: 'Busca de memes na fila.', pesquisa: 'Pesquisa na fila.',
+  plano: '1 rascunho na próxima semana.', tarefa: 'Tarefa criada.', avisar: 'Aviso enviado.', resumo: 'Aviso enviado.' }
+export const RECEITAS = [
+  { id: '00000000000000f1', brand: T, nome: 'Memes da semana', ligado: true, quando: { tipo: 'hora', dias: [1], hora: '08:00' },
+    passos: [{ peca: 'se_pc', texto: null }, { peca: 'se_livre', texto: null }, { peca: 'memes', texto: 'loja de roupa' }, { peca: 'avisar', texto: 'Pedi memes novos.' }], proxima: at('2026-12-14', '08:00'),
+    vezes: [{ at: at('2026-12-07', '08:00'), mao: false, estado: 'parou', passos: [{ peca: 'se_pc', ok: true, texto: 'Computador ligado.' }, { peca: 'se_livre', ok: false, texto: '3 ideias esperam você.' }] }] },
+  { id: '00000000000000f2', brand: T, nome: 'Aprovou, eu preparo', ligado: false, quando: { tipo: 'aprovar', dias: [], hora: null }, passos: [{ peca: 'tarefa', texto: 'Conferir capa e legenda' }], proxima: null, vezes: [] },
+]
+export const buildAdminReceitas = ({ vazio = false } = {}) => ({ receitas: vazio ? [] : structuredClone(RECEITAS), marcas: datasBrands(), celular: true })
+export function buildAdminReceita(body, { apply = false } = {}) {
+  if (!/^[0-9a-f]{16}$/.test(body?.id ?? '')) return { status: 400, body: ERRORS[400] }
+  const i = RECEITAS.findIndex((r) => r.id === body.id)
+  if (body.action === 'receita_apagar') {
+    if (apply && i >= 0) RECEITAS.splice(i, 1)
+    return { status: 200, body: { result: 'ok', id: body.id } }
+  }
+  if (body.action !== 'receita' && i < 0) return { status: 404, body: ERRORS[404] }
+  let r = structuredClone(RECEITAS[i] ?? { id: body.id, vezes: [] })
+  if (body.action === 'receita') {
+    if (!datasBrands().some((b) => b.key === body.brand)) return { status: 404, body: ERRORS[404] }
+    if (body.passos.some((p) => !RECEITA_SEM_TEXTO.includes(p.peca) && String(p.texto ?? '').trim().length < 3)) return { status: 422, body: { ...ERRORS[422], field: 'text' } }
+    r = { id: r.id, brand: body.brand, nome: body.nome.trim(), ligado: body.ligado, quando: body.quando, passos: body.passos, proxima: null, vezes: r.vezes }
+  }
+  if (body.action === 'receita_ligar') r.ligado = body.on
+  if (body.action === 'receita_rodar') r.vezes = [{ at: at(T_DAY, '10:05'), mao: true, estado: 'feito', passos: r.passos.map((p) => ({ peca: p.peca, ok: true, texto: RECEITA_DIZ[p.peca] })) }, ...r.vezes].slice(0, 3)
+  r.proxima = r.ligado && r.quando.tipo === 'hora' ? at('2026-12-14', r.quando.hora) : null
+  if (apply) RECEITAS.splice(i < 0 ? RECEITAS.length : i, 1, r)
+  return { status: 200, body: { result: 'ok', item: r } }
+}
+
 /** POST admin.php {action:"plano" | "plano_apagar" | "plano_enviar"}. apply: change the fake plan (mock server). */
 export function buildAdminPlano(body, { apply = false, today = MOCK_TODAY, plano = PLANO } = {}) {
   const e422 = (field) => ({ status: 422, body: { ...ERRORS[422], field } })
@@ -1269,7 +1322,7 @@ export function buildAdminPlano(body, { apply = false, today = MOCK_TODAY, plano
       if (!apply) continue
       r.post = i.padStart(32, '9')
       POSTS.push({ id: r.post, client: r.brand, title: r.ideia, date: planoWhen(r), status: 'Planejado', format: PLANO_NOTION[r.formato][0], platforms: [PLANO_NOTION[r.formato][1]],
-        caption: null, hashtags: null, driveUrl: null, publishedUrl: null, recording: null })
+        caption: null, hashtags: null, driveUrl: null, publishedUrl: null, recording: r.gravacao })
     }
     return { status: 200, body: { result: 'ok', enviadas, falhas: 0, puladas } }
   }
@@ -1287,8 +1340,9 @@ export function buildAdminPlano(body, { apply = false, today = MOCK_TODAY, plano
   if (body.link && !/^https?:\/\/([\w-]+\.)*(instagram|tiktok|youtube|pinterest|drive\.google)\.com\//.test(body.link)) return e422('link')
   if (body.dia && body.dia < today) return e422('date')
   if (body.hora && !body.dia) return e422('time')
+  if (body.gravacao && body.gravacao !== plano[at]?.gravacao && !RECORDINGS.some((r) => r.id === body.gravacao && r.client === body.brand && recAhead(r))) return { status: 404, body: ERRORS[404] }
   const item = { id: body.id, brand: body.brand, semana: body.dia ? mondayOf(body.dia) : body.semana, formato: body.formato, ideia, dia: body.dia || null, hora: body.hora || null,
-    link: body.link || null, nota: body.nota || null, material: body.material ?? null, origem: body.origem ?? null, cliente: null, clienteTexto: null, clienteNota: null }
+    link: body.link || null, nota: body.nota || null, material: body.material ?? null, origem: body.origem ?? null, cliente: null, clienteTexto: null, clienteNota: null, gravacao: ('gravacao' in body ? body.gravacao : plano[at]?.gravacao) ?? null }
   if (plano[at]?.ideia === ideia && plano[at].brand === body.brand) for (const k of ['cliente', 'clienteTexto', 'clienteNota']) item[k] = plano[at][k]
   if (apply) { if (at >= 0) plano[at] = { ...item, post: null }; else plano.push({ ...item, post: null }) }
   return { status: 200, body: { result: 'ok', item } }
@@ -1300,7 +1354,7 @@ export function buildAdminStatus(body, { apply = false } = {}) {
   const p = POSTS.find((x) => x.id === body.id)
   if (!p) return { status: 404, body: ERRORS[404] }
   if (apply) p.status = body.status
-  return { status: 200, body: { result: 'ok', message: `Status: ${body.status}. O Notion já está atualizado.`, item: { id: p.id, status: body.status } } }
+  return { status: 200, body: { result: 'ok', message: `Status: ${body.status}. O Notion já está atualizado.`, item: { id: p.id, status: body.status, approved: postApproved({ ...p, status: body.status }) } } }
 }
 
 // ── 6.3 admin Hoje + Precisa de você (admin.php ?view=hoje). Same rules as admin_hoje() in public/api/admin.php.
@@ -1326,7 +1380,7 @@ const notionUrl = (i) => `https://www.notion.so/${i}`
 
 /** Same rules as admin_priority() in public/api/admin.php. */
 function adminPriority(kind, when, now) {
-  if (['saude', 'travou', 'bloqueado'].includes(kind)) return 'urgente'
+  if (['saude', 'travou', 'bloqueado', 'stories'].includes(kind)) return 'urgente'
   if (kind === 'atrasado' || when === null) return 'hoje'
   const t = new Date(when.length === 10 ? `${when}T00:00:00-03:00` : when)
   const h = (t - now) / 3600e3
@@ -1349,15 +1403,15 @@ export function buildAdminHoje({ today = '2026-12-10', full = false } = {}) {
     needs.push({ kind, key, title, detail, brand, notionUrl: url, to, when, priority: adminPriority(kind, when, now) })
   for (const c of saude) if (c.state === 'vermelho' && c.key !== 'tarefas') need('saude', c.key, SAUDE_LABEL[c.key], c.detail)
   if (full) {
-    need('travou', 'travou:t1', 'Render Teste: reel do dia', 'Tarefa travou.', null, null, '/admin/tarefas')
-    need('travou', 'travou:t2', 'Legenda Teste Café: post do dia', 'Tarefa travou.', null, null, '/admin/tarefas')
+    for (const t of MOCK_TASKS.filter((x) => ['travou', 'precisa'].includes(x.estado))) need('travou', `${t.estado}:${t.id}`, t.title, t.estado === 'travou' ? `Parou: ${t.erro}` : `Pergunta: ${t.erro}`)
     need('conflito', `conflito:${id('c101')}:${id('c102')}`, 'Teste: gravação da semana × Teste: virada', 'Duas gravações ao mesmo tempo · 09/12 14:00', CLIENTS[0].id, notionUrl(id('c101')), null, '2026-12-09T14:00:00-03:00')
     // 6.5 conflicts: two posts of one brand < 1 h apart, a recording × Bruno's agenda, weekly targets short / over
     need('conflito', `conflito:${id('e111')}:${id('e112')}`, 'Teste: post do dia × Teste: stories', 'Dois posts de Teste quase no mesmo horário · 11/12 12:30', CLIENTS[0].id, notionUrl(id('e111')), null, '2026-12-11T12:30:00-03:00')
     need('conflito', `agenda:${id('c103')}:a1b2c3d4`, 'Teste Café: gravação × Dentista', 'Choca com a sua agenda · 14/12 09:00', id('d104'), notionUrl(id('c103')), null, '2026-12-14T09:00:00-03:00')
-    need('cota', `cota:${CLIENTS[0].id}:2026-12-07`, 'Teste · semana de 07/12', '2 de 3 posts · faltam 1', CLIENTS[0].id, null, '/admin/quadro', '2026-12-07')
-    need('cota', `cota:${id('d104')}:2026-12-21`, 'Teste Café · semana de 21/12', '4 de 2 posts · 2 a mais', id('d104'), null, '/admin/quadro', '2026-12-21')
-    need('mudou', `mudou:${id('e211')}`, 'Teste Loja: post do dia', 'Mudou o horário depois de aprovado: precisa aprovar de novo', id('d103'), notionUrl(id('e211')), null, '2026-12-10T12:00:00-03:00')
+    need('cota', `cota:${CLIENTS[0].id}:2026-12-07`, 'Teste · semana de 07/12', '2 de 3 posts · faltam 1', CLIENTS[0].id, null, `/admin/planejamento?marca=${CLIENTS[0].id}&mes=2026-12&semana=2026-12-07`, '2026-12-07')
+    need('cota', `cota:${id('d104')}:2026-12-21`, 'Teste Café · semana de 21/12', '4 de 2 posts · 2 a mais', id('d104'), null, `/admin/planejamento?marca=${id('d104')}&mes=2026-12&semana=2026-12-21`, '2026-12-21')
+    need('stories', `stories:${CLIENTS[0].id}:2026-12-10`, 'Stories de hoje', '1 no ar, faltam 2: Prato do dia, Sobremesa. O limite é 12:00.', CLIENTS[0].id, null, '/admin/calendario?dia=2026-12-10')
+    need('mudou', `mudou:${id('e211')}`, 'Teste Loja: post do dia', 'Mudou o vídeo depois de aprovado: precisa aprovar de novo', id('d103'), notionUrl(id('e211')), null, '2026-12-10T12:00:00-03:00')
     need('atrasado', `atrasado:${id('a101')}`, 'Teste: em produção', 'Atrasado', CLIENTS[0].id, notionUrl(id('a101')), '/admin/quadro?status=Atrasado', '2026-12-10T18:00:00-03:00')
     need('bloqueado', `bloqueado:${id('b101')}`, 'Teste B: post', 'Bloqueado', id('d102'), notionUrl(id('b101')), '/admin/quadro?status=Bloqueado', '2026-12-10T10:00:00-03:00')
   }
@@ -1370,9 +1424,20 @@ export function buildAdminHoje({ today = '2026-12-10', full = false } = {}) {
   const rank = { urgente: 0, hoje: 1, depois: 2 }
   needs.forEach((n, i) => { n._i = i })
   needs.sort((a, b) => rank[a.priority] - rank[b.priority] || (b.when === null) - (a.when === null) || cmp(a.when ?? '', b.when ?? '') || a._i - b._i)
-  needs.forEach((n) => { delete n._i })
+  const metas = { [CLIENTS[0].id]: 3 }
+  needs.forEach((n) => {
+    delete n._i
+    const [kind, a, b] = n.key.split(':')
+    const of = n.kind === 'cota' ? all.filter((p) => p.brand === a && p.start && mondayOf(p.start.slice(0, 10)) === b)
+      : [a, kind === 'conflito' ? b : null].map((x) => all.find((p) => p.id === x)).filter(Boolean)
+    n.fotos = of.slice(0, n.kind === 'cota' ? Number(n.detail[0]) : 4).map((p) => postFoto(POSTS.find((x) => x.id === p.id)))
+    n.vagas = n.kind === 'cota' ? Math.max(0, (metas[a] ?? 0) - Number(n.detail[0])) : 0
+    const t = n.kind === 'travou' && kind !== 'publicar' ? MOCK_TASKS.find((x) => x.id === a) : null
+    n.tarefa = t ? { id: t.id, mao: !['memes', 'pesquisa', 'n8n', 'videos'].includes(t.tipo) } : null
+  })
   const count = Object.fromEntries(board.columns.map((c) => [c.status, c.items.length]))
-  const tasks = full ? MOCK_TASKS.filter((t) => t.estado === 'fila').map((t) => ({ id: t.id, title: t.title, manual: t.manual })) : []
+  const left = (t) => (t.estado === 'feito' ? t.shortlist?.referencias.filter((r) => r.decisao === 'pendente').length ?? 0 : 0)
+  const tasks = full ? MOCK_TASKS.filter((t) => left(t) || (t.manual && t.estado === 'fila')).map((t) => ({ id: t.id, title: t.title, brand: t.brand, post: t.post, revisar: left(t) })) : []
   return {
     today, banner: { posts: posts.length, todo: needs.length + tasks.length, urgent: needs.filter((n) => n.priority === 'urgente').length },
     kpis: ADMIN_KPIS.map((status) => ({ status, count: count[status] ?? 0 })),

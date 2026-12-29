@@ -3,7 +3,7 @@
   "banner": {
     "posts": 12,
     "todo": 22,
-    "urgent": 11
+    "urgent": 12
   },
   "kpis": [
     {
@@ -172,19 +172,18 @@
   "recordings": [],
   "tasks": [
     {
-      "id": "0000000000000004",
-      "title": "Teste: medir os posts da semana",
-      "manual": false
-    },
-    {
-      "id": "0000000000000005",
-      "title": "Teste B: publicar a Story",
-      "manual": false
-    },
-    {
       "id": "0000000000000007",
       "title": "Teste: comprar fita para a mesa",
-      "manual": true
+      "brand": "0000000000000000000000000000d101",
+      "post": null,
+      "revisar": 0
+    },
+    {
+      "id": "0000000000000006",
+      "title": "Teste: render da semana passada",
+      "brand": "0000000000000000000000000000d101",
+      "post": null,
+      "revisar": 2
     }
   ],
   "needs": [
@@ -197,7 +196,10 @@
       "notionUrl": null,
       "to": null,
       "when": null,
-      "priority": "urgente"
+      "priority": "urgente",
+      "fotos": [],
+      "vagas": 0,
+      "tarefa": null
     },
     {
       "kind": "saude",
@@ -208,7 +210,10 @@
       "notionUrl": null,
       "to": null,
       "when": null,
-      "priority": "urgente"
+      "priority": "urgente",
+      "fotos": [],
+      "vagas": 0,
+      "tarefa": null
     },
     {
       "kind": "saude",
@@ -219,7 +224,10 @@
       "notionUrl": null,
       "to": null,
       "when": null,
-      "priority": "urgente"
+      "priority": "urgente",
+      "fotos": [],
+      "vagas": 0,
+      "tarefa": null
     },
     {
       "kind": "saude",
@@ -230,29 +238,58 @@
       "notionUrl": null,
       "to": null,
       "when": null,
-      "priority": "urgente"
+      "priority": "urgente",
+      "fotos": [],
+      "vagas": 0,
+      "tarefa": null
     },
     {
       "kind": "travou",
-      "key": "travou:t1",
-      "title": "Render Teste: reel do dia",
-      "detail": "Tarefa travou.",
+      "key": "precisa:0000000000000001",
+      "title": "Teste: trilha do Reel da pizza",
+      "detail": "Pergunta: Qual música usar? A da última semana saiu do ar.",
       "brand": null,
       "notionUrl": null,
-      "to": "/admin/tarefas",
+      "to": null,
       "when": null,
-      "priority": "urgente"
+      "priority": "urgente",
+      "fotos": [],
+      "vagas": 0,
+      "tarefa": {
+        "id": "0000000000000001",
+        "mao": true
+      }
     },
     {
       "kind": "travou",
-      "key": "travou:t2",
-      "title": "Legenda Teste Café: post do dia",
-      "detail": "Tarefa travou.",
+      "key": "travou:0000000000000002",
+      "title": "Teste: render do Reel do dia",
+      "detail": "Parou: Disco cheio: faltam 4 GB em G:.",
       "brand": null,
       "notionUrl": null,
-      "to": "/admin/tarefas",
+      "to": null,
       "when": null,
-      "priority": "urgente"
+      "priority": "urgente",
+      "fotos": [],
+      "vagas": 0,
+      "tarefa": {
+        "id": "0000000000000002",
+        "mao": true
+      }
+    },
+    {
+      "kind": "stories",
+      "key": "stories:0000000000000000000000000000d101:2026-12-10",
+      "title": "Stories de hoje",
+      "detail": "1 no ar, faltam 2: Prato do dia, Sobremesa. O limite é 12:00.",
+      "brand": "0000000000000000000000000000d101",
+      "notionUrl": null,
+      "to": "/admin/calendario?dia=2026-12-10",
+      "when": null,
+      "priority": "urgente",
+      "fotos": [],
+      "vagas": 0,
+      "tarefa": null
     },
     {
       "kind": "cota",
@@ -261,9 +298,25 @@
       "detail": "2 de 3 posts · faltam 1",
       "brand": "0000000000000000000000000000d101",
       "notionUrl": null,
-      "to": "/admin/quadro",
+      "to": "/admin/planejamento?marca=0000000000000000000000000000d101&mes=2026-12&semana=2026-12-07",
       "when": "2026-12-07",
-      "priority": "urgente"
+      "priority": "urgente",
+      "fotos": [
+        {
+          "id": "0000000000000000000000000000a101",
+          "thumb": null,
+          "capa": null,
+          "ref": "plano:00000000000000c9"
+        },
+        {
+          "id": "0000000000000000000000000000e112",
+          "thumb": null,
+          "capa": null,
+          "ref": null
+        }
+      ],
+      "vagas": 1,
+      "tarefa": null
     },
     {
       "kind": "conflito",
@@ -274,7 +327,10 @@
       "notionUrl": "https://www.notion.so/0000000000000000000000000000c101",
       "to": null,
       "when": "2026-12-09T14:00:00-03:00",
-      "priority": "urgente"
+      "priority": "urgente",
+      "fotos": [],
+      "vagas": 0,
+      "tarefa": null
     },
     {
       "kind": "bloqueado",
@@ -285,18 +341,38 @@
       "notionUrl": "https://www.notion.so/0000000000000000000000000000b101",
       "to": "/admin/quadro?status=Bloqueado",
       "when": "2026-12-10T10:00:00-03:00",
-      "priority": "urgente"
+      "priority": "urgente",
+      "fotos": [
+        {
+          "id": "0000000000000000000000000000b101",
+          "thumb": null,
+          "capa": "17900000000002",
+          "ref": null
+        }
+      ],
+      "vagas": 0,
+      "tarefa": null
     },
     {
       "kind": "mudou",
       "key": "mudou:0000000000000000000000000000e211",
       "title": "Teste Loja: post do dia",
-      "detail": "Mudou o horário depois de aprovado: precisa aprovar de novo",
+      "detail": "Mudou o vídeo depois de aprovado: precisa aprovar de novo",
       "brand": "0000000000000000000000000000d103",
       "notionUrl": "https://www.notion.so/0000000000000000000000000000e211",
       "to": null,
       "when": "2026-12-10T12:00:00-03:00",
-      "priority": "urgente"
+      "priority": "urgente",
+      "fotos": [
+        {
+          "id": "0000000000000000000000000000e211",
+          "thumb": null,
+          "capa": null,
+          "ref": null
+        }
+      ],
+      "vagas": 0,
+      "tarefa": null
     },
     {
       "kind": "conflito",
@@ -307,7 +383,23 @@
       "notionUrl": "https://www.notion.so/0000000000000000000000000000e111",
       "to": null,
       "when": "2026-12-11T12:30:00-03:00",
-      "priority": "urgente"
+      "priority": "urgente",
+      "fotos": [
+        {
+          "id": "0000000000000000000000000000e111",
+          "thumb": null,
+          "capa": null,
+          "ref": null
+        },
+        {
+          "id": "0000000000000000000000000000e112",
+          "thumb": null,
+          "capa": null,
+          "ref": null
+        }
+      ],
+      "vagas": 0,
+      "tarefa": null
     },
     {
       "kind": "pedido",
@@ -318,7 +410,10 @@
       "notionUrl": "https://www.notion.so/0000000000000000000000000000c301",
       "to": "/admin/precisa#pedidos",
       "when": null,
-      "priority": "hoje"
+      "priority": "hoje",
+      "fotos": [],
+      "vagas": 0,
+      "tarefa": null
     },
     {
       "kind": "pedido",
@@ -329,7 +424,10 @@
       "notionUrl": "https://www.notion.so/0000000000000000000000000000c104",
       "to": "/admin/precisa#pedidos",
       "when": null,
-      "priority": "hoje"
+      "priority": "hoje",
+      "fotos": [],
+      "vagas": 0,
+      "tarefa": null
     },
     {
       "kind": "atrasado",
@@ -340,7 +438,17 @@
       "notionUrl": "https://www.notion.so/0000000000000000000000000000a101",
       "to": "/admin/quadro?status=Atrasado",
       "when": "2026-12-10T18:00:00-03:00",
-      "priority": "hoje"
+      "priority": "hoje",
+      "fotos": [
+        {
+          "id": "0000000000000000000000000000a101",
+          "thumb": null,
+          "capa": null,
+          "ref": "plano:00000000000000c9"
+        }
+      ],
+      "vagas": 0,
+      "tarefa": null
     },
     {
       "kind": "ajuste",
@@ -351,7 +459,17 @@
       "notionUrl": "https://www.notion.so/0000000000000000000000000000a108",
       "to": null,
       "when": "2026-12-13T16:00:00-03:00",
-      "priority": "hoje"
+      "priority": "hoje",
+      "fotos": [
+        {
+          "id": "0000000000000000000000000000a108",
+          "thumb": null,
+          "capa": null,
+          "ref": null
+        }
+      ],
+      "vagas": 0,
+      "tarefa": null
     },
     {
       "kind": "conflito",
@@ -362,7 +480,10 @@
       "notionUrl": "https://www.notion.so/0000000000000000000000000000c103",
       "to": null,
       "when": "2026-12-14T09:00:00-03:00",
-      "priority": "hoje"
+      "priority": "hoje",
+      "fotos": [],
+      "vagas": 0,
+      "tarefa": null
     },
     {
       "kind": "pedido",
@@ -373,7 +494,10 @@
       "notionUrl": "https://www.notion.so/0000000000000000000000000000c103",
       "to": "/admin/precisa#pedidos",
       "when": "2026-12-17T09:00:00-03:00",
-      "priority": "hoje"
+      "priority": "hoje",
+      "fotos": [],
+      "vagas": 0,
+      "tarefa": null
     },
     {
       "kind": "cota",
@@ -382,9 +506,12 @@
       "detail": "4 de 2 posts · 2 a mais",
       "brand": "0000000000000000000000000000d104",
       "notionUrl": null,
-      "to": "/admin/quadro",
+      "to": "/admin/planejamento?marca=0000000000000000000000000000d104&mes=2026-12&semana=2026-12-21",
       "when": "2026-12-21",
-      "priority": "depois"
+      "priority": "depois",
+      "fotos": [],
+      "vagas": 0,
+      "tarefa": null
     },
     {
       "kind": "ajuste",
@@ -395,7 +522,17 @@
       "notionUrl": "https://www.notion.so/0000000000000000000000000000a106",
       "to": null,
       "when": "2027-01-15T18:00:00-03:00",
-      "priority": "depois"
+      "priority": "depois",
+      "fotos": [
+        {
+          "id": "0000000000000000000000000000a106",
+          "thumb": null,
+          "capa": null,
+          "ref": null
+        }
+      ],
+      "vagas": 0,
+      "tarefa": null
     }
   ],
   "saude": [

@@ -13,6 +13,10 @@
   python tools/configurar_fase3.py copiar-link-admin # copia o seu link de novo (para abrir no celular)
   python tools/configurar_fase3.py instagram "MARCA" # 6.8: pede o token do Instagram dessa marca, confere a conta e salva.
                                                      # Liga também as regras automáticas dela. --desligar tira a conta
+  python tools/configurar_fase3.py relogio-reserva   # 3.2: cria a chave do relógio reserva (GitHub) e a copia
+  python tools/configurar_fase3.py stories "MARCA" --ate 12:00 --dias 2,3,4,5,6,7 [--fechado 2026-12-31:2027-01-04]
+                                                     # avisa quando os stories do dia não vão estar no ar até essa hora
+                                                     # (1 = segunda … 7 = domingo). --desligar tira a regra
 
   --sem-teste   salva sem o teste online (email / google)
 
@@ -360,9 +364,44 @@ def cmd_instagram(args):
     print("  aprovação vira Atrasado; o que mudar depois de aprovado volta para Para aprovar.")
 
 
+def cmd_relogio(args):
+    nocopy = "--sem-copiar" in args   # só nos testes
+    if [a for a in args if a != "--sem-copiar"]:
+        fail("use: relogio-reserva   (nada foi feito)")
+    d = load()
+    if len(str(d.get("cron_key_github") or "")) < 32:
+        d["cron_key_github"] = rnd.token_urlsafe(36)
+        save(d)
+        print("✓ Chave do relógio reserva criada (não mostrada). Agora: Launcher → \"Enviar segredos\".")
+    else:
+        print("✓ A chave do relógio reserva já existe. Nada mudou.")
+    if not nocopy:
+        subprocess.run(["clip"], input=d["cron_key_github"].encode("ascii"), check=True)
+        print("✓ Copiada. No GitHub: Settings → Secrets and variables → Actions → New repository secret, nome CRON_KEY_GITHUB.")
+
+
+def cmd_stories(args):
+    off = "--desligar" in args
+    args = [a for a in args if a != "--desligar"]
+    marca = opt(args, "--marca-id")   # só nos testes: nada vai para a internet
+    ate, dias, fechado = opt(args, "--ate", "12:00"), opt(args, "--dias", "1,2,3,4,5,6,7"), opt(args, "--fechado")
+    if len(args) != (0 if marca else 1) or (args and args[0].startswith("--")) or not all(x.isdigit() for x in dias.split(",")):
+        fail('use: stories "NOME DA MARCA" --ate 12:00 --dias 2,3,4,5,6,7 [--fechado DE:ATÉ] [--desligar]   (nada foi feito)')
+    d = load()
+    marca = marca or brand_id(d, args[0])
+    rules = dict(d.get("stories_ate") or {})
+    if off:
+        rules.pop(marca, None)
+    else:
+        rules[marca] = {"ate": ate, "dias": sorted({int(x) for x in dias.split(",")}), "fechado": [p.split(":") for p in fechado.split(",")] if fechado else []}
+    d["stories_ate"] = rules
+    save(d)
+    print("✓ Salvo. Agora: Launcher → \"Enviar segredos\".")
+
+
 COMMANDS = {"status": cmd_status, "chaves": cmd_chaves, "email": cmd_email, "google": cmd_google,
             "copiar-cron-key": cmd_copiar, "admin": cmd_admin, "copiar-link-admin": cmd_copiar_admin,
-            "instagram": cmd_instagram}
+            "instagram": cmd_instagram, "relogio-reserva": cmd_relogio, "stories": cmd_stories}
 
 if __name__ == "__main__":
     a = sys.argv[1:]

@@ -1,4 +1,4 @@
-// 6.9.7 The flows drawn in /admin/fluxograma. A flow = { id, nome, sobre, nodes: [{id, nome, sub?, tipo, estado?, to?}], edges: [[from, to, label?]] }.
+// 6.9.7 The flows drawn in /admin/fluxograma. A flow = { id, nome, sobre, nodes: [{id, nome, sub?, tipo, estado?, to?, ic, faz, modelo?}], edges: [[from, to, label?]] }.
 //   The panel's own flows are written here; the n8n ones are read from the files that n8n itself imports (n8n/*.json), so the
 //   drawing is always the real workflow. estado: ok | rodando | espera | erro | desligado | null (nothing to say).
 import vigia from '../../n8n/vigia.json'
@@ -31,7 +31,7 @@ function geral(s) {
     nodes: [
       { id: 'voce', nome: 'Você pede', sub: 'no Planejamento', tipo: 'voce', to: '/admin/planejamento' },
       { id: 'segunda', nome: 'Toda segunda', sub: '02:00, sozinho', tipo: 'hora' },
-      { id: 'fila', nome: 'Fila de tarefas', sub: 'no servidor', tipo: 'painel', to: '/admin/tarefas' },
+      { id: 'fila', nome: 'Fila de tarefas', sub: 'no servidor', tipo: 'painel', to: '/admin/precisa' },
       { id: 'memes', nome: 'Buscar memes', sub: 'computador', tipo: 'pc', estado: s.pc.ok ? step(s.tarefas.memes, s.tarefas.memes?.passo) : engine(s.pc), to: '/admin/fluxograma?fluxo=memes' },
       { id: 'pesquisa', nome: 'Pesquisa', sub: 'computador', tipo: 'pc', estado: s.pc.ok ? step(s.tarefas.pesquisa, s.tarefas.pesquisa?.passo) : engine(s.pc), to: '/admin/fluxograma?fluxo=pesquisa' },
       { id: 'escolha', nome: 'Você escolhe', sub: wait ? plural(wait, 'ideia esperando', 'ideias esperando') : 'nada esperando', tipo: 'voce', estado: wait ? 'precisa' : 'ok', to: '/admin/planejamento' },
@@ -106,7 +106,42 @@ function n8n(s, now) {
   })
 }
 
-export const fluxos = (s, now = Date.now()) => [geral(s), memes(s), pesquisa(s), publicar(s), ...n8n(s, now)]
+// 6.9.9 What a box shows (icon) and says when it is tapped. '<flow>.<box>' first, then the box, then its type.
+//   modelo = the ready-made flow of Bruno's own that does the same (lib/pecas.js).
+const SOBRE = {
+  voce: ['voce', 'Você escreve um tema no Planejamento e toca em buscar.'],
+  segunda: ['relogio', 'Se "Repetir toda segunda" estiver marcado, o painel pede a pesquisa sozinho, de madrugada.', 'pesquisa'],
+  fila: ['servidor', 'Cada pedido espera aqui até o computador pegar. Se ele estiver desligado, o pedido espera.'],
+  memes: ['memes', 'O computador procura vídeos engraçados do tema e o Claude escreve ideias novas.', 'memes'],
+  pesquisa: ['lupa', 'O computador lê perguntas e buscas das pessoas, e o Claude escreve 5 pautas.', 'pesquisa'],
+  escolha: ['voce', 'Você marca Gostei ou Não gostei. O painel aprende com isso. Só o que você gostou pode virar post.'],
+  sim: ['voce', 'Você marca Gostei ou Não gostei. O painel aprende com isso. Só o que você gostou pode virar post.'],
+  plano: ['plano', 'As ideias escolhidas entram numa semana, como rascunho. Só você vê.', 'plano'],
+  notion: ['notion', 'Quando você toca em Mandar, os rascunhos viram posts no Notion. A partir daí o cliente vê.'],
+  cliente: ['cliente', 'O cliente vê o post no painel dele e responde: aprova ou pede ajuste.', 'aprovou'],
+  publicar: ['instagram', 'Post aprovado e com hora marcada sai sozinho no Instagram, nas marcas ligadas.'],
+  numeros: ['numeros', 'O painel lê visualizações, curtidas e comentários todo dia.'],
+  'memes.p1': ['youtube', 'Procura vídeos pelo tema no YouTube e nos criadores do TikTok e do YouTube que você salvou.', 'memes'],
+  'memes.p2': ['claude', 'Ouve as falas de cada vídeo e descobre por que a piada funciona.'],
+  'memes.p3': ['claude', 'Escreve ideias novas para a marca, usando o que você já marcou com Gostei.'],
+  'pesquisa.p1': ['youtube', 'Lê comentários do YouTube e junta as dúvidas que mais aparecem.'],
+  'pesquisa.p2': ['google', 'Vê o que o Google e o YouTube completam quando alguém digita o tema.'],
+  'pesquisa.p3': ['youtube', 'Acha vídeos com bem mais visualizações do que o canal tem de inscritos.'],
+  'pesquisa.p4': ['claude', 'Junta tudo e escreve 5 pautas, cada uma com a prova ao lado.', 'pesquisa'],
+  'publicar.ajuste': ['cliente', 'O pedido dele aparece em Precisa de você e vira tarefa.'],
+  'publicar.relogio': ['relogio', 'A cada minuto o servidor olha se tem post para sair.'],
+  'publicar.confere': ['decisao', 'Se o post mudou depois do sim, ou se você pausou, ele não sai.'],
+  'publicar.insta': ['instagram', 'Publica uma vez só. Se algo falhar, avisa você e não repete.'],
+  'publicar.desempenho': ['numeros', 'Os resultados aparecem em Desempenho. Toda segunda chega um resumo no celular.', 'resumo'],
+}
+const POR_TIPO = { voce: ['voce', 'Esta parte é com você.'], hora: ['relogio', 'Marca a hora de começar, ou de esperar.'], painel: ['servidor', 'O n8n pergunta ou entrega algo ao painel.'], pc: ['pc', 'Roda no seu computador.'], ia: ['claude', 'O Claude escreve ou analisa.'],
+  cliente: ['cliente', 'Esta parte é com o cliente.'], fora: ['servidor', 'Acontece fora do painel.'], n8n: ['n8n', 'O n8n prepara os dados para o próximo passo.'], escolha: ['decisao', 'Uma pergunta de sim ou não decide o caminho.'], fim: ['fim', 'Não há mais nada a fazer.'] }
+const explica = (f) => ({ ...f, nodes: f.nodes.map((n) => {
+  const [ic, faz, modelo] = (f.n8n ? null : SOBRE[`${f.id}.${n.id}`] ?? SOBRE[n.id]) ?? POR_TIPO[n.tipo]
+  return { ...n, ic, faz, modelo }
+}) })
+
+export const fluxos = (s, now = Date.now()) => [geral(s), memes(s), pesquisa(s), publicar(s), ...n8n(s, now)].map(explica)
 
 /** Rows of a flow, top to bottom: a step sits one row below the last step that leads to it. */
 export function rows({ nodes, edges }) {

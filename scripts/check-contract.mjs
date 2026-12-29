@@ -60,7 +60,7 @@ function schemaFor(f, data) {
   if (f === 'admin/perfil.json') return SCHEMAS.adminPerfil
   if (f === 'admin/enquete.json') return SCHEMAS.adminEnquete
   if (f === 'admin/enquete-marcar.json') return SCHEMAS.adminEnqueteMarcar
-  if (f === 'admin/editar.json') return SCHEMAS.adminEditar
+  if (f === 'admin/editar.json' || f === 'admin/agendar.json') return SCHEMAS.adminEditar
   if (f === 'admin/revisao.json') return SCHEMAS.adminRevisao
   if (f === 'admin/plano-cliente.json') return SCHEMAS.adminPlano
   if (f === 'admin/numeros.json') return SCHEMAS.adminNumeros
@@ -87,10 +87,19 @@ function schemaFor(f, data) {
   if (f === 'admin/memes.json') return SCHEMAS.adminMemes
   if (f === 'admin/meme-voto.json') return SCHEMAS.adminMemeVoto
   if (f === 'admin/memes-buscar.json' || f === 'admin/pesquisa-buscar.json') return SCHEMAS.adminTask
+  if (f === 'admin/ideias.json') return SCHEMAS.adminIdeias
+  if (f === 'admin/banco.json') return SCHEMAS.adminBanco
+  if (f === 'admin/video-voto.json') return SCHEMAS.adminVideoVoto
+  if (f === 'admin/busca-pronta.json') return SCHEMAS.adminProntas
+  if (f === 'admin/videos-buscar.json') return SCHEMAS.adminTask
   if (f === 'admin/pesquisa.json') return SCHEMAS.adminPesquisa
   if (f === 'admin/pauta-voto.json') return SCHEMAS.adminPautaVoto
   if (/^admin\/fluxos(-[a-z-]+)?\.json$/.test(f)) return SCHEMAS.adminFluxos
+  if (f === 'admin/receitas.json') return SCHEMAS.adminReceitas
+  if (f === 'admin/receita.json') return SCHEMAS.adminReceita
   if (f === 'admin/plano.json') return SCHEMAS.adminPlano
+  if (f === 'admin/gravar-escolher.json') return SCHEMAS.adminGravarEscolher
+  if (f === 'admin/gravado.json') return SCHEMAS.adminGravado
   if (f === 'admin/plano-apagar.json') return SCHEMAS.adminPlanoApagar
   if (f === 'admin/plano-enviar.json') return SCHEMAS.adminPlanoEnviar
   if (f === 'admin/meta.json') return SCHEMAS.adminMeta
@@ -115,7 +124,7 @@ for (const f of files) {
   const raw = readFileSync(join(DIR, f), 'utf8')
   // 6.2 / 6.3: the admin board / status / hoje answers show Notion's own Status words to Bruno, on purpose (the Notion-label rule
   // is about what CLIENTS get). Secrets and API addresses are still forbidden there.
-  const adminNotionWords = ['admin/quadro.json', 'admin/status.json', 'admin/calendario.json', 'admin/planejamento.json', 'admin/tarefas.json', 'admin/tarefa.json', 'admin/retomar.json'].includes(f) || /^admin\/(hoje|item-|editar|revisao)/.test(f)
+  const adminNotionWords = ['admin/quadro.json', 'admin/status.json', 'admin/calendario.json', 'admin/planejamento.json', 'admin/tarefas.json', 'admin/tarefa.json', 'admin/retomar.json'].includes(f) || /^admin\/(hoje|item-|gravar-|editar|agendar|revisao)/.test(f)
   for (const re of FORBIDDEN_TEXT) if (re.test(raw) && !(adminNotionWords && String(re).includes('Para aprovar'))) fail(f, `contém texto proibido ${re}`)
   for (const id of NO_CLIENT) if (raw.includes(id)) fail(f, 'contém o post SEM Cliente')
   const login = loginOf(f)

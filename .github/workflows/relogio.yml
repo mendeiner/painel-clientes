@@ -1,0 +1,32 @@
+# Step 3.2, second clock: makes the same visit as cron-job.org, in case that one stops.
+# The panel's lock and its "sent" log make a double visit harmless. The key is the repository secret CRON_KEY_GITHUB
+# (secrets.json "cron_key_github"), its own key: it can be changed without touching cron-job.org.
+# GitHub may start these runs late, and turns the schedule off after 60 days without activity in the repository.
+# This log is public: it shows the HTTP code only.
+name: Relógio reserva
+on:
+  schedule:
+    - cron: '2-59/5 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: relogio
+jobs:
+  visita:
+    if: github.repository == 'mendeiner/painel-clientes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Visita ao painel
+        env:
+          CHAVE: ${{ secrets.CRON_KEY_GITHUB }}
+        run: |
+          if [ -z "$CHAVE" ]; then echo "Sem CRON_KEY_GITHUB: desligado."; exit 0; fi
+          for i in 1 2; do
+            code=$(printf 'X-Cron-Key: %s' "$CHAVE" | curl -s -o /dev/null -w '%{http_code}' --max-time 40 -H @- https://brunoedita.com.br/painel/api/cron.php) || true
+            echo "HTTP $code"
+            # 500 = the visit worked and one of the jobs failed: the panel itself reports that
+            if [ "$code" = 200 ] || [ "$code" = 500 ]; then exit 0; fi
+            [ "$i" = 1 ] && sleep 30
+          done
+          exit 1

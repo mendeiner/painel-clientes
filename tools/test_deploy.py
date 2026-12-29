@@ -343,7 +343,8 @@ try:
              "smtp_user": "p@b.c", "smtp_pass": "x"}, "vapid": {"public": "p", "private": "q", "subject": "mailto:a@b.c"},
              "google": {"client_email": "s@x.iam.gserviceaccount.com", "private_key": "k", "calendar_id": "c"},
              "admin": {"token": "A" * 40, "pin": "4321"}, "pipeline_brands": ["a" * 32],
-             "instagram": {"a" * 32: {"user_id": "17840000000000001", "token": "t" * 60}}}
+             "instagram": {"a" * 32: {"user_id": "17840000000000001", "token": "t" * 60}}, "cron_key_github": "g" * 40,
+             "stories_ate": {"a" * 32: {"ate": "12:00", "dias": [2, 3, 4], "fechado": [["2026-12-31", "2027-01-04"]]}}}
     json.dump(fase3, open(sec, "w", encoding="utf-8"))
     try:
         D.upload_secrets(FakeRemote(), simulate=True, log=quiet, path=sec)
@@ -361,6 +362,11 @@ try:
                       ("pipeline_brands com um nome", {**good, "pipeline_brands": ["Teste"]}),
                       ("instagram sem token", {**good, "instagram": {"a" * 32: {"user_id": "17840000000000001"}}}),
                       ("instagram com campo extra", {**good, "instagram": {"a" * 32: {"user_id": "17840000000000001", "token": "t" * 60, "senha": "x"}}}),
+                      ("relógio reserva com a mesma chave", {**good, "cron_key": "c" * 40, "cron_key_github": "c" * 40}),
+                      ("stories sem dias", {**good, "stories_ate": {"a" * 32: {"ate": "12:00"}}}),
+                      ("stories com dia 8", {**good, "stories_ate": {"a" * 32: {"ate": "12:00", "dias": [8]}}}),
+                      ("stories com hora errada", {**good, "stories_ate": {"a" * 32: {"ate": "meio-dia", "dias": [1]}}}),
+                      ("stories fechado ao contrário", {**good, "stories_ate": {"a" * 32: {"ate": "12:00", "dias": [1], "fechado": [["2027-01-04", "2026-12-31"]]}}}),
                       ("sem Posts", {**good, "data_sources": {"Clientes": "a", "Gravações": "c"}})]:
         json.dump(bad, open(sec, "w", encoding="utf-8"))
         try:

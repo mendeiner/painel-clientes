@@ -492,12 +492,16 @@ If a job threw, `ok` is false, that job is `"erro"`, and the reply is **`500`** 
 emails Bruno after repeated failures. A second call while one runs → `{"ok":true,"skipped":"em_andamento"}`. Each run stays
 under ~20 s and writes `data/cron_last.json` (time, result, error class names).
 
+**Second clock (3.2):** `.github/workflows/relogio.yml` makes the same call with its own key, `cron_key_github`. Each full visit is noted in
+`data/saude/relogio_principal.json` / `relogio_reserva.json`; a clock that stops turns Saúde's `cron` red and sends one push.
+
 `?job=email|avisos|agenda` runs only that job (for a manual test). `?job=email&teste=1` also queues the test email
 "Teste do painel: e-mail funcionando".
 
 | Job | Counts | What it does |
 |---|---|---|
 | `publicar` (6.8) | `publicados`, `travou` (+ `preparando`, `prontos`, `segurados`, `tentando`, `conferindo`, `parados`, `esperando`, `adiados`, `erros`) | Approved posts → Instagram at their time, for the brands in secrets.json `instagram` + `pipeline_brands`. See `lib/publicar.php` and [INSTAGRAM_SETUP.md](INSTAGRAM_SETUP.md). |
+| `stories` | `marcas`, `problemas`, `enviados` | Brands in secrets.json `stories_ate` (`{"<brand>": {"ate": "12:00", "dias": [1…7], "fechado": [["from", "to"]]}}`): one push to Bruno the evening before (18:00–22:00) and from 30 min before the hour, when a Story of the day is not live and won't go out by itself, or the day has none. Same rows in Precisa de você (kind `stories`). See `lib/stories.php`. |
 | `email` (3.1) | `enviados`, `pendentes`, `desistiu` | Sends alert emails still in `data/outbox/` (normally they leave right after the client's action, after the response). After 20 failed tries a message moves to `data/outbox/falhou/`. |
 | `avisos` (3.4) | `aprovar`, `lembrete`, `semana`, `enviados` (+ `silencio`) | Push rules, see below. |
 | `agenda` (3.5) | `criados`, `atualizados`, `removidos`, `iguais` | Every recording with a Data → an event in Bruno's Google Calendar. |
@@ -587,6 +591,10 @@ An old `execucao` or `tentativa`, or a stopped task, returns `409 {"error":"conf
 and preserves the execution sequence. Older callers that omit `execucao` are accepted while the two numbers match.
 The cron job `tarefas` returns expired leases to the queue (Travou after the 3rd attempt).
 
+**No Tarefas page since 2026-12-28.** In `view=hoje`: `tasks` = Bruno's own open tasks and lists he hasn't finished judging
+(`{id, title, brand, post, revisar}`, `revisar` = ideas left, else 0), shown in Hoje; the computer's tasks aren't in it. A `needs` row of a task that
+stopped has `tarefa: {id, mao}` (else null) for its buttons Retomar and, when `mao`, Já fiz à mão. New tasks are only `outro` or `n8n`.
+
 Admin side (`admin.php`, Bruno's cookie): `GET ?view=tarefas` → `{"tasks":[Task…],"count":{fila,rodando,precisa,feito,travou}}`;
 `POST {"action":"tarefa","tipo","title","passos":[…],"material"?,"esperado"?,"post"?,"brand"?}`;
 `POST {"action":"retomar","id"}` (Travou / Precisa → queue, fresh attempts, continues after the last checkpoint).
@@ -618,14 +626,14 @@ Task fields: see `TASK` in `scripts/contract.mjs`.
 
 The PC searches and writes; Bruno judges in Planejamento. Panel store only (table `meme_ideias`); no client endpoint reads it, nothing goes to Notion.
 
-`GET admin.php?view=memes&brand=<key>` → `{brand, ideias, buscadores, busca, pcLigado}`. `buscadores` = `{id, nome, sobre, motivo}` (`motivo` set = not
+`GET admin.php?view=memes&brand=<key>` → `{brand, ideias, buscadores, ordens, placar, busca, pcLigado}`. `placar` = `{id, nome, gostou, total}` per searcher, judged ideas only, all brands. `buscadores` = `{id, nome, sobre, motivo}` (`motivo` set = not
 usable yet). `busca` = the brand's last search `{id, estado, tema, passo, passos, erro, resultado, at}` or null. `pcLigado` = the PC called in the last
 10 min. An idea: `{id, tipo, gancho, falas, virada, segundos, precisa, nota, refs:[{link, views, porque}], voto, motivo, buscador, usada, capa}`;
 `buscador` stays null until Bruno answers. `capa` true = the reference video has a picture:
 `GET admin.php?view=meme_capa&id=<idea>` → JPEG (Bruno's session only; 404 without one).
 
 `POST admin.php`:
-- `{"action":"memes_buscar","brand","tema" (3–80),"buscadores":[…]}` → `{result, task}`: a task of type `memes`. One open search per brand. 20 per hour.
+- `{"action":"memes_buscar","brand","tema" (3–80),"buscadores":[…],"ordem"?}` → `{result, task}`: a task of type `memes`. One open search per brand. 20 per hour.
 - `{"action":"meme_voto","id","voto": true|false|null,"motivo"?}` → `{result, item}`. null = undo.
 
 A planned piece may carry `origem: "ideia:<id>"`; liked ideas show among the planning `ideas`.
@@ -637,6 +645,42 @@ A planned piece may carry `origem: "ideia:<id>"`; liked ideas show among the pla
 
 On the PC, `"memes": {"claude": "<VS Code extensions folder>"}` in `private/pc_worker.json` turns searches on. The task brings only data: the worker
 always runs `tools/memes/rotina.py` (procurar → ler → criar; `capas.mjs` shrinks the reference covers to 180×320, TikTok and YouTube image hosts only). Claude is called text-only (no tools, files or web) on Bruno's subscription.
+
+#### Ideias (6.9.2.9)
+
+Videos to judge by swiping, one bank of ideas for every brand, and every kind of search. Panel store only (tables `videos_ideias`,
+`capas_links`, `buscas_prontas`); no client endpoint reads it, nothing goes to Notion. Shapes: `adminIdeias`, `adminBanco` in `scripts/contract.mjs`.
+
+- `GET admin.php?view=ideias` → `{baralho, esperando, gostou, buscas, prontas, tipos, categorias, pcLigado, brands}`. `baralho` = the cards to judge:
+  videos (`de: "video"`, no brand) with one pauta of the weekly search between every few. `vezes` = views ÷ that creator's normal, null when unknown.
+- `GET admin.php?view=banco` → `{itens, brands}`: liked videos, memes and pautas, saved links and open client suggestions. `usos` = where it was planned;
+  used ones come last. A client's suggestion is only offered for that client.
+- `GET admin.php?view=ideia_capa&o=<video|link|pauta|ideia|plano>:<id>` → JPEG (Bruno's session only; 404 without one).
+
+`POST admin.php`:
+- `{"action":"videos_buscar","tipo","alvo"}` → `{result, task}`. `tipo`: tema, alta, criador, parecidos, hashtag, som, youtube. 422 `field` text / link. 60 per hour.
+- `{"action":"video_voto","id","voto": true|false|null,"nota"? (300)}` → `{result, item}`. null = undo.
+- `{"action":"busca_pronta","tipo","alvo","auto"}` / `{"action":"busca_pronta_apagar","id"}` → `{result, prontas}`. `auto` = once a day from 06:00,
+  skipped while 40 or more videos wait.
+- `guardar` accepts `"brand": null` = for every brand. A planned piece may carry `origem: "video:<id>"`.
+
+`POST tasks.php` (PC key): `videos_claim` → the next search `{task|null}`; `videos` delivers up to 8 at a time, all or none; `capas` → saved links still
+without a picture; `capas_prontas` delivers them. The task carries only a kind and a word, name or number: the PC builds the address itself
+(`tools/memes/achar.py`, no login, no video stored; commenters' names are never sent).
+
+#### Dia de gravação (6.9.2.10)
+
+In `view=planejamento`: `pieces` get `gravacao` (32 hex or null). New `gravacoes` = upcoming recordings of every active brand `[{id, brand, title, start}]` (not cancelled, not over).
+In `POST plano`: optional `gravacao`: an upcoming recording of the same brand, else 404 (400 when malformed); `null` unties; field absent = unchanged; the one it already has is always accepted.
+In `POST plano_enviar`: a tied draft creates the post with the Gravação relation (left out when that recording no longer exists in Notion).
+
+In `view=item` of a recording: `posts` is gone, replaced by
+- `itens`: what to film, drafts and Notion posts together: `{id (16 hex draft / 32 hex post), de: rascunho|post, titulo, formato, semana, quando, nota, link, origem, status, feito}`. Posts also get `link`, `nota`, `origem` from the draft they came from. Stories are left out.
+- `escolha`: this brand's drafts that can be chosen, without material first: `{id, titulo, formato, semana, origem, temMaterial, aqui, outra (start of the other recording it is in)}`; `null` when the recording is over.
+
+`POST admin.php` (Bruno's cookie; the panel's store only, never Notion; the same write limit as drafts):
+- `{"action":"gravar_escolher","id":<recording>,"por":[drafts],"tirar":[drafts]}` (0 to 60 each) → `{result, itens, escolha}`. Drafts of another brand are ignored. 409 when the recording is over.
+- `{"action":"gravado","gravacao":<recording>,"id":<draft or post>,"on":true|false}` → `{result, item: {id, feito}}`. Draft: `material`. Post: table `gravados`. 404 when it isn't in that recording. Safe to repeat.
 
 #### Desempenho (6.9)
 
@@ -654,6 +698,14 @@ Mondays from 08:00 (until 21:00) the same job sends Bruno ONE push with last wee
 the brand has them, otherwise likes + comments. Until noon it waits for that day's list. It opens Desempenho on "Semana passada".
 Once a week `tools/pc_worker.py` saves a copy in `private/backup/metricas/metricas-<date>.sqlite` (`tools/metricas_copia.py`): the
 file is checked before it is kept, old copies stay, and a failure waits 6 h without touching the tasks.
+
+#### Small pictures and the link of a goal row (2026-12-28)
+- `foto` = `{id, thumb, capa, ref}`: what the page needs to draw a small picture, tried in this order: Drive file, Instagram cover,
+  picture of the reference the post was planned from (`ref` = `plano:<id>`, read with `view=ideia_capa`). All null = no picture yet.
+  It comes on `view=item` (posts), on `posts` of `view=planejamento`, and as `fotos` (0 to 4) on each row of `needs` in `view=hoje`.
+- `needs` rows of kind `cota` also carry `vagas` (how many posts are missing), and their `to` opens that week in Planejamento:
+  `/admin/planejamento?marca=<brand>&mes=<YYYY-MM>&semana=<Monday>`.
+- `referencia` on `view=item` (posts) = `{origem, link, capa}` or null: the reference video chosen in Planejamento.
 
 #### One post or recording, and the logos (2026-12-23)
 
@@ -734,25 +786,29 @@ SQLite, never Notion.
   `POST {"tipo":"enquete","id","opcao":n|-1,"comentario"?}`. `ajuste` and `-1` need the comment. `result: "encerrada"` = Bruno already moved on. Store only.
 - `board.php` also gives `stories` (posted and planned this week, per brand).
 
-**Admin, reading:** `?view=revisao[&semana=<Monday>]` · `pesquisa&brand=` · `fluxos` · `planejamento` (also `guardados`, `perfis`, `enquetes`; pieces carry
+**Admin, reading:** `?view=revisao[&semana=<Monday>]` · `pesquisa&brand=` · `fluxos` · `receitas` · `planejamento` (also `guardados`, `perfis`, `enquetes`; pieces carry
 `cliente`, `clienteTexto`, `clienteNota`).
 
 **Admin, writing**
 
 | Action | Body | Writes to |
 |---|---|---|
+| `receita` | `{id, brand, nome, ligado, quando:{tipo, dias, hora}, passos:[{peca, texto}]}` (lists in `lib/receitas.php`) | panel |
+| `receita_ligar` / `receita_apagar` / `receita_rodar` | `{id, on}` / `{id}` / `{id, vez}` (`vez` = the tap's own key) | panel; `receita_rodar` also the queue and Bruno's phone |
 | `guardar` / `guardar_apagar` | brand, link, nota / id | Store |
 | `perfil` / `perfil_ativo` / `perfil_apagar` | brand, link / id, on / id | Store |
 | `plano_cliente` | id, on, texto | Store; the client sees title, format, week and texto |
 | `enquete` / `enquete_cancelar` | brand, titulo, minutos, endereco, opcoes (2–6) / id | Store; each time is checked against recordings and agenda |
 | `enquete_marcar` | id | **Notion**: creates the recording, after checking the time again |
 | `revisao_ordem` / `revisao_feita` | marcas / brand, semana, on | Store |
-| `editar` | id, antes, novo (only the changed ones of title, caption, date, driveUrl) | **Notion**. 409 if `antes` is no longer what Notion has. A new date or video on an approved post returns it to "Para aprovar" |
+| `editar` | id, antes, novo (only the changed ones of title, caption, date, driveUrl) | **Notion**. 409 if `antes` is no longer what Notion has. A new video on an approved post returns it to "Para aprovar"; a new date or time keeps the approval |
+| `agendar` | id, antes (the date on the screen, or null), date (day + time) | **Notion**: Data + Status Agendado in one write; same answer as `editar`. 409 if not approved (`approved` in `?view=item` is false), already out, or changed in Notion; 422 without a time or in the past |
 | `tarefa` with `manual: true` / `tarefa_feito` | as `tarefa` / id | Store; the PC never takes a manual task |
 | `pesquisa_buscar` / `pesquisa_semanal` / `pauta_voto` | brand, tema / brand, on / id, voto | Store |
 | `numeros` | brand, on | Store; shows or hides "Resultados" for that brand's client |
 
-**PC worker** (`tasks.php`, `X-Worker-Key`): `pesquisa_claim`, `pesquisa`, `perfis`, `perfis_lidos`, `painel` (the daily copy of the store).
+**PC worker** (`tasks.php`, `X-Worker-Key`): `pesquisa_claim`, `pesquisa`, `pesquisa_casa` (`{brand}` → `{casa: {hoje, linhas: [{estado, dia, texto}], ja: [title]}}`: the brand's
+own captions of the last 120 days, pieces in production, plan and saved notes, without any client name, @, #, link, phone or e-mail), `perfis`, `perfis_lidos`, `painel` (the daily copy of the store).
 
 **n8n** (`integracao.php`, `X-Integracao-Key`): see [N8N.md](N8N.md), Door B.
 
@@ -769,3 +825,16 @@ Vite answers `/painel/api/*` from [`scripts/fixtures-data.mjs`](../scripts/fixtu
   of phones subscribed in the mock, nothing is really sent). `?_mock=push-off` answers as if push were off on the server.
 - Bruno's page: `http://localhost:5173/painel/a/MockAdminTokenBruno0000000000000` · PIN `1234` → `/admin`. Answers change the
   fake data until restart (`?_mock=push-off` works there too).
+
+## Postar: Story and Reel (`postar.php`, `arquivo.php`)
+
+Hoje → Postar (`/admin/postar`). Bruno's session. Finished files only: nothing is edited in the panel.
+
+- `GET postar.php` → `{marcas:[{key,name,color}], envios:[Envio]}`. `marcas` = active brands with Instagram connected.
+- `POST ?op=inicio {key, brand, tamanho, titulo?, quando, formato?: story|reel, legenda?, capa?: <bytes of the cover>}` → `{id, recebido, capa, parte}`. The same `key` resumes the same file, with the title, caption, time and brand sent now; another size, kind or cover needs another key (400). `legenda` and `capa` are only for a Reel. `quando`: `null` = now, or `YYYY-MM-DDTHH:MM` (São Paulo, up to 60 days ahead).
+- `POST ?op=parte&id=&de=<byte>`, raw body up to 1 MB → `{recebido}`. A repeated piece is ignored; the client goes on from `recebido`. `&capa=1` = a piece of the cover (JPG).
+- `POST ?op=fim {id}` → `{envio}`: makes the approved Posts page (IG Story or IG Reel with its caption, Agendado). The cron `publicar` sends it.
+- `POST ?op=horario {id, quando}` → `{envio}`: new time, still approved. `POST ?op=cancelar {id}` → `{id}`.
+- `Envio`: `{id, brand, titulo, formato, video, quando, estado: agendado|preparando|no_ar|falhou, erro, link, post}`.
+- `GET arquivo.php?f=<id + secret>`: the file, for Instagram. No session; wrong secret = empty 404; ranges answered. `&capa=1` = the Reel's cover, sent to Instagram as `cover_url`.
+- Limits: MP4 / MOV up to 100 MB (Story, 60 s) or 300 MB (Reel, 3 s to 15 min), caption 2200 letters and 30 hashtags, photo JPG up to 8 MB (the app converts photos), 1 GB kept in total. Files leave a day after going out; one that failed stays 7 days.

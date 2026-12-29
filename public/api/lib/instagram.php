@@ -11,6 +11,7 @@ declare(strict_types=1);
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_code(404); exit; }
 
 require_once __DIR__ . '/pipeline.php';
+require_once __DIR__ . '/envios.php';
 
 const PAINEL_IG_VERSION = 'v27.0';
 const PAINEL_IG_IMAGE_MAX = 8 * 1024 * 1024;
@@ -167,16 +168,18 @@ function painel_ig_media(array $post): array {
     if ($ig === ['IG Reel', 'IG Feed']) $ig = ['IG Reel'];   // a Reel also shows in the feed
     if (count($ig) !== 1) return ['erro' => 'O post tem mais de um formato do Instagram. Deixe um só na Plataforma.'];
     $kind = $ig[0];
-    $drive = painel_drive_media($post['driveUrl']);
-    if ($drive === null) return ['erro' => 'Falta o link do arquivo no Link Drive.'];
-    if ($drive['kind'] === 'folder') return ['erro' => 'Link Drive é uma pasta. Cole o link do arquivo.'];
+    $sent = painel_envio_media($post['driveUrl'], $post['id']);   // "Postar": the file is in the panel, not on Drive
+    if (isset($sent['erro'])) return $sent;
+    $drive = $sent === null ? painel_drive_media($post['driveUrl']) : null;
+    if ($sent === null && $drive === null) return ['erro' => 'Falta o link do arquivo no Link Drive.'];
+    if (($drive['kind'] ?? '') === 'folder') return ['erro' => 'Link Drive é uma pasta. Cole o link do arquivo.'];
     $caption = trim(implode("\n\n", array_filter([$post['caption'], $post['hashtags']])));
     if ($kind !== 'IG Story') {
         if (mb_strlen($caption) > 2200) return ['erro' => 'Legenda + hashtags passam de 2200 caracteres.'];
         if (preg_match_all('/#[\p{L}\p{N}_]+/u', $caption) > 30) return ['erro' => 'O Instagram aceita até 30 hashtags.'];
     }
-    $url = painel_drive_raw_url($drive);
-    $f = painel_drive_look($url);
+    $url = $sent['url'] ?? painel_drive_raw_url($drive);
+    $f = $sent ?? painel_drive_look($url);
     if ($f === null) return ['erro' => 'O Google Drive não respondeu.', 'tente' => true];
     if ($f['type'] === '' || $f['type'] === 'text/html') return ['erro' => 'O arquivo não está público no Drive (ou foi apagado).'];
     $video = in_array($f['type'], ['video/mp4', 'video/quicktime'], true);
@@ -187,7 +190,7 @@ function painel_ig_media(array $post): array {
     $max = !$video ? PAINEL_IG_IMAGE_MAX : ($kind === 'IG Reel' ? PAINEL_IG_REEL_MAX : PAINEL_IG_STORY_MAX);
     if ($f['size'] > $max) return ['erro' => "O arquivo tem $mb MB e o limite do Instagram é " . intdiv($max, 1048576) . ' MB.'];
     $params = [$video ? 'video_url' : 'image_url' => $url];
-    if ($kind === 'IG Reel') $params += ['media_type' => 'REELS', 'share_to_feed' => 'true'];
+    if ($kind === 'IG Reel') $params += ['media_type' => 'REELS', 'share_to_feed' => 'true'] + (isset($sent['capa']) ? ['cover_url' => $sent['capa']] : []);
     if ($kind === 'IG Story') $params += ['media_type' => 'STORIES'];
     elseif ($caption !== '') $params['caption'] = $caption;
     return ['params' => $params];

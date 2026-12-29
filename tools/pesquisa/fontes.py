@@ -4,7 +4,7 @@
   reddit(tema)        questions on Reddit (it often refuses anonymous readers: then it is "sem resposta", never forced)
   sugestoes(tema)     what people type on Google and YouTube (their own autocomplete)
   em_alta(tema)       today's rising searches in Brazil that have to do with the theme (Google Trends' public feed)
-  videos(tema)        YouTube videos by theme, with numbers and speech (yt-dlp, the memes' own reader)
+  videos(tema)        YouTube Shorts by theme (up to 90 s, no TV shows), with numbers and speech (yt-dlp, the memes' own reader)
 """
 import importlib.util
 import json
@@ -142,42 +142,76 @@ def em_alta(tema, pegar=baixar):
 
 
 # ── front 3: videos above the normal ────────────────────────────────────────────────────────────────────────────────
-def videos(tema, limite=18):
-    """YouTube videos of any length (a long one has the best questions), the most watched of three searches, in Portuguese when known."""
-    yt = buscador_youtube()
+FRASES = ("", "dicas", "como fazer", "humor brasil")   # the last one brings any joke: its videos must name the theme, like a hashtag's
+CURTO = 90   # s: what fits a Reel. A TV episode is never a reference for one (Bruno, 2026-12-24)
+TV = re.compile(r"pesadelo na cozinha|master ?chef|reapresenta|epis[oó]dio|temporada|programa completo|melhores momentos|cap[ií]tulo|novela|avenida brasil|brasil urgente|\bbbb\b|\bep\.? ?\d|\breact\b|gacha|minecraft|roblox", re.I)
 
-    def procurar(frase):
+
+def curto(v):
+    """A Short made as one: up to 90 s, not a piece of a TV show, a game or a cartoon."""
+    return 0 < (v.get("duracao") or v.get("duration") or 0) <= CURTO and not TV.search(f"{v.get('titulo') or v.get('title') or ''} {v.get('autor') or ''}")
+
+
+PORTUGUES = re.compile(r"\b(não|nao|você|voce|vc|uma|um|é|da|do|das|dos|pra|pro|com|na|no|nas|nos|em|meu|minha|seu|sua|muito|assim|esse|essa|quando|isso|faz|fazer|receita)\b", re.I)
+
+
+def do_tema(v, tema, lingua=None, etiqueta=False):
+    """In Portuguese, and (from a hashtag page, where anyone borrows the tag) with the theme in its title or speech."""
+    dito = re.sub(r"#\S+", " ", f"{v['titulo']} {v['fala']}")
+    raiz = {p[:5] for p in palavras(tema) - {"meme", "memes", "video", "videos"}} or {p[:5] for p in palavras(tema)}
+    return (str(lingua or "").startswith("pt") or bool(PORTUGUES.search(dito))) and (not etiqueta or any(p.startswith(tuple(raiz)) for p in palavras(f"{v['titulo']} {v['fala']}")))
+
+
+def videos(tema, limite=36):
+    """YouTube Shorts of the theme, in Portuguese when known: the hashtags' own Shorts pages and two searches."""
+    yt = buscador_youtube()
+    termos = sorted(palavras(tema) - {"meme", "memes", "video", "videos"}, key=lambda p: -len(p))[:2]
+    tags = [f"https://www.youtube.com/hashtag/{t}/shorts" for t in dict.fromkeys(["".join(re.findall("[a-z0-9]+", sem_acento(tema))), *termos])]
+
+    def procurar(onde):
         try:
-            return yt.extract(f"ytsearch20:{frase}", extract_flat=True).get("entries") or []
+            return list(yt.extract(onde, extract_flat=True, playlistend=50).get("entries") or [])
         except Exception:
             return None
 
-    def um(entrada):
+    def um(codigo):
         try:
-            info = yt.extract(f"https://www.youtube.com/watch?v={entrada['id']}")
+            info = yt.extract(f"https://www.youtube.com/watch?v={codigo}")
             if (info.get("language") or "pt").split("-")[0] != "pt":
                 return None
             v = yt.video(info, "youtube", yt.speech(info))
-            curto = (v["duracao"] or 0) <= 180
-            return {**v, "link": f"https://www.youtube.com/{'shorts/' if curto else 'watch?v='}{entrada['id']}"}
-        except Exception:
+            v["duracao"] = v["duracao"] or tempo.get(codigo)   # a busy YouTube hides it on the video's page; the search had it
+            certo = curto(v) or (not v["duracao"] and codigo not in tempo and not TV.search(f"{v['titulo']} {v['autor']}"))   # from a Shorts page: short by itself
+            return v if certo and do_tema(v, tema, info.get("language"), codigo not in achados) else None
+        except Exception as error:
+            erros.append(type(error).__name__)
             return None
-    with ThreadPoolExecutor(4) as pool:
-        buscas = list(pool.map(procurar, (f"{tema} dicas", f"{tema} dúvidas clientes", f"{tema} shorts brasil")))
+    erros = []
+    with ThreadPoolExecutor(6) as pool:
+        buscas = list(pool.map(procurar, [f"ytsearch50:{tema} {x} #shorts" for x in FRASES] + tags))
         if all(b is None for b in buscas):
             raise OSError("O YouTube não respondeu.")
-        unicos = {e["id"]: e for b in buscas if b for e in b if e and e.get("view_count")}
-        # the most watched of each search, so one search with giant videos doesn't take every place
-        filas = [sorted((e for e in b if e and e.get("view_count")), key=lambda e: -e["view_count"]) for b in buscas if b]
-        ordem = list(dict.fromkeys(e["id"] for posto in range(20) for f in filas for e in f[posto:posto + 1]))[:limite]
-        return [v for v in pool.map(um, [unicos[i] for i in ordem]) if v]
+        tempo = {e["id"]: e["duration"] for b in buscas for e in b or [] if e and e.get("duration")}
+        achados = {e["id"] for b in buscas[:len(FRASES) - 1] for e in b or [] if e}
+        # a search tells length and views, so the long ones go now; a hashtag page only tells the id
+        filas = [sorted((e for e in b if e and curto(e)), key=lambda e: -(e.get("view_count") or 0)) for b in buscas[:len(FRASES)] if b] + [[e for e in b if e and not TV.search(e.get("title") or "")] for b in buscas[len(FRASES):] if b]
+        ordem = list(dict.fromkeys(e["id"] for posto in range(50) for f in filas for e in f[posto:posto + 1]))[:limite]
+        lidos = [v for v in pool.map(um, ordem) if v]
+        if ordem and len(erros) == len(ordem):
+            raise OSError("O YouTube recusou todos os vídeos.")
+        return lidos
+
+
+def anuncio(v):
+    """Views that were paid for: a lot of them and almost nobody liked it (under 0.4%)."""
+    return v.get("likes") is not None and v["likes"] < v["views"] * 0.004
 
 
 def radar(lista, vezes=1.5, minimo=5000):
     """Views ÷ followers of the channel ≥ 1.5 and more than 5 000 views: the theme pulled people from outside the channel."""
     out = []
     for v in lista:
-        if v["publi"] or not v["views"] or not v["seguidores"] or v["views"] <= minimo or v["views"] / v["seguidores"] < vezes:
+        if v["publi"] or not v["views"] or not v["seguidores"] or v["views"] <= minimo or v["views"] / v["seguidores"] < vezes or anuncio(v):
             continue
         out.append({"titulo": limpar(v["titulo"])[:160], "link": v["link"], "views": v["views"], "vezes": round(v["views"] / v["seguidores"], 1), "fala": limpar(v["fala"])[:900]})
     return sorted(out, key=lambda v: -min(v["vezes"], 50) * v["views"] ** 0.25)[:10]

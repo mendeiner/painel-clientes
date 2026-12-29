@@ -13,7 +13,10 @@
 //   POST {"action":"painel"}                                 → the panel's own store, painel.sqlite (daily copy, 6.9.1.1)
 //   POST {"action":"memes_claim"}                            → {"task":Task|null}          (only meme searches, 6.9.2)
 //   POST {"action":"pesquisa_claim"} / {"action":"pesquisa","pautas"?,"relatorio"?} → the same, for the weekly research (6.9.6)
+//   POST {"action":"pesquisa_casa","brand"} → {"casa":{hoje, linhas:[{estado,dia,texto}], ja:[title]}}   (what the brand does, without its name)
 //   POST {"action":"memes","ideias"?:[…]}                    → {"votos":[{id,voto,motivo}]} (delivers ideas; Bruno's answers so far)
+//   POST {"action":"videos_claim"} → {"task":Task|null} · {"action":"videos","veio":{tipo,alvo},"videos":[… ≤ 8]} → {"novos":n}   (videos to swipe, 6.9.2.9)
+//   POST {"action":"capas"} → {"links":[…]} · {"action":"capas_prontas","capas":[{link,capa|null}]} → {"ok":n}     (thumbnails of saved links)
 //   POST {"action":"perfis","brand"?} → {"perfis":[{rede,nome}]} · {"action":"perfis_lidos","perfis":[{rede,nome,videos,erro?}]} → {"ok":n}  (daily read-ahead, 6.9.2.3)
 // An old "tentativa" (another run owns the task now) or a task not running → 409 {"error":"conflito"}: nothing changed.
 // Claim can restrict the search to local task ids. Reports include execucao from claim, which stays unique after Retomar.
@@ -51,6 +54,15 @@ painel_run(function () {
         exit;
     }
     if ($action === 'memes_claim') painel_json(200, ['task' => painel_task_claim(null, 'memes')]);
+    if ($action === 'videos_claim') painel_json(200, ['task' => painel_task_claim(null, 'videos')]);
+    if ($action === 'capas') painel_json(200, ['links' => painel_capas_faltam()]);
+    if ($action === 'videos' || $action === 'capas_prontas') {
+        try {
+            painel_json(200, $action === 'videos' ? ['novos' => painel_videos_receive($b['videos'] ?? null, $b['veio'] ?? null)] : ['ok' => painel_capas_receive($b['capas'] ?? null)]);
+        } catch (InvalidArgumentException) {
+            painel_error('parametro_invalido');
+        }
+    }
     if ($action === 'pesquisa_claim') painel_json(200, ['task' => painel_task_claim(null, 'pesquisa')]);
     if ($action === 'memes') {
         try {
@@ -69,6 +81,13 @@ painel_run(function () {
     if ($action === 'perfis_lidos') {
         try {
             painel_json(200, ['ok' => painel_perfis_lidos($b['perfis'] ?? null)]);
+        } catch (InvalidArgumentException) {
+            painel_error('parametro_invalido');
+        }
+    }
+    if ($action === 'pesquisa_casa') {
+        try {
+            painel_json(200, ['casa' => painel_pesquisa_casa($b['brand'] ?? null)]);
         } catch (InvalidArgumentException) {
             painel_error('parametro_invalido');
         }

@@ -87,7 +87,7 @@ export function buildAdminNovo(body, { apply = false, today = MOCK_TODAY } = {})
   const a = body?.action
   const swap = (list, i, next) => { if (apply) { if (i < 0) list.unshift(next); else list[i] = next } }
   if (a === 'guardar') {
-    if (!isBrand(body.brand)) return gone
+    if (body.brand !== null && !isBrand(body.brand)) return gone // null = every brand (6.9.2.9)
     const m = LINK.exec(String(body.link ?? '').trim())
     if (!m) return e422('link')
     const nota = text(body.nota ?? '', 300, false)
@@ -126,7 +126,7 @@ export function buildAdminNovo(body, { apply = false, today = MOCK_TODAY } = {})
     const i = MOCK_TASKS.findIndex((x) => x.id === body.id)
     if (i < 0) return gone
     const t = MOCK_TASKS[i]
-    if (t.estado === 'feito' || t.estado === 'rodando' || (!t.manual && ['memes', 'pesquisa', 'n8n'].includes(t.tipo))) return e409('Esta tarefa não está disponível para essa ação.')
+    if (t.estado === 'feito' || t.estado === 'rodando' || (!t.manual && ['memes', 'pesquisa', 'n8n', 'videos'].includes(t.tipo))) return e409('Esta tarefa não está disponível para essa ação.')
     const task = { ...t, estado: 'feito', passo: t.passos.length, erro: null, espera: null, log: [...t.log, { at: NOW, passo: t.passos.length, texto: 'Feita por você.' }], at: NOW }
     swap(MOCK_TASKS, i, task)
     return ok({ task })
@@ -182,6 +182,7 @@ export function buildAdminNovo(body, { apply = false, today = MOCK_TODAY } = {})
     return ok({})
   }
   if (a === 'editar') return edit(body, apply)
+  if (a === 'agendar') return schedule(body, apply)
   return null
 }
 
@@ -201,13 +202,32 @@ function edit(body, apply) {
   for (const k of Object.keys(want)) if ((antes[k] ?? null) !== (p[k] || null)) return e409('Alguém mudou este post no Notion. Mostrei a versão nova: confira e edite de novo.')
   const moves = 'date' in want || 'driveUrl' in want
   if (moves && ['Publicado', 'Medido'].includes(p.status)) return e409('Este post já saiu. A data e o vídeo não mudam mais.')
-  const reaberto = moves && (['Aprovado', 'Agendado'].includes(p.status) || (p.status === 'Para aprovar' && p.approval === 'Aprovado'))
+  const reaberto = 'driveUrl' in want && (['Aprovado', 'Agendado'].includes(p.status) || (p.status === 'Para aprovar' && p.approval === 'Aprovado'))
   const was = { ...p }
   Object.assign(p, want, reaberto ? { status: 'Para aprovar', approval: null, answeredAt: null } : {})
   const it = buildAdminItem(p.id).item
   if (!apply) Object.assign(p, was)
-  return ok({ reaberto, message: reaberto ? 'Salvo. Como mudou a data ou o vídeo, o post voltou para aprovação.' : 'Salvo. O Notion já está atualizado.',
-    item: { id: it.id, title: it.title, caption: it.caption, start: it.start, driveUrl: it.driveUrl, drive: it.drive, status: it.status, approval: it.approval } })
+  return ok({ reaberto, message: reaberto ? 'Salvo. Como mudou o vídeo, o post voltou para aprovação. Se já estava agendado, volta para a agenda sozinho quando for aprovado.' : 'Salvo. O Notion já está atualizado.',
+    item: editItem(it) })
+}
+const editItem = (it) => ({ id: it.id, title: it.title, caption: it.caption, start: it.start, driveUrl: it.driveUrl, drive: it.drive, status: it.status, approval: it.approval, approved: it.approved })
+
+/** Bruno's "Agendar": date + Status Agendado, only for an approved post. */
+function schedule(body, apply) {
+  if (!/^[0-9a-f]{32}$/.test(body.id ?? '') || !('antes' in body)) return bad
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(body.date ?? '')) return e422('date')
+  const p = POSTS.find((x) => x.id === body.id && x.client)
+  if (!p) return gone
+  if (['Publicado', 'Medido'].includes(p.status) || p.publishedUrl) return e409('Este post já saiu. A data não muda mais.')
+  if ((p.date ?? null) !== body.antes) return e409('Alguém mudou este post no Notion. Mostrei a versão nova: confira e agende de novo.')
+  if (!buildAdminItem(p.id).item.approved) return e409('Este post ainda não está aprovado. Nada foi agendado.')
+  const date = `${body.date}:00-03:00`
+  if (Date.parse(date) <= Date.parse(NOW)) return { status: 422, body: { error: 'entrada_invalida', message: 'Esse horário já passou. Escolha outro.', field: 'date' } }
+  const was = { ...p }
+  Object.assign(p, { date, status: 'Agendado' })
+  const it = buildAdminItem(p.id).item
+  if (!apply) Object.assign(p, was)
+  return ok({ reaberto: false, message: `Agendado para ${date.slice(8, 10)}/${date.slice(5, 7)} às ${date.slice(11, 16)}. O Notion já está atualizado.`, item: editItem(it) })
 }
 
 // ── 6.10 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────

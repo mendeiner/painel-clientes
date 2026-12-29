@@ -53,7 +53,7 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 2.7 | Safe writes for the panel's data files | Claude | ✅ |
 | 3.0 | Capability check for notifications | Claude (needs FTP OK) | ⏸ skipped for now (Bruno, 2026-12-23); only the test email from the server is open, it goes with 3.1 |
 | 3.1 | Email alerts to Bruno | Claude | ⏸ skipped for now (Bruno, 2026-12-23); not done. Built + tested locally, switched off until the mailbox exists |
-| 3.2 | Scheduler | Claude | ⏸ skipped for now (Bruno, 2026-12-23); cron-job.org keeps running every minute. Open: second clock (GitHub), 24 h check, failure-email test |
+| 3.2 | Scheduler | Claude | ⏸ skipped for now (Bruno, 2026-12-23); cron-job.org keeps running every minute. Second clock (GitHub) built + tested locally 2026-12-26. Open: its key, upload and push; 24 h check, failure-email test |
 | 3.3 | Web push to clients | Claude | 🟨 live; test push arrived on a locked Android 2026-12-09. iPhone → 4.2 |
 | 3.4 | Notification rules | Claude | 🟨 built + tested locally; live checks open |
 | 3.5 | Recordings → Bruno's Google Calendar | Claude | 🟨 built + tested locally; live checks open |
@@ -86,17 +86,19 @@ Status values: `⬜ not started` · `🟨 in progress` · `✅ done` · `⛔ blo
 | 6.8 | Instagram publishing from KingHost (Teste first) 🔒 | Claude (needs Meta app + FTP OK) | 🟨 live, three real accounts connected, first Story published on time 2026-12-23. Open: Reel + feed post, one real piece on each of the other two, the other live tests |
 | 6.9 | Metrics: weekly + monthly collection, Desempenho view 🔒 | Claude | 🟨 live 2026-12-23 with Business Suite readings for three connected brands. Compact look, logos, Monday push and weekly PC copy live since the upload of 2026-12-23 23:58. Open: Insights access, five-piece comparison, Medido OK, clients' version and sign-off |
 | 6.9.1 | Safety: daily copy of the panel database + restore test | Claude (upload needs Bruno's OK) | ✅ 2026-12-24: first real copy taken, restored in a local panel with every row the same |
-| 6.9.2 | Meme search: pick the app (Buscador), search from the web, review, into a week 🔒 | Claude + Bruno | 🟨 one search asked on the live site finished on this PC. OpenOutlier (YouTube profiles) and Outlyr installed and connected 2026-12-24, their panel choice not uploaded. Open: upload, YouTube key for Outlyr, profile lists (the daily reading starts with them), Bruno marks ideas |
+| 6.9.2 | Meme search: pick the app (Buscador), search from the web, review, into a week 🔒 | Claude + Bruno | 🟨 one search asked on the live site finished on this PC. OpenOutlier (YouTube profiles) and Outlyr installed and connected 2026-12-24, OpenOutlier live since the upload of 12:53. Built and not uploaded: search order and scoreboard. Open: upload, YouTube key for Outlyr, profile lists (the daily reading starts with them), Bruno marks ideas |
 | 6.9.3 | Fixes from the 2026-12-24 review | Claude | 🟨 6.9.3.1–6.9.3.8 built + tested locally 2026-12-24, live since the upload of 2026-12-24 11:35. Open: measuring the first open on the live site, second review (6.9.3.9) |
 | 6.9.4 | Leftovers of 6.7–6.13 and old unchecked boxes 🔒 | Claude + Bruno | ⬜ |
 | 6.9.5 | Client panel: post thumbnails + more information 🔒 | Claude + Bruno | 🟨 6.9.5.1–6.9.5.5 built + tested locally 2026-12-24, live since the upload of 2026-12-24 11:35; waits for Bruno's look and sign-off |
-| 6.9.6 | Pesquisa da semana: questions, searches and videos → 5 pautas | Claude | 🟨 built + tested locally 2026-12-24, one real run on this PC. Live since the upload of 2026-12-24 11:35. Open: run from the live site |
+| 6.9.6 | Pesquisa da semana: questions, searches and videos → 5 pautas | Claude | 🟨 built + tested locally 2026-12-24, one real run on this PC. Live since the upload of 2026-12-24 11:35. 2026-12-28: it now follows what the brand really posts, built + tested locally, **not uploaded**. Open: upload, then run from the live site |
 | 6.9.7 | Fluxograma: how everything works, live, in the admin | Claude | 🟨 built + tested locally 2026-12-24. Live since the upload of 2026-12-24 11:35. Open: Bruno's look |
-| 6.9.8 | n8n joined to the panel (Door B + 4 workflows) | Claude | 🟨 key on the server and 4 workflows activated 2026-12-24, but **not working yet**: the WA04 n8n has no network on purpose. Open: Bruno's OK to give it internet and to keep WA04 running, then see each one work |
+| 6.9.8 | n8n joined to the panel (Door B + 4 workflows) | Claude | 🟨 live 2026-12-24: 3 of 4 workflows seen working against the real panel. Open: Pesquisa da semana, first run Monday 2026-12-28 02:05 |
+| 6.9.9 | Meus fluxos: Bruno builds flows with ready pieces | Claude | 🟨 built + tested locally 2026-12-24. Open: upload, Bruno builds one, one run by itself on the live site |
 | 6.10 | Weekly review: one brand at a time 🔒 | Claude | 🟨 built + tested locally 2026-12-24, live since the upload of 2026-12-24 11:35. Open: one real review by Bruno, sign-off |
-| 6.11 | Monthly planning by the 10th + meme research 🔒 | Claude + Bruno | 🟨 planning screen live 2026-12-23 (before 6.10, at Bruno's request). Meme search: step 6.9.2. Client approval of ideas and the recording poll built + tested locally 2026-12-24, live since the upload of 2026-12-24 11:35. Open: one real month, WhatsApp |
+| 6.11 | Monthly planning by the 10th + meme research 🔒 | Claude + Bruno | 🟨 planning screen live 2026-12-23 (before 6.10, at Bruno's request). Meme search: step 6.9.2; Ideias (swipe + bank + window, 6.9.2.9) built + tested locally 2026-12-28, not uploaded. Client approval of ideas and the recording poll built + tested locally 2026-12-24, live since the upload of 2026-12-24 11:35. Open: one real month, WhatsApp |
 | 6.12 | One month of real use 🔒 | Bruno | ⬜ |
 | 6.13 | TV mode: a look-only "what is today" screen for the TV stick (grows over time) | Claude + Bruno | 🟨 `/tv` built + tested locally 2026-12-24 (four pages, 30 s each). Open: upload, Bruno's look on the TV |
+| 6.14 | Stories on air, as on Instagram + one login per person 🔒 | Claude + Bruno | 🟨 preview with fake data built 2026-12-28; waits for Bruno's OK |
 
 ---
 
@@ -628,6 +630,11 @@ backup to cron-job.org; the lock and the `sent` log make a double call harmless.
   OK, like every push).
 - Known limits: GitHub may start scheduled runs late (minutes) and turns schedules off after 60 days without repo activity;
   the health block (6.3) shows the last run of each clock, so a stopped clock is seen.
+- **Built 2026-12-26, not uploaded, not pushed:** `.github/workflows/relogio.yml`; `cron.php` takes `cron_key_github` and notes each clock's
+  last visit; when one clock stops, the other's visit sends one push (cron-job.org after 10 min, GitHub after 6 h, because GitHub runs late).
+  Before this, only n8n on the PC could notice a stopped cron-job.org. `test_stories` (part "Dois relógios") ✓, `test_deploy`, `test_fase3_setup` ✓.
+  To switch on: `configurar_fase3.py relogio-reserva` → Enviar segredos + Publicar → repository secret `CRON_KEY_GITHUB` → push.
+- **Limit:** GitHub's visits can be more than 15 min apart, so a post can still miss its window. The backup's sure gain is the warning.
 - [ ] Done when: the Action has run for 24 h; stopping cron-job.org's job for 15 min → cron runs still arrive (from GitHub).
 
 **Done when**
@@ -1047,8 +1054,8 @@ side states: Pausado · Atrasado · Bloqueado (cliente) · Travou (precisa de ti
 
 - **Bruno's approval is enough**, always. The client can also answer. If the client sends a piece back marked
   "não pode seguir", the piece goes to **Bloqueado**: never published, and Bruno gets a push + email right away.
-- **Approval fingerprint:** on approval, the panel stores `hash(video file id + revision, date, time)`. A change in any of
-  them returns the piece to **Para aprovar** and to *Precisa de ti*.
+- **Approval fingerprint:** on approval, the panel stores `hash(video file id + revision)`. A new video returns the piece to
+  **Para aprovar** and to *Precisa de ti*. The date and time are Bruno's: moving them keeps the approval (2026-12-28; until then they counted too).
 - **No approval, no post.** Time passes without approval → **Atrasado**. Bruno reschedules or deletes it.
 - **Pausar** is one switch, read again right before the publish call, so it works up to the last second. It lives in the
   panel's own store, not in Notion (data-owner split, 2026-12-21).
@@ -1716,10 +1723,14 @@ from this folder every 2 min, so test edits on a copy first.
 **6.9.2.5 Ranking (the second, optional choice)**
 - [ ] 6.9.2.5.1 **Do próprio app** (default): OpenOutlier and Outlyr use their own score. Apps that only collect (`yt-dlp`, `instaloader`) use ours:
   views ÷ the profile's median. Fewer than 8 videos → "pouca base".
-- [ ] 6.9.2.5.2 **Mesma régua**: the same median score for every app, for a fair comparison.
-- [ ] 6.9.2.5.3 **Top recentes** (from the videos): last 15 days, top 2 per profile.
+- [x] 6.9.2.5.2 **Mesma régua**: the same median score for every app, for a fair comparison.
+- [x] 6.9.2.5.3 **Top recentes** (from the videos): last 15 days, top 2 per profile.
 - [ ] 6.9.2.5.4 For all: Shorts separate from long, no repeats, nothing already discarded or used, at most 2 per profile.
 - [ ] *Done when:* invented numbers give the expected order; every card says why it was picked; missing data is said, never guessed.
+
+- *Built 2026-12-24, not uploaded:* under "Mais opções": Equilibrado (default: Bruno's taste, the joke and the numbers), Acima do normal (mesma régua), Só recentes.
+  6.9.2.5.1 stays open as written: each app's own score is stored and decides which videos of a profile are read, but it is not an order of its own, because the
+  apps' scales can't be compared. Tests ✓: `test_memes`, `test_memes_painel`, `test:memes-ui`, publish gate.
 
 **6.9.2.6 "Buscar memes" button in Planejamento**
 - [ ] 6.9.2.6.1 Brand already chosen on the page + theme + period + **Buscador** (each with its networks and state) → button. Ranking sits under "Mais opções".
@@ -1731,6 +1742,7 @@ from this folder every 2 min, so test edits on a copy first.
 - [ ] 6.9.2.7.1 `lib/shortlist.php` accepts YouTube and Instagram links too (today only TikTok), and up to 20 ideas in a comparison
   (today 10; 4 apps × 5). Old reports still open.
 - [ ] 6.9.2.7.2 `ShortlistReview.jsx`: picture, network, "× o normal", views, date. Tap plays it in the official player or opens the original.
+  - *2026-12-24:* the player is built (`Clipe.jsx`) and used in every place that shows a reference; checked with real YouTube, TikTok and Instagram addresses. The picture and "× o normal" on this old page are not.
 - [ ] 6.9.2.7.3 Buttons: **Usar numa semana** (creates the existing draft, `painel_plano_save`), **Guardar**, **Descartar**.
 - [x] 6.9.2.7.4 "Colar link" for something Bruno found alone, including Instagram.
   Bruno's current priority is to keep important posts he collects in Planejamento. Save the original link with its brand and a short note, find it again before choosing a week, and keep the reference when it becomes a draft.
@@ -1741,7 +1753,40 @@ from this folder every 2 min, so test edits on a copy first.
   Bruno marks each idea good or bad, so they don't influence the choice. Theme-search videos are compared only between apps that search by theme.
 - [ ] 6.9.2.8.2 Scoreboard per app: good ideas ÷ ideas shown, reads that failed, and time. Compare apps on the same network. Repeat with a second theme; the best becomes the default. It keeps counting
   with real use, since two rounds is a small sample.
+  - *Built 2026-12-24, not uploaded:* the page shows "Você gostou de: 2 de 3 do YouTube…", judged ideas only, all brands. Failed reads and time stay on this PC (`memes.py placar`).
 - [ ] *Done when:* **at least 4 usable ideas** (one month's quota), and Bruno signs off. Only then the other brands' profiles go in.
+
+**6.9.2.9 Ideias: swipe, bank, plan (added 2026-12-28 at Bruno's request, before 6.9.2.8 is closed)**
+- [x] 6.9.2.9.1 Page **Ideias › Escolher**: one video at a time with its thumbnail, played inside the card; right = bank, left = never again, undo; the 5 most liked
+  comments; one optional line written by Bruno. The week's pautas pass through the same cards.
+- [x] 6.9.2.9.2 **Ideias › Banco**: liked videos, saved links, pautas and client suggestions as pictures, shared by all brands, showing where each was used.
+- [x] 6.9.2.9.3 **Planejamento**: tapping an empty slot opens the bank in a window; one tap puts the idea in the slot. Bruno writes the idea; no AI text.
+  The piece's form plays the reference itself, with ‹ › to go through the bank; words Bruno already typed stay (his request after seeing the preview).
+- [x] 6.9.2.9.4 Seven kinds of search (theme, trending by subject, creator, similar, hashtag, sound, YouTube shorts) + ready ones, some every morning. Free, no login.
+- [ ] *Done when:* uploaded with Bruno's OK, one real search asked on the phone comes back from the PC, and one idea reaches a real week.
+
+**Evidence (2026-12-28, not uploaded, not committed):** `tools/test_ideias.py` (real PHP, fake Notion, invented pages) ✓ and `test:ideias-ui` ✓ at 320 / 390 / 820 / 1440
+(screens in `docs/screens/6.9.2.9/`); contract 121 fixtures ✓; build ✓; 17 browser suites and 32 server suites ✓. Real searches on this PC:
+theme 12 videos in 47 s, hashtag 8 in 48 s, creator 16 in 20 s, YouTube 7 in 33 s, similar 16 in 58 s, trending 20 in 65 s. Real videos in the new screens: thumbnails shown, a TikTok
+played inside the card in Chrome at 390 and 1440. **Not checked:** the live site, a real phone, and the sound search with a real sound on its own.
+**Known limits:** Instagram gives no thumbnail without login, so those cards show words; TikTok refuses its player on a local address only; some videos carry no "times above normal".
+
+**6.9.2.10 Dia de gravação** (Bruno 2026-12-28: "I will need a report or a dedicated page to see all the things planned for that recording. Lets say im going to record 4 memes. I need to easily go through them in the making to show and reproduce.")
+- [x] A draft of the plan can be tied to one upcoming recording of the same brand: "Gravar em" in the piece form, or "Escolher o que gravar" on the recording's page (several at once, without material first). Panel store only.
+- [x] A tied draft sent to Notion creates the post with the Gravação relation. Posts linked in Notion show in the same list, with the reference, note and picture of the draft they came from.
+- [x] The recording's page is the report: date, time, address, "O que gravar · N", checklist, "Começar gravação".
+- [x] Shooting mode `/admin/gravar/:id`: one idea at a time, the video large, with sound and repeating, ‹ › and swipe, "Gravado ✓" → next one missing, undo, the list at the end, screen kept on, position and unsaved marks kept on the phone.
+- [x] In one tap from Hoje ("Gravar"); from the calendar and the Planejamento week through the recording's page.
+- [ ] Bruno used it on a real recording, on his own phone.
+- [ ] 🔒 Uploaded, after OK Bruno.
+
+**Evidence (2026-12-28, local only, nothing uploaded, Notion never touched):**
+`tools/test_gravar.py` 49/49 (old database without the column, other brand / past / unknown recording, choose, mark and undo on drafts and posts, the relation in `plano_enviar`, a recording deleted in Notion, client cookie 401 and nothing in week / item / combinar, contract on the real PHP answers).
+`npm run test:gravar-ui` 64/64 (390, 320, 844x390 lying down, 1440; bad connection, expired session, reload). Pictures in `docs/screens/6.9.2.10`.
+Screens, all pass: planejamento 34, ideias 61, combinar 81, admin-shell 93, admin-look 80, admin-ui 30, memes 32, pesquisa 16, tv 83, detail 81. Server, all pass: plano 54, ideias 85, combinar 92, receitas 43, tarefas 55. Contract 123 fixtures and build pass.
+`test_admin.py` and `test_publicar.py` pass with this PC's OpenSSL setting (`OPENSSL_CONF`). All 51 suites again on the merged code ✓.
+Real check: four real TikTok memes filmed one after the other at phone size (each played, 4 de 4 gravados); two more played in shooting mode on `painel.localhost`, one at a time, with sound, in desktop Chrome.
+Not checked: a real phone (iPhone / Android), sound and screen lock there, real Instagram and YouTube videos in this page.
 
 *Not in this block:* automatic TikTok reading, AI adapting ideas to each brand, and clients approving ideas. All come after 6.9.2.8.
 
@@ -1897,7 +1942,12 @@ and keep the added text short. Real posts show a picture only when "Link Drive" 
 - [x] A search asked in Planejamento comes back as pautas with their sources; Gostei → a draft in a week.
 - [x] "Repetir toda segunda" creates one search a week, never two.
 - [ ] The same from the live site, after an approved upload.
-**Evidence:** `lib/pesquisa.php`, `tools/pesquisa/`, `PesquisaPautas.jsx`. `test_pesquisa` ✓, one real run on this PC, screens in `docs/screens/6.9.6`. Nothing uploaded.
+**Evidence:** `lib/pesquisa.php`, `tools/pesquisa/`, `PesquisaPautas.jsx`. `test_pesquisa` ✓, one real run on this PC, screens in `docs/screens/6.9.6`. Nothing uploaded. 2026-12-24, Shorts only (≤ 90 s, no TV, no ads): theme 'Cozinha Meme' run again on this PC gave 17 Shorts and 5 pautas, 4 with a clip to play; Reddit refused (403). Full gate ✓ (contract + 22 suites). The PC part is active; the screen part waits for Publicar.
+**Evidence (what the brand does, 2026-12-28, not uploaded):** the PC asks the panel what the brand posted, is making and planned (`pesquisa_casa`, no client name in it), picks up to 5 subjects from
+those words, searches them, drops videos of anything else, and every pauta names the brand's own post it comes from ("Da casa"). Unanswered pautas of older searches fold away.
+`test_pesquisa` ✓ (new: the guacamole case, names removed, the site without the change still works), `test_pc_worker`, `test_tarefas`, `test_memes`, `test_metricas`, `test_plano` ✓; contract ✓;
+screens: pesquisa (new suite, 320 / 390 / 1440), planejamento, memes, fluxograma, meus-fluxos, admin-look, labels ✓; build ✓. Real run on this PC with a real brand's captions and the theme that had brought
+guacamole: 5 pautas, all on dishes of that kitchen; about 4 min instead of 1. Not checked: `pesquisa_casa` against the real Notion, and the live site. Reddit still refuses (403).
 
 ## Step 6.9.7 — Fluxograma in the admin
 **Goal:** Bruno: "quero ver o fluxograma". Every engine drawn in `/admin/fluxograma`, with its live state and what is still not connected ("Falta ligar").
@@ -1913,7 +1963,23 @@ and keep the added text short. Real posts show a picture only when "Link Drive" 
 - [x] The four workflows are installed in WA04, switched off, with the key in n8n's credential store.
 - [ ] Upload + key on the server, workflows activated, and each one seen working in the Fluxograma.
   - *2026-12-24:* upload and key confirmed (`integracao.php` answers 200 with the key), the four published in n8n after a backup and shown as active. **They cannot reach the panel:** `compose.yaml` of the WhatsApp pilot sets `network_mode: none` for n8n, a deliberate protection. WA04 also stops by itself when nothing holds it open. Both need Bruno's OK.
+  - *2026-12-24, Bruno: "ok":* n8n got its own Docker network with internet (it still can't reach the WhatsApp containers, checked, and has no open port). `tools/manter_wa04.py`, scheduled at logon as `BrunoEdita-WA04-Ligado`, keeps WA04 running. Copies of the pilot's files from before are in `private/backup/`.
+  - *Seen working 2026-12-24, 13:25–13:31, from n8n's own counters:* Respostas dos clientes (3 good runs), Vigia (1), Tarefas do n8n (1: a "Resumo" task made for this went from fila to feito). Tarefas do n8n failed once at 13:25:42, seconds after the restart; cause not recorded, the next run worked. Pesquisa da semana only runs on Mondays.
 **Evidence:** `integracao.php`, `n8n/*.json`, `tools/n8n_instalar.py`. `test_integracao` ✓. Backup of n8n made before the install, in `private/backup/`.
+
+## Step 6.9.9 — Meus fluxos: flows Bruno can build
+**Goal:** Bruno: "Esse fluxograma parece meio fraco. Não consigo mexer, adicionar peças." A flow = one start (Quando) + up to 8 pieces from a fixed list, built in
+`/admin/fluxograma` → Meus fluxos, also shown and run in Planejamento → Automações. The drawings stay look-only; tapping a box now says what it does.
+- Starts: day and hour, client approved / asked for a change / sent a suggestion / asked for a recording, only by hand.
+- Questions (no = the flow stops there): PC on, nothing waiting for Bruno, a piece missing next week.
+- Actions: search memes, research, liked ideas into next week as private drafts, task for Bruno, message or summary to Bruno's phone.
+**Limits:** the web sends only a piece's name and a short text. No piece publishes, approves, writes to Notion or reaches a client. n8n's workflows are not edited here.
+**Done when**
+- [x] Built, moved, removed, switched on and run at 320 / 390 / 1440 px, by touch and by dragging (test).
+- [x] The same hour, event or tap never runs twice; an unknown piece is refused (test).
+- [ ] Upload, and Bruno builds one.
+- [ ] One flow seen running by itself on the live site.
+**Evidence:** `lib/receitas.php`, cron job `receitas`, `src/lib/pecas.js`, `MeusFluxos.jsx`, `FluxoIcones.jsx`. `test_receitas` ✓, `test:meus-fluxos-ui` ✓. Screens in `docs/screens/6.9.9`, looked at. Nothing uploaded.
 
 ## Step 6.10 — Weekly review: one brand at a time 🔒
 **Goal:** Bruno goes through the week brand by brand, in the order set in `private/pilots.json` (`review_order`; order is a setting).
@@ -2052,6 +2118,42 @@ Seen on the TV: Desempenho, Calendário and Resumo with real data, Postagens wit
 - `tools/test_admin.py` ✓ all, run in a temporary copy (this PC sees the project as Z:, `php.ini` points to E:).
 
 ---
+
+## Step 6.14 — Stories on air, as on Instagram + one login per person 🔒
+Added 2026-12-28 at Bruno's request: the stories of the three brands as round pictures with a ring at the top of the panel (client and Bruno),
+one login for each of the three people of the same account, their names on what they approve, and who saw today's stories. The lists stay as they are.
+
+**How it works**
+- **Row of brands** on top of Andamento and of Hoje: coloured ring = something new, grey ring = all seen, no ring and grey picture = nothing on air.
+  A tap opens the player: bars on top, tap right / left, hold to pause, swipe to the next brand, swipe down or X to close, sound button.
+- **What shows** is what Instagram has on air now (its last 24 h), also Stories posted by hand. The panel's server asks Instagram (`/{user}/stories`) and
+  keeps the answer a few minutes. Watching here is not a view on Instagram.
+- **Known limits (Meta's docs, read 2026-12-28):** a video with licensed music comes without its file → play the post's Drive file, else its cover + "Abrir no Instagram".
+  Reshared stories and live videos are not in the list.
+- **People** live in the panel's database (it has the daily copy, 6.9.1), not in Notion: name, account, active, last login, code only as a hash. Each has a 6-digit code
+  on the same login address, made in Clientes and shown once. All see all of the account's brands.
+- **Names:** approvals, change requests, suggestions, recording requests and answers to ideas carry who did it; Bruno's alerts say it too.
+
+**Sub-steps**
+- [x] 6.14.1 Preview with fake data: `npm run dev:stories` (port 5180). The row and the people show only there (`VITE_STORIES`), never in the real build.
+- [ ] 6.14.2 Bruno's OK on the preview and on the open questions below.
+- [ ] 6.14.3 People: table, login, session tied to the person, Clientes screen, old shared code.
+- [ ] 6.14.4 Names on every action + Notion "Respondido por" (Notion change: needs Bruno's OK).
+- [ ] 6.14.5 `stories.php`: Instagram list, fallbacks, who saw what, "Ver como cliente" read-only.
+- [ ] 6.14.6 Upload (needs Bruno's OK), three codes made, checked on real phones.
+
+**Done when**
+- [ ] Isolation: nobody sees another account's stories, people or names (test). A removed person is out on the next tap.
+- [ ] One person's "seen" never changes another's. "Ver como cliente" marks nothing.
+- [ ] Contract, PHP and UI suites pass. A real story of each brand plays on Bruno's phone, one of them with music.
+- [ ] OK Bruno — <date>
+
+**Open questions:** does the shared code stop working when the three have theirs? May "Respondido por" be created in Notion?
+
+**Evidence (6.14.1, 2026-12-28, preview only, not uploaded, not committed):** 26 browser checks on the preview ✓ at 320 / 390 / 1440 (rings per person, picture and
+video, tap, hold, swipe, close, names on answers, new code, access removed). Real build ✓ with none of the preview's screens in it. Existing suites ✓: contract
+(115 fixtures), detail, `test:cliente-ui`, `test:avisos-ui`, `test:approve-ui`, `test:code-ui`, `test:admin-ui`, `test:admin-look`, `test:admin-shell`, `test:labels`.
+Not checked: real Instagram stories, real phones. No PHP written yet. Screens in `docs/screens/stories`.
 
 ## Decision log
 | Date | Step | Decision / change | Why |
@@ -2296,3 +2398,23 @@ Seen on the TV: Desempenho, Calendário and Resumo with real data, Postagens wit
 | 2026-12-24 | 6.9.3.7 | Not done: superseded, 6.10 is built. | The page is no longer empty. |
 | 2026-12-24 | 6.9.2.1.2 | OpenOutlier and Outlyr installed. OpenOutlier is used for **YouTube only**; Outlyr waits for a key. | Bruno: "yessss". Without login Instagram and TikTok refuse, and blocks are never bypassed. |
 | 2026-12-24 | 6.9.8 | Workflows activated, n8n's missing network **left as it is** until Bruno decides. | Bruno approved switching them on; removing a protection of the WhatsApp pilot was not part of that. |
+| 2026-12-24 | 6.9.2.5 | The default order stays **Equilibrado**, not "Do próprio app". | Bruno's taste weighs more than numbers (6.9.2 decisions), and the apps' scores use different scales. |
+| 2026-12-24 | 6.9.8 | n8n gets internet through a network of its own; WA04 starts with Windows logon and stays on. | Bruno: "ok". A separate network keeps the WhatsApp connector out of its reach. |
+| 2026-12-24 | 6.9.9 | **New step: Meus fluxos.** Flows are built from a fixed list of pieces and run by the panel's own cron, not by editing n8n. | Bruno: "Não consigo mexer, adicionar peças". A fixed list keeps the web from ever sending a command, and nothing can publish or reach a client by mistake. |
+| 2026-12-24 | 6.9.6 | **Only Shorts up to 90 s** are used, for the numbers and for the comments. No TV shows, no paid views (likes under 0.4%), Portuguese only. | Bruno: "wtf masterchef? these are not reels or shorts". 14 of the 15 videos of that search were longer than 90 s, most of them TV episodes; long videos had been allowed on purpose, for their questions. |
+| 2026-12-24 | 6.9.2.7.2 | The reference clip plays on the card (memes, pautas, saved links, new piece, old review), in the network's own player, loaded only after the tap, one at a time. | Bruno: "I want to be able to see the embedded clip". |
+| 2026-12-26 | apart (Tarefas) | **Weekly Stories tool, outside the numbered steps.** Order: Postar story from the phone, clip library (grows over time), footage check, week screen, warnings (panel first, WhatsApp later). No video editing in the panel: Claude edits, Bruno approves and posts. Old clips repeat only when there is no new footage. Part 1 (`postar.php`, `arquivo.php`, `lib/envios.php`, `AdminPostar.jsx`) built + tested locally: `test_postar`, `test:postar-ui`. Not uploaded, no real post yet. | Bruno: "This is not a step, this will be something apart", "I need this tool to be able to post from afar", "I dont want to edit no videos in the panel". Uploads go in 1 MB pieces, so the host's upload limit does not matter and a lost signal resumes. |
+| 2026-12-26 | 3.2 | **Second clock taken up again** (3.2 had been skipped on 2026-12-23). Built locally; its key goes into a GitHub Actions secret only with Bruno's OK. | Bruno: "get going then", after the review of what to improve: publishing depends on cron-job.org alone. |
+| 2026-12-26 | apart (Tarefas) | **Warning when a day's Stories won't be live by the fixed hour** (`lib/stories.php`, one rule per brand: hour, open days, closed periods). First piece of the warnings of the weekly Stories tool; the week screen can reuse it. Off until a brand has a rule. Panel + phone only, WhatsApp later. Checked 2026-12-26: contract + all 24 server suites, `test_deploy`, `test_fase3_setup`, production build, `test:admin-shell`, `test:combinar-ui`, `test:tv`, `test:labels`, `test:admin-look` ✓ (`test:tv` missed one check while everything ran at once; alone it passes). `prepush_check`: nothing found, FTP password not checked. Not uploaded. | On 2026-12-26 Stories went out after 12:00, and a post whose approval falls when its time changes was only shown as Atrasado, with no push. |
+| 2026-12-28 | 6.9.6 | **The search follows what the brand really posts**, not only the theme. Captions (without the client's name, @, links or phones) go to Claude; only dish or product words go to Google and YouTube. | Bruno: "I need this to be better updated with what I do all here", "its getting links for guacamole". The theme "meme chef" had brought 3 videos, one of them guacamole, and the writer never saw the brand's posts. |
+| 2026-12-28 | 6.14 | **New step, started before the open ones are closed:** stories row + player, one login per person. Preview first. People are kept in the panel's database, not in Notion. | Bruno asked for it, with a plan and a mock before building. Names and codes are changed from the panel, and codes never sit readable anywhere. |
+| 2026-12-28 | 6.4 / 6.8 | **A rescheduled post goes back on the schedule by itself.** A post that leaves Aprovado / Agendado because its time or file changed is remembered; approved again, the rule restores that Status after the undo minute. Up to 1 h before its time, a post that is not ready gives one push; when its time passes, Atrasado + one push, also when approved but never scheduled. New row "Falta agendar" in Precisa de você. The cron job `regras` now runs right after `publicar`. Amends the 6.8 row of 2026-12-23 only for posts that were already scheduled: a first approval still waits for Bruno. Built + tested locally, not uploaded. | Three approved feed posts did not go out at 12:30 on 2026-12-28: approving never moved the Status back, and nothing said so. Bruno: "fix this bug", "make it 10x failproof". |
+| 2026-12-28 | 6.4 / 6.8 | **The client approves the post, Bruno sets the time.** Moving the date or time no longer cancels an approval, in the panel or in Notion; a new video still does. New "Quando sai" box on the post's page: day, time and **Agendar** (`agendar`: Data + Status Agendado in one write), refused by the server unless the post is approved, has a time and that time is ahead. Bruno's own "Mudar status" still counts as an approval. Replaces the date / time part of the 6.4 fingerprint and of the row above. Checked 2026-12-28 on a local copy: `test_publicar`, `test_admin`, `test_combinar` and 28 other server suites, the contract, the production build, `test:combinar-ui`, `test:admin-shell`, `test:admin-look`, `test:labels`, `test:planejamento-ui`, `test:approve-ui` ✓. Not run: `test_access`, `test_endpoints` (they need the real secrets), `test_deploy`, `test_prepush`. Not uploaded. | Bruno: "I need to be able to change the time and to schedule from here if approved. They need to approve the post. I will set up the times when to post." |
+| 2026-12-28 | 6.9.2 | **Memes: free sources only, TikTok first.** No Apify or other paid reader. Instagram waits; when it comes, through Meta's own API, never by scraping with a logged-in client account. Research of how others do it: `docs/MEME_RESEARCH.md`. | Bruno: "We need this 100% free", "tiktok source is very very good for memes for now". The free TikTok reading answered for 5 of 5 creators the same day. |
+| 2026-12-28 | 6.9.2 | **Top 5 comments with every meme reference.** `tools/memes/em_alta.py`: the videos far above each TikTok creator's normal (5x, or 3x with 50 thousand views) + the 5 most liked comments, free, no login, without the names of who wrote them. First real run: 5 creators, 20 videos, comments on all 20, 26 s. Preview with those results in `private/memes/previa/em-alta.html`. `test_memes` ✓. Not joined to the panel's page or to the daily reading yet: waits for Bruno's look. | Bruno: "I need the top 5 comments as well", "I want to see results in my page or mock page". |
+| 2026-12-28 | 6.9.2.9 | **New step: a page to swipe ideas, one shared bank, and that bank as a window in Planejamento.** Card = only the video; no client is chosen while judging; tap an empty slot to pick from the bank; a used idea stays, marked; the idea is always written by Bruno, never by AI; new videos come from searches of every kind. Built before 6.9.2.8 is closed. | Bruno: "a match page that I can swipe to see ideas that I like. Have them into a bank of ideas", "Never, I write it", "I want all kinds of searches to be able to be made" |
+| 2026-12-28 | 6.9.2.9 | **The reference plays inside the piece's form**, with arrows to the previous / next idea of the bank, in the order and filter it was picked from. A saved piece shows the cover and plays on tap. | Bruno: "Here I should be able to see the embeded video and go to the left or right on the reference video" |
+| 2026-12-28 | 6.9.3 | **Small pictures in Precisa de você, on the post page and on the posts in Planejamento; a "Meta da semana" row opens that week in Planejamento, no longer Quadro.** The picture is the video itself, else its Instagram cover, else the picture of the reference it was planned from. The post page also plays that reference. Built + tested locally; not uploaded. | Bruno: "why no small thumbnail in these places", "it goes to quadro, that should go to the item im clicking" |
+| 2026-12-28 | 6.9.2.10 | **Dia de gravação.** Bruno: "Lets say im going to record 4 memes. I need to easily go through them in the making to show and reproduce." What to film is chosen in the panel (drafts) or in Notion (posts, by the Gravação relation). "Gravado" on a draft = it has material; on a post it is a panel mark and never changes the Notion status. A post in Em produção or later counts as filmed until marked otherwise. Stories are left out. A recording that is over can't get new ideas, but its marks still work. |
+| 2026-12-28 | 6.6 | **The Tarefas page is gone; the queue behind it stays.** Bruno's own tasks and lists to judge → "Suas tarefas" in Hoje (only when there are any). Tasks that stopped → Retomar / Já fiz à mão in Precisa de você. Postar story → button in Hoje. What the computer is doing → Fluxograma. "Nova tarefa → O computador" and the types Render, Exportar, Publicar and Medir were removed: no program ever took them. Old links redirect. Built + tested locally; not uploaded. | Bruno: "I don't know if it's worth keeping up"; OK 2026-12-28. The live queue had 7 tasks ever, none marked as his, and one (type Publicar) waiting since 2026-12-24 with no program to do it. |
+| 2026-12-28 | apart (Stories) | **"Postar story" is now "Postar": a Story or a Reel.** The server half written 2026-12-28 02:28 was finished with its screen: one video up to 300 MB (3 s to 15 min), caption (2200 letters, 30 hashtags) and an optional cover. Fixed on the way, Stories too: after a send failed halfway, a changed time, title or brand was ignored when trying again. Built + tested locally (`test_postar`, `test:postar-ui`) against a fake Instagram; no real Reel sent yet. | Bruno: "look what it is, complete, then post all". |

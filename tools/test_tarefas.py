@@ -52,7 +52,7 @@ def main():
         return st, b
 
     def nova(ck, title="Teste: render", passos=("Abrir projeto", "Renderizar", "Exportar"), **kw):
-        st, b = adm({"action": "tarefa", "tipo": "render", "title": title, "passos": list(passos), **kw}, ck)
+        st, b = adm({"action": "tarefa", "tipo": "outro", "title": title, "passos": list(passos), **kw}, ck)
         assert st == 200, (st, b)
         return b["task"]
 
@@ -83,15 +83,15 @@ def main():
 
         print("6.6 Criar (admin)")
         for corpo, nome in [({"tipo": "dançar", "title": "x", "passos": ["a"]}, "tipo desconhecido"),
-                            ({"tipo": "render", "title": "", "passos": ["a"]}, "sem título"),
-                            ({"tipo": "render", "title": "x", "passos": []}, "sem passos"),
-                            ({"tipo": "render", "title": "x", "passos": ["a"] * 21}, "21 passos"),
-                            ({"tipo": "render", "title": "x", "passos": ["a"], "post": "abc"}, "post que não é id")]:
+                            ({"tipo": "outro", "title": "", "passos": ["a"]}, "sem título"),
+                            ({"tipo": "outro", "title": "x", "passos": []}, "sem passos"),
+                            ({"tipo": "outro", "title": "x", "passos": ["a"] * 21}, "21 passos"),
+                            ({"tipo": "outro", "title": "x", "passos": ["a"], "post": "abc"}, "post que não é id")]:
             st, b = adm({"action": "tarefa", **corpo}, ck)
             ok(st == 400, f"{nome} → 400", str(st))
-        st, b = adm({"action": "tarefa", "tipo": "render", "title": "x", "passos": ["a"]}, ck_a)
+        st, b = adm({"action": "tarefa", "tipo": "outro", "title": "x", "passos": ["a"]}, ck_a)
         ok(st == 401, "cookie de cliente não cria tarefa → 401", str(st))
-        st, b = adm({"action": "tarefa", "tipo": "render", "title": "Teste: Reel da pizza", "passos": ["Abrir projeto", "Renderizar", "Exportar"],
+        st, b = adm({"action": "tarefa", "tipo": "outro", "title": "Teste: Reel da pizza", "passos": ["Abrir projeto", "Renderizar", "Exportar"],
                      "material": ["G:/Projetos/Teste/pizza.drp"], "esperado": "MP4 na pasta de exportação", "brand": R.CL_A}, ck)
         keep("tarefa.json", b)
         t1 = b["task"]
@@ -172,7 +172,7 @@ def main():
         ok(sau["travou"] == [{"id": t2["id"], "title": "Teste: falha sempre"}], "Saúde: a tarefa travada aparece (vira 'Precisa de você')", str(sau))
         st, hoje, _ = E.req("GET", "admin.php?view=hoje", cookie=ck)
         ok(any(n["key"] == f"travou:{t2['id']}" and n["priority"] == "urgente" for n in hoje["needs"]), "Hoje: 'Tarefa travou' em Precisa de você, urgente")
-        ok(any(x["id"] == t3["id"] for x in hoje["tasks"]), "Hoje: a tarefa rodando aparece em 'Tarefas de hoje'")
+        ok(hoje["tasks"] == [], "Hoje: o que é do computador não entra em 'Suas tarefas'")
         t4 = nova(ck, "Teste: depois da travada")
         c = w({"action": "claim"})[1]["task"]
         ok(c["id"] == t4["id"], "uma tarefa Travou não bloqueia a próxima (nem da mesma marca)")
@@ -207,6 +207,7 @@ def main():
         ok(st == 200 and b["task"]["estado"] == "precisa", "o computador pergunta → Precisa de você")
         st, hoje, _ = E.req("GET", "admin.php?view=hoje", cookie=ck)
         ok(any(n["key"] == f"precisa:{t2['id']}" and "Qual música usar?" in n["detail"] for n in hoje["needs"]), "Hoje: a pergunta aparece em Precisa de você")
+        ok(next(n for n in hoje["needs"] if n["key"] == f"precisa:{t2['id']}")["tarefa"] == {"id": t2["id"], "mao": True}, "com os botões Retomar e Já fiz à mão")
         st, b = adm({"action": "retomar", "id": t2["id"]}, ck)
         ok(st == 200 and b["task"]["estado"] == "fila", "Retomar depois de responder → fila")
         st, b = lista(ck)

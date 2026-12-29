@@ -1,0 +1,413 @@
+{
+  "baralho": [
+    {
+      "id": "000000000000ab01",
+      "de": "video",
+      "brand": null,
+      "texto": null,
+      "link": "https://www.tiktok.com/@teste1/video/2000000001",
+      "rede": "tiktok",
+      "autor": "teste1",
+      "titulo": "Quando o cliente pede desconto pela 1ª vez #humor",
+      "duracao": 14,
+      "publicado": 1796000000,
+      "views": 681000,
+      "envios": 22800,
+      "vezes": 14.5,
+      "normal": 47000,
+      "capa": true,
+      "veio": "garçom e cliente humor",
+      "voto": null,
+      "nota": null,
+      "top": [
+        {
+          "texto": "pra mim eles são esses dois",
+          "curtidas": 32000
+        },
+        {
+          "texto": "eu na segunda-feira",
+          "curtidas": 5925
+        },
+        {
+          "texto": "esse atendente merece um aumento",
+          "curtidas": 540
+        },
+        {
+          "texto": "kkkkkkk",
+          "curtidas": 520
+        },
+        {
+          "texto": "achei que ia dar certo",
+          "curtidas": 140
+        }
+      ]
+    },
+    {
+      "id": "000000000000ab02",
+      "de": "video",
+      "brand": null,
+      "texto": null,
+      "link": "https://www.tiktok.com/@teste2/video/2000000002",
+      "rede": "tiktok",
+      "autor": "teste2",
+      "titulo": "A bicicleta do entregador",
+      "duracao": 14,
+      "publicado": 1796000000,
+      "views": 2200000,
+      "envios": 22800,
+      "vezes": 196.4,
+      "normal": 47000,
+      "capa": true,
+      "veio": "Em alta: Comédia",
+      "voto": null,
+      "nota": null,
+      "top": [
+        {
+          "texto": "pra mim eles são esses dois",
+          "curtidas": 32000
+        },
+        {
+          "texto": "eu na segunda-feira",
+          "curtidas": 5925
+        },
+        {
+          "texto": "esse atendente merece um aumento",
+          "curtidas": 540
+        },
+        {
+          "texto": "kkkkkkk",
+          "curtidas": 520
+        },
+        {
+          "texto": "achei que ia dar certo",
+          "curtidas": 140
+        }
+      ]
+    },
+    {
+      "id": "000000000000ab03",
+      "de": "video",
+      "brand": null,
+      "texto": null,
+      "link": "https://www.tiktok.com/@teste3/video/2000000003",
+      "rede": "tiktok",
+      "autor": "teste3",
+      "titulo": "O provador da loja às seis da tarde",
+      "duracao": 14,
+      "publicado": 1796000000,
+      "views": 681000,
+      "envios": 22800,
+      "vezes": null,
+      "normal": null,
+      "capa": false,
+      "veio": "garçom e cliente humor",
+      "voto": null,
+      "nota": null,
+      "top": null
+    },
+    {
+      "id": "000000000000ab04",
+      "de": "video",
+      "brand": null,
+      "texto": null,
+      "link": "https://www.tiktok.com/@teste4/video/2000000004",
+      "rede": "tiktok",
+      "autor": "teste4",
+      "titulo": "",
+      "duracao": 14,
+      "publicado": 1796000000,
+      "views": 681000,
+      "envios": 22800,
+      "vezes": 5.1,
+      "normal": 47000,
+      "capa": true,
+      "veio": "garçom e cliente humor",
+      "voto": null,
+      "nota": null,
+      "top": [
+        {
+          "texto": "pra mim eles são esses dois",
+          "curtidas": 32000
+        },
+        {
+          "texto": "eu na segunda-feira",
+          "curtidas": 5925
+        },
+        {
+          "texto": "esse atendente merece um aumento",
+          "curtidas": 540
+        },
+        {
+          "texto": "kkkkkkk",
+          "curtidas": 520
+        },
+        {
+          "texto": "achei que ia dar certo",
+          "curtidas": 140
+        }
+      ]
+    },
+    {
+      "id": "000000000000ab05",
+      "de": "video",
+      "brand": null,
+      "texto": null,
+      "link": "https://www.youtube.com/shorts/EXEMPLO0009",
+      "rede": "youtube",
+      "autor": "teste5",
+      "titulo": "O garçom que decorou tudo",
+      "duracao": 14,
+      "publicado": 1796000000,
+      "views": 681000,
+      "envios": null,
+      "vezes": null,
+      "normal": null,
+      "capa": true,
+      "veio": "YouTube: garçom",
+      "voto": null,
+      "nota": null,
+      "top": null
+    },
+    {
+      "id": "00000000000000e1",
+      "de": "pauta",
+      "brand": "0000000000000000000000000000d101",
+      "texto": "Sua roupa nova encolheu na primeira lavagem?",
+      "link": "https://www.youtube.com/watch?v=EXEMPLO0001",
+      "rede": "youtube",
+      "autor": null,
+      "titulo": "Encolhe ou não encolhe? O teste da lavagem",
+      "duracao": null,
+      "publicado": null,
+      "views": null,
+      "envios": null,
+      "vezes": null,
+      "normal": null,
+      "top": null,
+      "capa": false,
+      "veio": "Pesquisa da semana",
+      "voto": null,
+      "nota": null
+    },
+    {
+      "id": "00000000000000e2",
+      "de": "pauta",
+      "brand": "0000000000000000000000000000d101",
+      "texto": "Compra online e erra o tamanho?",
+      "link": null,
+      "rede": null,
+      "autor": null,
+      "titulo": "Como descobrir o seu tamanho sem provar",
+      "duracao": null,
+      "publicado": null,
+      "views": null,
+      "envios": null,
+      "vezes": null,
+      "normal": null,
+      "top": null,
+      "capa": false,
+      "veio": "Pesquisa da semana",
+      "voto": null,
+      "nota": null
+    },
+    {
+      "id": "00000000000000e3",
+      "de": "pauta",
+      "brand": "0000000000000000000000000000d101",
+      "texto": "Você só usa essa camisa de um jeito?",
+      "link": "https://www.youtube.com/shorts/EXEMPLO0002",
+      "rede": "youtube",
+      "autor": null,
+      "titulo": "Uma camisa, três combinações",
+      "duracao": null,
+      "publicado": null,
+      "views": null,
+      "envios": null,
+      "vezes": null,
+      "normal": null,
+      "top": null,
+      "capa": false,
+      "veio": "Pesquisa da semana",
+      "voto": null,
+      "nota": null
+    },
+    {
+      "id": "00000000000000e9",
+      "de": "pauta",
+      "brand": "0000000000000000000000000000d101",
+      "texto": "Sua roupa nova encolheu na primeira lavagem?",
+      "link": "https://www.youtube.com/watch?v=EXEMPLO0001",
+      "rede": "youtube",
+      "autor": null,
+      "titulo": "Teste: pauta de uma pesquisa antiga",
+      "duracao": null,
+      "publicado": null,
+      "views": null,
+      "envios": null,
+      "vezes": null,
+      "normal": null,
+      "top": null,
+      "capa": false,
+      "veio": "Pesquisa da semana",
+      "voto": null,
+      "nota": null
+    }
+  ],
+  "esperando": 9,
+  "gostou": 2,
+  "pcLigado": true,
+  "brands": [
+    {
+      "key": "0000000000000000000000000000d101",
+      "name": "Teste",
+      "color": "#2F6FED"
+    },
+    {
+      "key": "0000000000000000000000000000d104",
+      "name": "Teste Café",
+      "color": "#F08A24"
+    },
+    {
+      "key": "0000000000000000000000000000d103",
+      "name": "Teste Loja",
+      "color": "#17A673"
+    },
+    {
+      "key": "0000000000000000000000000000d102",
+      "name": "Teste B",
+      "color": "#2F6FED"
+    },
+    {
+      "key": "0000000000000000000000000000d106",
+      "name": "Teste B Filial",
+      "color": "#17A673"
+    }
+  ],
+  "prontas": [
+    {
+      "id": "000000000000bc00",
+      "tipo": "alta",
+      "alvo": "comedia",
+      "nome": "Em alta: Comédia",
+      "auto": true
+    },
+    {
+      "id": "000000000000bc01",
+      "tipo": "tema",
+      "alvo": "garçom e cliente humor",
+      "nome": "garçom e cliente humor",
+      "auto": true
+    },
+    {
+      "id": "000000000000bc02",
+      "tipo": "tema",
+      "alvo": "atendente e cliente engraçado",
+      "nome": "atendente e cliente engraçado",
+      "auto": true
+    },
+    {
+      "id": "000000000000bc03",
+      "tipo": "alta",
+      "alvo": "relacionamento",
+      "nome": "Em alta: Casal",
+      "auto": false
+    },
+    {
+      "id": "000000000000bc04",
+      "tipo": "tema",
+      "alvo": "humor pizzaria",
+      "nome": "humor pizzaria",
+      "auto": false
+    },
+    {
+      "id": "000000000000bc05",
+      "tipo": "tema",
+      "alvo": "humor loja de roupa",
+      "nome": "humor loja de roupa",
+      "auto": false
+    }
+  ],
+  "buscas": [],
+  "tipos": [
+    {
+      "id": "tema",
+      "nome": "Tema",
+      "sobre": "Um assunto ou situação",
+      "campo": "Ex.: garçom e cliente"
+    },
+    {
+      "id": "alta",
+      "nome": "Em alta",
+      "sobre": "O que está bombando no TikTok agora",
+      "campo": null
+    },
+    {
+      "id": "criador",
+      "nome": "Criador",
+      "sobre": "Os vídeos mais fortes de um perfil",
+      "campo": "@nome ou link do perfil"
+    },
+    {
+      "id": "parecidos",
+      "nome": "Parecidos",
+      "sobre": "Mais vídeos como este",
+      "campo": "Link de um vídeo do TikTok"
+    },
+    {
+      "id": "hashtag",
+      "nome": "Hashtag",
+      "sobre": "Os vídeos de uma hashtag",
+      "campo": "#humorpizzaria"
+    },
+    {
+      "id": "som",
+      "nome": "Som",
+      "sobre": "Outros vídeos com o mesmo som",
+      "campo": "Link de um vídeo do TikTok"
+    },
+    {
+      "id": "youtube",
+      "nome": "YouTube",
+      "sobre": "Shorts sobre um assunto",
+      "campo": "Ex.: garçom e cliente"
+    }
+  ],
+  "categorias": [
+    {
+      "id": "comedia",
+      "nome": "Comédia"
+    },
+    {
+      "id": "relacionamento",
+      "nome": "Casal"
+    },
+    {
+      "id": "comida",
+      "nome": "Comida"
+    },
+    {
+      "id": "familia",
+      "nome": "Família"
+    },
+    {
+      "id": "vida",
+      "nome": "Dia a dia"
+    },
+    {
+      "id": "animais",
+      "nome": "Animais"
+    },
+    {
+      "id": "beleza",
+      "nome": "Beleza"
+    },
+    {
+      "id": "roupa",
+      "nome": "Roupa"
+    },
+    {
+      "id": "carros",
+      "nome": "Carros"
+    }
+  ]
+}

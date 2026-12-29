@@ -1,7 +1,7 @@
 # PC migration and panel integration
 
 The Windows PC that runs the WA04 WSL distribution is the host for n8n and the WhatsApp pilot.
-The pilot stack is running locally. The bridge to the hosted Painel de Clientes (Door B) is built and tested on this PC. It is live since 2026-12-24 and the four workflows are active, but n8n has no network (`network_mode: none` in the pilot's `compose.yaml`), so they cannot reach the panel yet.
+The pilot stack is running locally. The bridge to the hosted Painel de Clientes (Door B) is built and tested on this PC. It is live since 2026-12-24 and the four workflows are active, reaching the panel through n8n's own Docker network (`n8n_saida`: internet only, no access to the other containers). `tools/manter_wa04.py` keeps WA04 running while Bruno is logged in.
 [ROADMAP.md](../ROADMAP.md) controls when panel work starts.
 
 ## 1. Where the data lives
@@ -64,7 +64,7 @@ The PC worker, n8n workflows and WhatsApp capture depend on this PC being awake 
 | `pesquisa-da-semana.json` | Queues the weekly research |
 
 `tools/n8n_instalar.py` puts them in WA04 and stores the key in n8n's own credential store. They arrive **switched off**. To turn them on: upload the
-panel, send the secrets (`integracao_key`), give n8n internet access, then activate them. WA04 must stay running.
+panel, send the secrets (`integracao_key`), then activate them. WA04 must stay running (`BrunoEdita-WA04-Ligado`).
 
 ### Door C: the panel calls n8n (later, if required)
 Not needed for now: n8n asks for `eventos` instead (Decision log, 2026-12-24).

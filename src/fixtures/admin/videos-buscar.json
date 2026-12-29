@@ -1,0 +1,37 @@
+{
+  "result": "ok",
+  "task": {
+    "id": "000000000000cd00",
+    "tipo": "videos",
+    "manual": false,
+    "title": "Buscar vídeos: #humorpizzaria",
+    "post": null,
+    "brand": null,
+    "material": [
+      "hashtag",
+      "humorpizzaria"
+    ],
+    "passos": [
+      "Procurar e medir os vídeos"
+    ],
+    "esperado": "Vídeos para escolher em Ideias.",
+    "estado": "fila",
+    "tentativa": 0,
+    "execucao": 0,
+    "maxTentativas": 3,
+    "passo": 0,
+    "erro": null,
+    "resultado": null,
+    "log": [
+      {
+        "at": "2026-12-08T10:05:00-03:00",
+        "passo": 0,
+        "texto": "Criada."
+      }
+    ],
+    "ate": null,
+    "espera": null,
+    "criado": "2026-12-08T10:05:00-03:00",
+    "at": "2026-12-08T10:05:00-03:00"
+  }
+}

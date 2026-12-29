@@ -10,6 +10,9 @@ import { shortWhen } from '../lib/avisos'
 import { dayLong, hhmm } from '../lib/dates'
 import { Esteira, PROBLEM, ProximosDias, Resultados, StatusPill, card, useBoard } from '../components/HojeExtras'
 import BrandLogo from '../components/BrandLogo'
+import PostThumb from '../components/PostThumb'
+import StoriesTray, { STORIES_ON } from '../components/Stories'
+import Pessoas from '../components/Pessoas'
 
 const h1 = 'text-[22px] font-extrabold tracking-tight leading-tight'
 const pill = 'inline-flex items-center justify-center rounded-xl h-10 px-3.5 text-[13px] font-semibold whitespace-nowrap active:scale-[0.98] transition disabled:opacity-50'
@@ -43,7 +46,7 @@ function useLoad(fn) {
 }
 
 // ── Hoje (6.3) ───────────────────────────────────────────────────────────────────────────────────────────────────
-const SAUDE_LABEL = { cron: 'Cron', pc: 'Computador', tarefas: 'Tarefas', notion: 'Notion', instagram: 'Instagram' }
+const SAUDE_LABEL = { cron: 'Cron', pc: 'Computador', tarefas: 'Fila do PC', notion: 'Notion', instagram: 'Instagram' }
 const DOT = { ok: 'bg-[#17A673]', vermelho: 'bg-signal', desligado: 'bg-navy/20' }
 const secTitle = 'text-[14px] font-bold'
 
@@ -109,11 +112,41 @@ function PostLine({ p, brand, hide }) {
   )
 }
 
-/** "1 tarefa sua · 2 na fila do computador" */
-export function taskText(tasks) {
-  const mine = tasks.filter((t) => t.manual).length
-  const pc = tasks.length - mine
-  return [mine && `${mine} ${mine === 1 ? 'tarefa sua' : 'tarefas suas'}`, pc && `${pc}${mine ? '' : pc === 1 ? ' tarefa' : ' tarefas'} na fila do computador`].filter(Boolean).join(' · ')
+/** "Suas tarefas": what Bruno does by hand (Revisão semanal and the automations create them) and reference lists to judge. Only there when there are any. */
+function SuasTarefas({ tasks, brands, reload }) {
+  const [busy, setBusy] = useState(null)
+  const [msg, setMsg] = useState('')
+  const feito = async (t) => {
+    setBusy(t.id)
+    setMsg('')
+    try {
+      await api.adminTarefaFeito(t.id)
+      await reload()
+    } catch (e) {
+      setMsg(e.message || 'Não deu para salvar agora. Tente de novo.')
+    } finally {
+      setBusy(null)
+    }
+  }
+  if (!tasks.length) return null
+  const act = 'inline-flex h-10 shrink-0 items-center rounded-lg px-3 text-[12.5px] font-semibold whitespace-nowrap'
+  return (
+    <section aria-label="Suas tarefas" className={`${card} px-3 py-2`}>
+      <h2 className={secTitle}>Suas tarefas · {tasks.length}</h2>
+      <ul>
+        {tasks.map((t) => (
+          <li key={t.id} data-task={t.id} className="flex min-h-11 items-center gap-2 border-t border-navy/[0.07] py-1 first:border-0">
+            {brands[t.brand] && <BrandLogo brand={brands[t.brand]} size={24} label />}
+            {t.post ? <Link to={`/admin/item/${t.post}`} className="flex min-h-10 min-w-0 flex-1 items-center text-[13.5px] font-semibold leading-tight underline underline-offset-2"><span className="line-clamp-2">{t.title}</span></Link>
+              : <span className="line-clamp-2 min-w-0 flex-1 text-[13.5px] font-semibold leading-tight">{t.title}</span>}
+            {t.revisar > 0 ? <Link to={`/admin/revisar/${t.id}`} className={`${act} bg-navy text-paper`}>Revisar {t.revisar} {t.revisar === 1 ? 'ideia' : 'ideias'}</Link>
+              : <button type="button" disabled={busy === t.id} onClick={() => feito(t)} aria-label={`Feito: ${t.title}`} className={`${act} border border-navy/20 disabled:opacity-50`}>{busy === t.id ? 'Salvando…' : 'Feito'}</button>}
+          </li>
+        ))}
+      </ul>
+      {msg && <p role="alert" className="pb-1 text-[12.5px] font-semibold text-[#C8102E]">{msg}</p>}
+    </section>
+  )
 }
 
 export function Hoje() {
@@ -131,12 +164,13 @@ export function Hoje() {
         <h1 className={h1}>Hoje</h1>
         <span className="min-w-0 truncate text-[13px] text-navy/70">{dayLong(hoje.today)}</span>
         {todo > 0 && (
-          <Link to="/admin/precisa" aria-label="Resumo de hoje" className={`ml-auto inline-flex h-9 shrink-0 items-center rounded-full px-3 text-[13px] font-bold whitespace-nowrap ${urgent ? 'bg-signal text-paper' : 'bg-white border border-navy/15'}`}>
+          <Link to="/admin/precisa" aria-label="Resumo de hoje" className={`ml-auto inline-flex h-10 shrink-0 items-center rounded-full px-3 text-[13px] font-bold whitespace-nowrap ${urgent ? 'bg-signal text-paper' : 'bg-white border border-navy/15'}`}>
             {urgent ? <><span data-n="urgent">{urgent}</span>&nbsp;{urgent === 1 ? 'urgente' : 'urgentes'}</> : <><span data-n="todo">{todo}</span>&nbsp;para resolver</>}
           </Link>
         )}
       </div>
 
+      {STORIES_ON && <StoriesTray admin brands={hoje.brands} className="mt-2.5" />}
       <div className="mt-2 lg:mt-4 grid lg:grid-cols-[minmax(0,1fr)_380px] gap-2.5 lg:gap-4 items-start">
         <div className="flex flex-col gap-2.5 lg:gap-4 min-w-0">
           <Esteira board={board} failed={failed} />
@@ -145,20 +179,23 @@ export function Hoje() {
               <h2 className="sr-only">Gravações de hoje</h2>
               <ul>
                 {hoje.recordings.map((r) => (
-                  <li key={r.id} className="border-t border-paper/15 first:border-0">
-                    <Link to={`/admin/item/${r.id}`} className="flex min-h-10 items-center gap-2 py-1">
+                  <li key={r.id} className="flex items-center gap-2 border-t border-paper/15 first:border-0">
+                    <Link to={`/admin/item/${r.id}`} className="flex min-h-12 min-w-0 flex-1 items-center gap-2 py-1">
                       <span className="w-10 shrink-0 text-[13px] font-bold tabular-nums">{r.start.length > 10 ? hhmm(r.start) : 'dia'}</span>
                       <BrandLogo brand={brands[r.brand]} size={24} label />
                       <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold">{r.title}</span>
-                      <span className="shrink-0 text-[12px] text-paper/80">Gravação</span>
                     </Link>
+                    <Link to={`/admin/gravar/${r.id}`} aria-label={`Gravar: ${r.title}`} className="inline-flex h-11 shrink-0 items-center rounded-xl bg-signal px-4 text-[14px] font-extrabold">Gravar</Link>
                   </li>
                 ))}
               </ul>
             </section>
           )}
           <section aria-label="Publicações de hoje" className={`${card} px-3 py-2`}>
-            <h2 className={secTitle}>Sai hoje · <span data-n="posts">{np}</span></h2>
+            <div className="flex items-center gap-2">
+              <h2 className={`${secTitle} min-w-0 flex-1`}>Sai hoje · <span data-n="posts">{np}</span></h2>
+              <Link to="/admin/postar" className="inline-flex h-10 shrink-0 items-center rounded-lg border border-navy/20 px-3 text-[12.5px] font-semibold whitespace-nowrap">Postar</Link>
+            </div>
             {np ? <ul>{posts.map((p, i) => <PostLine key={p.id} p={p} brand={brands[p.brand]} hide={!all && i >= FIRST} />)}</ul>
               : <p className="mt-1 text-[13px] text-navy/70">Nada sai hoje. <Link to="/admin/revisao" className="whitespace-nowrap font-semibold underline underline-offset-2">Ver a semana que vem</Link></p>}
             {np > FIRST && (
@@ -168,11 +205,7 @@ export function Hoje() {
         </div>
         <div className="flex flex-col gap-2.5 lg:gap-4 min-w-0">
           <ProximosDias today={hoje.today} board={board} />
-          {hoje.tasks.length > 0 && (
-            <Link to="/admin/tarefas" aria-label="Tarefas de hoje" className={`${card} flex min-h-11 items-center gap-2 px-3 py-1 text-[13px] font-semibold`}>
-              <span className="flex-1">{taskText(hoje.tasks)}</span><Chevron />
-            </Link>
-          )}
+          <SuasTarefas tasks={hoje.tasks} brands={brands} reload={reloadHoje} />
           <Resultados />
           <Saude checks={hoje.saude} />
         </div>
@@ -182,7 +215,7 @@ export function Hoje() {
 }
 
 // ── Precisa de você rows (6.3; the client requests' cards stay in Admin.jsx) ──────────────────────────────────────────
-const NEED_KICKER = { saude: 'Saúde', travou: 'Tarefa travou', conflito: 'Conflito de datas', cota: 'Meta da semana', mudou: 'Mudou depois de aprovado', atrasado: 'Atrasado', bloqueado: 'Bloqueado pelo cliente', ajuste: 'Ajuste pedido', pedido: 'Pedido do cliente', ideia: 'Ideia do mês', enquete: 'Horário da gravação' }
+const NEED_KICKER = { saude: 'Saúde', travou: 'Tarefa travou', conflito: 'Conflito de datas', cota: 'Meta da semana', mudou: 'Mudou depois de aprovado', agendar: 'Falta agendar', atrasado: 'Atrasado', bloqueado: 'Bloqueado pelo cliente', ajuste: 'Ajuste pedido', pedido: 'Pedido do cliente', ideia: 'Ideia do mês', enquete: 'Horário da gravação', stories: 'Stories do dia' }
 // 6.4 (Bruno: "preciso saber das prioridades"): the server orders and labels every row
 export const PRIORITIES = [
   ['urgente', 'Urgente', 'bg-signal'],
@@ -218,30 +251,46 @@ export function PrioritySummary({ needs }) {
   )
 }
 
-/** Where a row leads: the post / recording's own page, the day in the calendar (a clash has two sides), the brand's board, the task. */
+/** Where a row leads: the post / recording's own page, the day in the calendar (a clash has two sides), that week in Planejamento. A task has its buttons in the row. */
 function needTo(n) {
-  const [head, id] = n.key.split(':')
+  const id = n.key.split(':')[1]
   if (n.kind === 'conflito') return n.when ? `/admin/calendario?dia=${n.when.slice(0, 10)}` : null
-  if (n.kind === 'ideia' || n.kind === 'enquete') return n.to
-  if (n.kind === 'cota') return `/admin/quadro?marca=${n.brand}`
-  if (n.kind === 'travou' && head !== 'publicar') return `/admin/tarefas#tarefa-${id}`
-  return n.kind === 'saude' || n.kind === 'pedido' ? null : `/admin/item/${id}`
+  if (['ideia', 'enquete', 'stories', 'cota'].includes(n.kind)) return n.to
+  return n.kind === 'saude' || n.kind === 'pedido' || (n.kind === 'travou' && isSystem(n)) ? null : `/admin/item/${id}`
 }
 
 /** The detail only when it adds something ("Tarefa travou · Tarefa travou." says it twice). */
 const same = (detail, kicker) => { const d = (detail ?? '').replace(/\.$/, ''); return kicker.startsWith(d) }
 
-function NeedRow({ n, brands }) {
+/** A task that stopped: try again from where it was, or say it was done by hand. */
+function TaskButtons({ n, act, busy }) {
+  const b = 'inline-flex h-10 items-center rounded-lg px-3 text-[12.5px] font-semibold whitespace-nowrap disabled:opacity-50'
+  return (
+    <span className="mt-1.5 flex flex-wrap gap-1.5">
+      <button type="button" disabled={busy} onClick={() => act(n, 'retomar')} aria-label={`Retomar: ${n.title}`} className={`${b} bg-navy text-paper`}>Retomar</button>
+      {n.tarefa.mao && <button type="button" disabled={busy} onClick={() => act(n, 'feito')} aria-label={`Já fiz à mão: ${n.title}`} className={`${b} border border-navy/20`}>Já fiz à mão</button>}
+    </span>
+  )
+}
+
+function NeedRow({ n, brands, act, busy }) {
   const kicker = n.key.startsWith('precisa:') ? 'Tarefa precisa de você' : NEED_KICKER[n.kind]
   const to = needTo(n)
   const sub = [kicker, !same(n.detail, kicker) && n.detail, n.when && n.kind !== 'conflito' && n.kind !== 'cota' && shortWhen(n.when)].filter(Boolean).join(' · ')
   const body = (
     <>
-      {brands[n.brand] ? <BrandLogo brand={brands[n.brand]} size={26} label />
+      {n.kind !== 'cota' && n.fotos.length > 0 ? <PostThumb item={n.fotos[0]} brand={brands[n.brand]} size="sm" /> : brands[n.brand] ? <BrandLogo brand={brands[n.brand]} size={26} label />
         : <span aria-hidden="true" className={`grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full text-[14px] font-extrabold ${n.priority === 'urgente' ? 'bg-signal/10 text-[#C8102E]' : 'bg-navy/[0.07]'}`}>!</span>}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13.5px] font-semibold leading-tight" title={n.title}>{n.title}</span>
-        <span className="mt-0.5 line-clamp-2 text-[12px] leading-tight text-navy/70">{sub}</span>
+        <span className="line-clamp-2 text-[13.5px] font-semibold leading-tight" title={n.title}>{n.title}</span>
+        <span className={`mt-0.5 text-[12px] leading-tight text-navy/70 ${n.tarefa ? 'block break-words' : 'line-clamp-2'}`}>{sub}</span>
+        {n.tarefa && act && <TaskButtons n={n} act={act} busy={busy} />}
+        {n.kind === 'cota' && n.fotos.length + n.vagas > 0 && (
+          <span data-semana-fotos className="mt-1.5 flex gap-1" aria-hidden="true">
+            {n.fotos.map((f) => <PostThumb key={f.id} item={f} size="mini" />)}
+            {Array.from({ length: Math.min(n.vagas, 4 - n.fotos.length) }, (_, i) => <span key={i} data-vaga className="grid h-9 w-7 place-items-center rounded-lg border border-dashed border-signal/50 text-[14px] font-semibold text-[#C8102E]">+</span>)}
+          </span>
+        )}
       </span>
       {n.kind === 'pedido' ? <span className="shrink-0 rounded-lg bg-navy px-2.5 py-1.5 text-[12px] font-semibold text-paper">Responder</span> : to && <Chevron />}
     </>
@@ -259,11 +308,28 @@ function NeedRow({ n, brands }) {
 export const isSystem = (n) => n.kind === 'saude' || (n.kind === 'travou' && !n.key.startsWith('publicar:'))
 
 /** The "Sistema" half of Precisa de você: one list, worst first (the server's order). */
-export function SystemRows({ needs, brands }) {
-  if (!needs.length) return null
+export function SystemRows({ needs, brands, reload }) {
+  const [busy, setBusy] = useState(null)
+  const [msg, setMsg] = useState('')
+  const act = async (n, what) => {
+    setBusy(n.key)
+    setMsg('')
+    try {
+      await (what === 'retomar' ? api.adminRetomar(n.tarefa.id) : api.adminTarefaFeito(n.tarefa.id))
+      await reload?.()
+      setMsg(what === 'retomar' ? `"${n.title}" voltou para a fila do computador.` : `"${n.title}" feita ✓`)
+    } catch (e) {
+      setMsg(e.message || 'Não deu para salvar agora. Tente de novo.')
+    } finally {
+      setBusy(null)
+    }
+  }
+  const said = msg && <p role="status" data-n="tarefa-msg" className="mt-2 text-[13px] font-semibold">{msg}</p>
+  if (!needs.length) return msg ? <div className="px-4 sm:px-6">{said}</div> : null
   return (
     <div data-needs className="px-3 sm:px-6">
-      <ul aria-label="Sistema" className={`${card} mt-2 overflow-hidden lg:max-w-[calc((100%-1.5rem)/3*2)]`}>{needs.map((n) => <NeedRow key={n.key} n={n} brands={brands} />)}</ul>
+      {said}
+      <ul aria-label="Sistema" className={`${card} mt-2 overflow-hidden lg:max-w-[calc((100%-1.5rem)/3*2)]`}>{needs.map((n) => <NeedRow key={n.key} n={n} brands={brands} act={act} busy={busy === n.key} />)}</ul>
     </div>
   )
 }
@@ -583,6 +649,7 @@ export function Clientes() {
             <ul className="mt-3 flex flex-col divide-y divide-navy/5" aria-label={`Marcas de ${c.name}`}>
               {c.brands.map((b) => <Fragment key={b.key}><BrandMeta brand={b} active={c.active} />{c.active && b.conectada && <li className="!border-0"><BrandNumeros brand={b} /></li>}</Fragment>)}
             </ul>
+            {STORIES_ON && <Pessoas conta={c.id} />}
           </li>
         ))}
       </ul>
@@ -621,5 +688,5 @@ export function VerComo() {
 
 export { default as Calendario } from './AdminCalendario' // 6.5
 export { default as Planejamento } from './AdminPlanejamento'
+export { default as Ideias } from './AdminIdeias'
 export { default as Desempenho } from './AdminDesempenho' // 6.9
-export { default as Tarefas } from './AdminTarefas' // 6.6

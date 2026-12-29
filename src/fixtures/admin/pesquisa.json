@@ -14,6 +14,12 @@
       "chamada": "Qual peça a gente testa agora?",
       "fontes": [
         {
+          "tipo": "casa",
+          "texto": "Teste: a camisa nova, lavada dez vezes",
+          "numero": "publicado em 02/12",
+          "link": null
+        },
+        {
           "tipo": "pergunta",
           "texto": "Essa peça encolhe quando lava?",
           "numero": "4 comentários parecidos · 312 curtidas",
@@ -89,6 +95,38 @@
       "at": "2026-12-08T03:10:00-03:00",
       "titulo": "Uma camisa, três combinações",
       "nota": "Gancho: Você só usa essa camisa de um jeito?\nMostra a etiqueta de perto.\nLava a peça e mede antes e depois.\nVeste e mostra o resultado.\nChamada: Qual peça a gente testa agora?",
+      "usada": false
+    },
+    {
+      "id": "00000000000000e9",
+      "formato": "reel",
+      "porque": "Muita gente deixa de comprar porque tem medo de a peça encolher.",
+      "gancho": "Sua roupa nova encolheu na primeira lavagem?",
+      "roteiro": [
+        "Mostra a etiqueta de perto.",
+        "Lava a peça e mede antes e depois.",
+        "Veste e mostra o resultado."
+      ],
+      "chamada": "Qual peça a gente testa agora?",
+      "fontes": [
+        {
+          "tipo": "pergunta",
+          "texto": "Essa peça encolhe quando lava?",
+          "numero": "4 comentários parecidos · 312 curtidas",
+          "link": "https://www.youtube.com/watch?v=EXEMPLO0001"
+        },
+        {
+          "tipo": "busca",
+          "texto": "como saber meu tamanho de calça",
+          "numero": null,
+          "link": null
+        }
+      ],
+      "voto": null,
+      "motivo": null,
+      "at": "2026-12-01T03:10:00-03:00",
+      "titulo": "Teste: pauta de uma pesquisa antiga",
+      "nota": "Gancho: Sua roupa nova encolheu na primeira lavagem?\nMostra a etiqueta de perto.\nLava a peça e mede antes e depois.\nVeste e mostra o resultado.\nChamada: Qual peça a gente testa agora?",
       "usada": false
     }
   ],

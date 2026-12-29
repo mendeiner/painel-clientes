@@ -1,11 +1,17 @@
-// 6.9.7 Fluxograma: every automatic path drawn, with what is happening right now. ?fluxo=<id> opens one (links from Tarefas and Planejamento).
+// 6.9.7 Fluxograma: every automatic path drawn, with what is happening right now. ?fluxo=<id> opens one (links from Planejamento).
+//   6.9.9 Two tabs: "Meus fluxos" (Bruno builds them: components/MeusFluxos.jsx; ?novo=<modelo>&marca= / ?editar=<id>) and "Do painel"
+//   (the drawings, look only: tapping a box says what it does and where to act).
 //   The drawing goes top to bottom, so it fits a phone; the lines are an SVG behind the boxes. It asks again every 10 s while visible.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api } from '../lib/api'
 import { shortWhen } from '../lib/avisos'
 import { ESTADO, fluxos, rows } from '../lib/fluxos'
+import { MODELOS } from '../lib/pecas'
 import { card } from '../components/HojeExtras'
+import FluxoIcone from '../components/FluxoIcones'
+import MeusFluxos from '../components/MeusFluxos'
+import Sheet from '../components/Sheet'
 
 const POLL = 10000
 const BOX_H = 72
@@ -18,9 +24,10 @@ const LOOK = {
 }
 const DOT = { ok: 'bg-[#17A673]', rodando: 'bg-[#2F6FED] animate-pulse', espera: 'bg-[#D9A400]', erro: 'bg-signal', precisa: 'bg-signal', desligado: 'bg-navy/25' }
 
-function Box({ n, style }) {
+function Box({ n, style, onOpen }) {
   const cls = `absolute flex flex-col justify-center rounded-xl border px-2.5 text-left leading-tight ${LOOK[n.tipo]} ${n.estado === 'rodando' ? 'ring-2 ring-[#2F6FED]' : n.estado === 'erro' ? 'ring-2 ring-signal' : ''}`
   const inner = (<>
+    <span className="absolute -left-1.5 -top-3 grid h-7 w-7 place-items-center rounded-full border border-navy/20 bg-white text-navy"><FluxoIcone ic={n.ic} size={18} /></span>
     <span className="line-clamp-3 text-[13px] font-bold">{n.nome}</span>
     <span className={`flex items-center gap-1.5 text-[12px] ${n.tipo === 'voce' ? 'text-paper/85' : 'text-navy/70'}`}>
       {n.estado && <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${DOT[n.estado]}`} />}
@@ -28,12 +35,35 @@ function Box({ n, style }) {
     </span>
     {n.estado && <span className="sr-only">{ESTADO[n.estado]}</span>}
   </>)
-  const p = { className: cls, style, 'data-no': n.id, 'data-estado': n.estado ?? undefined, title: `${n.nome} · ${n.sub ?? TIPO[n.tipo]}` }
-  return n.to ? <Link to={n.to} {...p}>{inner}</Link> : <div {...p}>{inner}</div>
+  return <button type="button" onClick={() => onOpen(n)} className={cls} style={style} data-no={n.id} data-estado={n.estado ?? undefined}>{inner}</button>
+}
+
+/** What one box does, and where Bruno can act on it. */
+const LUGAR = { planejamento: 'Abrir o Planejamento', clientes: 'Abrir os Clientes', calendario: 'Abrir o Calendário', desempenho: 'Abrir o Desempenho', precisa: 'Abrir Precisa de você', fluxograma: 'Ver o desenho desta parte' }
+const wide = 'inline-flex h-11 w-full items-center justify-center rounded-xl px-4 text-[13px] font-semibold'
+function Detalhe({ n, onClose }) {
+  const m = MODELOS.find((x) => x.id === n.modelo)
+  return (
+    <Sheet label={n.nome} onClose={onClose}>
+      <div data-detalhe={n.id} className="min-h-0 overflow-y-auto px-4 pb-6 pt-2 sm:px-6">
+        <div className="flex items-start gap-3">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-navy/[0.06]"><FluxoIcone ic={n.ic} size={28} /></span>
+          <div className="min-w-0 flex-1"><p className="text-[14px] leading-snug">{n.faz}</p>
+            <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-navy/70">{n.estado && <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${DOT[n.estado]}`} />}{[n.estado && ESTADO[n.estado], n.sub].filter(Boolean).join(' · ')}</p></div>
+        </div>
+        <div className="mt-4 flex flex-col gap-2">
+          {n.to && <Link to={n.to} onClick={onClose} className={`${wide} bg-navy text-paper`}>{LUGAR[n.to.split(/[/?]/)[2]]}</Link>}
+          {m && <Link to={`/admin/fluxograma?novo=${m.id}`} onClick={onClose} className={`${wide} border border-navy/20 bg-white`}>Montar um fluxo meu com isto</Link>}
+        </div>
+      </div>
+    </Sheet>
+  )
 }
 
 /** Boxes placed by row, lines measured from the same numbers: nothing is read back from the page. */
 function Drawing({ flow }) {
+  const [open, setOpen] = useState(null)
+  const close = useCallback(() => setOpen(null), [])
   const ref = useRef(null)
   const [w, setW] = useState(0)
   useLayoutEffect(() => {
@@ -79,7 +109,8 @@ function Drawing({ flow }) {
           })}
         </svg>
       )}
-      {w > 0 && flow.nodes.map((n) => <Box key={n.id} n={n} style={{ left: at[n.id].x - at[n.id].bw / 2, top: at[n.id].y, width: at[n.id].bw, height: BOX_H }} />)}
+      {w > 0 && flow.nodes.map((n) => <Box key={n.id} n={n} onOpen={setOpen} style={{ left: at[n.id].x - at[n.id].bw / 2, top: at[n.id].y, width: at[n.id].bw, height: BOX_H }} />)}
+      {open && <Detalhe n={open} onClose={close} />}
     </div>
   )
 }
@@ -106,6 +137,10 @@ export default function Fluxograma() {
   }, [load])
   const list = useMemo(() => (state ? fluxos(state) : []), [state])
   const flow = list.find((f) => f.id === q.get('fluxo')) ?? list[0]
+  const meus = !q.get('fluxo')
+  const ask = useMemo(() => ({ novo: q.get('novo'), editar: q.get('editar'), marca: q.get('marca') }), [q])
+  const onAsked = useCallback(() => setQ({}, { replace: true }), [setQ])
+  const tab = (on, label, to) => <button type="button" aria-pressed={on} onClick={() => setQ(to, { replace: true })} className={`h-10 flex-1 rounded-lg px-3 text-[13px] font-semibold sm:flex-none sm:px-6 ${on ? 'bg-white shadow-sm' : 'text-navy/70'}`}>{label}</button>
   const chip = (f) => (
     <button key={f.id} type="button" aria-pressed={f === flow} data-fluxo={f.id} onClick={() => setQ({ fluxo: f.id }, { replace: true })}
       className={`inline-flex h-11 shrink-0 items-center rounded-full border px-3.5 text-[13px] font-semibold ${f === flow ? 'border-navy bg-navy text-paper' : 'border-navy/15 bg-white'}`}>{f.nome}</button>
@@ -127,15 +162,16 @@ export default function Fluxograma() {
         <Engine nome="n8n" e={state.n8n} off={state.n8n.chave ? 'Falta ativar' : 'Falta ligar'} />
       </ul>
       {error && <p className="mt-2 text-[12px] text-navy/70">Sem resposta agora. Mostrando o último estado.</p>}
-      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <div role="group" aria-label="O que ver" className="mt-3 flex rounded-xl bg-navy/[0.07] p-1 sm:inline-flex">{tab(meus, 'Meus fluxos', {})}{tab(!meus, 'Do painel', { fluxo: 'geral' })}</div>
+      {meus ? <MeusFluxos ask={ask} onAsked={onAsked} /> : <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_280px]">
         <div className="min-w-0">
           <div role="group" aria-label="Fluxos do painel" className="flex flex-wrap gap-1.5">{list.filter((f) => !f.n8n).map(chip)}</div>
           <p className="mt-3 text-[12px] font-semibold text-navy/70" id="fx-n8n">No n8n</p>
           <div role="group" aria-labelledby="fx-n8n" className="mt-1 flex flex-wrap gap-1.5">{list.filter((f) => f.n8n).map(chip)}</div>
           <section aria-label={flow.nome} data-aberto={flow.id} className={`${card} mt-3 px-3 py-4 sm:px-5`}>
             <h2 className="text-[16px] font-extrabold leading-tight">{flow.nome}</h2>
-            <p className="mt-0.5 text-[13px] leading-snug text-navy/70">{flow.sobre}</p>
-            {t && <p data-n="tarefa" className="mt-2 text-[13px] leading-snug"><Link to={`/admin/tarefas#tarefa-${t.id}`} className="font-semibold underline underline-offset-2">{t.title}</Link>{t.erro && t.estado !== 'feito' && <span className="text-[#C8102E]">. {t.erro}</span>}</p>}
+            <p className="mt-0.5 text-[13px] leading-snug text-navy/70">{flow.sobre} Toque numa caixa para entender.</p>
+            {t && <p data-n="tarefa" className="mt-2 text-[13px] leading-snug">{['travou', 'precisa'].includes(t.estado) ? <Link to="/admin/precisa" className="font-semibold underline underline-offset-2">{t.title}</Link> : <span className="font-semibold">{t.title}</span>}{t.erro && t.estado !== 'feito' && <span className="text-[#C8102E]">. {t.erro}</span>}</p>}
             {flow.n8n && <p data-n="visto" className="mt-2 text-[13px] text-navy/70">{flow.visto ? `Falou com o painel ${shortWhen(flow.visto)}` : 'Ainda não falou com o painel.'}</p>}
             <div className="mt-4"><Drawing key={flow.id} flow={flow} /></div>
           </section>
@@ -155,7 +191,7 @@ export default function Fluxograma() {
             </section>
           )}
         </div>
-      </div>
+      </div>}
     </div>
   )
 }

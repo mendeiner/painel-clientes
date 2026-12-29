@@ -34,3 +34,19 @@ html.tv .tv-only { display: block; }
 /* Greys (navy / paper with an opacity) are hard to read from the sofa: full strength in TV mode. */
 html.tv [class*="text-navy/"] { color: #01224D !important; }
 html.tv [class*="text-paper/"] { color: #FFFEFE !important; }
+
+/* 6.9.2.10 Shooting mode (pages/AdminGravar.jsx): the video takes what is left of the screen. On a computer, or with the phone lying down, text and buttons go beside it. */
+.gravar { display: grid; position: fixed; inset: 0; height: 100dvh; overflow: hidden; overscroll-behavior: none;
+  grid-template: "topo" auto "video" minmax(0, 1fr) "texto" auto "botoes" auto / minmax(0, 1fr); }
+.gravar-topo { grid-area: topo; }
+.gravar-video { grid-area: video; }
+.gravar-texto { grid-area: texto; max-height: 30dvh; }
+.gravar-botoes { grid-area: botoes; }
+.gravar-tudo { grid-row: 2 / -1; grid-column: 1 / -1; }
+.gravar.so-video .gravar-texto { display: none; }
+@media (min-width: 1024px), (orientation: landscape) and (max-height: 520px) {
+  .gravar { grid-template: "topo topo" auto "video texto" minmax(0, 1fr) "video botoes" auto / minmax(0, 1fr) clamp(280px, 32vw, 440px); }
+  .gravar-texto { max-height: none; }
+  .gravar.so-video .gravar-texto { display: block; }
+  .gravar-so { visibility: hidden; }
+}

@@ -86,7 +86,7 @@ try {
 
   console.log('Fluxograma')
   for (const [w, h] of [[320, 640], [390, 844], [1440, 900]]) {
-    const { ctx, page } = await open(browser, w, h, '/admin/fluxograma')
+    const { ctx, page } = await open(browser, w, h, '/admin/fluxograma?fluxo=geral')
     await page.locator('[data-aberto="geral"] [data-no]').first().waitFor()
     ok(await page.locator('[data-fluxo]').count() === ALL.length, `${w}: os 8 fluxos aparecem`)
     for (const id of ALL) {
@@ -103,7 +103,17 @@ try {
       await page.locator('[data-aberto="pesquisa"] [data-no="p3"]').waitFor()
       ok(await at('p2') === 'ok' && await at('p3') === 'rodando' && await at('p4') === null && await at('sim') === 'precisa', 'o passo que roda agora aparece aceso; o link abre o fluxo certo')
       ok(await page.locator('[data-motor="n8n"]').getAttribute('data-estado') === 'ok' && await page.locator('[data-falta]').count() === 1, 'os motores e o que falta ligar')
+      ok(await page.locator('[data-aberto="pesquisa"] [data-no] svg[data-ic]').count() === await page.locator('[data-aberto="pesquisa"] [data-no]').count(), 'cada caixa tem o seu ícone')
+      await page.locator('[data-no="p2"]').click()
+      ok(await page.locator('[data-detalhe="p2"]').getByText('Vê o que o Google e o YouTube completam').isVisible(), 'tocar numa caixa explica o que ela faz')
+      await shot(page, '6.9.9', '390-explica')
+      await page.keyboard.press('Escape')
+      await page.locator('[data-no="p4"]').click()
+      ok(await page.getByRole('link', { name: 'Montar um fluxo meu com isto' }).isVisible(), 'e oferece montar um fluxo com aquilo')
+      await page.keyboard.press('Escape')
       await page.locator('[data-no="sim"]').click()
+      await whole(page, '390 explicação', '[role="dialog"]')
+      await page.getByRole('link', { name: 'Abrir o Planejamento' }).click()
       await page.waitForURL('**/admin/planejamento')
       ok(true, 'a caixa "Você escolhe" leva ao Planejamento')
       let n = 0
@@ -143,7 +153,7 @@ try {
   const sec = page.locator(SEC)
   const pauta = (n) => sec.locator('[data-pauta]').nth(n)
   await pauta(0).waitFor()
-  ok(await sec.locator('[data-pauta]').count() === 3 && await sec.getByText('3 pautas para escolher').isVisible(), 'as pautas estão na página, com o roteiro')
+  ok(await sec.getByRole('list', { name: 'Pautas', exact: true }).locator('[data-pauta]').count() === 3 && await sec.getByText('3 pautas para escolher').isVisible(), 'as pautas estão na página, com o roteiro')
   ok(await pauta(0).getByLabel('De onde veio').getByText('Pergunta:').isVisible(), 'cada uma mostra de onde veio')
   await pauta(0).evaluate((e) => e.scrollIntoView({ block: 'center' }))
   await shot(page, '6.9.6', '390-pautas')

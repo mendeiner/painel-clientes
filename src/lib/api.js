@@ -31,7 +31,7 @@ try {
 export const viewingAs = () => viewAs
 const READ_ONLY = { error: 'sem_permissao', message: 'Você está vendo como o cliente: aqui nada pode ser alterado.' }
 
-async function call(path, { method = 'GET', body } = {}) {
+async function call(path, { method = 'GET', body, raw } = {}) {
   if (viewAs) {
     if (method !== 'GET') throw new ApiError(403, READ_ONLY)
     const [file, query = ''] = path.split('?')
@@ -44,8 +44,8 @@ async function call(path, { method = 'GET', body } = {}) {
       method,
       credentials: 'same-origin',
       cache: 'no-store',
-      headers: method === 'GET' ? {} : { 'Content-Type': 'application/json', 'X-Painel': '1' },
-      body: body ? JSON.stringify(body) : undefined,
+      headers: method === 'GET' ? {} : { 'Content-Type': raw ? 'application/octet-stream' : 'application/json', 'X-Painel': '1' },
+      body: raw ?? (body ? JSON.stringify(body) : undefined),
     })
   } catch {
     throw new ApiError(0)
@@ -75,6 +75,13 @@ export const api = {
   // 4.1 the Andamento board and the bell
   board: () => call('board.php'),
   avisos: () => call('avisos.php'),
+  // Stories on air (last 24 h) and who saw them; one login per person (preview: scripts/stories-mock.mjs)
+  stories: () => call('stories.php'),
+  storyVisto: (id) => call('stories.php', { method: 'POST', body: { id } }),
+  adminStories: () => call('admin.php?view=stories'),
+  adminStoryVisto: (id) => call('admin.php', { method: 'POST', body: { action: 'story_visto', id } }),
+  adminPessoas: (conta) => call(`admin.php?view=pessoas&id=${conta}`),
+  adminPessoa: (action, body) => call('admin.php', { method: 'POST', body: { action, ...body } }),
   resultados: (periodo) => call(`resultados.php?periodo=${periodo}`), // 6.9.5.5 the client's own Instagram numbers
   // 2.2 decision: 'aprovar' | 'ajuste' (ajuste needs a comment) | 'desfazer' (4.1, within a minute of the answer)
   // 6.4: blocked = "Não pode ser publicado assim" (only with decision ajuste)
@@ -115,6 +122,8 @@ export const api = {
   adminDesempenho: ({ periodo, de, ate, escopo }) => call(`admin.php?view=desempenho&periodo=${periodo}&escopo=${escopo}${periodo === 'livre' ? `&de=${de}&ate=${ate}` : ''}`), // 6.9
   // 6.11 Planejamento: drafts stay in the panel; only planoEnviar writes to Notion (and then the client sees them)
   adminPlanejamento: (mes) => call(`admin.php?view=planejamento${mes ? `&mes=${mes}` : ''}`),
+  adminGravarEscolher: (id, por, tirar) => call('admin.php', { method: 'POST', body: { action: 'gravar_escolher', id, por, tirar } }), // 6.9.2.10
+  adminGravado: (gravacao, id, on) => call('admin.php', { method: 'POST', body: { action: 'gravado', gravacao, id, on } }),
   adminPlano: (piece) => call('admin.php', { method: 'POST', body: { action: 'plano', ...piece } }),
   adminPlanoApagar: (id) => call('admin.php', { method: 'POST', body: { action: 'plano_apagar', id } }),
   // 6.11 ask the client about a draft (on = false takes it back) / about the recording's date; "marcar" writes Gravações
@@ -134,19 +143,38 @@ export const api = {
   adminRevisaoOrdem: (marcas) => call('admin.php', { method: 'POST', body: { action: 'revisao_ordem', marcas } }),
   // 6.9.3.5 only the changed fields, with what Bruno saw before
   adminEditar: (id, antes, novo) => call('admin.php', { method: 'POST', body: { action: 'editar', id, antes, novo } }),
+  // Bruno's time for an approved post + Status Agendado (antes = the date on the screen)
+  adminAgendar: (id, antes, date) => call('admin.php', { method: 'POST', body: { action: 'agendar', id, antes, date } }),
   adminPlanoEnviar: (ids) => call('admin.php', { method: 'POST', body: { action: 'plano_enviar', ids } }),
   // 6.9.2 Memes: the PC searches and writes, Bruno answers yes / no. Panel only, never Notion.
   adminMemes: (brand) => call(`admin.php?view=memes&brand=${encodeURIComponent(brand)}`),
   adminMemeCapaUrl: (id) => `${BASE}admin.php?view=meme_capa&id=${encodeURIComponent(id)}`,
-  adminMemesBuscar: (brand, tema, buscadores) => call('admin.php', { method: 'POST', body: { action: 'memes_buscar', brand, tema, buscadores } }),
+  adminMemesBuscar: (brand, tema, buscadores, ordem) => call('admin.php', { method: 'POST', body: { action: 'memes_buscar', brand, tema, buscadores, ordem } }),
   adminMemeVoto: (id, voto, motivo = null) => call('admin.php', { method: 'POST', body: { action: 'meme_voto', id, voto, motivo } }),
+  // 6.9.2.9 Ideias: videos to swipe, the shared bank, every kind of search. Panel only, never Notion.
+  adminIdeias: () => call('admin.php?view=ideias'),
+  adminBanco: () => call('admin.php?view=banco'),
+  adminIdeiaCapaUrl: (origem) => `${BASE}admin.php?view=ideia_capa&o=${encodeURIComponent(origem)}`,
+  adminVideosBuscar: (tipo, alvo) => call('admin.php', { method: 'POST', body: { action: 'videos_buscar', tipo, alvo } }),
+  adminVideoVoto: (id, voto, nota = null) => call('admin.php', { method: 'POST', body: { action: 'video_voto', id, voto, nota } }),
+  adminBuscaPronta: (tipo, alvo, auto) => call('admin.php', { method: 'POST', body: { action: 'busca_pronta', tipo, alvo, auto } }),
+  adminBuscaProntaApagar: (id) => call('admin.php', { method: 'POST', body: { action: 'busca_pronta_apagar', id } }),
   // 6.9.6 Pesquisa da semana: the PC reads what people ask and writes pautas. Panel only, never Notion.
   adminPesquisa: (brand) => call(`admin.php?view=pesquisa&brand=${encodeURIComponent(brand)}`),
   adminPesquisaBuscar: (brand, tema, semanal) => call('admin.php', { method: 'POST', body: { action: 'pesquisa_buscar', brand, tema, semanal } }),
   adminPesquisaSemanal: (brand, semanal) => call('admin.php', { method: 'POST', body: { action: 'pesquisa_semanal', brand, semanal } }),
   adminPautaVoto: (id, voto, motivo = null) => call('admin.php', { method: 'POST', body: { action: 'pauta_voto', id, voto, motivo } }),
   adminFluxos: () => call('admin.php?view=fluxos'), // 6.9.7 live state of the Fluxograma
-  adminTarefas: () => call('admin.php?view=tarefas'), // 6.6 the queue
+  // 6.9.9 Meus fluxos: the flows Bruno builds out of ready pieces
+  adminReceitas: () => call('admin.php?view=receitas'),
+  adminReceita: ({ id, brand, nome, ligado, quando, passos }) => call('admin.php', { method: 'POST', body: { action: 'receita', id, brand, nome, ligado, quando, passos } }),
+  adminReceitaLigar: (id, on) => call('admin.php', { method: 'POST', body: { action: 'receita_ligar', id, on } }),
+  adminReceitaApagar: (id) => call('admin.php', { method: 'POST', body: { action: 'receita_apagar', id } }),
+  adminReceitaRodar: (id, vez) => call('admin.php', { method: 'POST', body: { action: 'receita_rodar', id, vez } }),
+  // Postar (Story or Reel): brands with Instagram + what was sent; op = inicio | fim | horario | cancelar; the file itself goes in pieces
+  adminPostar: () => call('postar.php'),
+  adminPostarOp: (op, body) => call(`postar.php?op=${op}`, { method: 'POST', body }),
+  adminPostarParte: (id, de, piece, capa) => call(`postar.php?op=parte&id=${id}&de=${de}${capa ? '&capa=1' : ''}`, { method: 'POST', raw: piece }),
   adminTarefaDetalhe: (id) => call(`admin.php?view=tarefa&id=${encodeURIComponent(id)}`),
   adminTarefa: (task) => call('admin.php', { method: 'POST', body: { action: 'tarefa', ...task } }),
   adminTarefaFeito: (id) => call('admin.php', { method: 'POST', body: { action: 'tarefa_feito', id } }), // 6.9.3.2 Bruno did it by hand

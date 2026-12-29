@@ -133,11 +133,12 @@ def main():
         ok(st == 200 and t["manual"] is True and t["estado"] == "fila", "tarefa manual criada", f"{st} {b}")
         keep("admin/tarefa.json", b)
         ok(pc(action="claim")[1] == {"task": None}, "o computador nunca pega a manual")
-        ok(next(x for x in ver("hoje")[1]["tasks"] if x["id"] == t["id"])["manual"] is True, "Hoje sabe que é sua")
+        ok(next(x for x in ver("hoje")[1]["tasks"] if x["id"] == t["id"])== {"id": t["id"], "title": t["title"], "brand": t["brand"], "post": t["post"], "revisar": 0}, "Hoje: aparece em Suas tarefas")
+        ok(all(adm("tarefa", tipo=x, title="x", passos=["y"])[0] == 400 for x in ("render", "exportar", "publicar", "medir")), "os tipos que ninguém fazia não existem mais → 400")
         st, b = adm("tarefa_feito", id=t["id"])
         ok(st == 200 and b["task"]["estado"] == "feito" and b["task"]["passo"] == 1, "Feito → feita", f"{st} {b}")
         ok(adm("tarefa_feito", id=t["id"])[0] == 409, "de novo → 409")
-        a = adm("tarefa", tipo="render", title="Teste: render", passos=["Renderizar"])[1]["task"]
+        a = adm("tarefa", tipo="outro", title="Teste: render", passos=["Renderizar"])[1]["task"]
         ok(a["manual"] is False and pc(action="claim")[1]["task"]["id"] == a["id"] and adm("tarefa_feito", id=a["id"])[0] == 409, "a automática vai para o computador; rodando, não dá para marcar Feito")
         ok(adm("tarefa", tipo="n8n", manual=True, title="x", passos=["y"])[0] == 400, "n8n nunca é manual → 400")
 
@@ -229,7 +230,16 @@ def main():
         adm("status", id=novo, status="Aprovado")
         d1 = f"{dia}T18:30"
         st, b = adm("editar", id=novo, antes={"date": item["start"]}, novo={"date": d1})
-        ok(st == 200 and b["reaberto"] is True and b["item"]["status"] == "Para aprovar" and b["item"]["start"] == f"{d1}:00-03:00", "post aprovado com data nova → volta para aprovação", f"{st} {b}")
+        ok(st == 200 and b["reaberto"] is False and b["item"]["status"] == "Aprovado" and b["item"]["approved"] is True and b["item"]["start"] == f"{d1}:00-03:00", "post aprovado com data nova → continua aprovado", f"{st} {b}")
+        st, b = adm("agendar", id=novo, antes=f"{d1}:00-03:00", date=f"{dia}T19:00")
+        keep("admin/agendar.json", b)
+        ok(st == 200 and b["item"]["status"] == "Agendado" and set(R.WRITES[-1][2]["properties"]) == {"Data", "Status"}, "Agendar: hora e Status numa escrita só", f"{st} {b}")
+        ok(adm("agendar", ck_a, id=novo, antes=f"{dia}T19:00:00-03:00", date=d1)[0] == 401, "cliente não agenda → 401")
+        d1 = f"{dia}T19:00"
+        st, b = adm("editar", id=novo, antes={"driveUrl": item["driveUrl"]}, novo={"driveUrl": "https://drive.google.com/file/d/outro/view"})
+        ok(st == 200 and b["reaberto"] is True and b["item"]["status"] == "Para aprovar" and b["item"]["approved"] is False, "com vídeo novo → volta para aprovação", f"{st} {b}")
+        st, b = adm("editar", id=novo, antes={"driveUrl": "https://drive.google.com/file/d/outro/view"}, novo={"driveUrl": item["driveUrl"]})
+        ok(st == 200, "o link volta ao que era", f"{st} {b}")
         adm("status", id=novo, status="Aprovado")
         st, b = adm("editar", id=novo, antes={"title": "Teste: novo título"}, novo={"title": "Teste: título final"})
         ok(b["reaberto"] is False and b["item"]["status"] == "Aprovado", "só o título → continua aprovado")

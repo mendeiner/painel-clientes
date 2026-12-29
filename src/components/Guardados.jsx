@@ -4,6 +4,7 @@
 import { useState } from 'react'
 import { api, newSendKey } from '../lib/api'
 import { shortWhen } from '../lib/avisos'
+import { VerClipe } from './Clipe'
 import { card } from './HojeExtras'
 
 const REDE = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', pinterest: 'Pinterest', drive: 'Drive', outro: 'Link' }
@@ -53,6 +54,7 @@ export function Guardados({ data, brand, canUse, onUse, reload }) {
           {(all ? list : list.slice(0, FIRST)).map((g) => (
             <li key={g.id} data-guardado={g.id} className="py-2">
               <a href={g.link} target="_blank" rel="noreferrer" className="flex min-h-11 items-center text-[13px] leading-snug"><span><span className="font-semibold">{g.nota ?? 'Sem nota'}</span> <span className="whitespace-nowrap text-navy/70">{REDE[g.rede]} ↗</span></span></a>
+              <VerClipe link={g.link} />
               <div className="flex items-center gap-x-4">
                 {g.usada ? <span className="inline-flex min-h-11 items-center text-[13px] font-semibold text-[#0B6B48]">Já está no plano ✓</span>
                   : canUse && <button type="button" onClick={() => onUse(g)} className={small}>Usar numa semana</button>}

@@ -160,7 +160,7 @@ export default function Precisa() {
         <PrioritySummary needs={work} />
         <NeedRows needs={work} brands={brands} />
         {system.length > 0 && <h2 className={part}>Sistema · {system.length}</h2>}
-        <SystemRows needs={system} brands={brands} />
+        <SystemRows needs={system} brands={brands} reload={reloadHoje} />
       </>)}
       <h2 id="pedidos" className="px-4 sm:px-6 pt-6 scroll-mt-20 text-[14px] font-bold">Responder pedidos dos clientes · {list.length}</h2>
       {failed && (

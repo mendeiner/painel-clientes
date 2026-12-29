@@ -50,7 +50,8 @@ letra por letra quando os nomes forem parecidos. Depois, no Launcher:
 **Publicar** (o código novo) e **Enviar segredos** (a conta).
 
 Isso também liga as **regras automáticas** dessa marca: post que passa da hora sem aprovação vira Atrasado, e post que
-muda depois de aprovado volta para Para aprovar.
+troca de vídeo depois de aprovado volta para Para aprovar (mudar só a data ou o horário não derruba a aprovação). Se ele já estava Aprovado ou Agendado, volta a esse Status sozinho uns
+2 min depois de ser aprovado de novo. Até 1 h antes da hora, se faltar algo, chega "Não vai sair às…" no celular.
 
 ## Como um post sai
 

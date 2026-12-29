@@ -16,6 +16,7 @@
     ],
     "status": "Para aprovar",
     "approval": null,
+    "approved": false,
     "paused": false,
     "comment": null,
     "answeredAt": null,
@@ -33,6 +34,16 @@
       "title": "Teste: gravação da semana",
       "start": "2026-12-09T14:00:00-03:00"
     },
+    "foto": {
+      "id": "0000000000000000000000000000a102",
+      "thumb": {
+        "id": "EXEMPLO-TESTE",
+        "resourceKey": null
+      },
+      "capa": null,
+      "ref": null
+    },
+    "referencia": null,
     "notionUrl": "https://www.notion.so/0000000000000000000000000000a102"
   }
 }

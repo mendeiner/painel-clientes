@@ -3,6 +3,7 @@
   "message": "Status: Para aprovar. O Notion já está atualizado.",
   "item": {
     "id": "0000000000000000000000000000a101",
-    "status": "Para aprovar"
+    "status": "Para aprovar",
+    "approved": false
   }
 }

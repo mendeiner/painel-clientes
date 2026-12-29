@@ -16,6 +16,12 @@ const PAINEL_MEME_BUSCADORES = [
     'openoutlier' => ['nome' => 'OpenOutlier', 'sobre' => 'Vê os perfis do YouTube da marca', 'motivo' => null],
     'outlyr' => ['nome' => 'Outlyr', 'sobre' => 'YouTube', 'motivo' => 'Falta a chave gratuita do YouTube'],
 ];
+/** How the references are put in order. The first one is the default and is not written in the task. */
+const PAINEL_MEME_ORDENS = [
+    'equilibrado' => ['nome' => 'Equilibrado', 'sobre' => 'Seu gosto, a piada e os números'],
+    'mesma-regua' => ['nome' => 'Acima do normal', 'sobre' => 'Quanto passou do normal do perfil'],
+    'top-recentes' => ['nome' => 'Só recentes', 'sobre' => 'Últimos 15 dias, os mais vistos'],
+];
 const PAINEL_MEME_TIPOS = ['atendimento', 'absurdo', 'trabalho', 'virada', 'discurso', 'medo', 'pessoa', 'lista', 'casal', 'oficio'];
 const PAINEL_MEME_PASSOS = ['Procurar vídeos', 'Ouvir e entender as piadas', 'Escrever ideias novas'];
 const PAINEL_MEME_MAX = 20;        // ideas per delivery
@@ -121,6 +127,20 @@ function painel_memes_liked(): array {
     }, painel_memes_db()->query('SELECT * FROM meme_ideias WHERE voto = 1 ORDER BY votou DESC LIMIT 100')->fetchAll(PDO::FETCH_ASSOC));
 }
 
+/** How often Bruno liked what each searcher brought, all brands together. Only judged ideas count, so it tells nothing about the others. */
+function painel_memes_placar(): array {
+    $n = [];
+    foreach (painel_memes_db()->query('SELECT dados, voto FROM meme_ideias WHERE voto IS NOT NULL')->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $b = json_decode($r['dados'], true, 16, JSON_THROW_ON_ERROR)['buscador'];
+        $n[$b] ??= ['gostou' => 0, 'total' => 0];
+        $n[$b]['total']++;
+        if ((int) $r['voto'] === 1) $n[$b]['gostou']++;
+    }
+    $out = [];
+    foreach (PAINEL_MEME_BUSCADORES as $id => $b) if (isset($n[$id])) $out[] = ['id' => $id, 'nome' => $b['nome']] + $n[$id];
+    return $out;
+}
+
 /** GET view=memes&brand=…: no Notion here, so the page can ask again every few seconds while the PC works. */
 function painel_memes_view(string $brand): array {
     $st = painel_memes_db()->prepare('SELECT * FROM meme_ideias WHERE brand = ? ORDER BY at DESC, rowid LIMIT ' . PAINEL_MEME_LIST);
@@ -132,25 +152,30 @@ function painel_memes_view(string $brand): array {
     $t = $st->fetch(PDO::FETCH_ASSOC);
     $buscadores = [];
     foreach (PAINEL_MEME_BUSCADORES as $id => $b) $buscadores[] = ['id' => $id] + $b;
-    return ['brand' => $brand, 'ideias' => $ideias, 'buscadores' => $buscadores, 'pcLigado' => painel_pc_on(),
+    $ordens = [];
+    foreach (PAINEL_MEME_ORDENS as $id => $o) $ordens[] = ['id' => $id] + $o;
+    return ['brand' => $brand, 'ideias' => $ideias, 'buscadores' => $buscadores, 'ordens' => $ordens, 'placar' => painel_memes_placar(), 'pcLigado' => painel_pc_on(),
         'busca' => $t ? ['id' => $t['id'], 'estado' => $t['estado'], 'tema' => json_decode($t['material'], true)[0] ?? '', 'passo' => (int) $t['passo'],
             'passos' => PAINEL_MEME_PASSOS, 'erro' => $t['erro'] ?: null, 'resultado' => $t['resultado'] ?: null, 'at' => $t['at']] : null];
 }
 
-/** POST memes_buscar {brand, tema, buscadores}. One open search per brand: a second tap gets the one already waiting. */
+/** POST memes_buscar {brand, tema, buscadores, ordem?}. One open search per brand: a second tap gets the one already waiting. */
 function painel_memes_search(array $b, array $brandKeys): array {
     if (!in_array($b['brand'] ?? null, $brandKeys, true)) painel_error('nao_encontrado');
     $list = $b['buscadores'] ?? null;
     if (!is_array($list) || !array_is_list($list) || !$list || count($list) > count(PAINEL_MEME_BUSCADORES)) painel_error('parametro_invalido');
     foreach ($list as $x) if (!is_string($x) || !isset(PAINEL_MEME_BUSCADORES[$x]) || PAINEL_MEME_BUSCADORES[$x]['motivo'] !== null) painel_error('parametro_invalido');
+    $ordem = $b['ordem'] ?? 'equilibrado';
+    if (!is_string($ordem) || !isset(PAINEL_MEME_ORDENS[$ordem])) painel_error('parametro_invalido');
+    $extra = $ordem === 'equilibrado' ? [] : ["ordem:$ordem"];
     $tema = trim(preg_replace('/\s+/u', ' ', painel_valid_text($b['tema'] ?? null, 80)));
     if (mb_strlen($tema) < 3) painel_error('entrada_invalida', ['field' => 'text']);
-    return painel_task_tx(function (PDO $db) use ($b, $tema, $list) {
+    return painel_task_tx(function (PDO $db) use ($b, $tema, $list, $extra) {
         $st = $db->prepare("SELECT * FROM tarefas WHERE tipo = 'memes' AND brand = ? AND estado IN ('fila', 'rodando') LIMIT 1");
         $st->execute([$b['brand']]);
         if ($open = $st->fetch(PDO::FETCH_ASSOC)) return painel_task_public($open);
         return painel_task_insert($db, ['tipo' => 'memes', 'titulo' => "Buscar memes: $tema", 'post' => '', 'brand' => $b['brand'],
-            'material' => [$tema, ...array_values(array_unique($list))], 'passos' => PAINEL_MEME_PASSOS, 'esperado' => 'Ideias em Planejamento → Memes.']);
+            'material' => [$tema, ...array_values(array_unique($list)), ...$extra], 'passos' => PAINEL_MEME_PASSOS, 'esperado' => 'Ideias em Planejamento → Memes.']);
     });
 }
 

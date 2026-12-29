@@ -15,6 +15,7 @@ require_once __DIR__ . '/metricas.php';
 require_once __DIR__ . '/memes.php';       // 6.9.2 the ideas Bruno liked
 require_once __DIR__ . '/pesquisa.php';    // 6.9.6 the pautas Bruno liked
 require_once __DIR__ . '/referencias.php'; // 6.9.2.7.4 saved links + 6.9.2.2 profiles
+require_once __DIR__ . '/ideias.php';      // 6.9.2.9 videos to swipe + the bank
 
 /** key => [Notion Posts.Formato, Notion Posts.Plataforma] */
 const PAINEL_PLANO_FORMATOS = ['reel' => ['Reel', 'IG Reel'], 'meme' => ['Meme', 'IG Reel'], 'feed' => ['Feed', 'IG Feed']];
@@ -29,8 +30,9 @@ function painel_plano_db(): PDO {
         material INTEGER, origem TEXT NOT NULL DEFAULT '', post TEXT NOT NULL DEFAULT '', enviando INTEGER NOT NULL DEFAULT 0,
         tentou INTEGER NOT NULL DEFAULT 0, at TEXT NOT NULL)");
     // 6.11 what the client was asked about this draft (lib/combinar.php); '' = private, as always
+    // 6.9.2.10 gravacao = the recording where it will be filmed (lib/gravar.php); '' = not decided
     $have = array_column($db->query('PRAGMA table_info(plano)')->fetchAll(PDO::FETCH_ASSOC), 'name');
-    foreach (array_diff(['cliente', 'cliente_texto', 'cliente_nota', 'cliente_at'], $have) as $c) {
+    foreach (array_diff(['cliente', 'cliente_texto', 'cliente_nota', 'cliente_at', 'gravacao'], $have) as $c) {
         try { $db->exec("ALTER TABLE plano ADD COLUMN $c TEXT NOT NULL DEFAULT ''"); } catch (PDOException $e) { if (!str_contains($e->getMessage(), 'duplicate column')) throw $e; }
     }
     return $db;
@@ -84,7 +86,7 @@ function painel_plano_piece(array $r): array {
     $n = fn (string $k) => $r[$k] === '' ? null : $r[$k];
     return ['id' => $r['id'], 'brand' => $r['brand'], 'semana' => $r['semana'], 'formato' => $r['formato'], 'ideia' => $r['ideia'], 'dia' => $n('dia'),
         'hora' => $n('hora'), 'link' => $n('link'), 'nota' => $n('nota'), 'material' => $r['material'] === null ? null : (int) $r['material'] === 1, 'origem' => $n('origem'),
-        'cliente' => $n('cliente'), 'clienteTexto' => $n('cliente_texto'), 'clienteNota' => $n('cliente_nota')];
+        'cliente' => $n('cliente'), 'clienteTexto' => $n('cliente_texto'), 'clienteNota' => $n('cliente_nota'), 'gravacao' => $n('gravacao')];
 }
 
 function painel_plano_when(array $r): ?string {
@@ -152,7 +154,7 @@ function painel_plano_view(string $mes, array $posts, array $recs, array $brands
         $f = isset($formats[$p['id']]) ? painel_plano_format(['format' => $formats[$p['id']]] + $p) : $sent[$p['id']] ?? painel_plano_format($p);
         if ($f === null) continue;
         $made[] = ['id' => $p['id'], 'brand' => $p['brand'], 'semana' => painel_monday_of(substr($p['date'], 0, 10)), 'formato' => $f === '' ? null : $f,
-            'title' => $p['title'], 'start' => $p['date'], 'status' => $p['status']];
+            'title' => $p['title'], 'start' => $p['date'], 'status' => $p['status'], 'foto' => painel_post_foto($p)];
     }
     usort($made, fn ($a, $b) => strcmp($a['start'], $b['start']));
 
@@ -162,6 +164,8 @@ function painel_plano_view(string $mes, array $posts, array $recs, array $brands
         $days[] = ['id' => $r['id'], 'brand' => $r['brand'], 'title' => $r['title'], 'start' => $r['start'], 'status' => $r['status']];
     }
     usort($days, fn ($a, $b) => strcmp($a['start'], $b['start']));
+    $ahead = array_map(fn ($r) => ['id' => $r['id'], 'brand' => $r['brand'], 'title' => $r['title'], 'start' => $r['start']], array_values(array_filter($recs, 'painel_plano_rec_ahead')));
+    usort($ahead, fn ($a, $b) => strcmp($a['start'], $b['start']));
 
     $answers = painel_datas_answers();
     $dates = [];
@@ -183,20 +187,25 @@ function painel_plano_view(string $mes, array $posts, array $recs, array $brands
     $used = array_values(array_map(fn ($r) => [$r['brand'], $r['origem']], array_filter($rows, fn ($r) => $r['origem'] !== '')));
     $usedKeys = array_flip(array_map(fn ($u) => "$u[0]|$u[1]", $used));
     $brandKeys = array_map('strval', array_keys($keys));
-    return ['mes' => $mes, 'today' => $now->format('Y-m-d'), 'weeks' => $weeks, 'brands' => $brands, 'pieces' => $pieces, 'posts' => $made, 'recordings' => $days,
+    return ['mes' => $mes, 'today' => $now->format('Y-m-d'), 'weeks' => $weeks, 'brands' => $brands, 'pieces' => $pieces, 'posts' => $made, 'recordings' => $days, 'gravacoes' => $ahead,
         'dates' => $dates, 'datesOpen' => $open, 'ideas' => painel_plano_ideas($suggestions, $used), 'used' => array_map(fn ($u) => "$u[0]|$u[1]", $used),
         'best' => painel_plano_best($brands), 'clash' => array_map('strval', array_keys($clash)),
         'guardados' => painel_guardados($brandKeys, $usedKeys), 'perfis' => painel_perfis($brandKeys), 'enquetes' => painel_enquetes($brandKeys)];
 }
 
 /** Creates or changes one piece. The app makes the id, so the same save sent twice is one piece. null = it can't be changed any more. */
-function painel_plano_save(array $b, array $brandKeys): ?array {
+function painel_plano_save(array $b, array $brandKeys, array $recs = []): ?array {
     $id = $b['id'] ?? null;
     if (!is_string($id) || !preg_match('/^[0-9a-f]{16}\z/', $id)) painel_error('parametro_invalido');
     if (!is_string($b['formato'] ?? null) || !isset(PAINEL_PLANO_FORMATOS[$b['formato']])) painel_error('parametro_invalido');
     if (!in_array($b['brand'] ?? null, $brandKeys, true)) painel_error('nao_encontrado');
     $origem = $b['origem'] ?? null;
-    if ($origem !== null && (!is_string($origem) || !preg_match('/^(data:[a-z0-9-]{1,40}|meme:[0-9]{1,30}|(?:ideia|pauta|link):[0-9a-f]{16}|cliente:[0-9a-f]{32})\z/', $origem))) painel_error('parametro_invalido');
+    if ($origem !== null && (!is_string($origem) || !preg_match('/^(data:[a-z0-9-]{1,40}|meme:[0-9]{1,30}|(?:ideia|pauta|link|video):[0-9a-f]{16}|cliente:[0-9a-f]{32})\z/', $origem))) painel_error('parametro_invalido');
+    $gravacao = $b['gravacao'] ?? null;   // absent = keep the one it has
+    if ($gravacao !== null && (!is_string($gravacao) || !preg_match('/^[0-9a-f]{32}\z/', $gravacao))) painel_error('parametro_invalido');
+    $was = $gravacao === null ? null : painel_plano_row($id);
+    if ($gravacao !== null && !($was && $was['gravacao'] === $gravacao && $was['brand'] === $b['brand'])   // the one it already has may be over by now
+        && !array_filter($recs, fn ($r) => $r['id'] === $gravacao && $r['brand'] === $b['brand'] && painel_plano_rec_ahead($r))) painel_error('nao_encontrado');
     $material = $b['material'] ?? null;
     if ($material !== null && !is_bool($material)) painel_error('parametro_invalido');
     $ideia = preg_replace('/\s+/u', ' ', painel_valid_text($b['ideia'] ?? null, 120));   // it becomes the post's title: one line
@@ -214,14 +223,20 @@ function painel_plano_save(array $b, array $brandKeys): ?array {
     if ($hora !== null && ($dia === null || !is_string($hora) || !preg_match('/^([01]\d|2[0-3]):[0-5]\d\z/', $hora))) $bad('time');
 
     $db = painel_plano_db();
-    $st = $db->prepare("INSERT INTO plano (id, brand, semana, formato, ideia, dia, hora, link, nota, material, origem, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    $st = $db->prepare("INSERT INTO plano (id, brand, semana, formato, ideia, dia, hora, link, nota, material, origem, at, gravacao) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET brand = excluded.brand, semana = excluded.semana, formato = excluded.formato, ideia = excluded.ideia, dia = excluded.dia, hora = excluded.hora,
             link = excluded.link, nota = excluded.nota, material = excluded.material, origem = excluded.origem, at = excluded.at,
+            gravacao = " . (array_key_exists('gravacao', $b) ? 'excluded.gravacao' : "CASE WHEN brand = excluded.brand THEN gravacao ELSE '' END") . ",
             cliente = CASE WHEN ideia = excluded.ideia AND brand = excluded.brand THEN cliente ELSE '' END
         WHERE post = '' AND enviando < " . (time() - PAINEL_PLANO_LOCK));
     $st->execute([$id, $b['brand'], $semana, $b['formato'], $ideia, $dia ?? '', $hora ?? '', $link ?? '', $nota ?? '',
-        $material === null ? null : (int) $material, $origem ?? '', painel_db_now()]);
+        $material === null ? null : (int) $material, $origem ?? '', painel_db_now(), $gravacao ?? '']);
     return $st->rowCount() === 1 ? painel_plano_piece(painel_plano_row($id)) : null;
+}
+
+/** A recording that has a date, wasn't cancelled and isn't over (its last day still counts). */
+function painel_plano_rec_ahead(array $r): bool {
+    return (bool) $r['start'] && ($r['status'] ?? '') !== 'Cancelada' && substr($r['end'] ?? $r['start'], 0, 10) >= painel_today();
 }
 
 function painel_plano_row(string $id): ?array {
@@ -237,7 +252,7 @@ function painel_plano_delete(string $id): bool {
 }
 
 /** The Notion post of one piece: properties + what only Bruno reads (reference, note, material), in the page itself. */
-function painel_plano_props(array $r, string $clientPage): array {
+function painel_plano_props(array $r, string $clientPage, ?array $recIds = null): array {
     [$formato, $plataforma] = PAINEL_PLANO_FORMATOS[$r['formato']];
     return [
         P('Título') => ['title' => notion_rich_text($r['ideia'])],
@@ -246,7 +261,7 @@ function painel_plano_props(array $r, string $clientPage): array {
         P('Status') => ['select' => ['name' => 'Planejado']],
         P('Formato') => ['select' => ['name' => $formato]],
         P('Plataforma') => ['multi_select' => [['name' => $plataforma]]],
-    ];
+    ] + ($r['gravacao'] !== '' && ($recIds === null || in_array($r['gravacao'], $recIds, true)) ? [P('Gravação') => ['relation' => [['id' => $r['gravacao']]]]] : []);   // one deleted in Notion must not hold the post back
 }
 
 function painel_plano_children(array $r): array {
@@ -286,9 +301,10 @@ function painel_plano_suggestion_used(array $r, string $post): void {
  * Bruno's "Mandar para o Notion": each ready piece (day from today on) becomes a Posts page with Status Planejado.
  * One piece at a time, its page id kept as soon as Notion answers: a failure halfway loses nothing and creates nothing twice.
  * @param array<string,string> $brandNotion brand key => Clientes page id
+ * @param ?array $recIds recordings that still exist (null = not checked)
  * @return array{enviadas: int, falhas: int, puladas: int}
  */
-function painel_plano_send(array $ids, array $brandNotion): array {
+function painel_plano_send(array $ids, array $brandNotion, ?array $recIds = null): array {
     $db = painel_plano_db();
     $out = ['enviadas' => 0, 'falhas' => 0, 'puladas' => 0];
     $down = false;
@@ -303,7 +319,7 @@ function painel_plano_send(array $ids, array $brandNotion): array {
         $r = painel_plano_row($id);   // as it is now that nobody else can change it
         try {
             $page = (int) $r['tentou'] > 1 ? painel_plano_find($r, $brandNotion[$r['brand']]) : null;
-            $page ??= notion_create_page('Posts', painel_plano_props($r, $brandNotion[$r['brand']]), painel_plano_children($r));
+            $page ??= notion_create_page('Posts', painel_plano_props($r, $brandNotion[$r['brand']], $recIds), painel_plano_children($r));
         } catch (NotionError $e) {
             painel_log('warn', "plano: $id não foi para o Notion ({$e->kind} {$e->status})");
             $db->prepare('UPDATE plano SET enviando = 0 WHERE id = ?')->execute([$id]);

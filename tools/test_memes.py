@@ -163,4 +163,18 @@ with tempfile.TemporaryDirectory() as tmp:
     ok("linha de comando: lista os buscadores", '"instaloader"' in run("buscadores").stdout)
     bad = run("plano", "Teste", "2027-13")
     ok("linha de comando: erro curto em português", bad.returncode == 1 and "AAAA-MM" in bad.stderr and "Traceback" not in bad.stderr)
+
+# em_alta.py: what is far above each creator's normal, with the 5 most liked comments
+import em_alta as alta   # noqa: E402
+base = [video(i, views=1000) for i in range(10)]
+ok("5x o normal entra; 4x com poucas views, não", [v["id"] for v in alta.escolher([*base, video(20, views=5000), video(21, views=4000)])] == ["tt:20"])
+ok("3x entra com 50 mil views ou mais", [v["vezes"] for v in alta.escolher([video(i, views=20000) for i in range(10)] + [video(20, views=60000)])] == [3.0])
+ok("propaganda e perfil com poucos vídeos ficam fora", alta.escolher([*base, video(20, views=90000, publi=True)]) == [] and alta.escolher([video(1), video(2, views=90000)]) == [])
+ok("no máximo 4 por criador", len(alta.escolher([*base, *(video(30 + i, views=9000 + i) for i in range(6))])) == 4)
+resposta = {"comments": [{"text": f"c{i}", "digg_count": i, "reply_comment_total": 0, "user": {"unique_id": "alguem"}} for i in range(9)] + [{"text": " ", "digg_count": 99}]}
+top = alta.melhores(resposta)
+ok("5 comentários, os mais curtidos primeiro, sem figurinha e sem o nome de quem escreveu", [c["texto"] for c in top] == ["c8", "c7", "c6", "c5", "c4"] and "alguem" not in str(top))
+ler = lambda tipo, link, limite: ([], []) if link.endswith("fora") else ([*base, video(20, views=5000)], [])   # noqa: E731
+r = alta.em_alta(["teste", "fora"], ler, lambda vid: None)
+ok("criador fora do ar vira aviso; comentário que não veio fica vazio, nunca inventado", r["avisos"] == ["fora não respondeu."] and r["videos"][0]["top"] is None)
 print("tudo certo")

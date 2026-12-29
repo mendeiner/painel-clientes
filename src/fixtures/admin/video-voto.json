@@ -1,0 +1,45 @@
+{
+  "result": "ok",
+  "item": {
+    "id": "000000000000ab01",
+    "de": "video",
+    "brand": null,
+    "texto": null,
+    "link": "https://www.tiktok.com/@teste1/video/2000000001",
+    "rede": "tiktok",
+    "autor": "teste1",
+    "titulo": "Quando o cliente pede desconto pela 1ª vez #humor",
+    "duracao": 14,
+    "publicado": 1796000000,
+    "views": 681000,
+    "envios": 22800,
+    "vezes": 14.5,
+    "normal": 47000,
+    "capa": true,
+    "veio": "garçom e cliente humor",
+    "voto": true,
+    "nota": "Fazer com o entregador",
+    "top": [
+      {
+        "texto": "pra mim eles são esses dois",
+        "curtidas": 32000
+      },
+      {
+        "texto": "eu na segunda-feira",
+        "curtidas": 5925
+      },
+      {
+        "texto": "esse atendente merece um aumento",
+        "curtidas": 540
+      },
+      {
+        "texto": "kkkkkkk",
+        "curtidas": 520
+      },
+      {
+        "texto": "achei que ia dar certo",
+        "curtidas": 140
+      }
+    ]
+  }
+}

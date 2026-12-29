@@ -18,7 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EM_OBRA = os.path.join(ROOT, "private", "em_obra.txt")
 # Fake Notion, real local PHP. Never test_access, test_endpoints or test_live_writes here: those talk to the real Notion.
 SUITES = ["write", "store", "login_code", "approve", "suggest", "requests", "avisos", "push", "notify", "gcal", "webhook",
-          "admin", "tarefas", "plano", "combinar", "metricas", "publicar", "memes_painel", "pesquisa", "integracao", "pc_worker"]
+          "admin", "tarefas", "plano", "combinar", "metricas", "publicar", "postar", "memes_painel", "pesquisa", "integracao", "receitas", "pc_worker", "stories"]
 GROUPS = [("Servidor", ("public/",)), ("Telas", ("src/", "index.html")), ("Computador e testes", ("tools/", "scripts/", "n8n/", "launcher.py")), ("Textos", ("docs/", "ROADMAP.md", "CLAUDE.md"))]
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 

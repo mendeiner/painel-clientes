@@ -23,7 +23,7 @@ export default function Shell() {
               <Wordmark variant="inline" size={22} />
             </Link>
             <div className="ml-auto flex min-w-0 items-center gap-2 md:ml-0 md:border-l md:border-paper/20 md:pl-4">
-              <p className="truncate text-[13px] font-semibold text-paper/90">Olá, {session?.client?.name}</p>
+              <p className="truncate text-[13px] font-semibold text-paper/90">Olá, {session?.pessoa?.nome.split(' ')[0] ?? session?.client?.name}</p>
               {session?.client?.logoUrl ? <ClientLogo url={session.client.logoUrl} /> : <BrandLogo brand={session?.brands?.[0]} size={30} />}
             </div>
             <div className="shrink-0 md:order-last md:ml-auto">

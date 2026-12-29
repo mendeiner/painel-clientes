@@ -16,7 +16,7 @@
       "nota": "Cliente: Tem em outra cor?\nAtendente olha para a peça, muito séria.\nCliente: Qualquer cor.\nVirada: Atendente apaga a luz: Agora é preto.\n14 s. Precisa: balcão, uma peça, 2 pessoas",
       "refs": [
         {
-          "link": "https://www.tiktok.com/@teste/video/101",
+          "link": "https://www.tiktok.com/@teste/video/1000001",
           "views": 230000,
           "porque": [
             "3,1x o normal do perfil",
@@ -45,12 +45,14 @@
       "nota": "Cliente: Tem em outra cor?\nAtendente olha para a peça, muito séria.\nCliente: Qualquer cor.\nVirada: Atendente apaga a luz: Agora é preto.\n14 s. Precisa: balcão, uma peça, 2 pessoas",
       "refs": [
         {
-          "link": "https://www.tiktok.com/@teste/video/102",
+          "link": "https://www.tiktok.com/@teste/video/1000002",
           "views": 230000,
-          "porque": [
-            "3,1x o normal do perfil",
-            "2,0% enviaram"
-          ]
+          "porque": []
+        },
+        {
+          "link": "https://www.youtube.com/shorts/EXEMPLO0002",
+          "views": null,
+          "porque": []
         }
       ],
       "voto": null,
@@ -108,16 +110,34 @@
     {
       "id": "openoutlier",
       "nome": "OpenOutlier",
-      "sobre": "Instagram, TikTok e YouTube",
-      "motivo": "Falta instalar"
+      "sobre": "Vê os perfis do YouTube da marca",
+      "motivo": null
     },
     {
       "id": "outlyr",
       "nome": "Outlyr",
       "sobre": "YouTube",
-      "motivo": "Falta instalar"
+      "motivo": "Falta a chave gratuita do YouTube"
     }
   ],
+  "ordens": [
+    {
+      "id": "equilibrado",
+      "nome": "Equilibrado",
+      "sobre": "Seu gosto, a piada e os números"
+    },
+    {
+      "id": "mesma-regua",
+      "nome": "Acima do normal",
+      "sobre": "Quanto passou do normal do perfil"
+    },
+    {
+      "id": "top-recentes",
+      "nome": "Só recentes",
+      "sobre": "Últimos 15 dias, os mais vistos"
+    }
+  ],
+  "placar": [],
   "pcLigado": true,
   "busca": null
 }

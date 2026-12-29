@@ -2,7 +2,7 @@
   "tasks": [
     {
       "id": "0000000000000001",
-      "tipo": "render",
+      "tipo": "outro",
       "title": "Teste: trilha do Reel da pizza",
       "post": null,
       "brand": "0000000000000000000000000000d101",
@@ -49,7 +49,7 @@
     },
     {
       "id": "0000000000000002",
-      "tipo": "render",
+      "tipo": "outro",
       "title": "Teste: render do Reel do dia",
       "post": null,
       "brand": "0000000000000000000000000000d101",
@@ -219,7 +219,7 @@
     },
     {
       "id": "0000000000000006",
-      "tipo": "render",
+      "tipo": "outro",
       "title": "Teste: render da semana passada",
       "post": null,
       "brand": "0000000000000000000000000000d101",

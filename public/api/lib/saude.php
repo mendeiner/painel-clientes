@@ -1,6 +1,7 @@
 <?php
 // Step 6.3 "Saúde": is the machine working? Read from small files only (no Notion), so the cron can check every minute.
 //   cron       data/cron_last.json (written by every cron.php run). Red: never ran, last run > 10 min ago, or it failed.
+//              Also red: one of the two clocks stopped while the other still calls (data/saude/relogio_*.json, 3.2).
 //   pc         data/saude/pc.json {"at": ISO} — the PC worker's last check-in (written from step 6.7). Red: > 30 min.
 //   tarefas    data/saude/tarefas.json {"esperando": n, "rodando": n, "travou": [{"id","title"}]} (from step 6.6).
 //              Red: anything Travou (each one is its own row in Precisa de você).
@@ -13,6 +14,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/jobs.php';
 
 const PAINEL_SAUDE_CRON_MIN = 10;
+const PAINEL_SAUDE_CLOCK2_MIN = 360;   // GitHub starts its runs late, sometimes by hours
 const PAINEL_SAUDE_PC_MIN = 30;
 const PAINEL_SAUDE_NOTION_ERRORS = 3;
 
@@ -51,6 +53,18 @@ function painel_saude_notion_errors(): int {
     return $n;
 }
 
+/** A stopped clock, in words. null = both fine, or one that never called yet. */
+function painel_saude_clocks(): ?string {
+    $cfg = painel_config() ?? [];
+    if (strlen((string) ($cfg['cron_key_github'] ?? '')) < 32) return null;
+    $age = fn (string $c) => painel_saude_age(painel_saude_read(painel_saude_file("relogio_$c"))['at'] ?? null);
+    $main = $age('principal');
+    if ($main !== null && $main > PAINEL_SAUDE_CRON_MIN) return 'O relógio principal (cron-job.org) parou ' . painel_saude_since($main) . '. O reserva chama só de vez em quando.';
+    $second = $age('reserva');
+    if ($second !== null && $second > PAINEL_SAUDE_CLOCK2_MIN) return 'O relógio reserva (GitHub) não chama ' . painel_saude_since($second) . '.';
+    return null;
+}
+
 /**
  * The 5 checks, always in this order: [{key, state: ok|vermelho|desligado, detail}] + the Travou tasks.
  * @return array{checks: list<array>, travou: list<array{id:string,title:string}>}
@@ -64,6 +78,7 @@ function painel_saude(): array {
     if ($c === null || $age === null) $add('cron', 'vermelho', 'O cron ainda não rodou.');
     elseif ($age > PAINEL_SAUDE_CRON_MIN) $add('cron', 'vermelho', 'Último cron ' . painel_saude_since($age) . '.');
     elseif (($c['ok'] ?? true) === false) $add('cron', 'vermelho', 'O último cron teve erro.');
+    elseif (($why = painel_saude_clocks()) !== null) $add('cron', 'vermelho', $why);
     else $add('cron', 'ok', 'Último cron ' . ($age < 1 ? 'agora há pouco' : painel_saude_since($age)) . '.');
 
     $pc = painel_saude_read(painel_saude_file('pc'));
@@ -114,7 +129,10 @@ function painel_saude_red(array $s): array {
 function painel_job_saude(bool $cron = true): array {
     require_once __DIR__ . '/admin.php';
     $red = painel_saude_red(painel_saude());
-    if ($cron) unset($red['cron']);   // the cron is running right now: a stopped cron can't report itself, n8n's call does (6.9.8)
+    if ($cron) {   // the cron is running right now: a stopped cron can't report itself, n8n's call does (6.9.8)
+        unset($red['cron']);
+        if (($why = painel_saude_clocks()) !== null) $red['cron'] = "Cron: $why";   // … or the other clock's visit (3.2)
+    }
     $file = painel_data_dir() . '/saude_avisado.json';
     $before = painel_json_read($file, [], false);
     $new = array_diff_key($red, array_flip(array_values(array_filter($before, 'is_string'))));

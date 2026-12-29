@@ -17,7 +17,7 @@ const Pizza = ({ size }) => (
   </svg>
 )
 
-export default function BrandLogo({ brand, size = 22, label = false, className = '' }) {
+export default function BrandLogo({ brand, size = 22, label = false, ring = true, className = '' }) {
   const [, again] = useState(0)
   if (!brand) return null
   const pizza = isPizza(brand.name)
@@ -25,7 +25,7 @@ export default function BrandLogo({ brand, size = 22, label = false, className =
   return (
     <span data-logo role={label ? 'img' : undefined} aria-label={label ? brand.name : undefined} aria-hidden={label ? undefined : true} title={brand.name}
       className={`relative inline-grid shrink-0 place-items-center overflow-hidden rounded-full align-middle font-extrabold leading-none text-white ${className}`}
-      style={{ width: size, height: size, background: brand.color, fontSize: Math.round(size * 0.42), boxShadow: has ? `0 0 0 ${size < 24 ? 1.5 : 2}px ${brand.color}` : undefined }}>
+      style={{ width: size, height: size, background: brand.color, fontSize: Math.round(size * 0.42), boxShadow: has && ring ? `0 0 0 ${size < 24 ? 1.5 : 2}px ${brand.color}` : undefined }}>
       {pizza ? <Pizza size={Math.round(size * 0.7)} /> : <span aria-hidden="true">{initials(brand.name)}</span>}
       {has && <img src={logoUrl(brand.key)} alt="" loading="lazy" draggable={false} onError={() => { missing.add(brand.key); again((n) => n + 1) }}
         className="absolute inset-0 h-full w-full bg-white object-cover" />}

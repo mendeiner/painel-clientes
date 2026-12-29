@@ -12,7 +12,7 @@ const LABEL = { title: 'Título', caption: 'Legenda', date: 'Data', driveUrl: 'L
 const ERR = { text: 'Confira o título e a legenda (até 2.200 letras).', link: 'Use um link do Google Drive.', date: 'Confira a data.' }
 
 const out = (p) => ['Publicado', 'Medido'].includes(p.status)
-/** A new date or video sends an approved post back to its client. */
+/** A new video sends an approved post back to its client. */
 export const reopens = (p) => ['Aprovado', 'Agendado'].includes(p.status) || (p.status === 'Para aprovar' && p.approval === 'Aprovado')
 const show = (k, v) => (v === null ? 'vazio' : k === 'date' ? shortWhen(v) : v.length > 90 ? `${v.slice(0, 90)}…` : v)
 
@@ -30,7 +30,7 @@ export default function EditarPost({ p, only = false, onClose, onDone, onStale }
   const now = { title: title.trim().replace(/\s+/g, ' '), caption: caption.trim() || null, date: day ? (time ? `${day}T${time}` : day) : null, driveUrl: link.trim() || null }
   const same = (k) => (k === 'date' ? (now.date ?? '') === (p.start ? p.start.slice(0, p.start.length > 10 ? 16 : 10) : '') : now[k] === antes[k])
   const changed = (only ? ['date'] : Object.keys(now)).filter((k) => !same(k))
-  const back = reopens(p) && changed.some((k) => k === 'date' || k === 'driveUrl')
+  const back = reopens(p) && changed.includes('driveUrl')
   const save = async (e) => {
     e.preventDefault()
     setBusy(true)
@@ -73,7 +73,7 @@ export default function EditarPost({ p, only = false, onClose, onDone, onStale }
               </dl>
             </section>
           )}
-          {back && <p data-volta className="mt-2.5 rounded-xl bg-signal/10 px-3 py-2.5 text-[13px] leading-snug">Este post já está aprovado. Com data ou vídeo novo, ele <strong>volta para o cliente aprovar</strong>.</p>}
+          {back && <p data-volta className="mt-2.5 rounded-xl bg-signal/10 px-3 py-2.5 text-[13px] leading-snug">Este post já está aprovado. Com vídeo novo, ele <strong>volta para o cliente aprovar</strong>.</p>}
         </div>
         <div className="shrink-0 border-t border-navy/[0.08] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-6">
           {err && <p role="alert" className="mb-2 text-[13px] font-semibold text-[#C8102E]">{err}</p>}

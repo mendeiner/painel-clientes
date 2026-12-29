@@ -50,7 +50,7 @@ def video(info, rede, fala=""):
     text = info.get("description") or ""
     return {"id": f"{'yt' if rede == 'youtube' else 'tt'}:{info['id']}", "rede": rede, "autor": autor.lstrip("@"), "link": link,
             "titulo": info.get("title") or "", "duracao": info.get("duration"), "publicado": stamp(info), "tela": "", "fala": fala,
-            "publi": bool(re.search(r"#publi(?!c)|#ad\b|publicidade", f"{info.get('title')} {text}", re.I)), "capa": info.get("thumbnail"),
+            "publi": bool(re.search(r"#publi(?!c)|#ad\b|publicidade", f"{info.get('title')} {text}", re.I)), "capa": info.get("thumbnail") or next((t["url"] for t in reversed(info.get("thumbnails") or []) if t.get("url")), None),
             "views": info.get("view_count"), "likes": info.get("like_count"), "comentarios": info.get("comment_count"),
             "envios": info.get("repost_count"), "salvos": info.get("save_count"), "seguidores": info.get("channel_follower_count")}
 

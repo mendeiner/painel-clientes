@@ -26,7 +26,7 @@ const ok = (cond, name, extra = '') => { if (!cond) fails++; console.log(`${cond
 const shot = async (page, name) => { await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(250); await page.screenshot({ path: join(OUT, `${name}.png`) }) }
 const noSideScroll = (page) => page.evaluate(() => document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth + 1)
 const SECTIONS = [['precisa', 'Precisa de você'], ['quadro', 'Quadro'], ['calendario', 'Calendário'], ['revisao', 'Revisão semanal'],
-  ['planejamento', 'Planejamento'], ['desempenho', 'Desempenho'], ['tarefas', 'Tarefas'], ['clientes', 'Clientes'], ['ajuda', 'Como funciona']]
+  ['planejamento', 'Planejamento'], ['ideias', 'Ideias'], ['desempenho', 'Desempenho'], ['clientes', 'Clientes'], ['ajuda', 'Como funciona']]
 
 /** Buttons / pill links / menu links whose text runs on two lines or is cut (same rule as test:labels). Not counted:
  *  the red count badges (they sit above / beside the label on purpose) and the two-line date rows on Precisa (data-row:
@@ -80,7 +80,7 @@ try {
   ok(await menu.isVisible(), 'menu lateral visível')
   ok(!(await page.getByRole('navigation', { name: 'Navegação' }).isVisible()), 'sem abas de celular no computador')
   await menu.locator('[data-count]').waitFor()
-  ok((await menu.locator('[data-count]').innerText()) === '19', 'menu: "Precisa de você" com 19 (todas as linhas do mock)')
+  ok((await menu.locator('[data-count]').innerText()) === '20', 'menu: "Precisa de você" com 20 (todas as linhas do mock)')
   await shot(page, '1440-hoje')
   // a row of Hoje opens the post's own page; Pausar there: one tap, POST pausar, the page says "Pausado"; again → Retomar
   const hojeList = page.getByRole('region', { name: 'Publicações de hoje' })
@@ -149,10 +149,11 @@ try {
   const kinds = await rows.evaluateAll((ls) => ls.map((l) => l.dataset.kind))
   const per = (k) => kinds.filter((x) => x === k).length
   ok(per('saude') === 4 && per('travou') === 2 && per('conflito') === 3 && per('cota') === 2 && per('mudou') === 1 && per('atrasado') === 1
-    && per('bloqueado') === 1 && per('ajuste') === 2 && per('pedido') === 3,
-    `um cartão por caso: 4 saúde, 2 travou, 3 conflitos (gravações, posts, agenda), 2 metas, mudou, atrasado, bloqueado, 2 ajustes, 3 pedidos (${kinds.join(', ')})`)
+    && per('bloqueado') === 1 && per('ajuste') === 2 && per('pedido') === 3 && per('stories') === 1,
+    `um cartão por caso: 4 saúde, 2 travou, 3 conflitos (gravações, posts, agenda), 2 metas, mudou, atrasado, bloqueado, 2 ajustes, 3 pedidos, stories do dia (${kinds.join(', ')})`)
   ok(/\/admin\/item\/[0-9a-f]{32}$/.test(await rows.and(page.locator('[data-kind="atrasado"]')).getByRole('link').getAttribute('href'))
     && await rows.and(page.locator('[data-kind="saude"]')).getByRole('link').count() === 0, 'cada cartão com a sua ação (atrasado → a página do post; saúde só informa)')
+  ok(/calendario\?dia=2026-12-10$/.test(await rows.and(page.locator('[data-kind="stories"]')).getByRole('link').getAttribute('href')), 'stories do dia → esse dia no calendário')
   // priorities: groups in order, each card in its own group, chips = group sizes, urgent count in the Hoje banner
   const prios = await rows.evaluateAll((ls) => ls.map((l) => l.dataset.prio))
   const rank = { urgente: 0, hoje: 1, depois: 2 }
@@ -321,7 +322,7 @@ try {
   await page.goto(`${base}/c/${MOCK_LINK_TOKEN}`)
   for (const d of MOCK_PIN) await page.getByRole('button', { name: d, exact: true }).click()
   await page.waitForURL('**/semana')
-  for (const path of ['', '/precisa', '/quadro', '/clientes', `/ver/${CLIENT}`, '/tarefas']) {
+  for (const path of ['', '/precisa', '/quadro', '/clientes', `/ver/${CLIENT}`, '/postar']) {
     await page.goto(`${base}/admin${path}`)
     await page.getByText('Entre pelo seu link').waitFor()
   }

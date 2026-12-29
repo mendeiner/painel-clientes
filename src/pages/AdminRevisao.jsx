@@ -12,7 +12,7 @@ import EditarPost from '../components/EditarPost'
 import { StatusPill, card } from '../components/HojeExtras'
 import { CLIENTE } from '../components/PerguntarCliente'
 import { ConfirmStatus } from './AdminPages'
-import { NovaTarefa } from './AdminTarefas'
+import NovaTarefa from '../components/NovaTarefa'
 
 const btn = 'inline-flex items-center justify-center rounded-xl h-11 px-4 text-[13px] font-semibold whitespace-nowrap active:scale-[0.98] transition disabled:opacity-50'
 const small = 'inline-flex min-h-11 items-center text-[13px] font-semibold text-navy/70 underline underline-offset-2'

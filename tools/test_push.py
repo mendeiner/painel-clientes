@@ -276,6 +276,7 @@ def main():
         st, b = cron()
         ok(b["jobs"]["avisos"].get("silencio") is True and recebidos() == [], "21:30 → silêncio", str(b["jobs"]["avisos"]))
         print("3.4 Celular novo num login que já tem gravações")
+        R.PAGES[R.R_C]["in_trash"] = True   # dated 10 days from the REAL today: on some days it fell 2 days after TER
         R_C = R.uid(0x840)
         R.PAGES[R_C] = R.grav(R_C, R.CL_C, "Gravação do C", "Confirmada", R.utc(SEX.isoformat(), "10:00"))
         R_C_NOVA, R_C_40 = R.uid(0x841), R.uid(0x842)

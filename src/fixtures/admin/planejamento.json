@@ -38,8 +38,8 @@
     {
       "id": "00000000000000a2",
       "brand": "0000000000000000000000000000d101",
-      "link": null,
-      "nota": null,
+      "link": "https://www.tiktok.com/@teste/video/2000000031",
+      "nota": "Fazer no balcão, com a cliente de costas.",
       "material": false,
       "origem": null,
       "dia": null,
@@ -47,6 +47,7 @@
       "cliente": null,
       "clienteTexto": null,
       "clienteNota": null,
+      "gravacao": "0000000000000000000000000000c101",
       "formato": "meme",
       "ideia": "Quando o cliente pede só mais uma foto",
       "semana": "2027-01-04"
@@ -63,6 +64,7 @@
       "cliente": null,
       "clienteTexto": null,
       "clienteNota": null,
+      "gravacao": null,
       "formato": "reel",
       "ideia": "Bastidores da coleção de verão",
       "semana": "2027-01-04"
@@ -79,6 +81,7 @@
       "cliente": "enviada",
       "clienteTexto": "A gente acompanha a costureira do primeiro corte até a peça pronta. Fica bom para vocês?",
       "clienteNota": null,
+      "gravacao": "0000000000000000000000000000c101",
       "formato": "reel",
       "ideia": "Um dia com a costureira",
       "semana": "2027-01-18"
@@ -95,6 +98,7 @@
       "cliente": null,
       "clienteTexto": null,
       "clienteNota": null,
+      "gravacao": null,
       "formato": "feed",
       "ideia": "Três looks para voltar das férias",
       "semana": "2027-01-18"
@@ -108,10 +112,42 @@
       "formato": "reel",
       "title": "Teste: mês que vem",
       "start": "2027-01-15T18:00:00-03:00",
-      "status": "Gravação"
+      "status": "Gravação",
+      "foto": {
+        "id": "0000000000000000000000000000a106",
+        "thumb": null,
+        "capa": null,
+        "ref": null
+      }
     }
   ],
   "recordings": [],
+  "gravacoes": [
+    {
+      "id": "0000000000000000000000000000c101",
+      "brand": "0000000000000000000000000000d101",
+      "title": "Teste: gravação da semana",
+      "start": "2026-12-09T14:00:00-03:00"
+    },
+    {
+      "id": "0000000000000000000000000000c102",
+      "brand": "0000000000000000000000000000d101",
+      "title": "Teste: virada",
+      "start": "2026-12-11T22:00:00-03:00"
+    },
+    {
+      "id": "0000000000000000000000000000c201",
+      "brand": "0000000000000000000000000000d103",
+      "title": "Gravação na loja",
+      "start": "2026-12-15"
+    },
+    {
+      "id": "0000000000000000000000000000c103",
+      "brand": "0000000000000000000000000000d101",
+      "title": "Teste: estúdio",
+      "start": "2026-12-17T09:00:00-03:00"
+    }
+  ],
   "dates": [],
   "datesOpen": 0,
   "ideas": [
@@ -151,7 +187,9 @@
       "link": "https://www.instagram.com/reel/EXEMPLO-B/"
     }
   ],
-  "used": [],
+  "used": [
+    "0000000000000000000000000000d101|link:00000000000000f2"
+  ],
   "best": [
     {
       "brand": "0000000000000000000000000000d101",

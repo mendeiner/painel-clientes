@@ -3,7 +3,7 @@
 // "Para aprovar" (step 2.2), or takes the answer back within 1 minute (4.1, "Desfazer").
 // Goes through lib/write.php (session, origin, 30/h, ownership read live from Notion).
 // Writes Posts."Aprovação" (Aprovado | Ajuste pedido), "Comentário do cliente", "Respondido em". Never changes "Status":
-// Bruno moves the post on. To ask again (new version), he sets "Aprovação" back to Pendente (or empties it).
+// Bruno moves the post on (or, if it was already scheduled before it changed, the cron job "regras" puts it back). To ask again (new version), he sets "Aprovação" back to Pendente (or empties it).
 // Answering twice, or a post that is no longer "Para aprovar": 200 with a clear message and nothing written.
 // Bruno's email (3.1) waits PAINEL_UNDO_HOLD seconds in the outbox, so an undone answer never reaches him.
 // "desfazer": only while "Respondido em" is at most PAINEL_UNDO_SECONDS old AND the email is still waiting (or alerts are

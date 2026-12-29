@@ -20,8 +20,8 @@ const I = {
   calendario: <svg {...ic}><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>,
   revisao: <svg {...ic}><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5M12 7v5l3 2" /></svg>,
   planejamento: <svg {...ic}><path d="M9 4h10v16H5V8z" /><path d="M9 4v4H5M9 12h6M9 16h6" /></svg>,
+  ideias: <svg {...ic}><path d="M9 18h6M10 21h4M8.5 15c-1.6-1.2-2.5-3-2.5-5a6 6 0 0 1 12 0c0 2-.9 3.8-2.5 5z" /></svg>,
   desempenho: <svg {...ic}><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>,
-  tarefas: <svg {...ic}><path d="M9 6h11M9 12h11M9 18h11" /><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17" /></svg>,
   fluxograma: <svg {...ic}><rect x="8" y="3" width="8" height="5" rx="1.5" /><rect x="2.5" y="16" width="8" height="5" rx="1.5" /><rect x="13.5" y="16" width="8" height="5" rx="1.5" /><path d="M12 8v4M6.5 16v-4h11v4" /></svg>,
   ajuda: <svg {...ic}><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.5h.01" /></svg>,
   clientes: <svg {...ic}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.5 2.8 3.5 6" /></svg>,
@@ -37,8 +37,8 @@ export const ADMIN_NAV = [
   ['/admin/calendario', 'Calendário', 'Calendário', 'calendario', true],
   ['/admin/revisao', 'Revisão semanal', 'Revisão', 'revisao', false],
   ['/admin/planejamento', 'Planejamento', 'Planejamento', 'planejamento', false],
+  ['/admin/ideias', 'Ideias', 'Ideias', 'ideias', false],
   ['/admin/desempenho', 'Desempenho', 'Desempenho', 'desempenho', false],
-  ['/admin/tarefas', 'Tarefas', 'Tarefas', 'tarefas', false],
   ['/admin/fluxograma', 'Fluxograma', 'Fluxograma', 'fluxograma', false],
   ['/admin/clientes', 'Clientes', 'Clientes', 'clientes', false],
   ['/admin/ajuda', 'Como funciona', 'Como funciona', 'ajuda', false],
@@ -118,7 +118,7 @@ export default function AdminShell() {
         <button type="button" onClick={() => setSearch(true)} aria-label="Buscar" className="mt-6 flex items-center gap-3 rounded-xl bg-paper/10 px-3 h-11 text-[14px] font-medium text-paper/80 hover:bg-paper/[0.16] hover:text-paper transition">
           {I.buscar}Buscar<kbd className="ml-auto font-body text-[14px] text-paper/70 whitespace-nowrap">Ctrl K</kbd>
         </button>
-        <nav className="mt-3 flex flex-col gap-0.5">
+        <nav className="mt-3 flex min-h-0 flex-col gap-0.5 overflow-y-auto [scrollbar-width:none] [&>a]:shrink-0 [&::-webkit-scrollbar]:hidden">
           {ADMIN_NAV.map(([to, label, , icon]) => (
             <NavLink key={to} to={to} end={to === '/admin'}
               className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 h-11 text-[14px] font-semibold whitespace-nowrap transition ${
@@ -127,7 +127,7 @@ export default function AdminShell() {
             </NavLink>
           ))}
         </nav>
-        <button type="button" onClick={sair} className="mt-auto self-start px-3 py-2 text-[13px] font-semibold text-paper/60 hover:text-paper">
+        <button type="button" onClick={sair} className="mt-auto shrink-0 self-start px-3 py-2 text-[13px] font-semibold text-paper/60 hover:text-paper">
           Sair
         </button>
       </aside>

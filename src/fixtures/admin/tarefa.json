@@ -2,7 +2,7 @@
   "result": "ok",
   "task": {
     "id": "0000000000000021",
-    "tipo": "render",
+    "tipo": "outro",
     "title": "Teste: render",
     "post": null,
     "brand": null,

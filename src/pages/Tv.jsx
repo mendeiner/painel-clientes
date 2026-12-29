@@ -22,7 +22,7 @@ const REFRESH_MS = 60000
 const PERF_MS = 30 * 60000 // Instagram's numbers change a few times a day
 const PER_ROW = 4
 const VERSION_MS = 5 * 60000
-const SYSTEM = { cron: 'Cron', pc: 'Computador', tarefas: 'Tarefas', notion: 'Notion', instagram: 'Instagram' }
+const SYSTEM = { cron: 'Cron', pc: 'Computador', tarefas: 'Fila do PC', notion: 'Notion', instagram: 'Instagram' }
 const TURN = 10 // seconds each group stays when a page has more than fits
 
 const query = new URLSearchParams(window.location.search)

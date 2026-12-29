@@ -3,11 +3,13 @@
 import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { MOCK_VAPID_PUBLIC, buildAdmin, buildAdminAnswer, buildAdminClients, buildAdminBoard, buildAdminHoje, buildAdminItem, buildAdminPause, buildAdminStatus, buildAdminDatas, buildAdminData, buildAdminDatasSalvar, buildAdminTarefas, buildAdminDesempenho, buildAdminTarefa, buildAdminRetomar, buildAdminMeta, buildAdminCalendario, buildAdminPlanejamento, buildAdminPlano, buildAdminMemes, buildAdminMemesBuscar, buildAdminMemeVoto, buildAdminPesquisa, buildAdminPesquisaBuscar, buildAdminPautaVoto, buildAdminFluxos, buildAdminNumeros, buildResultados, NUMEROS,
+import { MOCK_VAPID_PUBLIC, buildAdmin, buildAdminAnswer, buildAdminClients, buildAdminBoard, buildAdminHoje, buildAdminItem, buildAdminPause, buildAdminStatus, buildAdminDatas, buildAdminData, buildAdminDatasSalvar, buildAdminTarefas, buildAdminDesempenho, buildAdminTarefa, buildAdminRetomar, buildAdminMeta, buildAdminCalendario, buildAdminPlanejamento, buildAdminPlano, buildAdminMemes, buildAdminMemesBuscar, buildAdminMemeVoto, buildAdminPesquisa, buildAdminPesquisaBuscar, buildAdminPautaVoto, buildAdminFluxos, buildAdminReceitas, buildAdminReceita, buildAdminNumeros, buildResultados, NUMEROS,
   CLIENTS, POSTS, RECORDINGS, ERRORS, MOCK_ICS_TOKEN,
   buildWeek, buildMonth, buildItem, buildSession, buildIcs, buildApprove, buildSuggestions, buildSuggest,
   buildRequests, buildRequest, buildReschedule, buildBoard, buildAvisos,
 } from './fixtures-data.mjs'
+import { buildAdminGravar, buildAdminItemFull } from './gravar-data.mjs'
+import { VIDEOS, buildAdminBanco, buildAdminIdeias, buildAdminIdeiasWrite } from './ideias-data.mjs'
 import { buildAdminNovo, buildAdminRevisao, buildCombinar, buildCombinarResposta } from './combinar-data.mjs'
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'fixtures')
@@ -105,7 +107,10 @@ write('admin/meta.json', buildAdminMeta({ brand: '0000000000000000000000000000d1
 write('admin/quadro.json', buildAdminBoard())
 write('admin/hoje.json', buildAdminHoje())
 write('admin/item-post.json', buildAdminItem('0000000000000000000000000000a102'))
-write('admin/item-gravacao.json', buildAdminItem('0000000000000000000000000000c101'))
+write('admin/item-gravacao.json', buildAdminItemFull('0000000000000000000000000000c101'))
+// 6.9.2.10 Dia de gravação
+write('admin/gravar-escolher.json', buildAdminGravar({ action: 'gravar_escolher', id: '0000000000000000000000000000c101', por: ['00000000000000a3'], tirar: ['00000000000000a4'] }).body)
+write('admin/gravado.json', buildAdminGravar({ action: 'gravado', gravacao: '0000000000000000000000000000c101', id: '00000000000000a2', on: true }).body)
 write('admin/pausar.json', buildAdminPause({ id: '0000000000000000000000000000a104', on: true }).body)
 write('admin/hoje-todos.json', buildAdminHoje({ full: true }))
 // 6.5 Datas do ano: the review (a few answers, on a copy) and one answer
@@ -131,6 +136,7 @@ write('admin/plano-cliente.json', buildAdminNovo({ action: 'plano_cliente', id: 
 write('admin/enquete.json', buildAdminNovo({ action: 'enquete', brand: T, titulo: 'Gravação de janeiro', minutos: 120, opcoes: ['2026-12-28T09:00', '2026-12-29T14:00'] }).body)
 write('admin/enquete-marcar.json', { result: 'ok', message: 'Gravação marcada. O cliente já vê a data no painel.', id: '0000000000000000000000000000ce01' })
 write('admin/editar.json', buildAdminNovo({ action: 'editar', id: pid('Teste: em produção'), antes: { title: 'Teste: em produção' }, novo: { title: 'Teste: outro título' } }).body)
+write('admin/agendar.json', buildAdminNovo({ action: 'agendar', id: pid('Teste: aprovado'), antes: '2026-12-13T10:00:00-03:00', date: '2026-12-14T18:30' }).body)
 write('admin/revisao.json', buildAdminRevisao().body)
 write('combinar/combinar.json', buildCombinar(T))
 write('combinar/resposta.json', buildCombinarResposta(T, { tipo: 'enquete', id: '00000000000000f9', opcao: 1 }).body)
@@ -139,14 +145,22 @@ write('admin/pesquisa.json', buildAdminPesquisa({ brand: T }).body)
 write('admin/pauta-voto.json', buildAdminPautaVoto({ id: '00000000000000e1', voto: true, motivo: 'Simples de gravar.' }).body)
 write('admin/pesquisa-buscar.json', buildAdminPesquisaBuscar({ brand: T, tema: 'loja de roupa', semanal: true }).body)
 write('admin/fluxos.json', buildAdminFluxos())
+write('admin/receitas.json', buildAdminReceitas())
+write('admin/receita.json', buildAdminReceita({ action: 'receita_rodar', id: buildAdminReceitas().receitas[0].id, vez: '0'.repeat(16) }).body)
 write('admin/fluxos-desligado.json', buildAdminFluxos({ off: true }))
 // 6.9.2 Memes
 write('admin/memes.json', buildAdminMemes({ brand: T }).body)
 write('admin/meme-voto.json', buildAdminMemeVoto({ id: '00000000000000d1', voto: true, motivo: 'A última fala.' }).body)
+// 6.9.2.9 Ideias
+write('admin/ideias.json', buildAdminIdeias().body)
+write('admin/banco.json', buildAdminBanco().body)
+write('admin/video-voto.json', buildAdminIdeiasWrite({ action: 'video_voto', id: VIDEOS[0].id, voto: true, nota: 'Fazer com o entregador' }).body)
+write('admin/busca-pronta.json', buildAdminIdeiasWrite({ action: 'busca_pronta', tipo: 'tema', alvo: 'humor academia', auto: false }).body)
+write('admin/videos-buscar.json', buildAdminIdeiasWrite({ action: 'videos_buscar', tipo: 'hashtag', alvo: '#humorpizzaria' }).body)
 write('admin/tarefas.json', buildAdminTarefas())
 write('admin/desempenho.json', buildAdminDesempenho().body)
 write('admin/desempenho-sem-acesso.json', buildAdminDesempenho({ access: false }).body)
-write('admin/tarefa.json', buildAdminTarefa({ tipo: 'render', title: 'Teste: render', passos: ['Abrir', 'Renderizar'] }).body)
+write('admin/tarefa.json', buildAdminTarefa({ tipo: 'outro', title: 'Teste: render', passos: ['Abrir', 'Renderizar'] }).body)
 write('admin/memes-buscar.json', buildAdminMemesBuscar({ brand: T, tema: 'loja de roupa, provador', buscadores: ['yt-dlp', 'tiktok-pagina'] }).body)
 write('admin/retomar.json', buildAdminRetomar({ id: '0000000000000002' }).body)
 write('admin/status.json', buildAdminStatus({ id: POSTS[0].id, status: 'Para aprovar' }).body)

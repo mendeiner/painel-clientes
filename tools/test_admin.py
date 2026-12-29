@@ -256,7 +256,7 @@ def main():
         st, b = adm({"action": "status", "id": R.P_A, "status": "Publicado"}, ck_adm)
         keep("status.json", b)
         w = R.WRITES[n0:]
-        ok(st == 200 and b.get("item") == {"id": R.P_A, "status": "Publicado"} and len(w) == 1 and w[0][0] == "PATCH"
+        ok(st == 200 and b.get("item") == {"id": R.P_A, "status": "Publicado", "approved": False} and len(w) == 1 and w[0][0] == "PATCH"
            and w[0][1].replace("-", "") == f"/pages/{R.P_A}" and w[0][2]["properties"]["Status"]["select"]["name"] == "Publicado",
            "status certo → 1 PATCH no post, Status = Publicado", f"{st} {b} {w}")
         st, b, _ = E.req("GET", "admin.php?view=quadro", cookie=ck_adm)
@@ -477,18 +477,18 @@ def main():
         ok(st == 200 and gate(Q2) == "ok", "aprovação do cliente também vale", f"{st} {b}")
         R.PAGES[Q1]["properties"]["Data"] = {"type": "date", "date": {"start": R.utc(R.dia(3), "11:00")}}
         R.PAGES[Q2]["properties"]["Link Drive"] = {"type": "url", "url": "https://drive.google.com/file/d/novo/view"}
-        ok(gate(Q1) == "mudou" and gate(Q2) == "mudou", "horário / vídeo mudou → o portão já não deixa publicar")
+        ok(gate(Q1) == "ok" and gate(Q2) == "mudou", "vídeo mudou → o portão já não deixa publicar; só o horário → continua aprovado")
         r = regras()
-        ok(status_de(Q1) == "Para aprovar" and status_de(Q2) == "Para aprovar" and R.PAGES[Q2]["properties"]["Aprovação"]["select"] is None,
-           "a regra devolve os dois para Para aprovar (resposta do cliente apagada)", f"{r} {status_de(Q1)} {status_de(Q2)}")
+        ok(status_de(Q1) == "Aprovado" and status_de(Q2) == "Para aprovar" and R.PAGES[Q2]["properties"]["Aprovação"]["select"] is None,
+           "a regra devolve só o do vídeo para Para aprovar (resposta do cliente apagada)", f"{r} {status_de(Q1)} {status_de(Q2)}")
         st, h = hoje_view()
         mud = {n["key"]: n["detail"] for n in h["needs"] if n["kind"] == "mudou"}
-        ok(mud.get(f"mudou:{Q1}", "").startswith("Mudou o horário") and mud.get(f"mudou:{Q2}", "").startswith("Mudou o vídeo"),
-           "Precisa de você: 'Mudou o horário…' e 'Mudou o vídeo…'", str(mud))
+        ok(f"mudou:{Q1}" not in mud and mud.get(f"mudou:{Q2}", "").startswith("Mudou o vídeo"),
+           "Precisa de você: só 'Mudou o vídeo…'", str(mud))
         keep("hoje-mudou.json", h)
-        adm({"action": "status", "id": Q1, "status": "Aprovado"}, ck_adm)
+        adm({"action": "status", "id": Q2, "status": "Aprovado"}, ck_adm)
         st, h = hoje_view()
-        ok(f"mudou:{Q1}" not in {n["key"] for n in h["needs"]} and gate(Q1) == "ok", "aprovado de novo → a linha some, pode publicar")
+        ok(f"mudou:{Q2}" not in {n["key"] for n in h["needs"]} and gate(Q2) == "ok", "aprovado de novo → a linha some, pode publicar")
         r = regras()
         ok(status_de(Q1) == "Aprovado", "sem mudança nova → a regra não mexe", str(r))
 
@@ -683,7 +683,7 @@ def main():
            f"meta: as semanas fora da meta (esta + 3) viram linhas \"N de 2 posts\" ({len(esperado)})", f"{sorted(cotas)} ≠ {sorted(esperado)}")
         mais = [n for n in cotas.values() if "a mais" in n["detail"]]
         menos = [n for n in cotas.values() if "faltam" in n["detail"]]
-        ok(len(mais) + len(menos) == len(cotas) and all(n["to"] == "/admin/quadro" and n["priority"] in ("urgente", "hoje", "depois") for n in cotas.values()),
+        ok(len(mais) + len(menos) == len(cotas) and all(n["to"].startswith(f"/admin/planejamento?marca={n['brand']}&mes=") and n["to"].endswith(f"&semana={n['when']}") and len(n["fotos"]) == min(4, conta.get(n["when"], 0)) and n["vagas"] == max(0, 2 - conta.get(n["when"], 0)) and n["priority"] in ("urgente", "hoje", "depois") for n in cotas.values()),
            "cada linha diz \"faltam N\" ou \"N a mais\", com prioridade pela semana")
         adm({"action": "meta", "brand": R.CL_B, "perWeek": 0}, ck_adm)
         st, b = hoje_needs()

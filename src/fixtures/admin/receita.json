@@ -1,0 +1,81 @@
+{
+  "result": "ok",
+  "item": {
+    "id": "00000000000000f1",
+    "brand": "0000000000000000000000000000d101",
+    "nome": "Memes da semana",
+    "ligado": true,
+    "quando": {
+      "tipo": "hora",
+      "dias": [
+        1
+      ],
+      "hora": "08:00"
+    },
+    "passos": [
+      {
+        "peca": "se_pc",
+        "texto": null
+      },
+      {
+        "peca": "se_livre",
+        "texto": null
+      },
+      {
+        "peca": "memes",
+        "texto": "loja de roupa"
+      },
+      {
+        "peca": "avisar",
+        "texto": "Pedi memes novos."
+      }
+    ],
+    "proxima": "2026-12-14T08:00:00-03:00",
+    "vezes": [
+      {
+        "at": "2026-12-08T10:05:00-03:00",
+        "mao": true,
+        "estado": "feito",
+        "passos": [
+          {
+            "peca": "se_pc",
+            "ok": true,
+            "texto": "Computador ligado."
+          },
+          {
+            "peca": "se_livre",
+            "ok": true,
+            "texto": "Nenhuma ideia esperando."
+          },
+          {
+            "peca": "memes",
+            "ok": true,
+            "texto": "Busca de memes na fila."
+          },
+          {
+            "peca": "avisar",
+            "ok": true,
+            "texto": "Aviso enviado."
+          }
+        ]
+      },
+      {
+        "at": "2026-12-07T08:00:00-03:00",
+        "mao": false,
+        "estado": "parou",
+        "passos": [
+          {
+            "peca": "se_pc",
+            "ok": true,
+            "texto": "Computador ligado."
+          },
+          {
+            "peca": "se_livre",
+            "ok": false,
+            "texto": "3 ideias esperam você."
+          }
+        ]
+      }
+    ]
+  }
+}
